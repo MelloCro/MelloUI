@@ -481,7 +481,11 @@ function Edge.Laid()
 	local mw, mh = PlainSize(Minimap)
 	local sw, sh = PlainSize(M:MapFrame())
 	local shapeFn = rawget(_G, "GetMinimapShape")
-	local shape = type(shapeFn) == "function" and MelloUI.Safe.Text(shapeFn()) or "ROUND"
+	local ok, shape = false, nil
+	if type(shapeFn) == "function" then
+		ok, shape = pcall(shapeFn)   -- (another addon's answer, perhaps)
+	end
+	shape = ok and MelloUI.Safe.Text(shape) or "ROUND"
 	local key = string.format("%.1f %.1f %.1f %.1f %s", mw or 0, mh or 0, sw or 0, sh or 0, shape)
 	if key ~= Edge.key then
 		Edge.key = key

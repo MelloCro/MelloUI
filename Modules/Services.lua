@@ -1835,25 +1835,40 @@ end
 -- then: LibDBIcon-1.0 at the login, on the game's 198 wide round map, before MinimapPanel gives the map its Width,
 -- Height and square shape -- so the buttons stood where the old edge was, 26 inside a 250 wide map, and nothing laid
 -- them again. Now, while a button is on the map (the AddOns group not wanted, Services off, or one the group does not
--- take), it stays on the shown part's edge whenever MelloUI changes the map under it (MinimapPanel's size and shape,
--- this file's giving back: M:AddonButtonsOnMap):
---  * LibDBIcon-1.0's laid again by the library itself (lib:SetButtonRadius with its own radius: each button at its
---    own angle, for the map's size and GetMinimapShape now); on a map cropped to Width x Height (the square canvas
---    the library reads is taller or wider than the part shown) then onto the shown part's edge by the library's own
---    rule (Addon.EdgePoint).
---  * an addon's own (Addon.Own's rule, one CENTER point on the Minimap): its offset stretched with the shown part's
---    edges (Addon.Stretch): one on the old edge is on the new one, one in the middle stays. Its place is kept with
---    the map it was laid for (Addon.at): a place its addon wrote since (a drag, its own refresh) was written for the
---    map as it stood then (M:AddonButtonsOnMap("see") is asked before each change).
--- Positions only, out of combat (MinimapPanel's size waits for the fight's end), written only when they move; never
--- an addon's settings, its parent, its show. /mmdump buttons lists every one and where it stands.
+-- take), it stays on the shown part's edge whenever MelloUI changes the map under it (MinimapPanel's size, crop and
+-- shape, this file's giving back, a button made on a cropped map: M:AddonButtonsOnMap, Addon.Settle). Each button
+-- keeps its angle round the map and its distance from the edge:
+--  * LibDBIcon-1.0's at the angle its addon keeps (db.minimapPos) by the library's own rule (Addon.EdgePoint, its
+--    updatePosition), round the shown part -- the library reads the square canvas, taller or wider than a map
+--    cropped to Width x Height.
+--  * an addon's own (Addon.Own's rule): its angle and its distance outside (or inside) the edge of the map it was
+--    laid for, on the shown part's edge (Addon.Fit). The map it was laid for: the one we laid it on; for a place its
+--    addon wrote (at the login, a drag, its own refresh, by a fixed radius or the map's size), of the map it reads
+--    now and the game's own 198 wide round one, the edge it stands nearer (Addon.SeeOne). A button near the middle
+--    is no edge button and stays.
+-- Only a button whose one point is CENTER on the Minimap is moved (another addon's button bag, holding one
+-- elsewhere, is left alone). Positions only, out of combat (MinimapPanel's size waits for the fight's end), written
+-- only when they move; never an addon's settings, its parent, its show, nor the game's own buttons. /mmdump buttons
+-- lists every one and where it stands.
 --------------------------------------------------------------------------------
 
-Addon.at = setmetatable({}, { __mode = "k" })   -- [own button] = { x, y, w, h }: its offset and the map it fits
+Addon.at = setmetatable({}, { __mode = "k" })   -- [own button] = { x, y, w, h, round }: its place and the map it fits
 Addon.SLACK = 0.5                               -- UI units: a place read back as the one written
+Addon.HOME = 198                                -- the game's own map, round: what a fixed radius is laid for
+Addon.MIDDLE = 0.5                              -- nearer the middle than this share of the edge: no edge button
 
 function Addon.Near(a, b)
 	return a ~= nil and b ~= nil and math.abs(a - b) <= Addon.SLACK
+end
+
+-- the map's shape answer (GetMinimapShape, another addon's perhaps: guarded), "ROUND" without one
+function Addon.Shape()
+	local fn = rawget(_G, "GetMinimapShape")
+	if type(fn) ~= "function" then
+		return "ROUND"
+	end
+	local ok, shape = pcall(fn)
+	return ok and Safe.Text(shape) or "ROUND"
 end
 
 -- the map as an addon reads it (the Minimap's own size: the square canvas) and its shown part (MinimapPanel's
@@ -1899,10 +1914,12 @@ function Addon.EachOwn(fn, pins, f, ...)
 end
 
 -- every addon's own minimap button on the minimap's frames or held by us (the AddOns group's rule, Addon.Own), and
--- the library's buttons marked so the rule passes them over
+-- the library's buttons marked so the rule passes them over; the library watched (a button it makes, shows or hides
+-- looked at: Addon.Soon), the AddOns group wanted or not
 function Addon.ForOwn(fn)
 	local lib = Addon.Lib()
 	if lib and type(lib.objects) == "table" then
+		Addon.Watch(lib)
 		for _, button in pairs(lib.objects) do
 			if type(button) == "table" then
 				Addon.libs[button] = true
@@ -1922,7 +1939,19 @@ function Addon.ForOwn(fn)
 	end
 end
 
--- an own button's place as its addon wrote it since we last laid it: written for the map it reads now
+-- how far the edge of a map w x h stands from its middle toward angle `a` (radians): its ellipse when round, its box
+function Addon.EdgeAt(a, w, h, round)
+	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
+	local hw, hh = w / 2, h / 2
+	if round then
+		return 1 / math.sqrt((c / hw) ^ 2 + (s / hh) ^ 2)
+	end
+	return math.min(c > 1e-6 and hw / c or math.huge, s > 1e-6 and hh / s or math.huge)
+end
+
+-- an own button's place as its addon wrote it (new, or not the one we laid): laid for the map it reads now (the
+-- canvas, its shape answer) or for the game's own round one -- whichever edge it stands nearer; near the middle, no
+-- edge button (`free`: never moved)
 function Addon.SeeOne(button)
 	local x, y = Addon.OnCentre(button)
 	if not x then
@@ -1934,7 +1963,15 @@ function Addon.SeeOne(button)
 		return
 	end
 	at = at or {}
-	at.x, at.y, at.w, at.h = x, y, Addon.seeW, Addon.seeH
+	local a, r = math.atan2(y, x), math.sqrt(x * x + y * y)
+	local cw, ch, round = Addon.seeW, Addon.seeH, Addon.seeRound
+	local now = r - Addon.EdgeAt(a, cw, ch, round)
+	local home = r - Addon.EdgeAt(a, Addon.HOME, Addon.HOME, true)
+	if math.abs(home) < math.abs(now) then
+		cw, ch, round = Addon.HOME, Addon.HOME, true
+	end
+	at.x, at.y, at.w, at.h, at.round = x, y, cw, ch, round
+	at.free = r < Addon.MIDDLE * Addon.EdgeAt(a, cw, ch, round)
 	Addon.at[button] = at
 end
 
@@ -1943,18 +1980,16 @@ function Addon.See()
 	if not (cw and ch and cw > 0 and ch > 0) then
 		return
 	end
-	Addon.seeW, Addon.seeH = cw, ch
+	Addon.seeW, Addon.seeH, Addon.seeRound = cw, ch, Addon.Shape() == "ROUND"
 	Addon.ForOwn(Addon.SeeOne)
 end
 
--- one offset stretched with the edges: from a map `from` wide to one `to` wide (each half the side), the edge
--- moving by the difference, the middle not at all
-function Addon.Stretch(v, from, to)
-	local half, k = from / 2, 0
-	if half > 0 then
-		k = math.max(-1, math.min(1, v / half))
-	end
-	return v + (to - from) / 2 * k
+-- (x, y) laid for a map w x h (round or not) moved to the same angle and the same distance from the edge of a map
+-- w2 x h2 (round2)
+function Addon.Fit(x, y, w, h, round, w2, h2, round2)
+	local a, r = math.atan2(y, x), math.sqrt(x * x + y * y)
+	local d = Addon.EdgeAt(a, w2, h2, round2) + (r - Addon.EdgeAt(a, w, h, round))
+	return math.cos(a) * d, math.sin(a) * d
 end
 
 -- LibDBIcon-1.0's place for `angle` (degrees) round a map w x h (its updatePosition: round quadrants on the ellipse,
@@ -1968,7 +2003,7 @@ Addon.QUADRANTS = {
 	["TRICORNER-TOPLEFT"] = { false, true, true, true }, ["TRICORNER-TOPRIGHT"] = { true, false, true, true },
 	["TRICORNER-BOTTOMLEFT"] = { true, true, false, true }, ["TRICORNER-BOTTOMRIGHT"] = { true, true, true, false },
 }
-function Addon.EdgePoint(angle, w, h, radius)
+function Addon.EdgePoint(angle, w, h, radius, shape)
 	local a = math.rad(angle or 225)
 	local x, y, q = math.cos(a), math.sin(a), 1
 	if x < 0 then
@@ -1977,8 +2012,6 @@ function Addon.EdgePoint(angle, w, h, radius)
 	if y > 0 then
 		q = q + 2
 	end
-	local shapeFn = rawget(_G, "GetMinimapShape")
-	local shape = type(shapeFn) == "function" and Safe.Text(shapeFn()) or "ROUND"
 	local round = (Addon.QUADRANTS[shape] or Addon.QUADRANTS.ROUND)[q]
 	local hw, hh = w / 2 + radius, h / 2 + radius
 	if round then
@@ -1999,45 +2032,36 @@ function Addon.PlaceAt(button, x, y)
 	return true
 end
 
--- the library's buttons on the map laid again (its own call), then onto the shown part where the map is cropped
-function Addon.LayLibrary(cw, ch, sw, sh)
+-- the library's buttons that stand on the map (one CENTER point on it), each at its angle round the shown part
+function Addon.LayLibrary(sw, sh, shape)
 	local lib = Addon.Lib()
 	if not (lib and type(lib.objects) == "table") then
 		return
 	end
 	local radius = Num(lib.radius) or 5
-	if type(lib.SetButtonRadius) == "function" then
-		pcall(lib.SetButtonRadius, lib, radius)
-	elseif type(lib.Refresh) == "function" then
-		for name in pairs(lib.objects) do
-			pcall(lib.Refresh, lib, name)
-		end
-	end
-	if Addon.Near(cw, sw) and Addon.Near(ch, sh) then
-		return
-	end
 	for _, button in pairs(lib.objects) do
 		if type(button) == "table" and Addon.OnCentre(button) then
 			local db = type(button.db) == "table" and button.db or nil
-			local x, y = Addon.EdgePoint(Num(db and db.minimapPos) or Num(button.minimapPos), sw, sh, radius)
+			local x, y = Addon.EdgePoint(Num(db and db.minimapPos) or Num(button.minimapPos), sw, sh, radius, shape)
 			pcall(Addon.PlaceAt, button, x, y)
 		end
 	end
 end
 
--- an own button's offset stretched from the map it fits onto the shown part
+-- an own button from the map it was laid for onto the shown part's edge
 function Addon.LayOne(button)
 	local at = Addon.at[button]
 	local x, y = Addon.OnCentre(button)
-	if not (at and x and Addon.Near(at.x, x) and Addon.Near(at.y, y)) then
-		return   -- (not seen yet, or placed otherwise: Addon.See takes it next time)
+	if not (at and x and Addon.Near(at.x, x) and Addon.Near(at.y, y)) or at.free then
+		return   -- (not seen yet, placed otherwise or near the middle: left as it is)
 	end
-	if Addon.Near(at.w, Addon.layW) and Addon.Near(at.h, Addon.layH) then
+	local w, h, round = Addon.layW, Addon.layH, Addon.layRound
+	if Addon.Near(at.w, w) and Addon.Near(at.h, h) and at.round == round then
 		return
 	end
-	local nx, ny = Addon.Stretch(at.x, at.w, Addon.layW), Addon.Stretch(at.y, at.h, Addon.layH)
+	local nx, ny = Addon.Fit(at.x, at.y, at.w, at.h, at.round, w, h, round)
 	if pcall(Addon.PlaceAt, button, nx, ny) then
-		at.x, at.y, at.w, at.h = nx, ny, Addon.layW, Addon.layH
+		at.x, at.y, at.w, at.h, at.round = nx, ny, w, h, round
 	end
 end
 
@@ -2050,13 +2074,12 @@ function Addon.Lay()
 	if not (cw and ch and sw and sh and cw > 0 and ch > 0) then
 		return
 	end
-	Addon.LayLibrary(cw, ch, sw, sh)
-	Addon.layW, Addon.layH = sw, sh
+	local shape = Addon.Shape()
+	Addon.LayLibrary(sw, sh, shape)
+	Addon.layW, Addon.layH, Addon.layRound = sw, sh, shape == "ROUND"
 	Addon.ForOwn(Addon.LayOne)
 end
 
--- The minimap's frame about to change ("see": each own button's place kept with the map it was laid for) or
--- changed ("lay": every button on the shown part's edge); MinimapPanel asks, Services on or off. Makes nothing.
 -- buttons given back (Addon.Give) or `force`: each on the shown part's edge (seen first: one made since is laid for
 -- the map as it is)
 function Addon.Settle(force)
@@ -2068,11 +2091,11 @@ function Addon.Settle(force)
 	Addon.Lay()
 end
 
+-- The minimap's frame about to change ("see": each own button's place kept with the map it was laid for) or
+-- changed ("lay": every button on the shown part's edge); MinimapPanel asks, Services on or off. Makes nothing.
 function M:AddonButtonsOnMap(step)
-	if step == "see" then
-		Addon.See()
-	else
-		Addon.See()   -- (a button made since: laid for the map as it is)
+	Addon.See()   -- ("lay": a button made since, laid for the map as it is)
+	if step ~= "see" then
 		Addon.Lay()
 	end
 end
@@ -2103,8 +2126,8 @@ function M:DumpAddonButtons(print)
 		local at, x, y = Addon.at[button], Addon.OnCentre(button)
 		print("  own %s (%s): %s at %s, %s; fits %s", tostring(button:GetName()),
 			tostring(Addon.Maker(button:GetName())), Where(button), tostring(x and math.floor(x + 0.5)),
-			tostring(y and math.floor(y + 0.5)), at and (math.floor(at.w + 0.5) .. " x " .. math.floor(at.h + 0.5))
-			or "not seen")
+			tostring(y and math.floor(y + 0.5)), at and (at.free and "near the middle, left as it is"
+			or (math.floor(at.w + 0.5) .. " x " .. math.floor(at.h + 0.5) .. (at.round and " round" or ""))) or "not seen")
 	end)
 end
 
