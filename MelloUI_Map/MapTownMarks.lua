@@ -40,6 +40,7 @@
 --   Town.KindOfPicture(path)  a town kind by the picture a pin wears, nil for none
 --   Town.Mini(enabled)        the minimap's marks wanted (the map on) or not
 --   Town.Changed()            a kind's switch turned: the map's marks and the minimap's built again
+--   Town.HubSpec              (2.1.98) the look of a town's marks gathered into one (MapPins' hub)
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -52,6 +53,7 @@ local floor, abs = math.floor, math.abs
 
 local Town = {}
 ns.TownMarks = Town
+local W = MelloUI.Widgets
 
 local T = {
 	PLUGIN = "HandyNotes_NPCs_Forever",   -- its name among HandyNotes' plugins, and its folder
@@ -63,6 +65,16 @@ local T = {
 	BARE_SIZE = 18,
 	MINI = 13,                            -- on the minimap (the flight masters': MapLayers' MINI.SIZE)
 	OWNER = "Map town marks",             -- on Route's minimap layer
+	-- (2.1.98, pick 4 of worldmap_sketch/density) a town's marks gathered into one: the towns' gold seal (MapLayers'
+	-- SEAL ...), its members' three most common pictures inside it (MapPins' hub), a count on its edge
+	HUB_SIZE = 26,
+	SEAL = "badge_disc",
+	SEAL_GOLD = "selectedTrim",
+	SEAL_DISC = "raisedPanel",
+	SEAL_DARK = "innerPanel",
+	HUB_TITLE = "Town services",
+	HUB_LINE = "%s: %s",
+	HUB_CLICK = "Click: zoom in",
 	ICONS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\",
 	EVENTS = { "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "SKILL_LINES_CHANGED" },
 }
@@ -105,6 +117,15 @@ local byKey, byLayer = {}, {}
 for _, k in ipairs(Town.KINDS) do
 	k.layer = T.PREFIX .. k.key
 	byKey[k.key], byLayer[k.layer] = k, k
+end
+-- (2.1.98, pick 4 of worldmap_sketch/density) the kinds' importance where a hub shows as many of two (the sketch's
+-- order): these first, the rest in the page's order after them
+local HUB_FIRST = { "inn", "mail", "bank", "auction", "stable", "classtrainer", "proftrainer", "riding", "mounts" }
+for i, key in ipairs(HUB_FIRST) do
+	byKey[key].hubRank = i
+end
+for i, k in ipairs(Town.KINDS) do
+	k.hubRank = k.hubRank or #HUB_FIRST + i
 end
 Town.byKey = byKey
 
@@ -369,11 +390,41 @@ function Town.Zone(id, add)
 			add("town:" .. id .. ":" .. c, id, floor(c / 10000) / 10000, (c % 10000) / 10000, {
 				icon = Town.Icon(k), size = k.bare and T.BARE_SIZE or T.SIZE, lift = k.bare and k.icon or nil,
 				enter = node.enter, leave = node.leave, click = node.click,
-				right = true, data = { T.PLUGIN, id, c }, kind = k.key,
+				right = true, data = { T.PLUGIN, id, c }, kind = k.key, hubRank = k.hubRank,
 			})
 		end
 	end
 end
+
+-- (2.1.98, pick 4) a hub's tooltip: the kinds it holds, the most of them first, and its click (MapPins' members:
+-- Map.lua's Spread glides in until they part)
+local function HubTip(pin)
+	local count, order = {}, {}
+	for _, m in ipairs(pin.members or {}) do
+		local k = byKey[(m.ownSpec or m.spec).kind]
+		if k then
+			if not count[k] then
+				order[#order + 1] = k
+			end
+			count[k] = (count[k] or 0) + 1
+		end
+	end
+	table.sort(order, function(a, b)
+		if count[a] ~= count[b] then
+			return count[a] > count[b]
+		end
+		return a.label < b.label
+	end)
+	local lines = {}
+	for i, k in ipairs(order) do
+		lines[i] = W.Tr(T.HUB_LINE):format(W.Tr(k.label), count[k])
+	end
+	lines[#lines + 1] = W.Tr(T.HUB_CLICK)
+	return W.Tr(T.HUB_TITLE), table.concat(lines, "\n")
+end
+
+Town.HubSpec = { icon = T.ICONS .. T.SEAL, size = T.HUB_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC, rim = 2,
+	disc = T.SEAL_DARK, edge = 1, sub = 1, plain = true, tip = HubTip, hub = true }
 
 --------------------------------------------------------------------------------
 -- The minimap: the same marks round you, on Route's minimap layer

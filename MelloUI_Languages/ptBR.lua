@@ -2505,7 +2505,9 @@ Lang:Add("ptBR", {
 	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Mapa: a água em suas cores reais, ondas chegando à praia, entradas de cavernas marcadas.", -- draft
 	["Animated Waves"] = "Ondas animadas", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "No mapa pintado, de perto, as ondas ao longo das costas rolam em direção à praia. Desligado: ficam paradas.", -- draft
-	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Mapa: marcas mais calmas, menos ao afastar o zoom, imagens sem moldura, nomes de zona menores.", -- draft
+	["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Mapa: menos marcas ao afastar o zoom, nada de marcas empilhadas, os serviços de uma cidade reunidos em uma só.", -- draft
+	["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "Mapa: nomes de zona em versaletes com um brilho suave, os níveis pequenos embaixo.", -- draft
+	["Town services"] = "Serviços da cidade", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Mapa: as linhas dos barcos são inícios curtos saindo de cada cais. Aponte para um cais para ver as rotas inteiras.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Coordenadas no chat, como 45.2 63.8 ou 45, 63, viram link: um clique mostra o caminho até lá. Você também pode digitar /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Bate-papo: na visão Mínima, clique no nome do idioma na linha em que você digita para trocar o idioma que você fala.", -- draft

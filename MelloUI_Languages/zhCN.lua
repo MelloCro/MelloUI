@@ -2505,7 +2505,9 @@ Lang:Add("zhCN", {
 	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "地图：水呈现真实的颜色，海浪涌向岸边，标出洞穴入口。", -- draft
 	["Animated Waves"] = "动态海浪", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "在绘制地图上放大时，海岸边的波浪会涌向岸边。关闭：波浪保持静止。", -- draft
-	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "地图：标记更清爽，缩小时更少，图标去掉边框，区域名称更小。", -- draft
+	["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "地图：缩小时标记更少，标记不再堆叠，城镇的服务合并为一个。", -- draft
+	["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "地图：区域名称更小巧，带柔和光晕，等级以小字显示在下方。", -- draft
+	["Town services"] = "城镇服务", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "地图：船只航线只显示从各码头出发的一小段。指向码头可看到完整航线。", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "聊天中的坐标（如 45.2 63.8 或 45, 63）会变成链接：点击即可显示前往该处的路线。也可以输入 /way 45.2 63.8。", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "聊天：在极简视图中，点击输入行上的语言名称即可切换你说的语言。", -- draft

@@ -180,7 +180,8 @@ local CHANGELOG = {
 	{ version = "2.1.98", lines = {
 		"Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom.",
 		"Map: Painted map on the map's layers page brings back the game's map art.",
-		"Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names.",
+		"Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one.",
+		"Map: zone names in small capitals with a soft glow, their levels small underneath.",
 		"Map: boat lines are short starts out of each dock. Point at a dock for its whole routes.",
 		"Map: water in its true colours, waves rolling in, cave entrances marked.",
 	} },
@@ -212,7 +213,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.98"] = { "=map", "=map", "=map", "=map", "Map.waves" },
+	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 	["2.1.96"] = { false, false, false, false },
 	["2.1.95"] = { false, "UnitFrames.detachTargetCast" },

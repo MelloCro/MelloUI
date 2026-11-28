@@ -2505,7 +2505,9 @@ Lang:Add("ruRU", {
 	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Карта: вода в своих настоящих цветах, набегающие волны, отмеченные входы в пещеры.", -- draft
 	["Animated Waves"] = "Живые волны", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "На нарисованной карте вблизи волны у берегов накатывают на берег. Выключено: волны неподвижны.", -- draft
-	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Карта: спокойнее метки, меньше при отдалении, картинки без рамок, названия зон мельче.", -- draft
+	["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Карта: меньше меток при отдалении, метки больше не громоздятся друг на друга, услуги города собраны в одну.", -- draft
+	["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "Карта: названия зон мелкими заглавными с мягким свечением, уровни мелко под ними.", -- draft
+	["Town services"] = "Услуги города", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Карта: линии кораблей — короткие начала от каждой пристани. Наведите на пристань, чтобы увидеть маршруты целиком.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Координаты в чате, например 45.2 63.8 или 45, 63, становятся ссылкой: щелчок показывает путь туда. Можно также ввести /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Чат: в виде «Минимальный» щёлкните по названию языка в строке ввода, чтобы сменить язык, на котором вы говорите.", -- draft

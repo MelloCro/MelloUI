@@ -2580,7 +2580,9 @@ Lang:Add("frFR", {
 	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Carte : l’eau dans ses vraies couleurs, des vagues qui roulent vers le rivage, les entrées de grottes marquées.", -- draft
 	["Animated Waves"] = "Vagues animées", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "Sur la carte peinte, de près, les vagues le long des côtes roulent vers le rivage. Désactivé : elles restent immobiles.", -- draft
-	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Carte : des marqueurs plus calmes, moins nombreux en dézoomant, des images sans cadre, des noms de zone plus petits.", -- draft
+	["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Carte : moins de marques en dézoomant, plus de marques empilées, les services d'une ville réunis en une seule.", -- draft
+	["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "Carte : noms de zones en petites capitales avec un léger halo, leurs niveaux en petit dessous.", -- draft
+	["Town services"] = "Services de la ville", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Carte : les lignes de bateaux sont de courts départs depuis chaque quai. Pointez un quai pour voir ses trajets entiers.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Les coordonnées du chat, comme 45.2 63.8 ou 45, 63, deviennent un lien : un clic montre le chemin jusque-là. Vous pouvez aussi taper /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Discussion : dans la vue Minimale, cliquez sur le nom de la langue dans la ligne de saisie pour changer la langue que vous parlez.", -- draft

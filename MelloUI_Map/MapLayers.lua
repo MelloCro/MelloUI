@@ -80,7 +80,6 @@ local T = {
 	ARROW_FILE = "Interface\\Minimap\\MinimapArrow",  -- (if the atlas is missing)
 	-- the stack (MapPins' layer order): the places under the group, the group under the player; (2.1.65) your corpse
 	-- over the group, as the game's own map stacks it (Blizzard_WorldMap.lua: PIN_FRAME_LEVEL_CORPSE after the group's)
-	SPIRITS_FROM = 2.5,      -- (2.1.92) the spirit healers from a zone's zoom on (MapAddonPins' ZONE_FROM: as other pins)
 	SPIRITS_AGAIN = 5,       -- (2.1.92) ... their list asked again this often while Questie's is not ready yet
 	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
 		flights = 14, quests = 20,
@@ -91,21 +90,39 @@ local T = {
 	PIN_GOAL = "goal_pin",   -- the game's waypoint, while Route is off
 	NAMES_FROM = 1,          -- (M2) the zone names from (2.1.98, pick A: "the world shows zone names and capitals") the world's zoom ...
 	NAMES_TO = 6.5,          -- ... to a zone's (closer, the zone's own art names its places)
-	NAME_SHADE = 0.6,        -- the soft shade under a name
-	NAME_GAP = 6,            -- px kept free round a name
+	-- (2.1.98; the user, 2026-11-28: "we need to redesign how the map zone names and levels are shown", then the pick
+	-- "A and 4" of worldmap_sketch/density -- A, Atlas: small capitals in the title face, a soft halo, no plate; the
+	-- level range small under it in its difficulty colour) the halo: a faint shade round the name and its text's
+	-- shadow (NAME_HALO of innerPanel, NAME_SHADOW its offset)
+	NAME_SHADE = 0.3,
+	NAME_FEATHER = 8,
+	NAME_HALO = 0.9,
+	NAME_SHADOW = 1,
+	NAME_GAP = 3,            -- px kept free beside a name (2.1.98: 3, the names step aside before they give way) ...
+	NAME_PAD = 1,            -- ... and above and below it
 	LEVEL_GAP = 0,           -- (2.1.55) px between a zone's name and its level line under it
-	LEVEL_H = 13,            -- ... the line's height in the names' room
-	-- (2.1.98; the user, 2026-11-28: "we need to tune the Font sizes to not take that much space") the names' size by
-	-- the zoom: NAME_SMALL of the face at the world's and a continent's zoom (to NAME_SMALL_TO), the whole face from
-	-- NAME_FULL_AT (a zone's), in between by the zoom's log
-	NAME_SMALL = 0.62,
-	NAME_SMALL_TO = 1.4,
-	NAME_FULL_AT = 4,
+	LEVEL_H = 8,             -- ... the line's height in the names' room
+	-- the names' size by the zoom ("we need to tune the Font sizes to not take that much space"): NAME_SMALL of the
+	-- face at the world's and a continent's zoom, NAME_FULL from a zone's (NAME_FULL_AT); the level line LEVEL_SCALE
+	-- of its small face at every zoom. (The user, 2026-11-28: "many zone names dont even appear": the sketch's 11, 13
+	-- and 10 px were drawn on the simulator's picture of the map, 1.4063 of its px a UI unit -- 7.8, 9.2 and 7.1 units)
+	NAME_SMALL = 0.49,
+	NAME_FULL = 0.58,
+	NAME_FULL_AT = 2.5,
+	LEVEL_SCALE = 0.71,
+	-- (2.1.98) where a name's own place is taken: these places round it in turn (a share of its room's half width,
+	-- of its room's height), the first free one; none free: left out at that zoom (the last ones far enough to clear
+	-- a mark standing on its point)
+	NAME_STEPS = { { 0, 0 }, { 0, -0.5 }, { 0, 0.5 }, { -0.6, 0 }, { 0.6, 0 }, { -0.5, -0.5 }, { 0.5, -0.5 },
+		{ -0.5, 0.5 }, { 0.5, 0.5 }, { 0, -1.2 }, { 0, 1.2 }, { 0, -1.6 }, { 0, 1.6 } },
 	PLACES_FROM = 1.15,      -- the towns, (2.1.98) the doors and the docks from a continent's zoom on (the world's: too many)
 	-- (2.1.98; the user, 2026-11-28: "we are still suffering ... with all of the different icons on the map", then the pick
 	-- "A and 3" of worldmap_sketch/marks: the world shows the zone names and the capitals, a continent the doors, the docks
 	-- and the towns too, a zone the flight masters and the caves too) the flight masters from a zone's zoom on
 	FLIGHTS_FROM = 2.5,
+	-- (2.1.98, pick 4 of worldmap_sketch/density: "close in adds caves and town services") the caves and the spirit
+	-- healers from here on (MapPins' CLOSE_FROM: the town marks' too)
+	CLOSE_FROM = 6,
 	PIN_SIZE = 18,
 	-- (2.1.0, qu-01: the user's pick W1, "every kind at 16 px"; 2.1.98: from a continent's zoom on) pins of one kind that
 	-- touch become one (MapPins' merge: the docks of one harbour within DOCK_MERGE px)
@@ -437,7 +454,7 @@ end
 -- (2.1.92; the user, 2026-11-27: "Spirit Healer Locations are not shown on the MelloUI Map") the spirit healers: the
 -- client's own graveyards of each zone (C_DeathInfo.GetGraveyardsForMap -- what the game's own map shows them from,
 -- its SelectableGraveyardDataProvider), in MelloUI's spirit healer picture, the graveyard's name on hover, from a
--- zone's zoom on (T.SPIRITS_FROM). Read once a session, as the map first opens: they do not move. The Travel group's
+-- zone's zoom on (2.1.98: close in, T.CLOSE_FROM). Read once a session, as the map first opens: they do not move. The Travel group's
 -- Spirit healers switch (Map.lua); the minimap wears them by the same switch (Layers.MiniSpirits)
 local function SpiritTip(pin)
 	return pin.data
@@ -1334,20 +1351,31 @@ end
 
 local NAMES = { list = {}, boxes = {} }
 
+local Capitals = ns.Pins.Capitals   -- (2.1.98, pick A: the names in capitals; the capitals' names too)
+
+-- (2.1.98, pick A) the halo: the text's shadow, by the palette
+local function Halo(fs)
+	W.Paint(fs, "innerPanel", "shadow", T.NAME_HALO)
+	fs:SetShadowOffset(T.NAME_SHADOW, -T.NAME_SHADOW)
+end
+
 local function NameOf(p)
 	local label = NAMES.list[p]
 	if label then
 		return label
 	end
 	local frame = NAMES.frame
-	local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	-- (2.1.98, pick A: the sketch's dark edge round each letter -- the game's outlined face, its title face kept)
+	local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLargeOutline")
 	local Kit = MelloUI.Kit
 	if Kit and Kit.TitleFont then
 		Kit:TitleFont(fs, true)
 	end
 	W.Paint(fs, "text", "text")
-	fs:SetText(p.name)
-	local band = MelloUI.Shade and MelloUI.Shade:Band(frame, { colour = "innerPanel", alpha = T.NAME_SHADE, feather = 14 })
+	Halo(fs)
+	fs:SetText(Capitals(p.name))
+	local band = MelloUI.Shade and MelloUI.Shade:Band(frame, { colour = "innerPanel", alpha = T.NAME_SHADE,
+		feather = T.NAME_FEATHER })
 	if band then
 		band:Anchor(fs, 2, 1)
 		band:SetShown(false)
@@ -1359,21 +1387,22 @@ local function NameOf(p)
 	return label
 end
 
--- (2.1.55) the level line under a name: made the first time a zone shows one, in the names' face, smaller
+-- (2.1.55) the level line under a name: made the first time a zone shows one; (2.1.98, pick A) in the small body
+-- face, at one size, with the names' halo
 local function LevelLine(label)
 	local lv = label.lv
 	if not lv then
-		lv = NAMES.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		local Kit = MelloUI.Kit
-		if Kit and Kit.TitleFont then
-			Kit:TitleFont(lv, true)
+		lv = NAMES.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmallOutline")
+		if lv.SetTextScale then
+			lv:SetTextScale(T.LEVEL_SCALE)
 		end
+		Halo(lv)
 		lv:SetPoint("TOP", label.fs, "BOTTOM", 0, -T.LEVEL_GAP)
 		lv:Hide()
 		label.lv = lv
 		-- (the names' soft shade under it too: seen in the real client, the red line was hard to read on the painting)
 		local band = MelloUI.Shade and MelloUI.Shade:Band(NAMES.frame, { colour = "innerPanel", alpha = T.NAME_SHADE,
-			feather = 14 })
+			feather = T.NAME_FEATHER })
 		if band then
 			band:Anchor(lv, 2, 1)
 			band:SetShown(false)
@@ -1383,26 +1412,17 @@ local function LevelLine(label)
 	return lv
 end
 
--- (2.1.98) the names' size at zoom z (a share of the face: NAME_SMALL ... 1)
+-- (2.1.98) the names' size at zoom z (a share of the face: NAME_SMALL, from a zone's zoom NAME_FULL)
 local function NameScale(z)
-	if z <= T.NAME_SMALL_TO then
-		return T.NAME_SMALL
-	elseif z >= T.NAME_FULL_AT then
-		return 1
-	end
-	local t = math.log(z / T.NAME_SMALL_TO) / math.log(T.NAME_FULL_AT / T.NAME_SMALL_TO)
-	return floor((T.NAME_SMALL + (1 - T.NAME_SMALL) * t) * 20 + 0.5) / 20   -- in steps of 0.05: few font rebuilds
+	return z < T.NAME_FULL_AT and T.NAME_SMALL or T.NAME_FULL
 end
 
--- a name (and its level line) at size s, written only when it changed
+-- a name at size s, written only when it changed (its level line keeps its one size)
 local function ScaleName(label, s)
 	if label.s ~= s then
 		label.s = s
 		if label.fs.SetTextScale then
 			label.fs:SetTextScale(s)
-		end
-		if label.lv and label.lv.SetTextScale then
-			label.lv:SetTextScale(s)
 		end
 	end
 end
@@ -1411,9 +1431,6 @@ end
 local function SetLevel(label, text, r, g, b)
 	if text then
 		local lv = LevelLine(label)
-		if label.s and lv.SetTextScale then
-			lv:SetTextScale(label.s)
-		end
 		if label.lvText ~= text then
 			label.lvText = text
 			lv:SetText(text)
@@ -1449,6 +1466,76 @@ local function HideName(label)
 			label.lvBand:SetShown(false)
 		end
 	end
+end
+
+-- a name's room at size s: half its width and height (with the gap kept free round it) and its level line's reach
+-- down under it
+local function NameRoom(label, s, lvText)
+	return label.w * s / 2 + T.NAME_GAP, label.h * s / 2 + T.NAME_PAD, lvText and T.LEVEL_H or 0
+end
+
+-- (2.1.98) a box clear of the first n of boxes
+local function Clear(boxes, n, x0, y0, x1, y1)
+	for i = 1, n do
+		local b = boxes[i]
+		if not (x1 < b[1] or x0 > b[3] or y1 < b[2] or y0 > b[4]) then
+			return false
+		end
+	end
+	return true
+end
+
+-- (2.1.98; the user, 2026-11-28: "many zone names dont even appear") a name of room hw, hh, down laid at its point
+-- (x, y) or the first free place round it (NAME_STEPS): first a place clear of the marks too (soft, nSoft: the map's
+-- marks shown, MapPins' markBoxes), else one clear of the other names only (a mark over it then); its box added after
+-- the first n boxes; hands back the new count and the place (nil where none is free)
+local function LayName(boxes, n, x, y, hw, hh, down, soft, nSoft)
+	local tall = 2 * hh + down
+	for pass = (soft and nSoft > 0) and 1 or 2, 2 do
+		for _, step in ipairs(T.NAME_STEPS) do
+			local px, py = x + step[1] * hw, y + step[2] * tall
+			local x0, y0, x1, y1 = px - hw, py - hh, px + hw, py + hh + down
+			if Clear(boxes, n, x0, y0, x1, y1) and (pass == 2 or Clear(soft, nSoft, x0, y0, x1, y1)) then
+				n = n + 1
+				local b = boxes[n]
+				if not b then
+					b = {}
+					boxes[n] = b
+				end
+				b[1], b[2], b[3], b[4] = x0, y0, x1, y1
+				return n, px, py
+			end
+		end
+	end
+	return n, nil, nil
+end
+
+-- (2.1.98, pick 4 of worldmap_sketch/density: "zone names win over minor marks") the zone names' boxes at scale k
+-- and zoom z for MapPins' Apart (Pins.nameBoxes: a minor mark gives way where a name stands): the names of the
+-- canvas's cull box laid among themselves as Labels lays them (LayName), in the canvas's whole pixels: the boxes
+-- ({ x0, y0, x1, y1 } each) and their count; none past the names' zooms
+local nameBoxes = {}
+function Layers.NameBoxes(k, z)
+	local c = S.canvas
+	if not (c and c.places and NAMES.frame and c.box[1]) or z > T.NAMES_TO then
+		return nameBoxes, 0
+	end
+	local on = z >= T.NAMES_FROM
+	local Levels = ns.Levels
+	local scale = NameScale(z)
+	local box, n = c.box, 0
+	for _, p in ipairs(c.places) do
+		local at = p.label
+		if at and (on or p.isle) then
+			local wx, wy = p.left + at[1] * p.w, p.top + at[2] * p.h
+			if wx > box[1] and wx < box[3] and wy > box[2] and wy < box[4] then
+				local label = NameOf(p)
+				local hw, hh, down = NameRoom(label, scale, Levels and Levels.Line(p.id))
+				n = LayName(nameBoxes, n, wx * k, wy * k, hw, hh, down)
+			end
+		end
+	end
+	return nameBoxes, n
 end
 
 function Layers.Labels()
@@ -1499,24 +1586,12 @@ function Layers.Labels()
 					lvText, lr, lg, lb = Levels.Line(p.id)
 				end
 				ScaleName(label, scale)
-				local down = lvText and T.LEVEL_H * scale or 0
-				local hw, hh = label.w * scale / 2 + T.NAME_GAP, label.h * scale / 2 + 2
-				for i = 1, n do
-					local b = boxes[i]
-					if not (x + hw < b[1] or x - hw > b[3] or y + hh + down < b[2] or y - hh > b[4]) then
-						fits = false
-						break
-					end
-				end
+				local hw, hh, down = NameRoom(label, scale, lvText)
+				local px, py
+				n, px, py = LayName(boxes, n, x, y, hw, hh, down, pins.markBoxes, pins.nMarks or 0)
+				fits = px ~= nil
 				if fits then
-					n = n + 1
-					local b = boxes[n]
-					if not b then
-						b = {}
-						boxes[n] = b
-					end
-					b[1], b[2], b[3], b[4] = x - hw, y - hh, x + hw, y + hh + down
-					label.fs:SetPoint("CENTER", frame, "TOPLEFT", x, -y)
+					label.fs:SetPoint("CENTER", frame, "TOPLEFT", px, -py)
 					if not label.shown then
 						label.shown = true
 						label.fs:Show()
@@ -1881,9 +1956,16 @@ function Layers.Init(canvas, pins)
 	pins:Layer("transports", T.ORDER.transports, { minZ = T.PLACES_FROM, merge = T.DOCK_MERGE, nudge = true })
 	pins:Layer("places", T.ORDER.places, { maxZ = T.NAMES_TO, nudge = true })
 	pins:Layer("towns", T.ORDER.towns, { minZ = T.PLACES_FROM, maxZ = T.NAMES_TO, nudge = true })
-	pins:Layer("flights", T.ORDER.flights, { minZ = T.FLIGHTS_FROM })
-	pins:Layer("cavemouths", T.ORDER.cavemouths, { minZ = T.FLIGHTS_FROM, merge = T.MARK_SIZE, nudge = true })
-	pins:Layer("spirits", T.ORDER.spirits, { minZ = T.SPIRITS_FROM })   -- (2.1.92: from a zone's zoom on)
+	-- (2.1.98, pick 4: a flight master gives way to a capital, a door or a dock where they would touch, counted on its
+	-- badge)
+	pins:Layer("flights", T.ORDER.flights, { minZ = T.FLIGHTS_FROM, yield = true })
+	-- (2.1.98, pick 4 of worldmap_sketch/density: the caves and the spirit healers close in only, giving way to a more
+	-- important mark -- counted on its badge -- and to a zone's name)
+	pins:Layer("cavemouths", T.ORDER.cavemouths, { minZ = T.CLOSE_FROM, merge = T.MARK_SIZE, yield = true,
+		under = true })
+	pins:Layer("spirits", T.ORDER.spirits, { minZ = T.CLOSE_FROM, yield = true, under = true })
+	pins.nameBoxes = Layers.NameBoxes
+	pins.nameScale = NameScale   -- (2.1.98, pick A: the capitals' names at the zone names' size)
 	pins:Layer("route", T.ORDER.route)
 	pins:Layer("gossip", T.ORDER.gossip)
 	pins:Layer("group", T.ORDER.group)

@@ -1601,7 +1601,11 @@ function AddonPins.Init(canvas, pins)
 	local objectives = pins:Layer(LAYER.questObjectives, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.52: too)
 	S.ours[zone.frame], S.ours[cont.frame], S.ours[world.frame], S.ours[givers.frame] = true, true, true, true
 	S.ours[objectives.frame] = true
-	pins:Layer(LAYER.town, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.53: the town marks, as the zone's)
+	-- (2.1.53: the town marks, as the zone's; 2.1.98, pick 4 of worldmap_sketch/density: close in only, giving way to
+	-- a more important mark and to a zone's name, a town's gathered into one hub until zoomed right in)
+	local Town = ns.TownMarks
+	pins:Layer(LAYER.town, T.ORDER.zone, { minZ = ns.Pins.T.CLOSE_FROM, yield = true, under = true,
+		hub = Town and Town.HubSpec })
 end
 
 -- (the API's pins added before the map's places were made: laid at its first open, the canvas laid out)

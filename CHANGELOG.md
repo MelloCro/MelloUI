@@ -4,11 +4,13 @@
 
 - Map: Kalimdor, the Eastern Kingdoms and Zephras Isle are painted anew from the game's own world. Every coast, river, road, forest, rock and town is where it really is, and the map stays sharp from the whole world down to a village. Forests open up along roads, rivers, buildings, dungeon entrances and caves, and every building, bridge, dock and pier shows the game's own picture of it, sharp up close: Booty Bay's harbour, Stormwind's streets and canals, Thandol Span.
 - Map: Painted map on the map's layers page switches back to the game's own map art.
-- Map: calmer marks. The whole world shows zone names and capitals only, dungeons, docks and towns join in at a continent, flight masters at a zone. Dungeons, raids, docks, flight masters and mailboxes show their picture without its round or square frame, all at the size of the rares and chests. Zone names are smaller when zoomed out.
+- Map: calmer marks. The whole world shows zone names and capitals only, dungeons, docks and towns join in at a continent, flight masters at a zone, and caves, spirit healers and town services only when zoomed in close. Where two marks would touch, the more important one stays and a small number on it counts the ones behind it. Zone names win over the small marks. Dungeons, raids, docks, flight masters and mailboxes show their picture without its round or square frame, all at the size of the rares and chests.
+- Map: a town's services gather into one mark with its three most common kinds and a count, until you zoom right in. Point at it for the list, click it to zoom in.
+- Map: zone and city names are in small capitals with a dark edge and a soft glow instead of a dark band, smaller when zoomed out, and the level range sits small under a zone's name in its difficulty colour. A name whose spot is taken by another name or a mark moves aside instead of disappearing, so far more zones are named when zoomed out.
 - Map: the boat and zeppelin lines are short fading starts out of each dock. Point at a dock to see its whole routes.
 - Map: water wears its own colour from the game's data: Felwood's fel green, lava in Searing Gorge, Burning Steppes and on Fire Plume Ridge, Un'Goro's tar pits, swamps, hot springs and sandy pools.
 - Map: close in, the waves along the coasts roll in toward the shore. Animations > Travel > Animated Waves keeps them still.
-- Map: cave entrances are marked, from a zone's zoom, with the Caves switch on the map's layers page.
+- Map: cave entrances are marked when zoomed in close, with the Caves switch on the map's layers page.
 - Fixed: with Spoken narrating as you logged in, Voice Over could show an error ("attempt to index field 'db'").
 
 ## 2.1.97

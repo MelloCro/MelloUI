@@ -244,6 +244,7 @@ do
 		main = setmetatable({}, weak),       -- [region] = { key, how, alpha }: fill, vertex, text
 		backdrop = setmetatable({}, weak),   -- [frame] = { key, how, alpha }
 		border = setmetatable({}, weak),
+		shadow = setmetatable({}, weak),     -- (2.1.98) a text's shadow (the map's names' halo)
 	}
 	local paintedFrom, listening = nil, false
 	local paintedDim = 0   -- (1.2.4) Dark Mode's dim painted last (Look.DimStamp)
@@ -279,7 +280,7 @@ do
 	end
 
 	local function Apply(region, key, how, alpha, e)
-		local c = Colours(how == "text", region)[key]
+		local c = Colours(how == "text" or how == "shadow", region)[key]
 		if not c then
 			return
 		end
@@ -317,6 +318,8 @@ do
 			region:SetBackdropBorderColor(c[1], c[2], c[3], alpha)
 		elseif how == "swipe" then
 			region:SetSwipeColor(c[1], c[2], c[3], alpha)   -- (a Cooldown's swipe: the widget column's ring)
+		elseif how == "shadow" then
+			region:SetShadowColor(c[1], c[2], c[3], alpha)   -- (2.1.98: a text's shadow, its offset the caller's)
 		end
 	end
 

@@ -85,7 +85,8 @@
 --   spec.number = text               (2.1.0, the dungeon map) a number in the pin's middle (a boss's place in its
 --                                    dungeon's order), in the palette's spec.numberKey (default text)
 --   spec.label = true                the pin's name (pin.name) beside it where it covers no pin and no other name,
---                                    else left out at that zoom (its hover still names it); pins.labelBoxes the boxes
+--                                    else left out at that zoom (its hover still names it); (2.1.98) pins.markBoxes
+--                                    the ranked marks' boxes shown now (the zone names step off them); pins.labelBoxes the boxes
 --                                    of the names shown now (the zone names keep clear of them)
 -- (2.1.55, the map's level labels: MapLevels.lua's pills and fishing badges)
 --   spec.wide = px                   an oblong pin: this wide, spec.size high (a pill: its picture drawn at that width)
@@ -97,6 +98,17 @@
 --   opts.cull = true                 (a layer's) a pin of it that would cover one laid before it is not shown at that
 --                                    zoom; its pins laid the heaviest first (spec.weight), as the zone names the
 --                                    biggest first -- worked out with the pins kept apart (Apart)
+-- (2.1.98; the user, 2026-11-28, the pick "A and 4" of worldmap_sketch/density: "one per spot", "zone names win over
+-- minor marks", "a town's services gather into one hub")
+--   Pins.RANK[layer name] = n        the map's own marks' rank: laid the highest first (the other layers by their
+--                                    order, before them)
+--   opts.yield = true                (a layer's) a pin of it that would cover a ranked mark laid before it is not
+--                                    shown at that zoom, and counted on that mark's badge (pin.behind)
+--   opts.under = true                (a layer's) a pin of it inside a zone's name is not shown at that zoom (the
+--                                    names' boxes: pins.nameBoxes(k, z), MapLayers' NameBoxes)
+--   opts.hub = spec                  (a layer's) below T.HUB_TO its pins within T.HUB_PX gather, T.HUB_MIN or more
+--                                    becoming one hub in this look (pin.hub; its own spec kept in pin.ownSpec): its
+--                                    members' three most common pictures inside it, its count on the badge
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -133,8 +145,24 @@ local T = {
 	-- (2.1.50) the pins shown at most, by zoom (canvas.z: a continent below 2.5, a zone filling the view about 19):
 	-- { below this zoom, at most }, the last for any zoom past them. Redridge with 16 quests showed 417 at its most
 	CAP = { { 2.5, 300 }, { 10, 500 }, { 25, 700 }, { math.huge, 900 } },
-	NAME_SHADE = 0.6,   -- the soft shade under a name (the zone names')
+	NAME_SHADE = 0.3,   -- the soft shade under a name (the zone names': 2.1.98, pick A, a faint halo) ...
+	NAME_HALO = 0.9,    -- ... and its text's shadow (MapLayers' NAME_HALO)
+	-- (2.1.98; the user, 2026-11-28: "we need to redesign when and how many icons are shown depending on the zoom level
+	-- to avoid the map getting overcrowded with icons", then the pick "A and 4" of worldmap_sketch/density) the tiers:
+	-- the caves, the spirit healers and the town marks only close in (from CLOSE_FROM); a town's marks gathered into one
+	-- hub (HUB_MIN or more within HUB_PX) until HUB_TO
+	CLOSE_FROM = 6,
+	HUB_TO = 16,
+	HUB_PX = 40,
+	HUB_MIN = 3,
+	HUB_KID = { 14, 11, 10 },   -- a hub's pictures' size by how many it shows (1, 2, 3), and their distance apart
+	HUB_KID_AT = 0.24,          -- ... their distance from the hub's middle, a share of its size
 }
+-- (2.1.98, pick 4: one mark a spot) the marks' rank where two would touch -- the higher stays, a lower one of a layer
+-- that yields (opts.yield) gives way and is counted on its badge; the layers without a rank (the quests', the levels')
+-- keep their order as before, and come first
+Pins.RANK = { places = 9.9, entrances = 9.8, transports = 9.7, flights = 9.6, towns = 9.5, addons_town = 9.4,
+	spirits = 9.3, cavemouths = 9.2 }
 Pins.T = T
 
 local function CellOf(wx, wy)
@@ -156,7 +184,7 @@ function Pins.New(canvas)
 		dirty = true,
 		-- (2.1.0) the pins kept apart: the layers that take part (the highest first), the zoom and the cull box they were
 		-- worked out at, a pin of them set or gone since; the names' boxes shown now
-		apartLayers = {}, apart = { k = nil, cuts = nil, dirty = true }, labelBoxes = {}, nLabels = 0,
+		apartLayers = {}, apart = { k = nil, cuts = nil, dirty = true }, labelBoxes = {}, nLabels = 0, markBoxes = {}, nMarks = 0,
 	}, Pins)
 	made[self] = true
 	return self
@@ -174,7 +202,12 @@ function Pins:Layer(name, order, opts)
 	f:EnableMouse(false)
 	layer = { name = name, frame = f, pins = {}, pool = {}, on = true, minZ = opts.minZ or 0, maxZ = opts.maxZ or math.huge,
 		order = order or 1, merge = opts.merge, nudge = opts.nudge and true or nil, cull = opts.cull and true or nil,
-		priority = opts.priority or order or 1 }
+		priority = opts.priority or order or 1,
+		-- (2.1.98, pick 4) yield: covered by a higher mark, gives way (counted on its badge); under: gives way to a zone's
+		-- name too; hub = hubSpec: its pins gathered (HUB_MIN or more within HUB_PX) into one under that look until HUB_TO
+		rank = Pins.RANK[name] or order or 1, ranked = Pins.RANK[name] and true or nil,
+		yield = opts.yield and true or nil, under = opts.under and true or nil,
+		hubSpec = opts.hub }
 	self.layers[name] = layer
 	if not self.buckets[layer.priority] then
 		self.buckets[layer.priority] = {}
@@ -182,10 +215,10 @@ function Pins:Layer(name, order, opts)
 		list[#list + 1] = layer.priority
 		table.sort(list, function(a, b) return a > b end)
 	end
-	if layer.merge or layer.nudge or layer.cull then
+	if layer.merge or layer.nudge or layer.cull or layer.yield or layer.hubSpec then
 		local list = self.apartLayers
 		list[#list + 1] = layer
-		table.sort(list, function(a, b) return a.order > b.order end)
+		table.sort(list, function(a, b) return a.rank > b.rank end)
 		self.apart.dirty = true
 	end
 	return layer
@@ -274,6 +307,11 @@ local function HideTex(pin)
 		end
 		if tex.badge then
 			tex.badge:Hide()
+		end
+		if tex.kids then
+			for _, kid in ipairs(tex.kids) do
+				kid:Hide()
+			end
 		end
 		if tex.label then
 			tex.label.fs:Hide()
@@ -604,18 +642,47 @@ local function Badge(pin, tex)
 	return b
 end
 
+-- (2.1.98, pick A of worldmap_sketch/density) a name in capitals -- the zone names' and the capitals' alike; a name of
+-- letters past plain Latin as it is (the game's upper case knows only those: "ü" would stay small inside capitals)
+function Pins.Capitals(name)
+	if type(name) ~= "string" or name:find("[\128-\255]") then
+		return name
+	end
+	return name:upper()
+end
+
+-- (2.1.98; the user, 2026-11-28: "the font between the zones and cities is inconsistant") the names' size at the view's
+-- zoom: the zone names' (MapLayers hands its NameScale over as pins.nameScale)
+local function NameSize(self)
+	return self.nameScale and self.nameScale(self.canvas.z) or 1
+end
+
+-- a pin's name at the names' size, written only when it changed
+local function SizeLabel(self, l)
+	local s = NameSize(self)
+	if l.s ~= s then
+		l.s = s
+		if l.fs.SetTextScale then
+			l.fs:SetTextScale(s)
+		end
+	end
+end
+
 -- (2.1.0) a pin's name on its texture: the zone names' look (MelloUI's title font, the palette's text, the soft
--- shade), made the first time the pin is named
-local function Label(pin, tex)
+-- shade), made the first time the pin is named; (2.1.98) in capitals, the outlined face, the halo, at the zone names'
+-- size
+local function Label(self, pin, tex)
 	local l = tex.label
 	if not l then
 		local lf = pin.layer.frame
-		local fs = lf:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		local fs = lf:CreateFontString(nil, "OVERLAY", "GameFontNormalLargeOutline")
 		local Kit = MelloUI.Kit
 		if Kit and Kit.TitleFont then
 			Kit:TitleFont(fs, true)
 		end
 		MelloUI.Widgets.Paint(fs, "text", "text")
+		MelloUI.Widgets.Paint(fs, "innerPanel", "shadow", T.NAME_HALO)
+		fs:SetShadowOffset(1, -1)
 		local Shade = rawget(MelloUI, "Shade")
 		local band = Shade and Shade.Band and Shade:Band(lf, { colour = "innerPanel", alpha = T.NAME_SHADE, feather = 8 })
 		if band then
@@ -628,12 +695,14 @@ local function Label(pin, tex)
 	end
 	if l.text ~= pin.name then
 		l.text = pin.name
-		l.fs:SetText(pin.name or "")
+		l.fs:SetText(Pins.Capitals(pin.name) or "")
 	end
+	SizeLabel(self, l)
 	return l
 end
 
--- (2.1.0) a name's size on the screen, as Label draws it: one string of the same look measures every name once
+-- (2.1.0) a name's size on the screen, as Label draws it: one string of the same look measures every name once (at
+-- the face's own size: the names' size at the view's zoom applied after)
 local function Measure(self, text)
 	local m = self.measured
 	if not m then
@@ -644,7 +713,7 @@ local function Measure(self, text)
 	if not size then
 		local fs = m.fs
 		if not fs then
-			fs = self.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+			fs = self.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLargeOutline")
 			local Kit = MelloUI.Kit
 			if Kit and Kit.TitleFont then
 				Kit:TitleFont(fs, true)
@@ -652,15 +721,17 @@ local function Measure(self, text)
 			fs:Hide()
 			m.fs = fs
 		end
-		fs:SetText(text)
+		fs:SetText(Pins.Capitals(text))
 		local w, h = Finite(fs:GetStringWidth()), Finite(fs:GetStringHeight())
 		if not (w and w > 0 and h and h > 0) then
-			return 7 * #text, 12   -- (the face not read yet: a guess, measured again next time)
+			local s = NameSize(self)
+			return 9 * s * #text, 16 * s   -- (the face not read yet: a guess, measured again next time)
 		end
 		size = { w, h }
 		m.sizes[text] = size
 	end
-	return size[1], size[2]
+	local s = NameSize(self)
+	return size[1] * s, size[2] * s
 end
 
 -- (2.1.0) a laid pin's count and name as the pins kept apart say (on the lay after they were worked out, or after its
@@ -682,7 +753,8 @@ local function Extras(self, pin, tex)
 	if tex.lead and tex.leadOn then
 		tex.lead:Show()
 	end
-	local n = pin.members and #pin.members or 0
+	-- (2.1.98, pick 4) the count: the pins it holds and the ones that gave way to it
+	local n = (pin.members and #pin.members or 1) + (pin.behind or 0)
 	if n > 1 then
 		local b = Badge(pin, tex)
 		if b.n ~= n then
@@ -696,9 +768,45 @@ local function Extras(self, pin, tex)
 	elseif tex.badge then
 		tex.badge:Hide()
 	end
+	-- (2.1.98, pick 4) a hub's pictures: its members' most common kinds, inside its seal
+	local kids = tex.kids
+	local icons = pin.hub and pin.hubIcons
+	if icons and #icons > 0 then
+		if not kids then
+			kids = {}
+			tex.kids = kids
+		end
+		local c = #icons
+		local s = PinPx(pin.spec)
+		local ks = T.HUB_KID[c] * s / 26
+		local d = c > 1 and s * T.HUB_KID_AT or 0
+		for i = 1, 3 do
+			local kid = kids[i]
+			if i <= c then
+				if not kid then
+					kid = pin.layer.frame:CreateTexture(nil, "ARTWORK")
+					kids[i] = kid
+				end
+				-- (two side by side; three a triangle, one on top)
+				local ang = (c == 2 and 0 or math.pi / 2) + (i - 1) * 2 * math.pi / c
+				kid:ClearAllPoints()
+				kid:SetPoint("CENTER", tex, "CENTER", math.cos(ang) * d, math.sin(ang) * d)
+				kid:SetSize(ks, ks)
+				MelloUI.Icons.Set(kid, icons[i], ks)
+				kid:SetDrawLayer("ARTWORK", (pin.spec.sub or 0) + 2)
+				kid:Show()
+			elseif kid then
+				kid:Hide()
+			end
+		end
+	elseif kids then
+		for _, kid in ipairs(kids) do
+			kid:Hide()
+		end
+	end
 	local l = tex.label
 	if pin.labelX and pin.spec.label then
-		l = Label(pin, tex)
+		l = Label(self, pin, tex)
 		l.fs:ClearAllPoints()
 		l.fs:SetPoint("CENTER", tex, "CENTER", pin.labelX, -pin.labelY)
 		if not l.on then
@@ -731,6 +839,10 @@ function Pins:Set(name, key, wx, wy, spec)
 		pin = { layer = layer, key = key, shown = false }
 		layer.pins[key] = pin
 	end
+	pin.ownSpec = spec
+	if pin.hub then
+		spec = layer.hubSpec   -- (2.1.98: a hub's leader keeps the hub's look; its own spec waits in ownSpec)
+	end
 	if pin.spec ~= spec then
 		if pin.tex and pin.spec and (pin.spec.frame or spec.frame) then
 			-- (a texture for a frame or the other way round: the old one let go first)
@@ -740,7 +852,7 @@ function Pins:Set(name, key, wx, wy, spec)
 		pin.spec = spec
 		pin.dressed = false
 	end
-	if (layer.merge or layer.nudge or layer.cull) and (pin.wx ~= wx or pin.wy ~= wy) then
+	if (layer.merge or layer.nudge or layer.cull or layer.yield or layer.hubSpec) and (pin.wx ~= wx or pin.wy ~= wy) then
 		self.apart.dirty = true   -- (2.1.0: a pin kept apart came or moved: worked out again on the lay)
 	end
 	pin.wx, pin.wy = wx, wy
@@ -879,7 +991,7 @@ local function Overlaps(boxes, n, x0, y0, x1, y1, gap)
 	for i = 1, n do
 		local b = boxes[i]
 		if not (x1 + gap <= b[1] or b[3] + gap <= x0 or y1 + gap <= b[2] or b[4] + gap <= y0) then
-			return true
+			return i   -- (2.1.98: which box: its pin, b.pin)
 		end
 	end
 	return false
@@ -905,11 +1017,12 @@ local function ByWeight(a, b)
 end
 
 local RING = {}
+local EMPTY = {}   -- (2.1.98: no names to give way to)
 for i = 0, 7 do
 	RING[#RING + 1] = { math.cos(math.pi * i / 4), math.sin(math.pi * i / 4) }
 end
 
-local function PutBox(boxes, n, x0, y0, x1, y1)
+local function PutBox(boxes, n, x0, y0, x1, y1, pin)
 	n = n + 1
 	local b = boxes[n]
 	if not b then
@@ -917,7 +1030,68 @@ local function PutBox(boxes, n, x0, y0, x1, y1)
 		boxes[n] = b
 	end
 	b[1], b[2], b[3], b[4] = x0, y0, x1, y1
+	b.pin = pin or false   -- (2.1.98: the pin the box is, a name's: none)
 	return n
+end
+
+-- (2.1.98, pick 4) the first box of a ranked layer's pin (Pins.RANK: the map's own marks) a box overlaps: a mark
+-- gives way to those, never to a level's pill or a quest's mark (they lay before, as before)
+local function Covers(boxes, n, x0, y0, x1, y1, gap)
+	for i = 1, n do
+		local b = boxes[i]
+		if b.pin and b.pin.layer.ranked
+			and not (x1 + gap <= b[1] or b[3] + gap <= x0 or y1 + gap <= b[2] or b[4] + gap <= y0) then
+			return i
+		end
+	end
+	return false
+end
+
+-- (2.1.98) a point inside one of the first n zone names' boxes (Pins.nameBoxes': { x0, y0, x1, y1 } each)
+local function InNames(list, n, x, y, r)
+	for i = 1, n do
+		local b = list[i]
+		if x + r > b[1] and x - r < b[3] and y + r > b[2] and y - r < b[4] then
+			return true
+		end
+	end
+	return false
+end
+
+-- (2.1.98, pick 4) a hub's pictures: its members' kinds (their own specs' icons), the most of them first, at most three;
+-- as many of two: the one of the lower spec.hubRank (the town marks' order of importance), then by name
+local hubCount, hubRank, hubOrder = {}, {}, {}
+local function ByHub(a, b)
+	if hubCount[a] ~= hubCount[b] then
+		return hubCount[a] > hubCount[b]
+	end
+	if hubRank[a] ~= hubRank[b] then
+		return hubRank[a] < hubRank[b]
+	end
+	return a < b
+end
+local function HubIcons(pin)
+	wipe(hubCount)
+	wipe(hubRank)
+	wipe(hubOrder)
+	for _, m in ipairs(pin.members) do
+		local spec = m.ownSpec or m.spec
+		local icon = spec.icon
+		if icon then
+			if not hubCount[icon] then
+				hubOrder[#hubOrder + 1] = icon
+				hubRank[icon] = spec.hubRank or math.huge
+			end
+			hubCount[icon] = (hubCount[icon] or 0) + 1
+		end
+	end
+	table.sort(hubOrder, ByHub)
+	local out = pin.hubIcons or {}
+	wipe(out)
+	for i = 1, math.min(3, #hubOrder) do
+		out[i] = hubOrder[i]
+	end
+	pin.hubIcons = out
 end
 
 local function Apart(self, k)
@@ -935,6 +1109,7 @@ local function Apart(self, k)
 		local layer = pin.layer
 		if layer.cand then
 			pin.under, pin.members, pin.nx, pin.ny, pin.labelX, pin.labelY = nil, nil, nil, nil, nil, nil
+			pin.behind, pin.hub = nil, nil
 			if layer.on and z >= layer.minZ and z <= layer.maxZ then
 				layer.cand[#layer.cand + 1] = pin
 			end
@@ -942,12 +1117,20 @@ local function Apart(self, k)
 	end
 	local named = a.named or {}
 	a.named = wipe(named)
+	-- (2.1.98, pick 4) the zone names' boxes at this zoom (MapLayers' Labels: Pins.nameBoxes), a layer that goes under
+	-- them giving way where one stands
+	local names, nNames = EMPTY, 0
+	if self.nameBoxes then
+		names, nNames = self.nameBoxes(k, z)
+	end
 	for _, layer in ipairs(self.apartLayers) do
 		local list = layer.cand
 		table.sort(list, layer.cull and ByWeight or ByPlace)
+		-- (a hub's layer below HUB_TO: its pins gathered from HUB_PX apart)
+		local hubbing = layer.hubSpec and z < T.HUB_TO
 		-- merged: a pin within `merge` px of a first one (by place) is held by it
-		if layer.merge then
-			local r = layer.merge * Pins.scale / k   -- (2.1.39: bigger icons touch sooner)
+		if layer.merge or hubbing then
+			local r = (hubbing and T.HUB_PX or layer.merge) * Pins.scale / k   -- (2.1.39: bigger icons touch sooner)
 			local r2, firsts = r * r, a.firsts or {}
 			a.firsts = wipe(firsts)
 			for _, pin in ipairs(list) do
@@ -968,17 +1151,42 @@ local function Apart(self, k)
 				end
 			end
 			wipe(list)
-			for i, f in ipairs(firsts) do
-				list[i] = f
+			for _, f in ipairs(firsts) do
+				list[#list + 1] = f
+				-- (2.1.98) enough of them: one hub, its look the layer's hub spec; fewer: each on its own again (a
+				-- layer that merges its own keeps them merged)
+				local m = f.members
+				if hubbing and m and #m >= T.HUB_MIN then
+					f.hub = true
+					HubIcons(f)
+				elseif hubbing and m and not layer.merge then
+					for i = 2, #m do
+						m[i].under = nil
+						list[#list + 1] = m[i]
+					end
+					f.members = nil
+				end
+			end
+			if hubbing then
+				table.sort(list, ByPlace)
 			end
 		end
 		-- laid: where it stands, or (nudge) the nearest free place on a ring round it
 		for _, pin in ipairs(list) do
-			local s = PinPx(pin.spec) / 2
-			local sw = PinW(pin.spec, 2 * s) / 2   -- (2.1.55: an oblong pin's half width)
+			local spec = pin.hub and layer.hubSpec or pin.ownSpec or pin.spec
+			local s = PinPx(spec) / 2
+			local sw = PinW(spec, 2 * s) / 2   -- (2.1.55: an oblong pin's half width)
 			local x, y = pin.wx * k + (pin.dx or 0), pin.wy * k
 			local ox, oy = 0, 0
-			if layer.cull and Overlaps(boxes, n, x - sw, y - s, x + sw, y + s, T.GAP) then
+			local cover = layer.yield and Covers(boxes, n, x - sw, y - s, x + sw, y + s, T.GAP)
+			if layer.under and InNames(names, nNames, x, y, s) then
+				pin.under = true   -- (2.1.98: under a zone's name: not shown at this zoom)
+			elseif cover then
+				-- (2.1.98, pick 4) covered by a more important mark: not shown at this zoom, counted on its badge
+				pin.under = true
+				local by = boxes[cover].pin
+				by.behind = (by.behind or 0) + (pin.members and #pin.members or 1)
+			elseif layer.cull and Overlaps(boxes, n, x - sw, y - s, x + sw, y + s, T.GAP) then
 				pin.under = true   -- (2.1.55: covered: not shown at this zoom)
 			else
 				if layer.nudge and Overlaps(boxes, n, x - s, y - s, x + s, y + s, T.GAP) then
@@ -1000,8 +1208,8 @@ local function Apart(self, k)
 				if ox ~= 0 or oy ~= 0 then
 					pin.nx, pin.ny = ox, oy
 				end
-				n = PutBox(boxes, n, x + ox - sw, y + oy - s, x + ox + sw, y + oy + s)
-				if pin.spec.label and pin.name then
+				n = PutBox(boxes, n, x + ox - sw, y + oy - s, x + ox + sw, y + oy + s, pin)
+				if spec.label and pin.name then
 					named[#named + 1] = pin
 				end
 			end
@@ -1066,7 +1274,7 @@ function Pins:Lay()
 	self.shownList, self.shownPrev = list, prev
 	local stamp = self.stamp + 1
 	self.stamp = stamp
-	local n, nl = 0, 0
+	local n, nl, nm = 0, 0, 0
 	local gen = self.apartGen
 	local cap = Pins.Cap(c.z)
 	for _, pin in ipairs(self.near) do
@@ -1077,6 +1285,12 @@ function Pins:Lay()
 		local x, y = (pin.wx - x0) * k + (pin.dx or 0) + (pin.nx or 0), (pin.wy - y0) * k + (pin.ny or 0)
 		if layer.on and c.z >= layer.minZ and c.z <= layer.maxZ and x > -m and x < w + m and y > -m
 			and y < h + m and not pin.under then
+			-- (2.1.98) a hub's leader in the hub's look; back in its own when the hub parts
+			local want = pin.hub and layer.hubSpec or pin.ownSpec
+			if want and pin.spec ~= want and not (pin.spec.frame or want.frame) then
+				pin.spec = want
+				pin.dressed = false
+			end
 			local tex = pin.tex
 			local frame = pin.spec.frame
 			if not tex then
@@ -1112,11 +1326,19 @@ function Pins:Lay()
 				Extras(self, pin, tex)
 			end
 			if pin.labelX and tex.label and tex.label.on then
+				SizeLabel(self, tex.label)   -- (2.1.98: the zone names' size switches at a zoom, not with the pins apart)
 				local lw, lh = Measure(self, pin.name)
 				local lx, ly = x + pin.labelX, y + pin.labelY
 				nl = PutBox(self.labelBoxes, nl, lx - lw / 2, ly - lh / 2, lx + lw / 2, ly + lh / 2)
 			end
 			pin.x, pin.y = x, y
+			-- (2.1.98; the user: "many zone names dont even appear") the map's own marks' boxes: a zone's name steps
+			-- off them where it can (MapLayers' Labels)
+			if layer.ranked then
+				local s = PinPx(pin.spec) / 2
+				local sw = PinW(pin.spec, 2 * s) / 2
+				nm = PutBox(self.markBoxes, nm, x - sw, y - s, x + sw, y + s)
+			end
 			local mo = pin.moment
 			if mo then
 				pin.moment = nil
@@ -1148,7 +1370,7 @@ function Pins:Lay()
 		prev[i] = nil
 	end
 	self.count = n
-	self.nLabels = nl
+	self.nLabels, self.nMarks = nl, nm
 end
 
 -- the pin under a canvas point: the topmost (its layer's order, then the last laid) with a tip or a click

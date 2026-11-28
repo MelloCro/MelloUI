@@ -702,7 +702,7 @@ end
 
 -- (2.1.0, qu-01) a click on a pin that holds others (MapPins' merge): a glide to their middle, in until the nearest
 -- one stands apart (half as far again as the merge's reach), at least a notch and a half
-local SPREAD = { APART = 1.5, AT_LEAST = 1.6 }
+local SPREAD = { APART = 1.5, AT_LEAST = 1.6, HUB = 1.05 }   -- (2.1.98: a town's hub in past its HUB_TO, where it parts)
 local function Spread(pin)
 	local c = win.canvas
 	local members, reach = pin.members, pin.layer.merge or 16
@@ -719,6 +719,9 @@ local function Spread(pin)
 	local z = c.z * SPREAD.AT_LEAST
 	if near then
 		z = max(z, reach * SPREAD.APART / (near * c.k1))
+	end
+	if pin.hub then
+		z = max(z, Pins.T.HUB_TO * SPREAD.HUB)
 	end
 	MelloUI:PlayUISound("click")
 	c:Glide(sx / #members, sy / #members, min(z, c.zMax or z))

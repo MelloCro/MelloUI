@@ -2505,7 +2505,9 @@ Lang:Add("koKR", {
 	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "지도: 실제 색의 물, 밀려오는 파도, 표시된 동굴 입구.", -- draft
 	["Animated Waves"] = "움직이는 파도", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "그려진 지도를 가까이 확대하면 해안의 파도가 기슭으로 밀려옵니다. 끄면 파도가 멈춰 있습니다.", -- draft
-	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "지도: 더 차분한 표시, 축소하면 더 적게, 테두리 없는 그림, 더 작은 지역 이름.", -- draft
+	["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "지도: 축소하면 표시가 줄고, 표시가 더 이상 겹쳐 쌓이지 않으며, 마을의 편의시설이 하나로 모입니다.", -- draft
+	["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "지도: 지역 이름이 부드러운 빛과 함께 작게 표시되고, 레벨은 그 아래 작게 나옵니다.", -- draft
+	["Town services"] = "마을 편의시설", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "지도: 배 경로는 각 부두에서 나가는 짧은 시작선입니다. 부두를 가리키면 전체 경로가 보입니다.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "45.2 63.8 이나 45, 63 같은 채팅의 좌표가 링크가 되어, 누르면 그곳까지 길을 보여 줍니다. /way 45.2 63.8 로 입력할 수도 있습니다.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "대화: 최소 보기에서 입력줄에 있는 언어 이름을 클릭하면 사용하는 언어를 바꿀 수 있습니다.", -- draft
