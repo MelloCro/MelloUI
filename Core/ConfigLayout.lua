@@ -1749,6 +1749,7 @@ function L.Define(R, Link)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")
 	R("Animations", "Travel", "General", "Route.arriveLight")
+	R("Animations", "Travel", "General", "Map.waves")   -- (2.1.98: the painted map's waves)
 
 	-- Voice Over (header: its module's switch)
 	R("VoiceOver", "Reading", "General", "VoiceOver.gossip")

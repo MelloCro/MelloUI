@@ -2573,6 +2573,15 @@ Lang:Add("frFR", {
 	["Route: coordinates in chat become a link. Click one for the way there."] = "Route : les coordonnées du chat deviennent un lien. Cliquez-en une pour le chemin.", -- draft
 	["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Carte : chaque entrée d’un donjon s’affiche, comme l’entrée latérale d’Uldaman.", -- draft
 	["Clickable Coordinates In Chat"] = "Coordonnées cliquables dans le chat", -- draft
+	["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "Carte : Kalimdor, les royaumes de l’Est et l’île de Zephras repeints d’après le monde même du jeu, nets à tous les niveaux de zoom.", -- draft
+	["Map: Painted map on the map's layers page brings back the game's map art."] = "Carte : Carte peinte, sur la page des calques de la carte, rétablit les illustrations de la carte du jeu.", -- draft
+	["Painted map"] = "Carte peinte", -- draft
+	["Cave entrance"] = "Entrée de grotte", -- draft
+	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Carte : l’eau dans ses vraies couleurs, des vagues qui roulent vers le rivage, les entrées de grottes marquées.", -- draft
+	["Animated Waves"] = "Vagues animées", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "Sur la carte peinte, de près, les vagues le long des côtes roulent vers le rivage. Désactivé : elles restent immobiles.", -- draft
+	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Carte : des marqueurs plus calmes, moins nombreux en dézoomant, des images sans cadre, des noms de zone plus petits.", -- draft
+	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Carte : les lignes de bateaux sont de courts départs depuis chaque quai. Pointez un quai pour voir ses trajets entiers.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Les coordonnées du chat, comme 45.2 63.8 ou 45, 63, deviennent un lien : un clic montre le chemin jusque-là. Vous pouvez aussi taper /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Discussion : dans la vue Minimale, cliquez sur le nom de la langue dans la ligne de saisie pour changer la langue que vous parlez.", -- draft
 	["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Améliorations et affaiblissements : survoler une amélioration ou un affaiblissement de la cible affiche de nouveau sa propre infobulle, et non celle d’un autre effet.", -- draft
@@ -4097,7 +4106,7 @@ Lang:Add("frFR", {
 	["Turn on Route or the Quest List to set a pin on the map."] = "Activez Itinéraire ou la liste des quêtes pour placer un repère sur la carte.",
 	["Shared pin"] = "Repère partagé",
 	["You have no pin to share: Ctrl-click on the map to set one."] = "Vous n'avez aucun repère à partager. Faites un Ctrl-clic sur la carte pour en placer un.",
-	["/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy"] = "/mellomap : ouvrir ou fermer la carte | /mellomap share : partager votre repère dans le chat | /mellomap dump : afficher les lieux et la vue à copier",
+	["/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you"] = "/mellomap : ouvrir ou fermer la carte | /mellomap share : partager votre repère dans le chat | /mellomap dump : afficher les lieux et la vue à copier | /mellomap vehicles : les bateaux et zeppelins que le jeu signale près de vous", -- draft
 	["The map is off: switch it on in /mello (Quests and travel > Map)."] = "La carte est désactivée. Activez-la dans /mello (Quêtes et déplacements > Carte).",
 	["Mouse"] = "Pointeur",
 	-- MelloUI_Oldschool/Modules/KitPainted.lua

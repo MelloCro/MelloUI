@@ -11,6 +11,7 @@
 MapData.lua
 MapFills.lua
 MapDungeons.lua
+MapPainted.lua
 MapCanvas.lua
 MapPins.lua
 MapLayers.lua

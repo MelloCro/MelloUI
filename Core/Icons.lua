@@ -43,6 +43,9 @@
 --                                   caller's. Fitted again on the changes above.
 --                                   Any picture: one with no copies (a game
 --                                   icon, a file id) is set as it is
+--   Icons.Plain(tex, on)            (2.1.98) tex always shows this set's own
+--                                   picture (no look's set, no game picture):
+--                                   before Icons.Set; the map's marks
 --   Icons.Has(icon) -> true when the picture has copies
 --   Icons.Fit(tex[, units])         tex's copy picked again now: its size or
 --                                   its scale changed (a growing frame, the
@@ -270,13 +273,39 @@ local function Copy(path, px)
 	return nil
 end
 
-function Icons.Pick(icon, px)
-	local path = Icons.Path(icon)
+-- the copy for px of a path as it is (no look's set asked)
+local function PickPath(path, px)
 	local file, x, y, cw, ch, w, h = Copy(path, px)
 	if not file then
 		return path, 0, 1, 0, 1, nil
 	end
 	return file, x / w, (x + cw) / w, y / h, (y + ch) / h, cw
+end
+
+function Icons.Pick(icon, px)
+	return PickPath(Icons.Path(icon), px)
+end
+
+-- (2.1.98; the user's pick A of worldmap_sketch/marks: "one shape for every look") a texture marked plain always
+-- shows this set's own picture of an icon: no look's set, no game picture (the map's marks). Icons.Plain(tex, on)
+-- before Icons.Set; kept with the texture (a look's switch sets it again in this set's picture)
+local plain = setmetatable({}, { __mode = "k" })
+function Icons.Plain(tex, on)
+	plain[tex] = on and true or nil
+end
+
+local function BasePath(icon)
+	if type(icon) ~= "string" then
+		return icon
+	end
+	if not icon:find("\\", 1, true) then
+		return DIR .. icon
+	end
+	if icon:sub(1, #DIR) == DIR then
+		return icon
+	end
+	local name = Icons.NameOf(icon)
+	return name and (DIR .. name) or icon
 end
 
 -- the icons set: [tex] = { path, units (the caller's, or nil), l, r, t, b (the crop), file, copy }
@@ -341,7 +370,13 @@ local function Lay(tex, st, force)
 		return true   -- (the Default skin's game picture: no copies to pick, MelloUI.Skin laid it)
 	end
 	local units = Width(tex, st.units)
-	local file, l, r, t, b, copy = Icons.Pick(st.path, units and units * Icons.PixelsPerUnit(tex))
+	local px = units and units * Icons.PixelsPerUnit(tex)
+	local file, l, r, t, b, copy
+	if st.plain then
+		file, l, r, t, b, copy = PickPath(st.path, px)
+	else
+		file, l, r, t, b, copy = Icons.Pick(st.path, px)
+	end
 	if not force and st.file == file and st.copy == copy then
 		return units ~= nil
 	end
@@ -439,11 +474,12 @@ end
 
 function Icons.Set(tex, icon, units, l, r, t, b)
 	local Skin = rawget(MelloUI, "Skin")
-	local game = Skin and Skin.Icon(icon)
+	local own = plain[tex]
+	local game = not own and Skin and Skin.Icon(icon)
 	if game then
 		return SetGame(tex, icon, units, l, r, t, b, game)
 	end
-	local path = Icons.Path(icon)
+	local path = own and BasePath(icon) or Icons.Path(icon)
 	local was = held[tex]
 	if was and was.game then
 		was.game = nil
@@ -463,7 +499,7 @@ function Icons.Set(tex, icon, units, l, r, t, b)
 		held[tex] = st
 		Watch(tex)
 	end
-	st.path, st.units, st.icon = path, units, icon
+	st.path, st.units, st.icon, st.plain = path, units, icon, own
 	st.l, st.r, st.t, st.b = l or 0, r or 1, t or 0, b or 1
 	if not Lay(tex, st, true) then
 		pending[tex] = true

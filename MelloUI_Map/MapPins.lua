@@ -78,6 +78,10 @@
 --   spec.emblem = icon               (qu-04) a picture in the pin's seal: over its core 1 px in (MelloUI's look), in
 --                                    a look's own seal picture at T.FRAME_EMBLEM of it (Oldschool's frame); none on
 --                                    a game picture (the Default skin: the game's own look)
+--   spec.plain = true                (2.1.98; the user's pick A of worldmap_sketch/marks: "one shape for every look")
+--                                    MelloUI's own pictures in every look (Icons.Plain: no spec.own, no look's set, no
+--                                    game picture), the picture and its seal's pieces alike
+--   spec.emblemTint = key            (2.1.98) the emblem painted in the palette's colour (a calm badge's symbol)
 --   spec.number = text               (2.1.0, the dungeon map) a number in the pin's middle (a boss's place in its
 --                                    dungeon's order), in the palette's spec.numberKey (default text)
 --   spec.label = true                the pin's name (pin.name) beside it where it covers no pin and no other name,
@@ -288,7 +292,7 @@ end
 -- remembered per spec until the look switches (Restyle)
 local function OwnOf(spec)
 	local Icons = MelloUI.Icons
-	return spec.own and Icons.Drawn and Icons.Drawn(spec.own) and spec.own or nil
+	return not spec.plain and spec.own and Icons.Drawn and Icons.Drawn(spec.own) and spec.own or nil
 end
 
 -- (2.1.39; the user, 2026-11-10: "we need a scale slider on the map itself to scale its icons"; the pick: the title
@@ -302,7 +306,7 @@ local function PinPx(spec)
 	if not s then
 		s = (spec.size or 16) * Pins.scale
 		local Skin = rawget(MelloUI, "Skin")
-		local pic = Skin and spec.icon and Skin.Icon(OwnOf(spec) or spec.icon)
+		local pic = Skin and spec.icon and not spec.plain and Skin.Icon(OwnOf(spec) or spec.icon)
 		if pic and pic.grow then
 			s = s * pic.grow
 		end
@@ -369,13 +373,17 @@ local function Dress(pin)
 	else
 		tex:SetVertexColor(1, 1, 1)
 	end
+	-- (2.1.98; the user's pick A of worldmap_sketch/marks: "one shape for every look") a plain pin is MelloUI's own
+	-- picture in every look: no look's set, no game picture (Icons.Plain), on its texture and its seal's pieces alike
+	local plainPin = spec.plain and true or false
+	Icons.Plain(tex, plainPin)
 	if spec.atlas then
 		tex:SetAtlas(spec.atlas, false, nil, true)   -- (2.1.4: a pooled texture's earlier crop not kept)
 	elseif spec.icon then
 		Icons.Set(tex, own or spec.icon, pw)   -- (2026-10-21: the copy for its size; a game icon as it is)
 		-- (qu-04) a game picture with a wide clear margin without it (Skin.InsetPicture: Default's doors); the icon system lets
 		-- go of the texture then, and the next look switch dresses it again here (Restyle)
-		local pic = Skin and Skin.InsetPicture and Skin.Icon(own or spec.icon)
+		local pic = not plainPin and Skin and Skin.InsetPicture and Skin.Icon(own or spec.icon)
 		if pic and pic.inset then
 			Skin.InsetPicture(tex, pic)
 		end
@@ -404,6 +412,7 @@ local function Dress(pin)
 		disc:ClearAllPoints()
 		disc:SetPoint("TOPLEFT", tex, "TOPLEFT", -e, e)
 		disc:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", e, -e)
+		Icons.Plain(disc, plainPin)
 		MelloUI.Icons.Set(disc, spec.discIcon or "badge_disc", pw + 2 * e)
 		disc:SetDrawLayer("ARTWORK", (spec.sub or 0) - 1)
 		W.Paint(disc, spec.disc, "vertex")
@@ -424,6 +433,7 @@ local function Dress(pin)
 		core:ClearAllPoints()
 		core:SetPoint("TOPLEFT", tex, "TOPLEFT", r, -r)
 		core:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", -r, r)
+		Icons.Plain(core, plainPin)
 		MelloUI.Icons.Set(core, spec.coreIcon or "badge_disc", pw - 2 * r)
 		core:SetDrawLayer("ARTWORK", (spec.sub or 0) + 1)
 		W.Paint(core, spec.core, "vertex")
@@ -448,8 +458,24 @@ local function Dress(pin)
 		emblem:ClearAllPoints()
 		emblem:SetPoint("TOPLEFT", tex, "TOPLEFT", i, -i)
 		emblem:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", -i, i)
+		Icons.Plain(emblem, plainPin)
 		Icons.Set(emblem, spec.emblem, e)
 		emblem:SetDrawLayer("ARTWORK", (spec.sub or 0) + 2)
+		-- (2.1.98) a symbol painted in the palette's colour (spec.emblemTint: a calm badge's), else its own
+		local et = spec.emblemTint
+		if emblem.tint ~= et then
+			if emblem.tint then
+				local P = rawget(MelloUI, "Painter")
+				if P and P.Unpaint then
+					P.Unpaint(emblem, "vertex")
+				end
+				emblem:SetVertexColor(1, 1, 1)
+			end
+			if et then
+				W.Paint(emblem, et, "vertex")
+			end
+			emblem.tint = et
+		end
 		if pin.shown then
 			emblem:Show()
 		end
@@ -523,11 +549,14 @@ local badges = setmetatable({}, { __mode = "k" })
 
 local function LayBadge(b, force)
 	local Icons = MelloUI.Icons
-	local own = Icons.Drawn and Icons.Drawn(T.COUNT) or false
+	-- (2.1.98, pick A) a plain pin's count: MelloUI's own badge in every look
+	local own = not b.plain and Icons.Drawn and Icons.Drawn(T.COUNT) or false
 	if b.own == own and not force then
 		return
 	end
 	b.own = own
+	Icons.Plain(b.disc, b.plain)
+	Icons.Plain(b.edge, b.plain)
 	local P = rawget(MelloUI, "Painter")
 	if own then
 		if P and P.Unpaint then
@@ -539,6 +568,7 @@ local function LayBadge(b, force)
 	else
 		Icons.Set(b.disc, "badge_disc", T.BADGE)
 		MelloUI.Widgets.Paint(b.disc, "innerPanel", "vertex")
+		Icons.Set(b.edge, "badge_edge", T.BADGE)
 		b.edge:Show()
 	end
 end
@@ -567,7 +597,10 @@ local function Badge(pin, tex)
 		tex.badge = b
 		badges[b] = true
 	end
-	LayBadge(b)
+	local plain = pin.spec.plain and true or false
+	local changed = b.plain ~= plain
+	b.plain = plain
+	LayBadge(b, changed)
 	return b
 end
 

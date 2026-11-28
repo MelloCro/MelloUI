@@ -82,23 +82,42 @@ local T = {
 	-- over the group, as the game's own map stacks it (Blizzard_WorldMap.lua: PIN_FRAME_LEVEL_CORPSE after the group's)
 	SPIRITS_FROM = 2.5,      -- (2.1.92) the spirit healers from a zone's zoom on (MapAddonPins' ZONE_FROM: as other pins)
 	SPIRITS_AGAIN = 5,       -- (2.1.92) ... their list asked again this often while Questie's is not ready yet
-	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, transports = 12, spirits = 13, flights = 14, quests = 20,
+	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
+		flights = 14, quests = 20,
 		gossip = 26,
 		route = 30, waypoint = 32, group = 40, corpse = 45, player = 50 },
 	GOSSIP_ICON = "chat_general",   -- a guard's directions: the speech bubble (the game's gossip icon in MapAddonPins too)
 	MEMBER_SIZE = 16,        -- a party member's class pin (the user, 2026-10-20: "in the theme", "enough just in the color")
 	PIN_GOAL = "goal_pin",   -- the game's waypoint, while Route is off
-	NAMES_FROM = 1.15,       -- (M2) the zone names from a continent's zoom ...
+	NAMES_FROM = 1,          -- (M2) the zone names from (2.1.98, pick A: "the world shows zone names and capitals") the world's zoom ...
 	NAMES_TO = 6.5,          -- ... to a zone's (closer, the zone's own art names its places)
 	NAME_SHADE = 0.6,        -- the soft shade under a name
 	NAME_GAP = 6,            -- px kept free round a name
 	LEVEL_GAP = 0,           -- (2.1.55) px between a zone's name and its level line under it
 	LEVEL_H = 13,            -- ... the line's height in the names' room
-	PLACES_FROM = 1.15,      -- the flight masters (2.1.0: and the towns) from a continent's zoom on (the world's: too many)
+	-- (2.1.98; the user, 2026-11-28: "we need to tune the Font sizes to not take that much space") the names' size by
+	-- the zoom: NAME_SMALL of the face at the world's and a continent's zoom (to NAME_SMALL_TO), the whole face from
+	-- NAME_FULL_AT (a zone's), in between by the zoom's log
+	NAME_SMALL = 0.62,
+	NAME_SMALL_TO = 1.4,
+	NAME_FULL_AT = 4,
+	PLACES_FROM = 1.15,      -- the towns, (2.1.98) the doors and the docks from a continent's zoom on (the world's: too many)
+	-- (2.1.98; the user, 2026-11-28: "we are still suffering ... with all of the different icons on the map", then the pick
+	-- "A and 3" of worldmap_sketch/marks: the world shows the zone names and the capitals, a continent the doors, the docks
+	-- and the towns too, a zone the flight masters and the caves too) the flight masters from a zone's zoom on
+	FLIGHTS_FROM = 2.5,
 	PIN_SIZE = 18,
-	-- (2.1.0, qu-01: the user's pick W1, "every kind at 16 px") the docks and the doors from the world's zoom on; pins of
-	-- one kind that touch become one (MapPins' merge: the docks of one harbour within DOCK_MERGE px)
+	-- (2.1.0, qu-01: the user's pick W1, "every kind at 16 px"; 2.1.98: from a continent's zoom on) pins of one kind that
+	-- touch become one (MapPins' merge: the docks of one harbour within DOCK_MERGE px)
 	PLACE_SIZE = 16,
+	-- (2.1.98; the user, 2026-11-28: "make sure that the icon sizes are matched") every bare mark -- the doors, the
+	-- docks, the flight masters, the town marks' mailbox (MapTownMarks), each its picture fitted to the same share of
+	-- its square (Tools/cut_bare_marks.py) -- at the bare rares' and chests' size (Core/RareScannerLook.lua: its 26 px
+	-- pin less its plate); on the minimap at theirs too, 13 (MINI_FLIGHT, MapTownMarks' MINI)
+	MARK_SIZE = 18,
+	-- (2.1.98; the user, 2026-11-28: "add cave entrance marks too", then their pick "Dark arch") a cave's mouth's mark
+	-- (mark_<this>: the door's arch with a dark mouth), from a zone's zoom
+	CAVE_MARK = "cave",
 	-- (2.1.97) two doors of one dungeon in the data are one door within this many yards (Blackfathom Deeps' and
 	-- Blackrock Depths' pairs, some 15 apart); farther, each its own pin (Uldaman's side door, Maraudon's, Dire Maul's)
 	DOOR_SAME = 100,
@@ -124,6 +143,10 @@ local T = {
 	NEW_ALPHA = 0.45,        -- a flight master you have not learned
 	TRANSPORT_ICON = { "pin_boat", "pin_zeppelin", "pin_portal", "pin_tram", "pin_zeppelin" },   -- (5: an airship, qu-03)
 	ENTRANCE_ICON = { "pin_dungeon", "pin_raid" },
+	-- (2.1.98) each kind's bare mark (mark_<kind>: Tools/cut_bare_marks.py); a kind without one (the portal, the tram)
+	-- keeps its pin picture
+	TRANSPORT_MARK = { "boat", "zeppelin", nil, nil, "zeppelin" },
+	ENTRANCE_MARK = { "dungeon", "raid" },
 	-- the client's FlightPathFaction (Neutral 0, Horde 1, Alliance 2) and the data's faction (0 both, 1 Alliance, 2 Horde)
 	CLIENT_SIDE = { Horde = 1, Alliance = 2 },
 	DATA_SIDE = { Alliance = 1, Horde = 2 },
@@ -136,6 +159,7 @@ local floor = math.floor
 
 local TEXT = {
 	notLearned = "Not learned yet",
+	caveMouth = "Cave entrance",   -- (2.1.98: a cave's mouth, MapData.caveMouths)
 	spirit = "Spirit Healer",   -- (2.1.92: a graveyard the client names none for)
 	yourPin = "Your pin",
 	yourPinHint = "Shift-click: share it in the chat\nCtrl-right-click on the map: take it away",
@@ -353,11 +377,20 @@ local function Icon(name, alpha, tip, lift, size)
 		lift = lift and name or nil }
 end
 
+-- (2.1.98; the user, 2026-11-28: "take the current icons that we had, remove the background and border, to make them
+-- cleaner like we did with rare icons and chests") a kind's mark: the pin's own picture without its disc or frame
+-- (mark_<kind>: MelloUI's cut from its round picture, Oldschool's from its square one, Default the game's own), every
+-- kind's thing fitted alike and drawn at MARK_SIZE, its own dark shade round it (the lift, as the bare rares' skull)
+local function Mark(kind, alpha, tip)
+	local name = "mark_" .. kind
+	return { icon = T.ICONS .. name, size = T.MARK_SIZE, alpha = alpha, tip = tip, sub = 1, lift = name }
+end
+
 -- flights
 local function FlightTip(pin)
 	return pin.data, pin.spec.alpha and TEXT.notLearned or nil
 end
-local FLIGHT, FLIGHT_NEW = Icon("svc_flight", nil, FlightTip), Icon("svc_flight", T.NEW_ALPHA, FlightTip)
+local FLIGHT, FLIGHT_NEW = Mark("flight", nil, FlightTip), Mark("flight", T.NEW_ALPHA, FlightTip)
 
 local function Flights()
 	local pins, side = S.pins, Side()
@@ -562,7 +595,7 @@ local function MiniFlightMark(i, frame)
 		f:SetFrameLevel(frame:GetFrameLevel() + 1)   -- (under the quest marks)
 		f.icon = f:CreateTexture(nil, "ARTWORK")
 		f.icon:SetAllPoints(f)
-		W.Icon(f.icon, "svc_flight")
+		W.Icon(f.icon, "mark_flight")   -- (2.1.98: the map's bare mark, as the big map wears it)
 		if f.SetMouseClickEnabled then
 			f:EnableMouse(true)
 			f:SetMouseClickEnabled(false)
@@ -774,7 +807,8 @@ local transportSpec = {}
 local function TransportSpec(kind)
 	local spec = transportSpec[kind]
 	if not spec then
-		spec = Icon(T.TRANSPORT_ICON[kind], nil, DockTip, true, T.PLACE_SIZE)
+		spec = T.TRANSPORT_MARK[kind] and Mark(T.TRANSPORT_MARK[kind], nil, DockTip)
+			or Icon(T.TRANSPORT_ICON[kind], nil, DockTip, true, T.PLACE_SIZE)
 		transportSpec[kind] = spec
 	end
 	return spec
@@ -937,8 +971,7 @@ local function EntranceClick(pin, button)
 	end
 end
 
-local ENTRANCE = { Icon(T.ENTRANCE_ICON[1], nil, EntranceTip, true, T.PLACE_SIZE),
-	Icon(T.ENTRANCE_ICON[2], nil, EntranceTip, true, T.PLACE_SIZE) }
+local ENTRANCE = { Mark(T.ENTRANCE_MARK[1], nil, EntranceTip), Mark(T.ENTRANCE_MARK[2], nil, EntranceTip) }
 ENTRANCE[1].click, ENTRANCE[2].click = EntranceClick, EntranceClick
 -- (with the Quest List: its own entrance tooltip, the quests done there with it)
 local function EntranceSpec(kind)
@@ -1042,9 +1075,9 @@ end
 
 local CAPITAL = { icon = T.ICONS .. T.SEAL, size = T.CAPITAL_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC,
 	rim = T.CAPITAL_RIM, disc = T.SEAL_DARK, edge = T.SEAL_EDGE, label = true, tip = PlaceTip, sub = 1,
-	own = T.CAPITAL_OWN }
+	own = T.CAPITAL_OWN, plain = true }   -- (2.1.98, pick A: the seal in every look, no look's own picture)
 local TOWN = { icon = T.ICONS .. T.SEAL, size = T.TOWN_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC, rim = T.TOWN_RIM,
-	disc = T.SEAL_DARK, edge = T.SEAL_EDGE, tip = PlaceTip, sub = 1, own = T.TOWN_OWN }
+	disc = T.SEAL_DARK, edge = T.SEAL_EDGE, tip = PlaceTip, sub = 1, own = T.TOWN_OWN, plain = true }
 
 -- (qu-04) a capital's seal with its city's emblem (one spec a capital; the plain seal for a name with none)
 local capitals = {}
@@ -1150,6 +1183,31 @@ function Layers.GossipChanged()
 	end
 end
 
+-- (2.1.98; the user: "add cave entrance marks too") the caves' mouths (MapData.caveMouths: the terrain's holes inside
+-- each cave, Tools/build_map_data.py; none by a dungeon's door), each a cave's mark at its place on its world map's
+-- terrain-tile grid (MapData.minimap, as the caves' own pictures), from a zone's zoom, with the caves' switch
+local function MouthTip()
+	return W.Tr(TEXT.caveMouth)
+end
+
+local MOUTH
+local function CaveMouths()
+	local pins, data, c = S.pins, ns.MapData, S.canvas
+	pins:Clear("cavemouths")
+	MOUTH = MOUTH or Mark(T.CAVE_MARK, nil, MouthTip)
+	for mapID, list in pairs(data and data.caveMouths or EMPTY) do
+		local g = data.minimap and data.minimap[mapID]
+		if g and c and c.W then
+			for i = 1, #list - 1, 2 do
+				local x, y = Finite(list[i]), Finite(list[i + 1])
+				if x and y then
+					pins:Set("cavemouths", mapID .. ":" .. i, (g.x + x * g.w) * c.W, (g.y + y * g.h) * c.H, MOUTH)
+				end
+			end
+		end
+	end
+end
+
 -- the window opened: the places laid (the data's once; the flights each time: learned ones change)
 function Layers.Open()
 	if not S.pins then
@@ -1161,6 +1219,7 @@ function Layers.Open()
 		Transports()
 		Entrances()
 		Places()
+		CaveMouths()
 	end
 	if not S.spirits then
 		S.spirits = Spirits()   -- (2.1.92: until Questie's list is there, at each open)
@@ -1324,10 +1383,37 @@ local function LevelLine(label)
 	return lv
 end
 
+-- (2.1.98) the names' size at zoom z (a share of the face: NAME_SMALL ... 1)
+local function NameScale(z)
+	if z <= T.NAME_SMALL_TO then
+		return T.NAME_SMALL
+	elseif z >= T.NAME_FULL_AT then
+		return 1
+	end
+	local t = math.log(z / T.NAME_SMALL_TO) / math.log(T.NAME_FULL_AT / T.NAME_SMALL_TO)
+	return floor((T.NAME_SMALL + (1 - T.NAME_SMALL) * t) * 20 + 0.5) / 20   -- in steps of 0.05: few font rebuilds
+end
+
+-- a name (and its level line) at size s, written only when it changed
+local function ScaleName(label, s)
+	if label.s ~= s then
+		label.s = s
+		if label.fs.SetTextScale then
+			label.fs:SetTextScale(s)
+		end
+		if label.lv and label.lv.SetTextScale then
+			label.lv:SetTextScale(s)
+		end
+	end
+end
+
 -- the line's text and colour for this view (nil: none), shown or hidden with the name
 local function SetLevel(label, text, r, g, b)
 	if text then
 		local lv = LevelLine(label)
+		if label.s and lv.SetTextScale then
+			lv:SetTextScale(label.s)
+		end
 		if label.lvText ~= text then
 			label.lvText = text
 			lv:SetText(text)
@@ -1379,6 +1465,7 @@ function Layers.Labels()
 	local to = c.z <= T.NAMES_TO
 	local on = c.z >= T.NAMES_FROM and to
 	local Levels = ns.Levels   -- (2.1.55: MapLevels.lua, loaded after this file)
+	local scale = NameScale(c.z)
 	local k = c.k1 * c.z
 	local x0, y0 = c.cx - c.cw / (2 * k), c.cy - c.ch / (2 * k)
 	local boxes, n = NAMES.boxes, 0
@@ -1411,8 +1498,9 @@ function Layers.Labels()
 				if Levels then
 					lvText, lr, lg, lb = Levels.Line(p.id)
 				end
-				local down = lvText and T.LEVEL_H or 0
-				local hw, hh = label.w / 2 + T.NAME_GAP, label.h / 2 + 2
+				ScaleName(label, scale)
+				local down = lvText and T.LEVEL_H * scale or 0
+				local hw, hh = label.w * scale / 2 + T.NAME_GAP, label.h * scale / 2 + 2
 				for i = 1, n do
 					local b = boxes[i]
 					if not (x + hw < b[1] or x - hw > b[3] or y + hh + down < b[2] or y - hh > b[4]) then
@@ -1787,13 +1875,14 @@ end
 function Layers.Init(canvas, pins)
 	S.canvas, S.pins = canvas, pins
 	ArrowLook()
-	-- (2.1.0, W1) the doors, the docks and the capitals from the world's zoom on, kept apart (MapPins); the towns and
-	-- the flight masters from a continent's
-	pins:Layer("entrances", T.ORDER.entrances, { merge = T.PLACE_SIZE, nudge = true })
-	pins:Layer("transports", T.ORDER.transports, { merge = T.DOCK_MERGE, nudge = true })
+	-- (2.1.0, W1) the capitals from the world's zoom on, kept apart (MapPins); (2.1.98, pick A) the doors, the docks and
+	-- the towns from a continent's, the flight masters from a zone's
+	pins:Layer("entrances", T.ORDER.entrances, { minZ = T.PLACES_FROM, merge = T.PLACE_SIZE, nudge = true })
+	pins:Layer("transports", T.ORDER.transports, { minZ = T.PLACES_FROM, merge = T.DOCK_MERGE, nudge = true })
 	pins:Layer("places", T.ORDER.places, { maxZ = T.NAMES_TO, nudge = true })
 	pins:Layer("towns", T.ORDER.towns, { minZ = T.PLACES_FROM, maxZ = T.NAMES_TO, nudge = true })
-	pins:Layer("flights", T.ORDER.flights, { minZ = T.PLACES_FROM })
+	pins:Layer("flights", T.ORDER.flights, { minZ = T.FLIGHTS_FROM })
+	pins:Layer("cavemouths", T.ORDER.cavemouths, { minZ = T.FLIGHTS_FROM, merge = T.MARK_SIZE, nudge = true })
 	pins:Layer("spirits", T.ORDER.spirits, { minZ = T.SPIRITS_FROM })   -- (2.1.92: from a zone's zoom on)
 	pins:Layer("route", T.ORDER.route)
 	pins:Layer("gossip", T.ORDER.gossip)

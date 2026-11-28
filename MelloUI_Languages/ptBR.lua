@@ -2498,6 +2498,15 @@ Lang:Add("ptBR", {
 	["Route: coordinates in chat become a link. Click one for the way there."] = "Route: coordenadas no chat viram link. Clique em uma para ver o caminho.", -- draft
 	["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Mapa: todas as entradas de uma masmorra aparecem, como a entrada lateral de Uldaman.", -- draft
 	["Clickable Coordinates In Chat"] = "Coordenadas clicáveis no chat", -- draft
+	["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "Mapa: Kalimdor, os Reinos do Leste e a Ilha de Zephras pintados de novo a partir do próprio mundo do jogo, nítidos em qualquer zoom.", -- draft
+	["Map: Painted map on the map's layers page brings back the game's map art."] = "Mapa: Mapa pintado, na página de camadas do mapa, traz de volta a arte do mapa do jogo.", -- draft
+	["Painted map"] = "Mapa pintado", -- draft
+	["Cave entrance"] = "Entrada de caverna", -- draft
+	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Mapa: a água em suas cores reais, ondas chegando à praia, entradas de cavernas marcadas.", -- draft
+	["Animated Waves"] = "Ondas animadas", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "No mapa pintado, de perto, as ondas ao longo das costas rolam em direção à praia. Desligado: ficam paradas.", -- draft
+	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Mapa: marcas mais calmas, menos ao afastar o zoom, imagens sem moldura, nomes de zona menores.", -- draft
+	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Mapa: as linhas dos barcos são inícios curtos saindo de cada cais. Aponte para um cais para ver as rotas inteiras.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Coordenadas no chat, como 45.2 63.8 ou 45, 63, viram link: um clique mostra o caminho até lá. Você também pode digitar /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Bate-papo: na visão Mínima, clique no nome do idioma na linha em que você digita para trocar o idioma que você fala.", -- draft
 	["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Bônus e penalidades: passar o mouse sobre um bônus ou uma penalidade do alvo volta a mostrar a dica dele, e não a de outro.", -- draft

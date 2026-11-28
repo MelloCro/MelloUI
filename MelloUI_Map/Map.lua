@@ -89,7 +89,7 @@ local TEXT = {
 	pinShared = "Shared pin",
 	pinNoShare = "You have no pin to share: Ctrl-click on the map to set one.",
 	open = "Open The Map",
-	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy",
+	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you",
 	off = "The map is off: switch it on in /mello (Quests and travel > Map).",
 	you = "You",       -- (2.1.41: the footer's coordinates)
 	mouse = "Mouse",
@@ -135,7 +135,11 @@ local SWITCHES = {
 	{ key = "names", label = "Zone names", layers = { "names" }, group = 4, icon = "page_screentext" },
 	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
 	  icon = "svc_addons" },
-	{ key = "caves", label = "Caves (zoomed in close)", layers = {}, canvas = true, group = 4, icon = "obj_explore" },
+	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
+	  icon = "obj_explore" },   -- (2.1.98: their mouths' marks too)
+	-- (2.1.98; docs/plans/painted-map.md; the user, 2026-11-28: "now bring it into the MelloUI map") the continents
+	-- painted from the game's own data in place of the game's map art: on until switched
+	{ key = "painted", label = "Painted map", layers = {}, canvas = true, group = 4, icon = "page_map" },
 }
 for _, k in ipairs(Town.KINDS) do
 	SWITCHES[#SWITCHES + 1] = { key = k.layer, label = k.label, layers = {}, group = 5, town = k }
@@ -168,7 +172,8 @@ M = MelloUI:RegisterModule("Map", {
 	group = "Quests and travel", navOrder = 4,
 	enabledByDefault = true,
 	-- (2.1.39: iconScale, the title row's slider; 2.1.41: coords, the footer's coordinates; 2.1.42: fog, Fog Of War)
-	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false },
+	-- (2.1.98: waves, the painted map's moving swell)
+	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
@@ -190,6 +195,10 @@ M = MelloUI:RegisterModule("Map", {
 		-- of fog_sketch: on C, hidden as on the game's map; off A, as before; off by default) MapCanvas.lua's Canvas.fog
 		{ type = "toggle", key = "fog", name = "Fog Of War",
 		  desc = "Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly." },
+		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
+		-- one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "waves", name = "Animated Waves", new = "2.1.98",
+		  desc = "On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still." },
 	},
 })
 
@@ -284,6 +293,10 @@ local function PinTip(pin)
 		win.pins:Raise(pin, true)
 	end
 	Objectives.Hover(pin)
+	-- (2.1.98, pick 3) a dock under the pointer: its boats' and zeppelins' ways drawn whole, the others' stubs
+	if Trails and Trails.Hot then
+		Trails.Hot(pin and pin.layer and pin.layer.name == "transports" and pin or nil)
+	end
 	if old and old.spec.leave then
 		old.spec.leave(old, PinAnchor(old))
 	end
@@ -549,6 +562,7 @@ end
 local function ApplyLayers()
 	local pins = win.pins
 	win.canvas:SetCaves(LayerOn("caves"))   -- (the caves are the canvas's own places, not pins)
+	win.canvas:SetPainted(LayerOn("painted"))   -- (2.1.98: the painted map, the canvas's own places too)
 	for _, s in ipairs(SWITCHES) do
 		local on = LayerOn(s.key)
 		for _, name in ipairs(s.layers) do
@@ -1117,6 +1131,7 @@ local function Build()
 	win.body = body
 	-- the canvas over the body, the name under the cursor on the line below it (on the panel: dark ground)
 	Canvas.fog = M.db.fog and true or false   -- (2.1.42: Fog Of War, before the first places are laid)
+	Canvas.waves = M.db.waves ~= false   -- (2.1.98: the painted map's waves, before its places are laid)
 	local canvas = Canvas.New(body)
 	local cf = canvas.frame
 	cf:SetPoint("TOPLEFT", body, "TOPLEFT", T.IN, -T.IN)
@@ -1479,6 +1494,63 @@ end
 -- HERE px of it on each layer: MelloUI's own (its layer, its quest or giver) or another addon's frame (Questie's: its
 -- kind, quest, Questie's own hidden mark, its picture shown, its vertex alpha -- Questie's tooltip shows nothing at 0 --
 -- its mouse, its OnEnter). A dump only: its tables made on the command
+-- (2.1.98; the user, 2026-11-28: "We are still missing the realtime tracking of boats and zepelins on the map") a probe:
+-- what the client's C_PvP.GetBattlefieldVehicles (the game's own map's moving vehicles) answers for your zone, the
+-- maps above it and the zones beside it -- each vehicle's place, facing, picture, name, player or not -- to learn
+-- whether the boats and zeppelins come through it on this client. A dump only: its tables made on the command
+local function Vehicles()
+	local out = {}
+	local function Add(...)
+		out[#out + 1] = string.format(...)
+	end
+	local api = rawget(_G, "C_PvP")
+	if not (api and api.GetBattlefieldVehicles) then
+		return "This client has no C_PvP.GetBattlefieldVehicles."
+	end
+	local here = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	here = Finite(here)
+	if not here then
+		return "No map for you right now."
+	end
+	local maps, seen = {}, {}
+	local function Take(id)
+		id = Finite(id)
+		if id and not seen[id] then
+			seen[id] = true
+			maps[#maps + 1] = id
+		end
+	end
+	Take(here)
+	local info = C_Map.GetMapInfo(here)
+	local parent = info and Finite(info.parentMapID)
+	Take(parent)
+	if parent then
+		local okC, kids = pcall(C_Map.GetMapChildrenInfo, parent, Enum.UIMapType.Zone)
+		for _, k in ipairs(okC and type(kids) == "table" and kids or {}) do
+			Take(k.mapID)
+		end
+	end
+	local any = 0
+	for _, id in ipairs(maps) do
+		local okV, list = pcall(api.GetBattlefieldVehicles, id)
+		local n = okV and type(list) == "table" and #list or 0
+		local mi = C_Map.GetMapInfo(id)
+		if n > 0 or id == here then
+			Add("%d %s: %s", id, tostring(mi and Text(mi.name) or "?"), okV and (n .. " vehicles") or ("error " .. tostring(list)))
+		end
+		for i = 1, n do
+			local v = list[i]
+			Add("  %d. %s at %s, %s facing %s, %s, player %s, alive %s", i, tostring(Text(v.name) or "-"),
+				tostring(Finite(v.x) and string.format("%.4f", v.x) or "?"), tostring(Finite(v.y) and string.format("%.4f", v.y) or "?"),
+				tostring(Finite(v.facing) and string.format("%.2f", v.facing) or "?"), tostring(Text(v.atlas) or "-"),
+				tostring(v.isPlayer), tostring(v.isAlive))
+			any = any + 1
+		end
+	end
+	Add("%d vehicles on %d maps looked at (yours %d)", any, #maps, here)
+	return table.concat(out, "\n")
+end
+
 local HERE = 14
 local function Here()
 	local out = {}
@@ -1555,6 +1627,35 @@ local function Dump()
 			p.tiles and #p.tiles or "-")
 	end)
 	out[#out + 1] = string.format("caves %d, %d in view now", caves, cavesLive)
+	-- (2.1.98; the painting looked pale in the real client, about twice as bright as its files) each live painted
+	-- place's first shown tile, as the game draws it: its blend, colour, alpha, layer and file
+	c:EachPlace(function(p)
+		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns")) then
+			return
+		end
+		local shown = 0
+		local first
+		for _, t in ipairs(p.tiles or {}) do
+			if t.shown and t.tex then
+				shown = shown + 1
+				first = first or t
+			end
+		end
+		local line = string.format("  paint %d: level %s, frame alpha %s, %d tiles shown", p.id,
+			tostring(p.frame and p.frame:GetFrameLevel()), F(p.frame and p.frame:GetEffectiveAlpha()), shown)
+		if first then
+			local tex = first.tex
+			local okB, blend = pcall(tex.GetBlendMode, tex)
+			local okV, r, g, b, a = pcall(tex.GetVertexColor, tex)
+			local okL, layer, sub = pcall(tex.GetDrawLayer, tex)
+			local okD, desat = pcall(tex.GetDesaturation, tex)
+			local okF, file = pcall(tex.GetTexture, tex)
+			line = line .. string.format("; tile blend %s, colour %s %s %s %s, alpha %s, layer %s %s, desat %s, file %s",
+				tostring(okB and blend), F(okV and r), F(okV and g), F(okV and b), F(okV and a), F(tex:GetAlpha()),
+				tostring(okL and layer), tostring(okL and sub), F(okD and desat), tostring(okF and file))
+		end
+		out[#out + 1] = line
+	end)
 	-- (2.1.49) the Gamepad UI's cover of the game's map (MapGamepad.lua)
 	if ns.Pad and ns.Pad.Dump then
 		ns.Pad.Dump(function(line)
@@ -1762,6 +1863,18 @@ function M:OnInit(db)
 	self.db = db
 end
 
+-- (2.1.98) the painted map's waves as the setting has them: rolling in, or still
+local function Waves()
+	local on = not (M.db and M.db.waves == false)
+	if Canvas.waves == on then
+		return
+	end
+	Canvas.waves = on
+	if win.canvas then
+		win.canvas:Waves()
+	end
+end
+
 -- (2.1.42) Fog Of War as the setting has it: the places laid again with their unexplored pieces, or without
 local function Fog()
 	local on = M.db and M.db.fog and true or false
@@ -1783,6 +1896,7 @@ function M:OnEnable(db)
 	TakeHeader(true)
 	Dungeon.Listen(true)   -- (2.1.0: the bosses down this run, for a dungeon's plan)
 	Fog()   -- (a profile's)
+	Waves()   -- (2.1.98)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
@@ -1796,6 +1910,8 @@ function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
 	if key == "fog" then
 		Fog()
+	elseif key == "waves" then
+		Waves()
 	end
 end
 
@@ -1842,6 +1958,8 @@ SlashCmdList.MELLOMAP = function(msg)
 	local cmd = strtrim(msg or ""):lower()
 	if cmd == "dump" then
 		MelloUI:ShowText("Map", Dump())
+	elseif cmd == "vehicles" then   -- (2.1.98: what the client says of the boats and zeppelins near you; Vehicles)
+		MelloUI:ShowText("Map: vehicles", Vehicles())
 	elseif cmd == "here" then   -- (2.1.52: what lies under the mouse; Here)
 		MelloUI:ShowText("Map: under the mouse", Here())
 	elseif cmd == "share" then

@@ -2505,6 +2505,15 @@ Lang:Add("deDE", {
 	["Route: coordinates in chat become a link. Click one for the way there."] = "Route: Koordinaten im Chat werden zum Link. Klick einen an für den Weg dorthin.", -- draft
 	["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Karte: Jeder Eingang eines Dungeons wird gezeigt, etwa Uldamans Seiteneingang.", -- draft
 	["Clickable Coordinates In Chat"] = "Anklickbare Koordinaten im Chat", -- draft
+	["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "Karte: Kalimdor, die Östlichen Königreiche und die Zephrasinsel neu gemalt aus der eigenen Welt des Spiels, scharf bei jedem Zoom.", -- draft
+	["Map: Painted map on the map's layers page brings back the game's map art."] = "Karte: „Gemalte Karte“ auf der Ebenenseite der Karte bringt die Kartengrafik des Spiels zurück.", -- draft
+	["Painted map"] = "Gemalte Karte", -- draft
+	["Cave entrance"] = "Höhleneingang", -- draft
+	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Karte: Wasser in seinen echten Farben, heranrollende Wellen, markierte Höhleneingänge.", -- draft
+	["Animated Waves"] = "Bewegte Wellen", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "Auf der gemalten Karte rollen nah herangezoomt die Wellen an den Küsten aufs Ufer zu. Aus: Sie bleiben still.", -- draft
+	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Karte: ruhigere Markierungen, weniger beim Herauszoomen, Bilder ohne Rahmen, kleinere Zonennamen.", -- draft
+	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Karte: Bootslinien sind kurze Ansätze aus jedem Hafen. Zeig auf einen Hafen für seine ganzen Routen.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Koordinaten im Chat, etwa 45.2 63.8 oder 45, 63, werden zum Link: Ein Klick zeigt den Weg dorthin. Du kannst auch /way 45.2 63.8 tippen.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Chat: Klicke in der Ansicht „Minimal“ auf den Namen der Sprache in der Eingabezeile, um die Sprache zu wechseln, die du sprichst.", -- draft
 	["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Stärkungs- & Schwächungszauber: Wenn du über einen Stärkungs- oder Schwächungszauber deines Ziels fährst, erscheint wieder dessen eigener Tooltip und nicht der eines anderen.", -- draft
@@ -3598,7 +3607,7 @@ Lang:Add("deDE", {
 	["Turn on Route or the Quest List to set a pin on the map."] = "Schalte Route oder die Questliste ein, um eine Markierung auf der Karte zu setzen.",
 	["Shared pin"] = "Geteilte Markierung",
 	["You have no pin to share: Ctrl-click on the map to set one."] = "Du hast keine Markierung zum Teilen: Strg-Klick auf die Karte setzt eine.",
-	["/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy"] = "/mellomap: Karte öffnen oder schließen | /mellomap share: der Link deiner Markierung im Chat | /mellomap dump: ihre Orte und die Ansicht, zum Kopieren",
+	["/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you"] = "/mellomap: Karte öffnen oder schließen | /mellomap share: der Link deiner Markierung im Chat | /mellomap dump: ihre Orte und die Ansicht, zum Kopieren | /mellomap vehicles: die Schiffe und Zeppeline, die das Spiel in deiner Nähe meldet", -- draft
 	["The map is off: switch it on in /mello (Quests and travel > Map)."] = "Die Karte ist aus: Schalte sie in /mello ein (Quests und Reisen > Karte).",
 	["Mouse"] = "Maus",
 	-- MelloUI_QuestList/QuestList.lua

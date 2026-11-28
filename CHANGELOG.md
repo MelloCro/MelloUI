@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.98
+
+- Map: Kalimdor, the Eastern Kingdoms and Zephras Isle are painted anew from the game's own world. Every coast, river, road, forest, rock and town is where it really is, and the map stays sharp from the whole world down to a village. Forests open up along roads, rivers, buildings, dungeon entrances and caves, and every building, bridge, dock and pier shows the game's own picture of it, sharp up close: Booty Bay's harbour, Stormwind's streets and canals, Thandol Span.
+- Map: Painted map on the map's layers page switches back to the game's own map art.
+- Map: calmer marks. The whole world shows zone names and capitals only, dungeons, docks and towns join in at a continent, flight masters at a zone. Dungeons, raids, docks, flight masters and mailboxes show their picture without its round or square frame, all at the size of the rares and chests. Zone names are smaller when zoomed out.
+- Map: the boat and zeppelin lines are short fading starts out of each dock. Point at a dock to see its whole routes.
+- Map: water wears its own colour from the game's data: Felwood's fel green, lava in Searing Gorge, Burning Steppes and on Fire Plume Ridge, Un'Goro's tar pits, swamps, hot springs and sandy pools.
+- Map: close in, the waves along the coasts roll in toward the shore. Animations > Travel > Animated Waves keeps them still.
+- Map: cave entrances are marked, from a zone's zoom, with the Caves switch on the map's layers page.
+- Fixed: with Spoken narrating as you logged in, Voice Over could show an error ("attempt to index field 'db'").
+
 ## 2.1.97
 
 - Route: type /way 45.2 63.8 to be shown the way to that point of your zone's map, or /way Westfall 45.2 63.8 for another zone (also /route 45.2 63.8). With TomTom installed, /way stays TomTom's, and Route follows its arrow as before.

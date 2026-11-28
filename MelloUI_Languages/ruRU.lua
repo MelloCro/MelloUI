@@ -2498,6 +2498,15 @@ Lang:Add("ruRU", {
 	["Route: coordinates in chat become a link. Click one for the way there."] = "Route: координаты в чате становятся ссылкой. Нажмите на неё, чтобы увидеть путь.", -- draft
 	["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Карта: показываются все входы подземелья, например боковой вход в Ульдаман.", -- draft
 	["Clickable Coordinates In Chat"] = "Кликабельные координаты в чате", -- draft
+	["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "Карта: Калимдор, Восточные королевства и остров Зефрас заново нарисованы по самому миру игры, чёткие при любом масштабе.", -- draft
+	["Map: Painted map on the map's layers page brings back the game's map art."] = "Карта: «Нарисованная карта» на странице слоёв карты возвращает рисунок карты из игры.", -- draft
+	["Painted map"] = "Нарисованная карта", -- draft
+	["Cave entrance"] = "Вход в пещеру", -- draft
+	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Карта: вода в своих настоящих цветах, набегающие волны, отмеченные входы в пещеры.", -- draft
+	["Animated Waves"] = "Живые волны", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "На нарисованной карте вблизи волны у берегов накатывают на берег. Выключено: волны неподвижны.", -- draft
+	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "Карта: спокойнее метки, меньше при отдалении, картинки без рамок, названия зон мельче.", -- draft
+	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Карта: линии кораблей — короткие начала от каждой пристани. Наведите на пристань, чтобы увидеть маршруты целиком.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Координаты в чате, например 45.2 63.8 или 45, 63, становятся ссылкой: щелчок показывает путь туда. Можно также ввести /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Чат: в виде «Минимальный» щёлкните по названию языка в строке ввода, чтобы сменить язык, на котором вы говорите.", -- draft
 	["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Баффы и дебаффы: при наведении на бафф или дебафф цели снова показывается его собственная подсказка, а не чужая.", -- draft

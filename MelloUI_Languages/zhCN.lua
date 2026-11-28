@@ -2498,6 +2498,15 @@ Lang:Add("zhCN", {
 	["Route: coordinates in chat become a link. Click one for the way there."] = "Route：聊天中的坐标会变成链接，点击即可显示前往该处的路线。", -- draft
 	["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "地图：地下城的每个入口都会显示，比如奥达曼的侧门。", -- draft
 	["Clickable Coordinates In Chat"] = "聊天坐标可点击", -- draft
+	["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "地图：卡利姆多、东部王国和泽弗拉斯岛依照游戏本身的世界重新绘制，任何缩放下都清晰。", -- draft
+	["Map: Painted map on the map's layers page brings back the game's map art."] = "地图：地图图层页上的“手绘地图”可切换回游戏自带的地图美术。", -- draft
+	["Painted map"] = "手绘地图", -- draft
+	["Cave entrance"] = "洞穴入口", -- draft
+	["Map: water in its true colours, waves rolling in, cave entrances marked."] = "地图：水呈现真实的颜色，海浪涌向岸边，标出洞穴入口。", -- draft
+	["Animated Waves"] = "动态海浪", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "在绘制地图上放大时，海岸边的波浪会涌向岸边。关闭：波浪保持静止。", -- draft
+	["Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names."] = "地图：标记更清爽，缩小时更少，图标去掉边框，区域名称更小。", -- draft
+	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "地图：船只航线只显示从各码头出发的一小段。指向码头可看到完整航线。", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "聊天中的坐标（如 45.2 63.8 或 45, 63）会变成链接：点击即可显示前往该处的路线。也可以输入 /way 45.2 63.8。", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "聊天：在极简视图中，点击输入行上的语言名称即可切换你说的语言。", -- draft
 	["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "增益和减益效果：将鼠标悬停在目标的增益或减益上时，会重新显示它自己的鼠标提示，而不是别的效果的。", -- draft

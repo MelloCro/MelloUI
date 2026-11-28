@@ -18,18 +18,16 @@
 --              the harbour, fading (qu-03: Zephras Isle's airships were the
 --              stubs until the map laid the isle, MapData.isles; their ways
 --              are arcs now, their side the data's)
--- The look (A): ONE Line a stretch in the quest areas' edge picture
--- (QuestAreaEdge: a dark casing, the gold core, the casing; the same both
--- ways, so the joints close), tinted the palette's selectedTrim
--- (MelloUI.Painter), never snapped to the pixel grid. On the canvas's root in
--- world units: it pans and zooms with the maps, nothing of ours runs for a
--- move; one width on the screen at every zoom (its thickness written again
--- when the zoom moved by a tenth). Only the stretches in the canvas's cull
--- box are drawn, the rest hidden and unanchored (the canvas's rule); a
--- stretch ends where the way has turned about 3 degrees (never shorter than
--- SEG_PX, never longer than MAX_PX on the screen: it never strays half a
--- pixel from the curve), taken again at each new cull box or zoom step: a few
--- hundred Lines at the world's zoom.
+-- The look (2.1.98; the user, 2026-11-28: "we are still suffering ... especially the connecting lines on the
+-- transport", then the pick "A and 3" of worldmap_sketch/marks: short stubs): out of each dock a short stub of its
+-- way, STUB_PX on the screen, fading (alpha STUB_ALPHA * (1 - share) ^ FADE), STUB_W wide; the whole way, in
+-- dashes (DASH_PX on, GAP_PX off) at full strength, only for the dock under the pointer (Trails.Hot, from the map's
+-- hover) -- the docks' own zoom on (FROM: no line where no dock shows). Each piece a Line in the quest areas' edge
+-- picture (QuestAreaEdge: a dark casing, the gold core, the casing; the same both ways), tinted the palette's
+-- selectedTrim (MelloUI.Painter), never snapped to the pixel grid. On the canvas's root in world units: it pans and
+-- zooms with the maps, nothing of ours runs for a move; its width on the screen the same at every zoom (written again
+-- when the zoom moved by a tenth). Only the trails in the canvas's cull box are drawn, the rest hidden and unanchored
+-- (the canvas's rule), taken again at each new cull box, zoom step or pointed dock.
 -- Nothing at login: the trails are worked out at the map's first open, their
 -- Lines made as they first come into view.
 --
@@ -42,7 +40,7 @@
 
 local _, ns = ...
 local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
-local ipairs, type, sqrt, floor, abs = ipairs, type, math.sqrt, math.floor, math.abs
+local ipairs, type, sqrt, floor = ipairs, type, math.sqrt, math.floor
 
 local Trails = {}
 ns.Trails = Trails
@@ -55,10 +53,15 @@ local T = {
 	DOCK = 100,          -- yards: a course's end this near the next dock reaches it
 	EDGE = "Interface\\AddOns\\MelloUI\\Media\\Textures\\QuestAreaEdge",
 	COLOUR = "selectedTrim",
-	EDGE_PX = 7,         -- the line on the screen: the casing, the gold core (2 px), the casing
-	SEG_PX = 6,          -- a stretch at least this long on the screen (shorter ones joined) ...
-	MAX_PX = 24,         -- ... at most this long ...
-	TURN = 0.05,         -- ... ending where the way has turned this much (radians, about 3 degrees) since it began
+	EDGE_PX = 7,         -- the pointed dock's ways on the screen: the casing, the gold core (2 px), the casing
+	DASH_PX = 10,        -- ... in dashes this long, ...
+	GAP_PX = 6,          -- ... this far apart
+	STUB_PX = 70,        -- (2.1.98, pick 3) a stub's length out of its dock on the screen, ...
+	STUB_W = 5,          -- ... its width, ...
+	STUB_STEP = 7,       -- ... a piece this long (its fade in steps), ...
+	STUB_ALPHA = 0.8,    -- ... its strength at the dock
+	FROM = 1.15,         -- (2.1.98) the docks' own zoom (MapLayers' PLACES_FROM): no line where no dock shows
+	HOT_NEAR = 1.5,      -- world units: a way's end this near a pointed dock is that dock's
 	ZOOM_STEP = 1.1,     -- the width and the stretches again when the zoom moved by this factor
 	FADE = 1.3,          -- a stub's fade along its way (alpha (1 - share) ^ FADE)
 	MAX_LINES = 2400,    -- the Lines at most
@@ -189,7 +192,7 @@ local function Build()
 					end
 				end
 				if pts then
-					local t = { pts = pts, kind = kind, fade = fade, picked = {} }
+					local t = { pts = pts, kind = kind, fade = fade }
 					Box(t)
 					trails[#trails + 1] = t
 				end
@@ -217,13 +220,11 @@ local function NewLine()
 		l:SetSnapToPixelGrid(false)
 		l:SetTexelSnappingBias(0)
 	end
-	l:SetThickness(T.EDGE_PX / S.k)
-	l.atK = S.k
 	return l
 end
 
--- one stretch: a pooled Line placed (written only when it changed), its width at the zoom now
-local function Stretch(ax, ay, bx, by, alpha)
+-- one piece: a pooled Line placed (written only when it changed), `px` wide on the screen at the zoom now
+local function Stretch(ax, ay, bx, by, alpha, px)
 	if S.used >= T.MAX_LINES then
 		return
 	end
@@ -233,9 +234,9 @@ local function Stretch(ax, ay, bx, by, alpha)
 		l = NewLine()
 		S.lines[S.used] = l
 	end
-	if l.atK ~= S.k then
-		l.atK = S.k
-		l:SetThickness(T.EDGE_PX / S.k)
+	if l.atK ~= S.k or l.atW ~= px then
+		l.atK, l.atW = S.k, px
+		l:SetThickness(px / S.k)
 	end
 	if l.ax ~= ax or l.ay ~= ay or l.bx ~= bx or l.by ~= by then
 		l.ax, l.ay, l.bx, l.by = ax, ay, bx, by
@@ -249,64 +250,98 @@ local function Stretch(ax, ay, bx, by, alpha)
 	end
 end
 
--- a trail's points taken for its stretches at zoom k (its ends kept): the next one where the way has turned TURN
--- since the last taken (at least SEG_PX on, on the screen) or MAX_PX on at the most -- a stretch never strays half a
--- pixel from the curve, and a gentle arc takes a dozen Lines, not its every point. The indices into its points
-local function Pick(t, k)
-	local p, picked = t.pts, t.picked
+-- along a trail's points (from its end when `back`) at zoom k: pieces `steps` screen px long, the steps taken in
+-- turn (a dash, a gap ...), up to `limit` px (nil: the whole way); emit(ax, ay, bx, by, at, n) each piece (world
+-- units), `at` the screen px walked to its start, `n` its step's number (1, 2 ...)
+local function Walk(p, k, back, limit, steps, emit)
 	local n = #p / 2
-	local near, far = T.SEG_PX / k, T.MAX_PX / k
-	local s2, f2 = near * near, far * far
-	local m = 1
-	picked[1] = 1
-	local lx, ly = p[1], p[2]
-	local turn = 0
-	local px, py = p[3] - p[1], p[4] - p[2]
-	for i = 2, n - 1 do
+	if n < 2 then
+		return
+	end
+	local i0, i1, di = 1, n, 1
+	if back then
+		i0, i1, di = n, 1, -1
+	end
+	local m, si = #steps, 1
+	local px, py = p[2 * i0 - 1], p[2 * i0]
+	local sx, sy, carry, walked = px, py, 0, 0
+	for i = i0 + di, i1, di do
 		local x, y = p[2 * i - 1], p[2 * i]
-		local qx, qy = p[2 * i + 1] - x, p[2 * i + 2] - y
-		local a = sqrt((px * px + py * py) * (qx * qx + qy * qy))
-		if a > 0 then
-			turn = turn + abs(px * qy - py * qx) / a
+		local seg = sqrt((x - px) * (x - px) + (y - py) * (y - py)) * k
+		local pos = 0
+		while seg - pos > 0 do
+			local need = steps[si] - carry
+			if seg - pos >= need then
+				pos = pos + need
+				local f = pos / seg
+				local ex, ey = px + (x - px) * f, py + (y - py) * f
+				emit(sx, sy, ex, ey, walked, si)
+				walked = walked + steps[si]
+				if limit and walked >= limit then
+					return
+				end
+				sx, sy, carry = ex, ey, 0
+				si = si % m + 1
+			else
+				carry = carry + (seg - pos)
+				pos = seg
+			end
 		end
-		px, py = qx, qy
-		local dx, dy = x - lx, y - ly
-		local d2 = dx * dx + dy * dy
-		if d2 >= f2 or (d2 >= s2 and turn >= T.TURN) then
-			m = m + 1
-			picked[m] = i
-			lx, ly, turn = x, y, 0
+		px, py = x, y
+	end
+	if carry > 0 then
+		emit(sx, sy, px, py, walked, si)
+	end
+end
+
+local STUB, DASHES = { T.STUB_STEP }, { T.DASH_PX, T.GAP_PX }
+
+local function StubPiece(ax, ay, bx, by, at)
+	local share = at / T.STUB_PX
+	if share < 1 then
+		Stretch(ax, ay, bx, by, T.STUB_ALPHA * (1 - share) ^ T.FADE, T.STUB_W)
+	end
+end
+
+local function DashPiece(ax, ay, bx, by, _, n)
+	if n == 1 then
+		Stretch(ax, ay, bx, by, 1, T.EDGE_PX)
+	end
+end
+
+-- a trail of the pointed dock: one of its ends near a dock pointed at now
+local function Hot(t)
+	local hot = S.hot
+	if not hot then
+		return false
+	end
+	local p = t.pts
+	local ax, ay, bx, by = p[1], p[2], p[#p - 1], p[#p]
+	local r2 = T.HOT_NEAR * T.HOT_NEAR
+	for i = 1, #hot - 1, 2 do
+		local x, y = hot[i], hot[i + 1]
+		if (ax - x) ^ 2 + (ay - y) ^ 2 < r2 or (not t.fade and (bx - x) ^ 2 + (by - y) ^ 2 < r2) then
+			return true
 		end
 	end
-	m = m + 1
-	picked[m] = n
-	for i = m + 1, #picked do
-		picked[i] = nil
-	end
-	return m
+	return false
 end
 
 local function Lay()
 	local c = S.canvas
 	local box = c.box
 	S.used = 0
-	if S.on and S.trails and box and box[1] then
+	if S.on and S.trails and box and box[1] and S.zOn then
 		local k = S.k
 		local bx0, by0, bx1, by1 = box[1], box[2], box[3], box[4]
 		for _, t in ipairs(S.trails) do
 			if t.x1 >= bx0 and t.x0 <= bx1 and t.y1 >= by0 and t.y0 <= by1 then
-				local m = Pick(t, k)
-				local p, picked = t.pts, t.picked
-				for j = 1, m - 1 do
-					local i, i2 = picked[j], picked[j + 1]
-					local ax, ay, qx, qy = p[2 * i - 1], p[2 * i], p[2 * i2 - 1], p[2 * i2]
-					if (ax > qx and ax or qx) >= bx0 and (ax < qx and ax or qx) <= bx1
-						and (ay > qy and ay or qy) >= by0 and (ay < qy and ay or qy) <= by1 then
-						local alpha = 1
-						if t.fade then
-							alpha = (1 - (j - 1) / (m - 1)) ^ T.FADE
-						end
-						Stretch(ax, ay, qx, qy, alpha)
+				if Hot(t) then
+					Walk(t.pts, k, false, nil, DASHES, DashPiece)
+				else
+					Walk(t.pts, k, false, T.STUB_PX, STUB, StubPiece)
+					if not t.fade then   -- (a way to a map not shown: its harbour's end alone)
+						Walk(t.pts, k, true, T.STUB_PX, STUB, StubPiece)
 					end
 				end
 			end
@@ -358,7 +393,11 @@ function Trails.View()
 	if k <= 0 or k ~= k or k == math.huge then
 		return
 	end
-	if S.k == nil or k > S.k * T.ZOOM_STEP or k < S.k / T.ZOOM_STEP then
+	local zOn = c.z >= T.FROM
+	if zOn ~= S.zOn then
+		S.zOn, S.k = zOn, k
+		Lay()
+	elseif S.k == nil or k > S.k * T.ZOOM_STEP or k < S.k / T.ZOOM_STEP then
 		S.k = k
 		Lay()
 	elseif S.cuts ~= c.cuts then
@@ -395,6 +434,26 @@ function Trails.Show(on)
 			S.k = nil
 			Trails.View()
 		end
+	end
+end
+
+-- (2.1.98, pick 3) the dock under the pointer (a pin of the docks' layer: its point and its merged ones), or nil: its
+-- ways drawn whole, the others as their stubs
+function Trails.Hot(pin)
+	local hot = nil
+	if pin then
+		hot = { pin.wx, pin.wy }
+		for _, m in ipairs(pin.members or {}) do
+			hot[#hot + 1], hot[#hot + 2] = m.wx, m.wy
+		end
+	end
+	local was = S.hot
+	if (was == nil) == (hot == nil) and (not hot or (was[1] == hot[1] and was[2] == hot[2] and #was == #hot)) then
+		return
+	end
+	S.hot = hot
+	if S.shown and S.holder and S.k then
+		Lay()
 	end
 end
 

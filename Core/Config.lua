@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.98", lines = {
+		"Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom.",
+		"Map: Painted map on the map's layers page brings back the game's map art.",
+		"Map: calmer marks, fewer when zoomed out, pictures without frames, smaller zone names.",
+		"Map: boat lines are short starts out of each dock. Point at a dock for its whole routes.",
+		"Map: water in its true colours, waves rolling in, cave entrances marked.",
+	} },
 	{ version = "2.1.97", lines = {
 		"Route: type /way 45.2 63.8 to be shown the way there.",
 		"Route: coordinates in chat become a link. Click one for the way there.",
@@ -195,9 +202,6 @@ local CHANGELOG = {
 	{ version = "2.1.94", lines = {
 		"Action Bars: items in the game's bags can be used again after opening the bags with MelloUI's bag bar.",
 	} },
-	{ version = "2.1.93", lines = {
-		"Quests: the button that abandons a quest says Abandon Quest now. In German it said the same as Cancel.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -208,11 +212,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.98"] = { "=map", "=map", "=map", "=map", "Map.waves" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 	["2.1.96"] = { false, false, false, false },
 	["2.1.95"] = { false, "UnitFrames.detachTargetCast" },
 	["2.1.94"] = { false },
-	["2.1.93"] = { false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

@@ -58,6 +58,9 @@ local T = {
 	USE = "HandyNotesNPCs",               -- its switch on the Addons page (Core/Integrations.lua)
 	PREFIX = "npc_",                      -- a kind's key among the map's layers (db.layers)
 	SIZE = 22,                            -- a mark on the map (the sketch's)
+	-- (2.1.98) a kind marked bare (its picture without its disc or frame, Tools/cut_bare_marks.py: the user, "remove
+	-- the border and background of mailbox icon"): at the map's bare marks' size (MapLayers' MARK_SIZE), its shade
+	BARE_SIZE = 18,
 	MINI = 13,                            -- on the minimap (the flight masters': MapLayers' MINI.SIZE)
 	OWNER = "Map town marks",             -- on Route's minimap layer
 	ICONS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\",
@@ -78,7 +81,7 @@ Town.KINDS = {
 	  yours = "profession" },
 	{ key = "classtrainer", label = "Your class's trainers", icon = "svc_classtrainer", on = true, yours = "class" },
 	{ key = "inn", label = "Innkeepers", icon = "svc_inn", on = true },
-	{ key = "mail", label = "Mailboxes", icon = "svc_mail", on = true },
+	{ key = "mail", label = "Mailboxes", icon = "mark_mail", on = true, bare = true },
 	{ key = "repair", label = "Repair", icon = "svc_repair" },
 	{ key = "stable", label = "Stable masters", icon = "svc_stable", on = "HUNTER" },
 	{ key = "v_reagents", label = "Vendors: reagents", icon = "svc_vendor" },
@@ -364,7 +367,8 @@ function Town.Zone(id, add)
 		local k = c and Town.KindOf(n)
 		if k then
 			add("town:" .. id .. ":" .. c, id, floor(c / 10000) / 10000, (c % 10000) / 10000, {
-				icon = Town.Icon(k), size = T.SIZE, enter = node.enter, leave = node.leave, click = node.click,
+				icon = Town.Icon(k), size = k.bare and T.BARE_SIZE or T.SIZE, lift = k.bare and k.icon or nil,
+				enter = node.enter, leave = node.leave, click = node.click,
 				right = true, data = { T.PLUGIN, id, c }, kind = k.key,
 			})
 		end

@@ -2216,16 +2216,24 @@ function Narr.Register()
 	end
 end
 
+-- (2.1.98; the user's error at a login, "VoiceOver.lua:2263: attempt to index field 'db' (a nil value)") the
+-- module's settings, or none yet: Spoken hands its first line over (Narr.Update) as the addons load, before the module
+-- is given its settings -- the widget shows it then with the settings' defaults
+local NO_DB = {}
+local function DB()
+	return M.db or NO_DB
+end
+
 local SPEC = {
 	key = WIDGET, column = true, label = W_TEXT.label, hint = W_TEXT.hint, rightClick = true,
 	-- (the column's bottom slot: no other widget moves what is being read;
 	-- a fight neither stops nor hides it, Compact In Combat only shrinks it)
 	bottom = true,
 	compact = function()
-		return M.db.overlayCompact ~= false
+		return DB().overlayCompact ~= false
 	end,
 	enabled = function()
-		return ((M.isEnabled and M.db.overlay) or Narr.clip ~= nil) and true or false
+		return ((M.isEnabled and DB().overlay) or Narr.clip ~= nil) and true or false
 	end,
 	check = function()
 		return current ~= nil or #queue > 0 or Narr.clip ~= nil
@@ -2260,10 +2268,10 @@ local SPEC = {
 	model = function()
 		if Narrating() then
 			local pt = ClipPresent(Narr.clip).portrait
-			return M.db.overlayPortrait and type(pt) == "table" and PlainNumber(pt.creatureID) or nil
+			return DB().overlayPortrait and type(pt) == "table" and PlainNumber(pt.creatureID) or nil
 		end
 		local h = Head()
-		return M.db.overlayPortrait and h and h.npc and h.npc.id or nil
+		return DB().overlayPortrait and h and h.npc and h.npc.id or nil
 	end,
 	talking = function()
 		if Narrating() then
