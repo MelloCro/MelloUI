@@ -49,7 +49,7 @@
 -- round it as the game lays it (Size, below), so Edit Mode's selection box
 -- stays on the map. The Quest Tracker (Match The Minimap's Width) and
 -- Services' row follow the map's width (M:ColumnWidth). MinimapKit covers
--- the Dark Mode group "minimap". /mmdump [frames|reps].
+-- the Dark Mode group "minimap". /mmdump [frames|reps|buttons].
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -463,6 +463,32 @@ function M:MapFrame()
 	return Minimap
 end
 
+-- (2.1.95) The other addons' minimap buttons on the map's edge (Services' AddOns section, M:AddonButtonsOnMap: an
+-- addon lays its button for the map it reads then, the game's 198 wide round one at the login, and nothing laid it
+-- again once the map took its Width, Height and shape -- 26 inside a 250 wide map). Told before the map's size or
+-- crop changes ("see": each button's place kept with the map it was laid for) and once its size, crop or shape
+-- answer is new ("lay"); a relayout that changes none of them tells nothing. Services on or off.
+local Edge = { key = nil }
+
+function Edge.Tell(step)
+	local services = MelloUI:GetModule("Services")
+	if services and services.AddonButtonsOnMap then
+		services:AddonButtonsOnMap(step)
+	end
+end
+
+function Edge.Laid()
+	local mw, mh = PlainSize(Minimap)
+	local sw, sh = PlainSize(M:MapFrame())
+	local shapeFn = rawget(_G, "GetMinimapShape")
+	local shape = type(shapeFn) == "function" and MelloUI.Safe.Text(shapeFn()) or "ROUND"
+	local key = string.format("%.1f %.1f %.1f %.1f %s", mw or 0, mh or 0, sw or 0, sh or 0, shape)
+	if key ~= Edge.key then
+		Edge.key = key
+		Edge.Tell("lay")
+	end
+end
+
 -- The container's scale set to `to` from here; `keep`: its place on the
 -- screen kept (the game anchors it by offsets over its scale: its
 -- SetHeaderUnderneath)
@@ -714,13 +740,16 @@ function Size.Apply()
 	local w, h = Size.Wanted()
 	local s, cw, ch, file = Size.Crop(w, h)
 	local mw, mh = PlainSize(map)
+	local force = not Size.held or cw ~= Size.cw or ch ~= Size.ch
+	if force or not (Same(mw, s) and Same(mh, s)) then
+		Edge.Tell("see")   -- (2.1.95: the addons' buttons, before the map changes under them)
+	end
 	if not (Same(mw, s) and Same(mh, s)) then
 		map:SetSize(s, s)
 		Size.Redraw(map)
 	end
 	Size.file = file
 	local p = Size.Proxy()
-	local force = not Size.held or cw ~= Size.cw or ch ~= Size.ch
 	if force then
 		Size.cw, Size.ch = cw, ch
 		local ix, iy = (s - cw) / 2, (s - ch) / 2
@@ -748,6 +777,7 @@ function Size.Release()
 	if not (Size.held and home and c) then
 		return
 	end
+	Edge.Tell("see")   -- (2.1.95: the addons' buttons, before the map changes under them)
 	Size.held, Size.cw, Size.ch, Size.file = false, nil, nil, nil
 	local mw, mh = PlainSize(map)
 	if not (Same(mw, home.mapW) and Same(mh, home.mapH)) then
@@ -1545,6 +1575,7 @@ local function LaySquare()
 	-- game's size back
 	Size.Lay()
 	SetMask(square)
+	Edge.Laid()   -- (2.1.95) the addons' buttons on the edge of the map as it is now
 	-- (onelook D7: not while the painted skin is about to dress the map in the start-up pass -- its lay follows)
 	if not skin or Dress.Pending() then
 		return
@@ -2683,7 +2714,7 @@ function M:OnDisable()
 end
 
 --------------------------------------------------------------------------------
--- /mmdump [frames|reps]: the cluster's art. Opens the copy window.
+-- /mmdump [frames|reps|buttons]: the cluster's art (buttons: the other addons' minimap buttons). Opens the copy window.
 --------------------------------------------------------------------------------
 SLASH_MELLOMMDUMP1 = "/mmdump"
 SlashCmdList.MELLOMMDUMP = function(msg)
@@ -2707,7 +2738,13 @@ SlashCmdList.MELLOMMDUMP = function(msg)
 		MelloUI:Print("== look  border %s (saved %s); merged %s; painted skin %s; square frame %s",
 			tostring(Border().value), tostring(M.db and M.db.squareBorder), tostring(Column.Merged()), tostring(Dress.on),
 			tostring(f and f:IsShown() or false))
-		if Dress.on then
+		local services = MelloUI:GetModule("Services")
+		if msg == "buttons" then
+			-- (2.1.95) the other addons' minimap buttons: where each stands, and the map it is laid for
+			if services and services.DumpAddonButtons then
+				services:DumpAddonButtons(function(...) MelloUI:Print(...) end)
+			end
+		elseif Dress.on then
 			dresser:Dump(msg ~= "" and msg or nil)
 		elseif Kit.DumpWindow then   -- (the painted engine's)
 			Kit:DumpWindow(MinimapCluster, nil, msg ~= "" and msg or nil)
