@@ -110,7 +110,7 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "slider", key = "arrive", name = "Arrived Within (yards)", min = 10, max = 100, step = 5,
 		  desc = "How close you must get for the route to end." },
 		-- (2.1.97; the user, of a click on coordinates people post in chat: "Yes, add it") M.Way.Chat
-		{ type = "toggle", key = "chatCoords", name = "Clickable Coordinates In Chat", new = "2.1.97",
+		{ type = "toggle", key = "chatCoords", name = "Clickable Coordinates In Chat",
 		  search = "coordinates coords chat link way waypoint click",
 		  desc = "Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8." },
 		{ type = "header", name = "Flights" },
