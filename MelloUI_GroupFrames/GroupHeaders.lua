@@ -80,6 +80,25 @@ local INIT = [[
 
 local S = { made = false, on = false, pending = false, hidden = false, started = false, gameUsed = false }
 local containers, headers = {}, {}
+
+-- (2.1.103) the public API's group frames (MelloUI_API.GroupFrames, MelloUI's Core/PublicAPI.lua): every button the
+-- headers made (the API keeps the shown ones with a unit)
+-- (the API missing -- a /reload after an update made while the game runs cannot open MelloUI's new file -- nothing)
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("groups", "GroupHeaders", function(add)
+		for kind, h in pairs(headers) do
+			local i = 1
+			while true do
+				local b = h[i] or h:GetAttribute("child" .. i)
+				if not b then
+					break
+				end
+				add(b, kind)
+				i = i + 1
+			end
+		end
+	end)
+end
 local buttons = {}            -- every button made, in order
 local byUnit = {}             -- [unit] = { [button] = true }
 local mouseOff = setmetatable({}, { __mode = "k" })   -- [game frame] = true: its mouse turned off by us

@@ -68,6 +68,14 @@
 -- resolution water texture"), on the world's painting under every zone, at
 -- the ground's alpha. A minimap tile out of view lets its file go.
 --
+-- The painted map (2.1.98; docs/plans/painted-map.md; the user, 2026-11-28: "recreate the whole map in higher
+-- resolution and a newer artstyle but still be accurate", look A, then "now bring it into the MelloUI map"): each
+-- continent painted from the client's own data (MapPainted, Tools/painted_map/build.py), laid on the minimap's
+-- terrain-tile grid in levels (the coarsest always, the one that fits the zoom over it); the open sea's one colour
+-- under the whole world; the towns the client's own minimap pictures by file ID under our masks. While it is on
+-- (the layers page's "Painted map") the client's art of the painted continents (the world's, the continents', the
+-- zones', the fills', the minimap ground) is out; an isle keeps its own.
+--
 -- Secret values: every number the client hands over is read through
 -- MelloUI.Safe (Finite); a map whose place does not read plainly is not laid.
 --------------------------------------------------------------------------------
@@ -139,6 +147,16 @@ local T = {
 	DUNGEON_GROUND = 0.3,     -- the instance's minimap ground, grey, this strong over the window's dark ground
 	DUNGEON_EDGE = "selectedTrim",   -- the rooms' outline in the palette's gold
 	DRAWN_ZOOM = 2,           -- a drawn floor's closest zoom: its art's own pixels a yard, twice (as DUNGEON_PX)
+	-- (2.1.98) the painted map: its towns (the client's minimap pictures under our masks) in over this zoom; a level-0
+	-- tile's pixels a terrain tile (1024 px a block of 4 x 4)
+	TOWN_IN = { 5, 8 },
+	PAINT_TILE_PX = 256,
+	-- (2.1.98; the user: "can you make the wave ripplets on the map animated?") the swell's rings over the sharpest
+	-- painting: three phases (Tools/painted_map/build.py's WAVE_PHASES, each ring a third of its spacing nearer the
+	-- shore than the last), faded one into the next over WAVE_PERIOD seconds, each at most WAVE_ALPHA (the painting's
+	-- own rings' mix); still (the first phase alone) under Reduce Motion or with Map's Animated Waves off
+	WAVE_PERIOD = 4.5,
+	WAVE_ALPHA = 0.45,
 }
 Canvas.T = T
 
@@ -328,10 +346,27 @@ function Canvas:Layout()
 	end
 	-- (the gaps between zones painted for MelloUI) each fill just over its continent's painting, under its zones
 	self:FillLayout(places, byID)
+	-- (2.1.98) the painted map over every map's art (its sea, its levels, its towns)
+	local above = self:PaintLayout(places, base + 2 * n + 6)
+	-- (2.1.98; the user: "zephras isle is missing from the map") an isle and the maps of its world over the painted
+	-- map: the painting's coarse tiles reach far out over the open sea, where the isle lies
+	if self.hasPaint then
+		for _, p in ipairs(places) do
+			local q, hops = p, 0
+			while q and not q.isle and hops < 6 do
+				q, hops = q.parent and byID[q.parent], hops + 1
+			end
+			if q and q.isle and p.frame then
+				p.level = above + (p == q and 0 or 1)
+				p.frame:SetFrameLevel(p.level)
+			end
+		end
+		above = above + 2
+	end
 	-- (M3) the minimap's ground over every map's art, the open water on the world's painting
-	self:MiniLayout(places, base + 2 * n + 6)
+	self:MiniLayout(places, above)
 	-- (after M4) the caves over the minimap's ground
-	self:CaveLayout(places, base + 2 * n + 7)
+	self:CaveLayout(places, above + 1)
 	-- a continent's land: the box round its zones (its art reaches far out to sea: the Eastern Kingdoms' spans 0.37
 	-- to 1.16 of the world's width), what a glide into it frames
 	for _, p in ipairs(places) do
@@ -345,6 +380,26 @@ function Canvas:Layout()
 				land[1], land[2] = min(land[1], p.left), min(land[2], p.top)
 				land[3], land[4] = max(land[3], p.right), max(land[4], p.bottom)
 			end
+		end
+	end
+	-- (2.1.98) the client's art the painted map stands in for: the world's, and every map of a painted continent (its
+	-- own, its zones', its cities', its fills') -- out while the painted map is on
+	local painted, paintedMaps = self.paintedUI or EMPTY, self.paintedMaps or EMPTY
+	for _, p in ipairs(places) do
+		if p.kind == "world" then
+			p.painted = true
+		elseif p.kind == "minimap" then
+			p.painted = paintedMaps[-1 - p.id] or false
+		elseif p.kind == "fill" then
+			p.painted = painted[p.cont] or false
+		elseif p.kind == "continent" or p.kind == "zone" or p.kind == "city" then
+			-- (the map itself or the first painted one above it: a continent, or an isle painted on its own -- Zephras
+			-- Isle, on no continent: the user's "Yes, paint it")
+			local c, hops = p, 0
+			while c and not painted[c.id] and c.kind ~= "continent" and hops < 6 do
+				c, hops = c.parent and byID[c.parent], hops + 1
+			end
+			p.painted = (c and painted[c.id]) or false
 		end
 	end
 	-- how far a view may go: the world's painting, the ground (the continents' art reaches past it, but only its land
@@ -374,7 +429,7 @@ function Canvas:FillLayout(places, byID)
 		for i, f in ipairs(c and c.kind == "continent" and type(list) == "table" and list or EMPTY) do
 			n = n + 1
 			local p = {
-				id = -1000 - n, kind = "fill", name = "fill " .. cont .. "/" .. i, fill = f,
+				id = -1000 - n, kind = "fill", name = "fill " .. cont .. "/" .. i, fill = f, cont = cont,
 				left = c.left + f.x * c.w, top = c.top + f.y * c.h, w = f.w * c.w, h = f.h * c.h,
 				tiles = nil, alpha = 0, live = false, level = c.level + 1,
 			}
@@ -534,6 +589,109 @@ function Canvas:MiniLayout(places, level, data)
 	end
 end
 
+-- (2.1.98) the painted map (MapPainted): the open sea's one colour over the whole world at `level`; per painted
+-- continent a place a level on its world map's terrain-tile grid (MapData.minimap), the coarsest lowest; over them
+-- per continent its structures (the place kind "towns"): the client's minimap pictures (by file ID) of the terrain
+-- tiles with buildings, bridges or docks, each under its own tile's structure mask. Appended to the places (never in
+-- byID); returns the next free frame level
+function Canvas:PaintLayout(places, level, data)
+	data = data or ns.MapData
+	local paint, grids = ns.MapPainted, data and data.minimap
+	if type(paint) ~= "table" or type(grids) ~= "table" or type(paint.dir) ~= "string" then
+		return level
+	end
+	local block = Finite(paint.block) or 4
+	local function Place(p, lv)
+		p.right, p.bottom = p.left + p.w, p.top + p.h
+		p.area, p.alpha, p.live, p.level = p.w * p.h, 0, false, lv
+		local f = CreateFrame("Frame", nil, self.root)
+		f:SetFrameLevel(lv)
+		f:SetSize(p.w, p.h)
+		f:Hide()
+		p.frame = f
+		places[#places + 1] = p
+	end
+	Place({ id = -200000, kind = "paintsea", name = "painted sea", left = 0, top = 0, w = self.W, h = self.H,
+		file = paint.dir .. tostring(paint.sea) }, level)
+	local ids = {}
+	for mapID, c in pairs(paint) do
+		if type(mapID) == "number" and type(c) == "table" then
+			ids[#ids + 1] = mapID
+		end
+	end
+	table.sort(ids)
+	local top, towns, waves = level, {}, {}
+	self.paintedUI, self.paintedMaps = {}, {}
+	for _, mapID in ipairs(ids) do
+		local c, g = paint[mapID], grids[mapID]
+		local x0, y0 = Finite(c.x), Finite(c.y)
+		if type(g) == "table" and type(c.levels) == "table" and #c.levels > 0 and x0 and y0 then
+			local tw, th = g.w * self.W, g.h * self.H
+			local left, topY = (g.x + x0 * g.w) * self.W, (g.y + y0 * g.h) * self.H
+			local maxL = #c.levels - 1
+			local dir = paint.dir .. tostring(c.folder) .. "\\"
+			-- (2.1.98; the user, of the world's zoom: "half of the continent disappears") the painting's own extent,
+			-- level 0's blocks: a coarser level's tiles reach past it in open sea of their own (Kalimdor's one tile at
+			-- the world's zoom spans 64 terrain tiles, over half of the Eastern Kingdoms), so each level is cut to it
+			local fullW, fullH = c.levels[1].cols * block * tw, c.levels[1].rows * block * th
+			for l = maxL, 0, -1 do
+				local L = c.levels[l + 1]
+				local span = block * 2 ^ l
+				Place({ id = -200001 - mapID * 100 - l, kind = "paint", name = "painted " .. mapID .. "/" .. l, lod = l,
+					maxL = maxL, unit = tw / T.PAINT_TILE_PX, left = left, top = topY, w = min(L.cols * span * tw, fullW),
+					h = min(L.rows * span * th, fullH), list = L.tiles, sw = span * tw, sh = span * th, dir = dir,
+					fullW = fullW, fullH = fullH }, top + 1 + maxL - l)
+			end
+			-- (each painted map a band of levels of its own, in the order of their IDs: Zephras Isle's (2991) over
+			-- Kalimdor's, whose painting reaches out over the sea past the isle's coast -- its open sea drew over the
+			-- isle's shallows, a straight seam, before)
+			top = top + 1 + maxL
+			self.paintedMaps[mapID] = true
+			if Finite(c.ui) then
+				self.paintedUI[c.ui] = true
+			end
+			-- the structures (2.1.98; the user: "the dock in booty bay ... stormwind is looking a bit mushy ... i want
+			-- to have a more detailed map", "bridges aswell"; Tools/painted_map/structures.py): every terrain tile with
+			-- buildings, bridges or docks shows the client's own minimap picture of it (by file ID) under its own mask,
+			-- each structure's real footprint at the picture's own sharpness
+			local files = {}
+			local list = g.tiles or EMPTY
+			for i = 1, #list - 2, 3 do
+				files[list[i] * 64 + list[i + 1]] = list[i + 2]
+			end
+			-- (2.1.98) the swell's rings, a place a phase: their tiles (w_<col>_<row>_<phase>) a terrain tile each
+			local wl = c.waves or EMPTY
+			if #wl > 1 then
+				for k = 0, 2 do
+					waves[#waves + 1] = { id = -220000 - mapID * 10 - k, kind = "waves", name = "waves " .. mapID .. "/" .. k,
+						phase = k, map = mapID, left = left, top = topY, w = fullW, h = fullH, list = wl, tw = tw, th = th,
+						dir = dir, unit = tw / T.PAINT_TILE_PX }
+				end
+			end
+			local sl = c.structures or EMPTY
+			local town = { id = -210000 - mapID, kind = "towns", name = "towns " .. mapID, left = left, top = topY,
+				w = fullW, h = fullH, made = {}, masks = {}, tw = tw, th = th }
+			for i = 1, #sl - 1, 2 do
+				local col, row = Finite(sl[i]), Finite(sl[i + 1])
+				local file = col and row and files[(x0 + col) * 64 + (y0 + row)]
+				if file then
+					town.made[#town.made + 1] = { file, col, row, { key = col .. "_" .. row,
+						file = dir .. "s_" .. col .. "_" .. row, x = col * tw, y = row * th, w = tw, h = th } }
+				end
+			end
+			towns[#towns + 1] = town
+		end
+	end
+	for _, wave in ipairs(waves) do
+		Place(wave, top + 1)
+	end
+	for _, town in ipairs(towns) do
+		Place(town, top + 2)
+	end
+	self.hasPaint = #ids > 0
+	return top + 3
+end
+
 -- (after M4) the caves of the data (MapData.caves: the client's own pictures of each underground model's rooms,
 -- placed and turned as its terrain places it; Tools/build_map_data.py) over the minimap's ground from CAVE_IN: one
 -- place a cave, a picture a tile -- the box round the turned picture, its corners' coordinates in the file
@@ -647,6 +805,92 @@ function Canvas:SetCaves(on)
 	end
 end
 
+-- (2.1.98) the painted map on or off (the layers' switch "Painted map"): the view laid again at once
+-- (2.1.98) a wave phase's loop: its alpha rising over a third of WAVE_PERIOD, falling over the next, none over the last
+-- -- each phase a third later than the one before, so two always cross-fade and their sum stays the same. Engine-run (an
+-- AnimationGroup through MelloUI.Anim: no Lua each frame); played again as it comes into view, the three of a map
+-- started together (one clock). Still -- the first phase alone at WAVE_ALPHA -- under Reduce Motion or with the
+-- setting off (Canvas.waves false)
+local WAVE_STEPS = { { 0, 1 }, { 1, 0 }, { 0, 0 } }   -- (rise, fall, rest: a phase's thirds from its own start)
+local function WaveStill(group)
+	local p = group.place
+	p.frame:SetAlpha(p.phase == 0 and T.WAVE_ALPHA or 0)
+end
+
+function Canvas:WaveLoop(p)
+	local f = p.frame
+	if not f then
+		return
+	end
+	local group = p.loop
+	if not group then
+		group = Anim:Group(f, "REPEAT")
+		group.place = p
+		local third = T.WAVE_PERIOD / 3
+		for i = 1, 3 do
+			local step = WAVE_STEPS[(i - 1 - p.phase) % 3 + 1]
+			local a = group:CreateAnimation("Alpha")
+			a:SetFromAlpha(step[1] * T.WAVE_ALPHA)
+			a:SetToAlpha(step[2] * T.WAVE_ALPHA)
+			a:SetDuration(third)
+			a:SetOrder(i)
+			if a.SetSmoothing then
+				a:SetSmoothing("IN_OUT")
+			end
+		end
+		p.loop = group
+	end
+	if Canvas.waves == false then
+		-- (the map's three phases held still together)
+		for _, q in ipairs(self.places or EMPTY) do
+			if q.kind == "waves" and q.map == p.map and q.loop then
+				Anim:StopGroup(q.loop)
+				WaveStill(q.loop)
+			end
+		end
+		Anim:StopGroup(group)
+		WaveStill(group)
+		return
+	end
+	-- (the map's three phases restarted together: one clock)
+	for _, q in ipairs(self.places or EMPTY) do
+		if q.kind == "waves" and q.map == p.map and q.loop and q ~= p then
+			q.loop:Stop()
+		end
+	end
+	group:Stop()
+	for _, q in ipairs(self.places or EMPTY) do
+		if q.kind == "waves" and q.map == p.map and q.loop then
+			if not Anim:PlayGroup(q.loop, WaveStill) then
+				WaveStill(q.loop)
+			end
+		end
+	end
+	if not Anim:PlayGroup(group, WaveStill) then
+		WaveStill(group)
+	end
+end
+
+-- the setting (Map's Animated Waves) or Reduce Motion changed: each map's loop played or held still
+function Canvas:Waves()
+	for _, p in ipairs(self.places or EMPTY) do
+		if p.kind == "waves" and p.phase == 0 then
+			self:WaveLoop(p)
+		end
+	end
+end
+
+function Canvas:SetPainted(on)
+	on = on and true or false
+	if self.painted ~= on then
+		self.painted = on
+		if self.cx then
+			self.box[5] = nil
+			self:SetView(self.cx, self.cy, self.z)
+		end
+	end
+end
+
 -- one tile's record: its art pixels cut at the art's edge, its place in its map and on the world
 local function Tile(p, file, x, y, pw, ph, fw, fh, layer, sub, sx, sy)
 	local t = {
@@ -723,9 +967,55 @@ local function MakeDrawnTiles(p)
 	end
 end
 
+-- (2.1.98) the painted map's tiles: a level's (its files <level>_<col>_<row>, each a square of `span` terrain tiles;
+-- a square left out is open sea), the sea's one file over the world, a continent's structures (each under its terrain
+-- tile's own mask); each lets its file go out of view, as the minimap's tiles
+local function MakePaintTiles(p)
+	local tiles = {}
+	p.tiles = tiles
+	if p.kind == "paintsea" then
+		tiles[1] = Tile(p, p.file, 0, 0, 1, 1, 1, 1, "BACKGROUND", 0, p.w, p.h)
+		return
+	elseif p.kind == "waves" then
+		local list = p.list
+		for i = 1, #list - 1, 2 do
+			local c, r = Finite(list[i]), Finite(list[i + 1])
+			if c and r then
+				local t = Tile(p, p.dir .. "w_" .. c .. "_" .. r .. "_" .. p.phase, c, r, 1, 1, 1, 1, "BACKGROUND", 0, p.tw,
+					p.th)
+				t.unload = true
+				tiles[#tiles + 1] = t
+			end
+		end
+		return
+	elseif p.kind == "towns" then
+		for _, m in ipairs(p.made) do
+			local t = Tile(p, m[1], m[2], m[3], 1, 1, 1, 1, "BACKGROUND", 0, p.tw, p.th)
+			t.unload, t.mask = true, m[4]
+			tiles[#tiles + 1] = t
+		end
+		return
+	end
+	local list = p.list or EMPTY
+	for i = 1, #list - 1, 2 do
+		local c, r = Finite(list[i]), Finite(list[i + 1])
+		if c and r then
+			-- (a tile at the painting's edge: only its share inside the painting, the rest its own padding of open sea)
+			local pw = min(1, (p.fullW - c * p.sw) / p.sw)
+			local ph = min(1, (p.fullH - r * p.sh) / p.sh)
+			local t = Tile(p, p.dir .. p.lod .. "_" .. c .. "_" .. r, c, r, pw, ph, 1, 1, "BACKGROUND", 0, p.sw, p.sh)
+			t.unload = true
+			tiles[#tiles + 1] = t
+		end
+	end
+end
+
 -- a map's tiles: its base art, then its explored pieces (C_MapExplorationInfo), in art pixels of its own layer
 local function MakeTiles(p)
-	if p.kind == "minimap" then
+	if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+		MakePaintTiles(p)
+		return
+	elseif p.kind == "minimap" then
 		MakeMiniTiles(p)
 		return
 	elseif p.kind == "fill" then
@@ -889,8 +1179,29 @@ local function ShowTile(self, p, t)
 			-- The exploration overlays share the base art's outline; otherwise their rectangular edges cover neighbours.
 			tex:AddMaskTexture(p.mask)
 		end
+		local mk = t.mask
+		if mk then
+			-- (2.1.98) a painted map's structures: the client's minimap picture only where its tile's mask says a
+			-- building, a bridge or a dock stands
+			local m = p.masks[mk.key]
+			if not m then
+				m = p.frame:CreateMaskTexture()
+				-- (clamped to its own edge: a mask covers its terrain tile exactly, and one clamped to black would
+				-- fade its outermost half texel -- a hairline seam at every tile line inside a city)
+				m:SetTexture(mk.file, "CLAMP", "CLAMP")
+				m:SetSize(mk.w, mk.h)
+				m:SetPoint("TOPLEFT", p.frame, "TOPLEFT", mk.x, -mk.y)
+				p.masks[mk.key] = m
+				mk.obj = m
+			end
+			tex:AddMaskTexture(m)
+		end
 		t.tex = tex
 		self.stats.made = self.stats.made + 1
+	elseif t.mask and t.mask.gone then
+		-- (its mask let go with its picture out of view: set again)
+		t.mask.obj:SetTexture(t.mask.file, "CLAMP", "CLAMP")
+		t.mask.gone = nil
 	end
 	tex:SetPoint("TOPLEFT", p.frame, "TOPLEFT", t.x, -t.y)
 	tex:Show()
@@ -911,6 +1222,13 @@ local function HideTile(t)
 			tex:SetTexture(nil)
 			tex:SetAlpha(0)
 			t.set = false
+		end
+		-- (2.1.98: a structure tile's own mask let go with it -- one a terrain tile, hundreds a continent; set when the
+		-- tile was made, so let go whether its picture came in yet or not)
+		local mk = t.unload and t.mask
+		if mk and mk.obj and not mk.gone then
+			mk.obj:SetTexture(nil)
+			mk.gone = true
 		end
 	end
 	t.shown = false
@@ -950,6 +1268,9 @@ local function Cull(self)
 				end
 				p.frame:SetPoint("TOPLEFT", self.root, "TOPLEFT", p.left, -p.top)
 				p.frame:Show()
+				if p.kind == "waves" then
+					self:WaveLoop(p)   -- (2.1.98: its loop, as it comes into view)
+				end
 			end
 			live = live + 1
 			for _, t in ipairs(p.tiles) do
@@ -1014,6 +1335,24 @@ local function Quant(a)
 	return floor(a * T.QUANT + 0.5) / T.QUANT
 end
 
+-- (2.1.98) a painted place's alpha: the sea always; a level when it is the coarsest (always under), the one whose pixel
+-- comes nearest a canvas pixel without growing past it, or the next coarser (shown while the finer one's files come
+-- in); the towns by their zoom
+local LOG2 = log(2)
+local function PaintAlpha(p, pxPerUnit, town)
+	if p.kind == "paintsea" then
+		return 1
+	elseif p.kind == "towns" then
+		return town
+	end
+	local ppx = pxPerUnit * p.unit   -- (canvas px a level-0 pixel)
+	if p.kind == "waves" then
+		return ppx >= 1 and 1 or 0   -- (over the sharpest level only: the coarser ones wear the first phase painted in)
+	end
+	local want = ppx >= 1 and 0 or min(p.maxL, floor(log(1 / ppx) / LOG2))
+	return (p.lod == p.maxL or p.lod == want or p.lod == want + 1) and 1 or 0
+end
+
 -- the detail by zoom: each map's alpha, set on a change; true when one came in or went out
 local function Detail(self, viewW)
 	if self.dungeon then
@@ -1039,10 +1378,18 @@ local function Detail(self, viewW)
 		+ (T.MINI_DEEP_MIX - T.MINI_MIX) * Ramp(z, T.MINI_DEEP[1], T.MINI_DEEP[2])) or 0
 	local zone = Quant(Ramp(z, T.ZONE_IN[1], T.ZONE_IN[2]))
 	local cave = (self.hasCaves and self.cavesOn ~= false and mini > 0) and Quant(Ramp(z, T.CAVE_IN[1], T.CAVE_IN[2])) or 0
+	-- (2.1.98) the painted map: on unless switched off (Map.lua's layers page), where its data is
+	local paintOn = self.hasPaint and self.painted ~= false
+	local town = paintOn and Quant(Ramp(z, T.TOWN_IN[1], T.TOWN_IN[2])) or 0
+	local pxPerUnit = self.cw / max(viewW, 1e-6)
 	local flipped = false
 	for _, p in ipairs(self.places) do
 		local a
-		if p.kind == "world" then
+		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+			a = paintOn and PaintAlpha(p, pxPerUnit, town) or 0
+		elseif paintOn and p.painted then
+			a = 0   -- (the client's art the painting stands in for)
+		elseif p.kind == "world" then
 			a = world
 		elseif p.kind == "continent" then
 			a = cont
@@ -1062,20 +1409,20 @@ local function Detail(self, viewW)
 				flipped = true
 			end
 			p.alpha = a
-			if p.frame then   -- (a cave's frame waits until it comes into view)
-				p.frame:SetAlpha(a)
+			if p.frame and p.kind ~= "waves" then   -- (a cave's frame waits until it comes into view; the waves'
+				p.frame:SetAlpha(a)                  -- alpha their loop's)
 			end
 		end
 	end
-	local water = self.water
-	if water and water.alpha ~= mini then
-		water.alpha = mini
-		if mini > 0 and not water.set then
+	local water, wa = self.water, paintOn and 0 or mini
+	if water and water.alpha ~= wa then
+		water.alpha = wa
+		if wa > 0 and not water.set then
 			water.tex:SetTexture(water.file)
 			water.set = true
 		end
-		water.tex:SetAlpha(mini)
-		water.tex:SetShown(mini > 0)
+		water.tex:SetAlpha(wa)
+		water.tex:SetShown(wa > 0)
 	end
 	return flipped
 end

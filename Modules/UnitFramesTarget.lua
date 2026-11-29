@@ -77,7 +77,7 @@ local FillOf, Masked, Bar, TextsOn, Ask, Yes, Later = K.FillOf, K.Masked, K.Bar,
 local KINDS = {
 	{ key = "target", unit = "target", totUnit = "targettarget", game = "TargetFrame", gameToT = "TargetFrameToT",
 	  name = "MelloUITargetFrame", change = "PLAYER_TARGET_CHANGED", owner = "target frame", totOwner = "target of target",
-	  keep = {} },
+	  keep = {}, totKey = "MelloUITargetFrameToT", totLabel = "Target of Target" },
 	{ key = "focus", unit = "focus", totUnit = "focustarget", game = "FocusFrame", gameToT = "FocusFrameToT",
 	  name = "MelloUIFocusFrame", change = "PLAYER_FOCUS_CHANGED", owner = "focus frame", totOwner = "focus target",
 	  keep = { GROUP_ROSTER_UPDATE = true, UNIT_CLASSIFICATION_CHANGED = true, PLAYER_FLAGS_CHANGED = true } },
@@ -592,6 +592,9 @@ function BuildToT(kind)
 	local unit = kind.totUnit
 	local f = CreateFrame("Button", kind.name .. "ToT", game, "SecureUnitButtonTemplate")
 	U.mine[f] = true
+	-- (2.1.95) a size of its own, the game's frame's (TargetofTargetFrameTemplate's 120 x 49): at a place of its own it
+	-- hangs by one point (Edit Layout), where SetAllPoints gives it none
+	f:SetSize(Num(game:GetWidth()) or 120, Num(game:GetHeight()) or 49)
 	f:SetAllPoints(game)
 	f:SetFrameLevel(game:GetFrameLevel())
 	f:SetAttribute("unit", unit)
@@ -686,7 +689,37 @@ function BuildToT(kind)
 	f.HealthCheck = O.ToTHealthCheck
 	kind.tot = f
 	O.ToTScripts(f)
+	O.ToTMover(kind, f)   -- (after its OnShow / OnHide: Core hooks them)
 	return f
+end
+
+-- (2.1.95; the user, 2026-11-28: "i want the target of target to be able to be moved separatelly") the target of
+-- target an Edit Layout element of its own (docs/plans/target-tot-castbar.md). With no place of its own it stands over
+-- the game's frame's rect, so it goes with the target frame; given one, it stands there -- still the game's frame's
+-- child, so it shows, hides and fades by the game's rule, in a fight too. Laid out of a fight only (a secure unit
+-- button: Core's RestorePosition leaves a protected frame alone in one); Reset puts it over the game's rect again, at
+-- the target frame's size. The kinds with a `totKey` only (the target's: the focus target was not asked for)
+function O.ToTHome(kind)
+	local f, game = kind.tot, rawget(_G, kind.gameToT)
+	if not f or type(game) ~= "table" or InCombatLockdown() then
+		return false
+	end
+	f:ClearAllPoints()
+	f:SetAllPoints(game)
+	f:SetScale(1)
+	return true
+end
+
+function O.ToTMover(kind, f)
+	if not kind.totKey then
+		return
+	end
+	local home = function()
+		return O.ToTHome(kind)
+	end
+	MelloUI:RegisterMover(f, f, { key = kind.totKey, label = kind.totLabel, group = "hud", category = "frames",
+		page = "UnitFrames", placeholder = true, default = home, reset = home,
+		when = function() return kind.standing end })
 end
 
 --------------------------------------------------------------------------------
@@ -1577,6 +1610,11 @@ local function Stand(kind)
 	f:Show()
 	local tot = f.totFrame
 	if tot then
+		-- (2.1.95) its place of its own put back now, out of a fight (Core's registration came while it was not live
+		-- yet, and its first show may come in a fight)
+		if kind.totKey and MelloUI:GetPosition(kind.totKey) then
+			MelloUI:RestorePosition(kind.totKey, tot)
+		end
 		tot:Show()
 		if tot:IsVisible() then
 			ToTListen(tot, true)
@@ -1632,6 +1670,70 @@ for _, kind in ipairs(KINDS) do
 	kind.Update = function(f) O.Update(f or kind.frame) end
 end
 
+-- (/ufdump own) every visible picture over a region's middle but those of `skip` (ours, moved away): its name, its
+-- frame's, its alpha on the screen, its picture. A dump only: its tables made on the command
+function O.DrawnAt(add, region, skip)
+	local Number = MelloUI.Safe.Number
+	local okC, cx, cy = pcall(region.GetCenter, region)
+	cx, cy = okC and Number(cx), okC and Number(cy)
+	if not (cx and cy) then
+		add("  the old spot: no place to read")
+		return
+	end
+	add(("  drawn at the old spot (%.0f, %.0f):"):format(cx, cy))
+	local function Ours(f)
+		for _ = 1, 10 do
+			if f == nil then
+				return false
+			elseif f == skip then
+				return true
+			end
+			local ok, p = pcall(f.GetParent, f)
+			f = ok and p or nil
+		end
+		return false
+	end
+	local n = 0
+	-- (a frame's regions as they come, no table made: check_panels' table-walk)
+	local function Look(f, ...)
+		for i = 1, select("#", ...) do
+			local r = select(i, ...)
+			local okT, isTex = pcall(r.IsObjectType, r, "Texture")
+			local okS, shown = pcall(r.IsVisible, r)
+			if okT and isTex and okS and shown == true then
+				local okA, a = pcall(r.GetAlpha, r)
+				local okE, fa = pcall(f.GetEffectiveAlpha, f)
+				a = (okA and Number(a) or 0) * (okE and Number(fa) or 0)
+				local okP, l, b, w, h = pcall(r.GetRect, r)
+				l, b, w, h = okP and Number(l), okP and Number(b), okP and Number(w), okP and Number(h)
+				if a > 0.01 and l and b and w and h and cx >= l and cx <= l + w and cy >= b and cy <= b + h then
+					n = n + 1
+					local okN, name = pcall(r.GetDebugName, r)
+					local okF, fname = pcall(f.GetDebugName, f)
+					local okX, tex = pcall(r.GetTexture, r)
+					local okY, atlas = pcall(r.GetAtlas, r)
+					add(("    %s on %s, alpha %.2f, %s"):format(okN and tostring(name) or "?", okF and tostring(fname) or "?",
+						a, tostring(okY and atlas or (okX and tex) or "?")))
+				end
+			end
+		end
+	end
+	local function Walk(f)
+		Look(f, f:GetRegions())
+	end
+	local f = EnumerateFrames()
+	while f and n < 12 do
+		local okV, vis = pcall(f.IsVisible, f)
+		if okV and vis == true and not Ours(f) then
+			pcall(Walk, f)
+		end
+		f = EnumerateFrames(f)
+	end
+	if n == 0 then
+		add("    nothing")
+	end
+end
+
 -- (/ufdump own) the target's and the focus's lines
 U.dumps[#U.dumps + 1] = function(add)
 	for _, kind in ipairs(KINDS) do
@@ -1647,6 +1749,12 @@ U.dumps[#U.dumps + 1] = function(add)
 			add(("game %s: shown %s, showTargetOfTarget %s; ours visible %s"):format(kind.gameToT,
 				tostring(tot and tot:IsShown()), tostring(MelloUI:CVarText("showTargetOfTarget")),
 				tostring(kind.tot and kind.tot:IsVisible())))
+			-- (2.1.99; the user's screenshot of 2026-11-29: the target of target moved, a portrait left where it stood)
+			-- every picture drawn where the game's target of target's portrait stands, whoever's (on the command only)
+			local spot = tot and rawget(tot, "Portrait")
+			if spot and kind.tot and MelloUI:GetPosition(kind.totKey or "") then
+				O.DrawnAt(add, spot, kind.tot)
+			end
 		end
 		local n = 0
 		for _, owner in ipairs({ kind.owner, kind.totOwner }) do

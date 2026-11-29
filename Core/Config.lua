@@ -177,30 +177,31 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
-	{ version = "2.1.89", lines = {
-		"Map: on a battleground's map, hover a group member's dot to see their name.",
-		"Quest Tracker: its scroll bar works with the mouse now. Drag it or click it to scroll the list.",
-		"Chat: the Minimal chat view has a scroll bar while a tab holds more lines than fit.",
-		"Discard: hold Shift at a vendor to sell the cheapest stack of everything, also what the auction pays more for.",
+	{ version = "2.1.103", lines = {
+		"DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too.",
+		"DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page.",
+		"Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API.",
+		"DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames.",
+		"Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank.",
 	} },
-	{ version = "2.1.88", lines = {
-		"Nameplates: Class Coloured Player Names. Players' names in their class colour, a switch each for enemy and friendly players.",
+	{ version = "2.1.102", lines = {
+		"Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out.",
+		"Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time.",
+		"Quest log: shift-click a reward to link it in chat, ctrl-click to try it on.",
 	} },
-	{ version = "2.1.87", lines = {
-		"Nameplates: a targeted enemy player's name no longer shows twice over itself (first name over full name).",
-		"Nameplates: a name hidden in the Nameplate Designer stays hidden on players shown by a short name too.",
+	{ version = "2.1.101", lines = {
+		"Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies.",
+		"Fight History: click anyone for their spells, and see who died, to what, and what hit them.",
+		"Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends.",
+		"Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive.",
 	} },
-	{ version = "2.1.86", lines = {
-		"Combat Text: Healing Numbers look like healing now: a + before the number, floating up with a soft light, no hit effects.",
-		"Combat Text: in a group, your weapon swings' numbers no longer go missing after you healed someone.",
+	{ version = "2.1.100", lines = {
+		"Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts.",
+		"Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off.",
 	} },
-	{ version = "2.1.85", lines = {
-		"Combat Text: Combat Damage Style (it was Your Damage) redone. Pick Pop, Slam or Stamp: snappier hits, and crits that land with a flash.",
-		"Combat Text: Pop, Slam and Stamp for the text around your character too. Edit Position moves and sizes each kind's area.",
-		"Combat Text: Number Outline for your damage numbers, and spell hits in their school's colour.",
-		"Combat Text: your own damage in MelloUI's look in groups too (a test), and ticks in a small lane of their own.",
-		"Combat Text: Healing Numbers. Your heals on friends in the same look, at their nameplate.",
-		"Oldschool: the Borders tab is shorter. Nameplate Border and Level Orb are gone: your Frame Set draws both.",
+	{ version = "2.1.99", lines = {
+		"Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good.",
+		"Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one.",
 	} },
 }
 
@@ -212,12 +213,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.89"] = { "=map", "=quest tracker", "Chat.view", "Discard.bagButton" },
-	["2.1.88"] = { "Nameplates.classNames" },
-	["2.1.87"] = { "=nameplates", "=nameplates" },
-	["2.1.86"] = { "CombatText.dealtHeals", false },
-	["2.1.85"] = { "CombatText.dealt", "CombatText.style", "CombatText.dealtOutline", "CombatText.dealtGroups",
-		"CombatText.dealtHeals", "UIModifications.frameSet" },
+	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
+	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
+	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
+	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
+	["2.1.99"] = { "=map", "=map" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
@@ -270,6 +270,9 @@ local COMMANDS = {
 	{ "/vo reset", "the Voice Over window back to its place" },
 	{ "/route status", "the route, its road data and your flight points" },
 	{ "/route clear", "stop the route" },
+	-- (2.1.97; the user: "type the coordinates in chat and get navigated to them") Route.lua's M.Way; TomTom's /way wins
+	{ "/way 45.2 63.8", "the way to that point of your zone's map" },
+	{ "/way <zone> 45.2 63.8", "the same in another zone (with TomTom: /route)" },
 	{ "/services", "the list of the nearest services" },
 	{ "/services <service>", "route to the nearest one, e.g. /services repair" },
 	{ "/restock", "your Restock List: what to keep in your bags" },

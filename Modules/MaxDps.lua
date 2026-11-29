@@ -29,7 +29,8 @@ local function Mirror(self, spell, button)
 		return
 	end
 	local name = Text(button:GetName())
-	Add(self, spell, name and OB.own[name])
+	-- (2.1.103: the public API's stand-in, OB.own's; the API missing until a restart -- see Core/PublicAPI.lua -- OB.own)
+	Add(self, spell, name and (MelloUI.PublicAPI and MelloUI.PublicAPI.StandIn(name) or OB.own[name]))
 	-- Controller bars show non-clickable copies of action slots, rather than the normal replacement buttons.
 	local slot = Finite(button.action)
 	local actions = OB.Actions

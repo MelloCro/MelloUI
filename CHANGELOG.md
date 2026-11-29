@@ -1,5 +1,94 @@
 # Changelog
 
+## 2.1.103
+
+- DoesItDiePlus: its damage and healing numbers, its Trigger Glow and its range dimming now show on MelloUI's action bars, the controller's display buttons too (before, it only reached the game's own buttons, which MelloUI's bars hide). On the Addons page, with its own switch.
+- DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction on MelloUI's unit frames, group frames and mana bar too.
+- Can I Mog It?: its transmog marks on the items in MelloUI's bag window and bank (before, only on the game's own bags, which MelloUI's window replaces). On the Addons page, with its own switch.
+- Other addons can now find MelloUI's action bars, unit frames, group frames and bag window through MelloUI_API, instead of the game's hidden ones. For addon authors: API.md in the addon's folder and on GitHub, linked at the bottom of the Addons page's Compatibility tab.
+
+## 2.1.102
+
+- Nameplates: With Your Pet (Nameplates, the enemies' Threat tab). Your pet counts as a group, so the threat line and the threat colours show in your solo fights while your pet is out: you see the mobs about to leave your pet for you, and the ones that have.
+- Logging out with Route on is quicker. What you walked in a session that never asked Route for a way is kept as it is and added to Route's roads the next time they are built, instead of building all of them while the game logs you out. And only the continents you walked on are worked out again.
+- Fixed: shift-clicking a quest's reward in the map's quest log now links it in chat, and ctrl-click tries it on, as in the game's own quest log.
+
+## 2.1.101
+
+- Fight History: it now shows everything the game's own meter records. Taken and Deaths sit next to Damage and Healing, and More holds absorbs, interrupts, dispels, avoidable damage and damage to enemies. Click anyone for their spells, in one fight or over the whole run. Deaths shows who died, when, killed by what, and what hit them. No more switching MelloUI's meter off to look into a fight.
+- Fixed: quest items in the Quest Tracker can be used in a fight now. While you fight, the list holds still (no scrolling or reordering) so every item stays where you see it.
+- Fixed: a name hidden for friendly NPCs in the Nameplate Designer (your pet's too) no longer comes back after a fight or when you revive your pet.
+
+## 2.1.100
+
+- Bags: the currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of MelloUI's bag window, with their count, and pointing at one shows its tooltip. Windows > Look > Currencies turns them off.
+
+## 2.1.99
+
+- Map: boat and zeppelin times get more accurate over time. MelloUI measures each route's loop from your rides and other MelloUI players' and keeps it, so a boat seen hours ago is still placed right. A time that may be off says by how much, and a less sure time no longer replaces a better one.
+
+## 2.1.98
+
+- Map: Kalimdor, the Eastern Kingdoms and Zephras Isle are painted anew from the game's own world. Every coast, river, road, forest, rock and town is where it really is, and the map stays sharp from the whole world down to a village. Forests open up along roads, rivers, buildings, dungeon entrances and caves, and every building, bridge, dock and pier shows the game's own picture of it, sharp up close: Booty Bay's harbour, Stormwind's streets and canals, Thandol Span.
+- Map: Painted map on the map's layers page switches back to the game's own map art.
+- Map: calmer marks. The whole world shows zone names and capitals only, dungeons, docks and towns join in at a continent, flight masters at a zone, and caves, spirit healers and town services only when zoomed in close. Where two marks would touch, the more important one stays and a small number on it counts the ones behind it. Zone names win over the small marks. Dungeons, raids, docks, flight masters and mailboxes show their picture without its round or square frame, all at the size of the rares and chests.
+- Map: a town's services gather into one mark with its three most common kinds and a count, until you zoom right in. Point at it for the list, click it to zoom in.
+- Map: zone and city names are in small capitals with a dark edge and a soft glow instead of a dark band, smaller when zoomed out, and the level range sits small under a zone's name in its difficulty colour. A name whose spot is taken by another name or a mark moves aside instead of disappearing, so far more zones are named when zoomed out.
+- Map: the boat and zeppelin lines are short fading starts out of each dock. Point at a dock to see its whole routes.
+- Map: boats and zeppelins show where they should be right now, sailing their routes with a small clock on them, and each dock shows when the next one comes in or how long until it leaves. The game doesn't tell addons where they are, so MelloUI learns each one's timing when you ride it, when a zeppelin master calls out an arrival, and from your party, your guild and other MelloUI players (Map > Share Boat Times, and Boat Times From Every MelloUI Player, which joins a chat channel named MelloUI). Boats and zeppelins (estimated) on the map's layers page switches them off.
+- Map: water wears its own colour from the game's data: Felwood's fel green, lava in Searing Gorge, Burning Steppes and on Fire Plume Ridge, Un'Goro's tar pits, swamps, hot springs and sandy pools.
+- Map: close in, the waves along the coasts roll in toward the shore. Animations > Travel > Animated Waves keeps them still.
+- Map: cave entrances are marked when zoomed in close, with the Caves switch on the map's layers page.
+- Fixed: with Spoken narrating as you logged in, Voice Over could show an error ("attempt to index field 'db'").
+
+## 2.1.97
+
+- Route: type /way 45.2 63.8 to be shown the way to that point of your zone's map, or /way Westfall 45.2 63.8 for another zone (also /route 45.2 63.8). With TomTom installed, /way stays TomTom's, and Route follows its arrow as before.
+- Route: coordinates people post in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. Route > Clickable Coordinates In Chat switches it off.
+- Fixed: a dungeon's other entrance far from its first had no pin on MelloUI's map, such as Uldaman's side entrance to the Hall of the Keepers. Every entrance shows now, Maraudon's, Dire Maul's and Gnomeregan's too.
+
+## 2.1.96
+
+- Spoken: MelloUI works with Spoken, the voice-over addon for quests, books, zones and bosses. While Spoken reads quests, MelloUI's Voice Over stays quiet for quest dialogue and NPC greetings, and for books while Spoken reads those.
+- Spoken: MelloUI's Voice Over widget is one of Spoken's narrator styles, "MelloUI". Spoken offers it once (it is also in Spoken's settings); picked, Spoken's lines show in the widget with the speaker's face, the ring and its buttons.
+- Spoken: Read on the quest log plays Spoken's recording of the quest where it has one. The Quest Tracker's right-click menu has Play Voice-Over, and Dungeon Info's dungeon and boss pages have a Story button for Spoken's stories.
+- Spoken is on the Addons page, with its own switch.
+- Fixed: Read on the quest log read nothing for a quest the voice pack has no recording of while Read Unvoiced Lines was off. It reads it now: that setting is for the dialog that plays by itself.
+
+## 2.1.95
+
+- Unit Frames: the Target of Target can be moved on its own in Edit Layout (Target of Target). Until you move it, it stays at the target frame as before.
+- Unit Frames: Detach Cast Bar (Unit Frames > Target > Layout) puts your target's cast bar on its own, to move anywhere in Edit Layout (Target Cast Bar). It shows the same casts as the game's bar, which is hidden while it is on. Off by default.
+
+## 2.1.94
+
+- Fixed: with MelloUI's action bars, using an item in the game's bags could fail with "MelloUI tried to call UseContainerItem()", often after visiting the bank. The bag bar now opens bags through the game's own buttons. During combat, bag bar layout changes wait until the fight ends.
+
+## 2.1.93
+
+- Fixed: in a German game, both buttons of the question before abandoning a quest said "Abbrechen". The one that abandons it says "Quest abbrechen" now (Abandon Quest in English), the game's own words, in the question and in the Quest Tracker's right-click menu.
+
+## 2.1.92
+
+- Fixed: since 2.1.90, Buffs & Debuffs could stop at login with "Anchoring disallowed ... UntrustedLayoutScriptExecution" when the target's buffs and debuffs were on. Your nameplates' auras were then not MelloUI's, and the game's own row under the target frame stayed seen beneath MelloUI's.
+- Fixed: in the Minimal chat view, clicking the language's name on the line you type in did nothing, and the view's scroll bar could not be dragged. The game's own chat window lies hidden under the view, and its scroll bar, resize grip and other buttons still caught the mouse there; they no longer do, and the language switch sits above the line you type in. A click on the name also no longer closes an empty line before the game's menu can open.
+- Map: spirit healers are on MelloUI's map and the minimap (Map Layers > Travel > Spirit healers, on). Their places come from Questie, or from the game where it lists them. The Spirit healers row under HandyNotes is gone: its plugin had none to show.
+- Map: a Rares switch in Map Layers, under HandyNotes, for the rares a HandyNotes plugin such as HandyNotes: WoW Forever puts on the map and the minimap. On as before.
+- Map: chests are drawn as MelloUI's chest icon alone, without the round plate, like the rares: a HandyNotes plugin's (such as HandyNotes: WoW Forever's) and RareScanner's, on the map and the minimap, in every look. An opened chest is faded.
+- Fixed: flight masters showed twice on MelloUI's map with HandyNotes: WoW Forever, its own icon beside MelloUI's. While Flight masters is on in Map Layers, only MelloUI's show.
+- Fixed (Oldschool, with MelloUI's map off): a quest found with the quest log's search would not open when clicked, and its title moved down a little with each click. While a search was typed in, the log kept rebuilding its list under the mouse; it no longer does.
+- Fixed: a Lua error at login, "Texture already has the maximum number of mask textures (3)", from the game's party frames, for example after a cinematic. Bar Textures took every mask slot of their bars, and the game could not add its own again; it always keeps one free now.
+
+## 2.1.91
+
+- Chat: the Minimal chat view lets you switch the language you speak. While you type, the language's name stands at the right end of the line; click it for the game's chat menu, with Language, emotes and macros in it. It shows for a character who speaks more than one language.
+
+## 2.1.90
+
+- Buffs & Debuffs: hovering a buff or debuff under the target frame shows that aura's own tooltip again. On a target with both, the pointer also reached the game's hidden icons under MelloUI's, so another aura's tooltip showed, and the target frame lit up as if the pointer were on it.
+- Controller: MelloUI's copy window (/mellobug, /mellolog) no longer takes the keyboard from the game's chat line. With the Gamepad UI on that could leave the game refusing pad actions later. Click the text to select it.
+- Controller: /mellobug now says where the game's pad buttons first stopped being the game's own.
+
 ## 2.1.89
 
 - Map: on a battleground's map, hover a group member's dot to see who it is. Their name shows at the pointer in their class colour, and every name when several dots lie together, as on the game's own map.

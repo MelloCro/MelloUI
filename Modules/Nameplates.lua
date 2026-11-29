@@ -52,6 +52,7 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		questIconSize = 22,
 		threatLine = true,
 		threatColours = false,   -- (2.1.53) the health bar coloured by threat and your role
+		threatPet = false,       -- (2.1.102) the threat line and colours in your fights with your pet out, solo too
 		-- (2.1.53) its three colours, each a colour wheel's (W.ColourValue), starting on the meaning colours
 		threatSafeColour = "meaning:threatSafe", threatCloseColour = "meaning:threatClose",
 		threatAggroColour = "meaning:threatAggro",
@@ -131,6 +132,10 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		  desc = "In group fights, a thin line on an enemy's bar showing how close it is to turning on you. For tanks, it turns red when you lose a mob." },
 		-- (2.1.53; the user, 2026-11-15: "i need a checkbox to enable Custom Threat Nameplate Healthbar colours depending
 		-- on the Role") M.THREAT_TINT
+		-- (2.1.102; Wolvegrimm on Discord: "can we have threat mechanics like the line and color for classes that have
+		-- pets? essentially make it so we are always in a group") Threat.HasPet
+		{ type = "toggle", key = "threatPet", name = "With Your Pet",
+		  desc = "Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have." },
 		{ type = "toggle", key = "threatColours", name = "Threat Colours By Role",
 		  desc = "In group fights, an enemy's health bar takes a colour by its threat on you and your role. Tanks see the mobs they hold, are losing and have lost; healers and damage dealers see the mobs about to turn on them and the ones that have." },
 		-- (2.1.53; the user's pick A of the Threat Colours Picks sketch, one colour a state for every role, then "Yes, add
@@ -396,6 +401,27 @@ function M.For(uf)
 	M.kind = M.KindOf(uf)
 	return M.kind
 end
+
+-- (2.1.101; Wolvegrimm's pet name back after a fight, a revive -- HookUnitFrame's UpdateIsFriend / UpdateIsPlayer) the
+-- plate laid again when its kind changed, or when its name is not as its kind's Designer place has it (a hidden name
+-- seen: the unit cleared and set again on the same frame). Not before the game knows the friend answer (its isFriend
+-- unset: OnUnitSet's IsPlayer comes first), nor without a Designer layout; a secret answer keeps the kind it had
+M.KindCheck = Perf.Shared("UpdateIsFriend / UpdateIsPlayer on a nameplate (its kind)", function(uf)
+	if type(uf) ~= "table" or rawget(uf, "isFriend") == nil or not M.HasLayout() then
+		return
+	end
+	local was = M.kindOf[uf]
+	local kind = M.KindOf(uf)
+	local place = M.PartPlace("name", kind)
+	local hide = place ~= nil and place.show == false
+	local name = uf.name
+	if was ~= kind or (name and (M.nameHidden[name] == true) ~= hide) then
+		local ok, err = pcall(M.Relay, uf, true)
+		if not ok then
+			MelloUI:Notice("Nameplates: a plate's kind change failed: %s", tostring(err))
+		end
+	end
+end)
 
 -- the friendly kinds' options: the enemy's eight, each under its kind's name (made here, after the module's own:
 -- one schema for the three), new with 2.1.83. Their rows: Core/ConfigLayout.lua, the designer's Friendly NPCs and
@@ -1351,6 +1377,17 @@ local function HookUnitFrame(unitFrame)
 	end
 	if type(unitFrame.OnUnitCleared) == "function" then
 		hooksecurefunc(unitFrame, "OnUnitCleared", Plate.Cleared)
+	end
+	-- (2.1.101; Wolvegrimm on Discord: "Trying to hide my pet's name, but it appears after some fights ... Even when NPC
+	-- names is set to off. It seems to always show back up after I revive it") the plate's friend and player answers
+	-- settled after its layout: the game sets a new unit's IsPlayer, lays the plate out (read then, the friend answer
+	-- not set yet: an enemy's place, its name shown), and only then its IsFriend -- again at a faction change
+	-- (UNIT_FACTION) -- with no layout after either (Blizzard_NamePlateUnitFrame.lua OnUnitSet, UpdateIsFriend)
+	if type(unitFrame.UpdateIsFriend) == "function" then
+		hooksecurefunc(unitFrame, "UpdateIsFriend", M.KindCheck)
+	end
+	if type(unitFrame.UpdateIsPlayer) == "function" then
+		hooksecurefunc(unitFrame, "UpdateIsPlayer", M.KindCheck)
 	end
 end
 
@@ -2666,10 +2703,11 @@ local function ThreatOn()
 		and M.ThreatLineHere()
 end
 
--- a group fight: the player in combat, in a party or a raid
+-- a group fight: the player in combat, in a party or a raid; (2.1.102, With Your Pet) or with the pet out
 local function GroupFight()
 	local ok, fighting = pcall(UnitAffectingCombat, "player")
-	return ok and fighting == true and Threat.Grouped()
+	return ok and fighting == true
+		and (Threat.Grouped() or (M.db ~= nil and M.db.threatPet == true and Threat.HasPet()))
 end
 
 local function ThreatLine(uf)
@@ -2926,7 +2964,7 @@ local function HideAllThreat()
 end
 
 local THREAT_EVENTS = { "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_REGEN_DISABLED",
-	"PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE" }
+	"PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }
 
 local QUEST_EVENTS = {
 	"QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
@@ -3779,6 +3817,11 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
 			end
 		end
 		if M.HasLayout() and plate and plate.UnitFrame and not (plate.IsForbidden and plate:IsForbidden()) then
+			-- (2.1.101; Wolvegrimm: a pet's hidden name back) the styled plates' name place came only from the layout
+			-- hook, which a new frame's first unit never passes (its hooks are made at this add): its kind's checked here
+			if Active() then
+				M.KindCheck(plate.UnitFrame)
+			end
 			M.LayGameParts(plate.UnitFrame)
 		end
 		if QuestActive() then
@@ -3843,6 +3886,11 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
 		ThreatAll()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		HideAllThreat()
+	elseif event == "UNIT_PET" then
+		-- (2.1.102, With Your Pet: a pet called or sent away in a fight)
+		if not Secret(unit) and unit == "player" then
+			ThreatAll()
+		end
 	elseif event == "UNIT_NAME_UPDATE" then
 		Plate.OnNameUpdate(unit)
 	else
@@ -4025,7 +4073,7 @@ function M:OnSettingChanged(key, value, db)
 		return
 	end
 	-- (2.1.53: either switch keeps the threat events; a threat colour picked: the plates coloured again)
-	if key == "threatLine" or key == "threatColours" or M.THREAT_KEYS[key] then
+	if key == "threatLine" or key == "threatColours" or key == "threatPet" or M.THREAT_KEYS[key] then
 		RegisterThreatEvents(ThreatOn())
 		if ThreatOn() then
 			ThreatAll()

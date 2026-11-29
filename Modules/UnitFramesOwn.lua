@@ -142,6 +142,17 @@ function U.Own(key)
 	return U.own[key]
 end
 
+-- (2.1.103) the public API's unit frames and stand-ins (MelloUI_API.UnitFrame / StandIn, Core/PublicAPI.lua): every
+-- unit frame of ours -- this file's, UnitFramesTarget.lua's and UnitFramesPet.lua's all stand in U.own
+-- (the API missing -- a /reload after an update made while the game runs cannot open its new file -- nothing here)
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("units", "Units", U.Own)
+	MelloUI.PublicAPI.Source("standin", "Units", function(name)
+		local key = NAMES[name]
+		return key and U.own[key] or nil
+	end)
+end
+
 function U.PlayerName()
 	local f = U.own.player
 	if f then

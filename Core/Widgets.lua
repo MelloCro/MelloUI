@@ -244,6 +244,7 @@ do
 		main = setmetatable({}, weak),       -- [region] = { key, how, alpha }: fill, vertex, text
 		backdrop = setmetatable({}, weak),   -- [frame] = { key, how, alpha }
 		border = setmetatable({}, weak),
+		shadow = setmetatable({}, weak),     -- (2.1.98) a text's shadow (the map's names' halo)
 	}
 	local paintedFrom, listening = nil, false
 	local paintedDim = 0   -- (1.2.4) Dark Mode's dim painted last (Look.DimStamp)
@@ -279,7 +280,7 @@ do
 	end
 
 	local function Apply(region, key, how, alpha, e)
-		local c = Colours(how == "text", region)[key]
+		local c = Colours(how == "text" or how == "shadow", region)[key]
 		if not c then
 			return
 		end
@@ -317,6 +318,8 @@ do
 			region:SetBackdropBorderColor(c[1], c[2], c[3], alpha)
 		elseif how == "swipe" then
 			region:SetSwipeColor(c[1], c[2], c[3], alpha)   -- (a Cooldown's swipe: the widget column's ring)
+		elseif how == "shadow" then
+			region:SetShadowColor(c[1], c[2], c[3], alpha)   -- (2.1.98: a text's shadow, its offset the caller's)
 		end
 	end
 
@@ -441,6 +444,7 @@ do
 	local MAX_MASKS = 3
 	local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 	local soft = setmetatable({}, { __mode = "k" })   -- [bar] = its mask
+	local softMask = setmetatable({}, { __mode = "k" })   -- [mask] = true: a soft-ends mask (W.IsSoftMask)
 	local wearing = setmetatable({}, { __mode = "k" })   -- [texture] = the mask it wears of its bar's
 	local own = setmetatable({}, { __mode = "k" })   -- [texture] = true: dimmed by a W.SoftMask of its own
 
@@ -457,6 +461,11 @@ do
 			pcall(tex.RemoveMaskTexture, tex, worn)
 			wearing[tex] = nil
 		end
+	end
+
+	-- (2.1.92) whether a mask is a soft-ends mask of W.SoftEnds' (a bar's own masks told from the game's)
+	function W.IsSoftMask(mask)
+		return softMask[mask] == true
 	end
 
 	function W.SoftEndsOwn(tex, on)
@@ -485,14 +494,18 @@ do
 		if worn or own[tex] or type(tex.AddMaskTexture) ~= "function" then
 			return worn
 		end
+		-- (2.1.92; the user's login: "Texture:AddMaskTexture(): Texture already has the maximum number of mask textures
+		-- (3)" in the game's PartyMemberFrame Setup, which adds its own mask again at every show of its party frame) the
+		-- last of a fill's three mask slots is never taken: it stays free for the game's own
 		local okN, n = pcall(tex.GetNumMaskTextures, tex)
-		if not (okN and type(n) == "number") or n >= MAX_MASKS then
+		if not (okN and type(n) == "number") or n >= MAX_MASKS - 1 then
 			return nil
 		end
 		local mask = soft[bar]
 		if not mask then
 			mask = W.SoftMask(bar:CreateMaskTexture(), bar)
 			soft[bar] = mask
+			softMask[mask] = true
 		end
 		tex:AddMaskTexture(mask)
 		wearing[tex] = mask
@@ -2383,7 +2396,9 @@ end
 -- owner's padding: the tabs' gaps jumped).
 --   W.FlatTab(tab, skin) -> tab   once per tab; then
 --   tab:SetSelected(on)   the selected look; the selected tab disabled, as the game's select makes it (a click on it
---                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one
+--                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one.
+--                         tab.melloStayEnabled (2.1.101): it stays clickable while selected (a tab that opens a list
+--                         of its own: the Fight History's More)
 --   W.TabFit(tab, pad) -> width   the tab as wide as its label and `pad` at each side (the configurator's row)
 --   tab.melloLine (the line), tab.melloGlow (its light: a Shade band, made at the tab's first select)
 --------------------------------------------------------------------------------
@@ -2487,7 +2502,7 @@ do
 	local function TabSetSelected(tab, on)
 		on = on and true or false
 		tabOn[tab] = on or nil
-		tab:SetEnabled(not on)
+		tab:SetEnabled(not on or rawget(tab, "melloStayEnabled") == true)
 		if on and GameTooltip:GetOwner() == tab then
 			GameTooltip:Hide()
 		end

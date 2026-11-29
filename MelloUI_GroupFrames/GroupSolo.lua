@@ -69,6 +69,18 @@ local Solo = { frame = nil, driven = false, rule = nil, listening = false, aside
 	holder = nil, partyDriven = false }
 ns.Solo = Solo
 
+-- (2.1.103) the public API's group frames (MelloUI_API.GroupFrames, MelloUI's Core/PublicAPI.lua): the portrait party
+-- frames of ours and their pets
+-- (the API missing -- a /reload after an update made while the game runs cannot open MelloUI's new file -- nothing)
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("groups", "GroupSolo", function(add)
+		for _, m in ipairs(Solo.members) do
+			add(m, "party")
+			add(rawget(m, "PetFrame"), "party")
+		end
+	end)
+end
+
 local UNIT = "player"
 local MEMBERS = 4
 -- (1.2.4, the user's retail test, 2026-10-27: party portraits "set on EditMode to 100%, and on the Edit Layout 100%

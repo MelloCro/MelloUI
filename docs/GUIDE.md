@@ -450,6 +450,8 @@ experience, reputation, cast states) are re-applied so bars keep their meaning.
   buttons (the kit's rim, a dark disc, our glyph); every click and menu stays the game's, so the
   language you pick is the game's own choice. While you speak more than one language, the one you
   speak shows at the right end of the line you type in, and what you type stays clear of it.
+  (2.1.91) In the Minimal view, which has no button column, that name is the button: click it for
+  the game's chat menu, with Language, emotes and macros in it.
 - Short channel tags (Short Channel Tags, on): G for Guild, P for Party, R for Raid, RW for Raid
   Warning, W for whispers, and G, T, LD, WD, LFG for the numbered channels, each in the game's own
   chat colour of that chat (2.1.40: the colours you set in the game's chat settings follow). Brackets can be
@@ -2308,6 +2310,16 @@ game's pad code. A window made with `Kit:OwnWindow` has it already. A window of 
 or a click catcher out of the stops, `MelloUI.Gamepad.Focusable(frame)` makes a frame of ours
 with its own click one. A part that decided something by the mode at its start listens to the
 bus's `gamepad` (on / off).
+
+**Frames other addons draw on** (2.1.103; `Core/PublicAPI.lua`, `API.md`, docs/plans/public-api.md).
+Other addons reach MelloUI's own frames through `MelloUI_API`, never by a bridge per addon. A module
+that makes frames standing in for the game's (action buttons, unit frames, group frames) registers
+them once with `MelloUI.PublicAPI.Source(kind, owner, fn)`: `"actions"` (`fn(add)`, `add(button)`),
+`"units"` (`fn(unit) -> frame`), `"groups"` (`fn(add)`, `add(frame, kind)`), `"standin"`
+(`fn(gameGlobalName) -> frame`), and tells the bus when they are built again (the API's callbacks
+follow `ownbars`, `units` and `groupframes`). The suite's f124/publicapi fails on a file that makes a
+named secure action or unit button, or a group header, without a source, unless it is listed there
+with the reason other addons have nothing to draw on it.
 
 ## Notes on the Forever client
 

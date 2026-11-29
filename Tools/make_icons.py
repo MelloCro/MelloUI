@@ -54,6 +54,14 @@ for n in GATHER_HERBS:
     SET.append(("gather", "herb_" + n, "herb_" + n, 64))
 for n in ("pin_collect", "pin_portal", "pin_dungeon", "pin_raid", "pin_boat", "pin_zeppelin", "pin_tram"):
     SET.append(("pins", n, n, 64))
+# (2.1.98; the user, 2026-11-28: "take the current icons that we had, remove the background and border, to make them
+# cleaner like we did with rare icons and chests") the map's marks: the pins' own pictures cut out of their disc (and
+# Oldschool's out of its frame) by Tools/cut_bare_marks.py, in the marks group: the dark shade round a shape, as the
+# rares' skull
+# (and the town marks' mailbox: the user, "remove the border and background of mailbox icon")
+# (and the caves' mouths: the door's arch with a dark mouth, the user's pick "Dark arch")
+for n in ("mark_dungeon", "mark_raid", "mark_boat", "mark_zeppelin", "mark_flight", "mark_mail", "mark_cave"):
+    SET.append(("marks", n, n, 64))
 for n in ("track_todo", "track_handin", "svc_repair", "svc_mail", "svc_inn", "svc_flight", "svc_auction", "svc_bank",
           "svc_classtrainer", "svc_proftrainer", "svc_barber", "svc_vendor",
           # (Batch 30, 2026-10-20: Services' Errands and AddOns groups, the user's "needs its own icon to fit the theme")
@@ -360,6 +368,24 @@ def pad_shape(name, size):
         k = n * 0.365
         d.ellipse((c - k, c - k, c + k, c + k), outline=ink, width=max(1, round(n * 0.04)))
         pad_letter(d, n, name[-1].upper(), n * 0.36)
+    return scaled(img, size)
+
+
+def clock_hands(size):
+    """(2.1.98; the user's pick "C" of worldmap_sketch/boats: an estimated boat wears a small clock) a clock's two hands
+    and its hub, white on clear, `size` square, to lie on the count badge's coin (badge_disc under it in innerPanel,
+    badge_edge round it in selectedTrim -- MapPins' spec.corner): the hour hand up, the minute hand towards four"""
+    from PIL import ImageDraw
+    n = size * PAD_SS
+    img = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    c, t = n / 2, n * 0.09
+    ink = (255, 255, 255, 255)
+    for ex, ey in ((c, c - n * 0.25), (c + n * 0.2, c + n * 0.08)):
+        d.line((c, c, ex, ey), fill=ink, width=max(1, round(t)))
+        d.ellipse((ex - t / 2, ey - t / 2, ex + t / 2, ey + t / 2), fill=ink)   # (a round end)
+    k = n * 0.065
+    d.ellipse((c - k, c - k, c + k, c + k), fill=ink)
     return scaled(img, size)
 
 
@@ -812,6 +838,9 @@ def files():
         out.append(("pad_" + name, pad_shape(name, 64)))
     out.append(("pad_pill_disc", pad_pill(False, (64, 32))))
     out.append(("pad_pill_edge", pad_pill(True, (64, 32))))
+    # (2.1.98) an estimated boat's clock (MapBoats: MapPins' spec.corner)
+    out.append(("badge_clock", clock_hands(64)))
+    # (2.1.98) the map's calm badges: each kind's ring and symbol
     return out
 
 
@@ -843,6 +872,7 @@ def bigs():
         out.append(("pad_" + name, pad_shape(name, 256), 64))
     out.append(("pad_pill_disc", pad_pill(False, (128, 64)), "64x32"))
     out.append(("pad_pill_edge", pad_pill(True, (128, 64)), "64x32"))
+    out.append(("badge_clock", clock_hands(256), 64))
     return out
 
 

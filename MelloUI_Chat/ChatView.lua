@@ -117,6 +117,9 @@ local TEXT = {
 	foldTip = "Folds the channel list to its icons: more room for the messages. Point at an icon for its name.",
 	unfold = "Show the names",
 	unfoldTip = "Shows the channel list with its names again.",
+	-- (2.1.91: the language switch on the line you type in, View.Tongue)
+	language = "Language",
+	languageTip = "Click for the game's chat menu: the languages you speak, emotes and macros.",
 }
 -- the links that show a tooltip under the pointer (the game's own SetHyperlink kinds)
 local TIP_LINKS = { item = true, spell = true, enchant = true, quest = true, achievement = true, currency = true,
@@ -3036,8 +3039,30 @@ local boxHooked = {}
 local FitBox = Perf.Shared("OnShow / OnHide of a chat edit box (the chat view)", function()
 	if View.on then
 		View.Fit()
+		if View.Tongue then
+			View.Tongue.Lay()   -- (2.1.91: the language switch comes with the line you type in)
+		end
 	end
 end, "script")
+
+-- (2.1.91) the box going: the language switch off it, whatever the box still answers about itself inside its own OnHide
+local FitBoxGone = Perf.Shared("OnHide of a chat edit box (the chat view)", function(box)
+	if View.on then
+		View.Fit()
+		if View.Tongue then
+			View.Tongue.Lay(box)
+		end
+	end
+end, "script")
+
+-- (2.1.92; the user, 2026-11-27: "Clicking to change the language from Orcish does nothing") the game opens the line
+-- you type in with Show, then SetFrameStrata("DIALOG") and Raise (ChatFrameUtil.ActivateChat): the language switch,
+-- laid at the Show, stood under the risen line, which took its click. Laid again after each.
+function View.BoxRaised()
+	if View.on and View.Tongue then
+		View.Tongue.Lay()
+	end
+end
 
 -- the line you type in: over the lines' foot, above the view; put back as it was when the view goes
 local function PlaceEditBoxes(on)
@@ -3063,7 +3088,9 @@ local function PlaceEditBoxes(on)
 			if not boxHooked[box] then
 				boxHooked[box] = true
 				Perf.HookScript(box, "OnShow", FitBox)
-				Perf.HookScript(box, "OnHide", FitBox)
+				Perf.HookScript(box, "OnHide", FitBoxGone)
+				hooksecurefunc(box, "SetFrameStrata", View.BoxRaised)
+				hooksecurefunc(box, "Raise", View.BoxRaised)
 			end
 		elseif was then
 			box:SetFrameLevel(was.level)
@@ -3165,6 +3192,225 @@ local function Let(f)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- The language you speak, switched from the view (2.1.91; the user, 2026-11-27: "Where is the button in chat to switch
+-- the ingame language?", "I mean to speak darnassian, orcish etc"; pick B of BuildData/output/chat_language_sketch:
+-- the language's name on the line you type in is the button)
+--
+-- The game's Language list is in its own chat menu, opened by its own button (ChatFrameMenuButton, a dropdown button:
+-- it opens on the press itself, so no secure stand-in's click opens it), and the view holds that button out of sight
+-- with the rest of the column. The language is never set from MelloUI's code: the edit box's languageID would be
+-- MelloUI's, and the game reads it with every line sent. So the game's own button is the one pressed. While the view
+-- is on, the line you type in shows and the language's name stands on it (Chat.lua's Speak label: a character who
+-- speaks more than one), the button lies on that name -- invisible (its window is at alpha 0), with the mouse, over
+-- the box -- and the menu it opens is the game's own, hung from there. Its place, size, level and layer are noted the
+-- first time and given back when the view goes; while no name shows it only loses the mouse. Under the pointer the
+-- name gets a wash and says what the click does (post-hooks of the button's OnEnter / OnLeave, once). Not in the
+-- Gamepad UI: the game's pad chat menu has the list.
+--------------------------------------------------------------------------------
+
+do
+	local Tongue = { was = nil, on = false, label = nil, hooked = false, sticky = false, PAD = 4, LIFT = 10,
+		STRATA = "FULLSCREEN" }
+	View.Tongue = Tongue
+
+	local function Button()
+		return rawget(_G, "ChatFrameMenuButton")
+	end
+
+	-- the name, its box, its width and its inset while the switch can stand on it; nil else
+	function Tongue.Where()
+		if not View.on or MelloUI.Safe.GamepadUI() or not M.SpokenName then
+			return nil
+		end
+		local label, box, width, inset = M.SpokenName()
+		if not (label and box and box.IsVisible and box:IsVisible()) then
+			return nil
+		end
+		width = Num(width)
+		if not (width and width > 0) then
+			return nil
+		end
+		return label, box, width, Num(inset) or 0
+	end
+
+	local Enter = Perf.Shared("OnEnter on the game's chat menu button (the chat view's language switch)", function()
+		local label = Tongue.on and Tongue.label
+		if not label then
+			return
+		end
+		if not label.wash then
+			label.wash = label:CreateTexture(nil, "BACKGROUND")
+			W.Paint(label.wash, "hover", "fill", 0.35)
+		end
+		label.wash:ClearAllPoints()
+		label.wash:SetPoint("TOPLEFT", label.text, "TOPLEFT", -Tongue.PAD, 2)
+		label.wash:SetPoint("BOTTOMRIGHT", label.text, "BOTTOMRIGHT", Tongue.PAD, -2)
+		label.wash:Show()
+		W.ShowTooltip(label, TEXT.language, TEXT.languageTip, nil, "ANCHOR_TOP")
+	end, "script")
+
+	local Leave = Perf.Shared("OnLeave on the game's chat menu button (the chat view's language switch)", function()
+		local label = Tongue.label
+		if label and label.wash then
+			label.wash:Hide()
+		end
+		if label and GameTooltip:GetOwner() == label then
+			GameTooltip:Hide()
+		end
+	end, "script")
+
+	-- (2.1.92; the user in game, after the button stood on top -- their /fstack -- and the click still opened nothing)
+	-- a click outside the line you type in takes its focus, and an empty line then closes (the game's
+	-- ShouldDeactivateChatOnEditFocusLost): the name and the switch went with it before the menu could open. The game
+	-- keeps the line's focus for a frame registered for that (ChatFrameUtil.RegisterForStickyFocus, as its dressing
+	-- room's dropdown is) that says so -- a dropdown button does while the mouse is on it or on its menu
+	-- (DropdownButtonMixin:HasStickyFocus). Its own chat menu button registered while the switch stands on the name, its
+	-- own answer asked; let go with the switch
+	function Tongue.Sticky(on)
+		local util, gm = rawget(_G, "ChatFrameUtil"), Button()
+		if not (type(util) == "table" and gm and type(util.RegisterForStickyFocus) == "function"
+			and type(util.UnregisterForStickyFocus) == "function") then
+			return
+		end
+		on = on and true or false
+		if on ~= Tongue.sticky then
+			Tongue.sticky = on
+			pcall(on and util.RegisterForStickyFocus or util.UnregisterForStickyFocus, gm)
+		end
+	end
+
+	-- (2.1.92; the user's probe at the press: the game handed it to ChatFrame1EditBox, the button above it and under
+	-- the pointer all the same -- a line with the keyboard's focus takes every press inside its own rect) the line's
+	-- clickable rect stops before the name while the switch stands on it (its hit rect's right inset: the name, its
+	-- room and the inset it stands in), and is given back as it was with the switch
+	function Tongue.Hit(box, right)
+		local kept = Tongue.hit
+		if kept and (not box or kept.box ~= box) then
+			pcall(kept.box.SetHitRectInsets, kept.box, kept.l, kept.r, kept.t, kept.b)
+			Tongue.hit, kept = nil, nil
+		end
+		if not (box and box.SetHitRectInsets and box.GetHitRectInsets) then
+			return
+		end
+		if not kept then
+			local ok, l, r, t, b = pcall(box.GetHitRectInsets, box)
+			if not ok then
+				return
+			end
+			kept = { box = box, l = Num(l) or 0, r = Num(r) or 0, t = Num(t) or 0, b = Num(b) or 0 }
+			Tongue.hit = kept
+		end
+		pcall(box.SetHitRectInsets, box, kept.l, math.max(kept.r, right), kept.t, kept.b)
+	end
+
+	-- the game's button on the name while one shows, without the mouse else (`gone`: a box hiding right now)
+	function Tongue.Lay(gone)
+		local gm = Button()
+		if not gm then
+			return
+		end
+		local label, box, width, inset = Tongue.Where()
+		if label and gone ~= nil and box == gone then
+			label = nil
+		end
+		if not label then
+			if Tongue.on then
+				Tongue.on = false
+				gm:EnableMouse(false)
+				Tongue.Sticky(false)
+				Tongue.Hit(nil)
+				Leave()
+			end
+			return
+		end
+		if not Tongue.was then
+			local was = { level = gm:GetFrameLevel(), strata = gm:GetFrameStrata(), points = {} }
+			local okS, w, h = pcall(gm.GetSize, gm)
+			was.w, was.h = okS and Num(w) or 32, okS and Num(h) or 32
+			for p = 1, gm:GetNumPoints() do
+				was.points[p] = { gm:GetPoint(p) }
+			end
+			Tongue.was = was
+		end
+		if not Tongue.hooked then
+			Tongue.hooked = true
+			Perf.HookScript(gm, "OnEnter", Enter)
+			Perf.HookScript(gm, "OnLeave", Leave)
+		end
+		local okH, height = pcall(box.GetHeight, box)
+		height = okH and Num(height) or BOX_LIFT
+		-- (the button's column is drawn at another scale than the box: the name's measures, the box's, in the button's)
+		local okB, boxScale = pcall(box.GetEffectiveScale, box)
+		local okG, own = pcall(gm.GetEffectiveScale, gm)
+		boxScale, own = okB and Num(boxScale), okG and Num(own)
+		local k = (boxScale and own and own > 0) and boxScale / own or 1
+		-- (2.1.92; the user in game: the click still did nothing) a layer above every chat line's, whatever lifts the box
+		-- (its own DIALOG and Raise, its top-level rise on a click) or stands at its level: only the name's room
+		gm:SetFrameStrata(Tongue.STRATA)
+		gm:SetFrameLevel(math.min(box:GetFrameLevel() + Tongue.LIFT, 10000))
+		gm:ClearAllPoints()
+		gm:SetPoint("RIGHT", box, "RIGHT", (-inset + Tongue.PAD) * k, 0)
+		gm:SetSize((width + 2 * Tongue.PAD) * k, height * k)
+		gm:EnableMouse(true)
+		-- (2.1.92; the user in game: the hover reached it -- the name's wash, /fstack -- and a press did not: its clicks
+		-- and its motion each switched on where the client tells them apart, whatever left one off)
+		if gm.SetMouseClickEnabled and gm.SetMouseMotionEnabled then
+			pcall(gm.SetMouseClickEnabled, gm, true)
+			pcall(gm.SetMouseMotionEnabled, gm, true)
+		end
+		Tongue.on, Tongue.label = true, label
+		Tongue.Sticky(true)
+		Tongue.Hit(box, inset + width + Tongue.PAD)
+	end
+
+	-- the view going: the button as the game had it (its alpha and mouse are Let's, after this)
+	function Tongue.Back()
+		local gm, was = Button(), Tongue.was
+		Leave()
+		Tongue.was, Tongue.on, Tongue.label = nil, false, nil
+		Tongue.Sticky(false)
+		Tongue.Hit(nil)
+		if not (gm and was) then
+			return
+		end
+		gm:SetFrameStrata(was.strata)
+		gm:SetFrameLevel(was.level)
+		gm:SetSize(was.w, was.h)
+		gm:ClearAllPoints()
+		for _, pt in ipairs(was.points) do
+			gm:SetPoint(unpack(pt))
+		end
+	end
+end
+
+-- (2.1.92; the user in game, 2026-11-27: the language's name and the view's scroll bar took no click -- "there might be
+-- some invisible layer on top of it") a held window's own controls are frames of their own: its scroll bar (with the
+-- bar's arrows, track and thumb), its scroll-to-bottom button, its resize grip and its click-anywhere button (the IM
+-- style's, over the whole window). Unseen with the window they still took the mouse -- along the view's right edge and
+-- its bottom corner, over it once the game raises the window (a chat window is top-level). Held and let go with it
+local CONTROLS = { "ScrollBar", "ScrollToBottomButton", "ResizeButton", "clickAnywhereButton" }
+-- a control's children and theirs, `depth` steps down (the bar's arrows and track, the track's thumb): no table made
+local function ControlKids(Do, depth, ...)
+	for i = 1, select("#", ...) do
+		local k = select(i, ...)
+		Do(k)
+		if depth > 1 then
+			ControlKids(Do, depth - 1, k:GetChildren())
+		end
+	end
+end
+local function Controls(f, Do)
+	for _, key in ipairs(CONTROLS) do
+		local c = rawget(f, key)
+		if type(c) == "table" and c.EnableMouse then
+			Do(c)
+			ControlKids(Do, 2, c:GetChildren())
+		end
+	end
+end
+View.CONTROLS = CONTROLS   -- (the tests')
+
 local function HideGame(on)
 	if on then
 		View.hiding = true   -- (first: the Fader lets the game's windows go, ChatPanel's no-fade stands aside)
@@ -3173,6 +3419,7 @@ local function HideGame(on)
 	local Do = on and Hold or Let
 	Windows(function(f, i)
 		Do(f, true)
+		Controls(f, Do)   -- (2.1.92)
 		Do(rawget(_G, "ChatFrame" .. i .. "Tab"))
 	end)
 	Do(rawget(_G, "GeneralDockManager"))
@@ -3385,6 +3632,12 @@ function View.Apply()
 		View.Rail()
 		HideGame(true)
 		PlaceEditBoxes(true)
+		-- (2.1.91) the language switch: the game's chat buttons parented as the view needs them, the name on the line
+		-- you type in shown under this view too (Chat.lua's Speak), the game's menu button on it
+		if M.ChatButtonsAgain then
+			M.ChatButtonsAgain()
+		end
+		View.Tongue.Lay()
 		View.Fit()
 		View.Fonts()
 		View.Style()
@@ -3417,7 +3670,11 @@ function View.Apply()
 			M.WhisperModeAgain()
 		end
 		View.pad.Off()   -- (2.1.58: the controller given back with the view)
+		View.Tongue.Back()   -- (2.1.91: the game's chat menu button where the game had it, before its alpha and mouse)
 		HideGame(false)
+		if M.ChatButtonsAgain then
+			M.ChatButtonsAgain()   -- (Chat Buttons' own say again, and the name as it says)
+		end
 		if M.Alpha then
 			M.Alpha.Apply()   -- (2.1.78: the game's windows take Background Opacity now that they show: Alpha.Held)
 		end

@@ -711,6 +711,11 @@ local ICON = {
 	map_count = { atlas = "UI-QuestPoi-QuestNumber" },
 	pin_boat = { atlas = "FlightMasterFerry" }, pin_zeppelin = { atlas = "Vehicle-Air-Unoccupied" },
 	pin_tram = { atlas = "Vehicle-SilvershardMines-MineCart" },
+	-- (2.1.98) the map's bare marks (MelloUI_Map's Mark: the pins' pictures without their disc or frame) -- under
+	-- Default the game's own pictures, as the pins wore them (the flight master's without the disc its service icon has)
+	mark_dungeon = { atlas = "Dungeon", grow = 1.25, inset = 0.18 }, mark_raid = { atlas = "Raid", grow = 1.25, inset = 0.18 },
+	mark_boat = { atlas = "FlightMasterFerry" }, mark_zeppelin = { atlas = "Vehicle-Air-Unoccupied" },
+	mark_flight = { atlas = "FlightMaster" }, mark_mail = { atlas = "Mailbox" },
 	-- the quests' objective kinds, loot, reagents
 	pin_collect = { atlas = "VignetteLoot" }, obj_explore = { atlas = "XMarksTheSpot" },
 	obj_use = { atlas = "UpgradeItem-32x32" }, loot = { atlas = "VignetteLoot" }, bag_reagent = { atlas = "bags-icon-reagents" },
