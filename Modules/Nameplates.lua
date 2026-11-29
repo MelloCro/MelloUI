@@ -134,7 +134,7 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		-- on the Role") M.THREAT_TINT
 		-- (2.1.102; Wolvegrimm on Discord: "can we have threat mechanics like the line and color for classes that have
 		-- pets? essentially make it so we are always in a group") Threat.HasPet
-		{ type = "toggle", key = "threatPet", name = "With Your Pet", new = "2.1.102",
+		{ type = "toggle", key = "threatPet", name = "With Your Pet",
 		  desc = "Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have." },
 		{ type = "toggle", key = "threatColours", name = "Threat Colours By Role",
 		  desc = "In group fights, an enemy's health bar takes a colour by its threat on you and your role. Tanks see the mobs they hold, are losing and have lost; healers and damage dealers see the mobs about to turn on them and the ones that have." },
