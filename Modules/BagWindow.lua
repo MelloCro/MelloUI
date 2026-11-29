@@ -156,7 +156,7 @@ M = MelloUI:RegisterModule("BagWindow", {
 		  desc = "Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are." },
 		-- (2.1.100; Nixxen on Discord: "Add currency visibility options to the bag", the user's pick C of
 		-- bag_currency_sketch) the game's Show on Backpack currencies at the window's foot (CU, The item buttons)
-		{ type = "toggle", key = "currencies", name = "Currencies", new = "2.1.100",
+		{ type = "toggle", key = "currencies", name = "Currencies",
 		  search = "currency currencies token tokens backpack show honor marks foot",
 		  desc = "The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip." },
 		{ type = "dropdown", key = "sortBy", name = "Sort Items By", values = SORT_BY,
