@@ -1400,6 +1400,7 @@ Lang:Add("zhCN", {
 	["The Reagent Bag's items among your bags' kinds in one view, its slots in its own colour and its free slots in an Empty slot of their own, instead of on its own side tab."] = "材料包的物品在一个视图中与背包各类别放在一起，其格子使用自己的颜色，空格子放入单独的“空”格子，而不是在它自己的侧边标签页。", -- draft
 	["Special Bags"] = "特殊背包", -- draft
 	["Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "特殊背包（矿石袋、草药包、弹药袋、箭袋……）中的物品带有该背包的颜色，窗口底部列出这些背包及其装满程度。", -- draft
+	["The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip."] = "在游戏货币页中勾选“在背包中显示”的货币会显示在背包窗口左下角，并带有数量。指向货币可查看其提示。", -- draft
 	["Sort Items By"] = "物品排序方式", -- draft
 	["How items are ordered inside each kind."] = "每个类别内物品的排序方式。", -- draft
 	["Quality"] = "品质", -- draft
@@ -2530,6 +2531,8 @@ Lang:Add("zhCN", {
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "地图：船只和飞艇显示在它们此刻应在的位置，依据你的乘坐和其他 MelloUI 玩家的数据，码头显示时间。", -- draft
 	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "地图：乘坐的人越多，船只和飞艇的时间就越准确，测得的航线周期会一直保留。", -- draft
 	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "地图：船只的提示会显示其时间可能偏差多少。不太可靠的时间不再取代更好的时间。", -- draft
+	["Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts."] = "背包：勾选“在背包中显示”的货币会显示在背包窗口左下角，并带有数量。", -- draft
+	["Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off."] = "背包：指向货币可查看其提示。窗口 > 外观 > 货币可将其关闭。", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "地图：船只航线只显示从各码头出发的一小段。指向码头可看到完整航线。", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "聊天中的坐标（如 45.2 63.8 或 45, 63）会变成链接：点击即可显示前往该处的路线。也可以输入 /way 45.2 63.8。", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "聊天：在极简视图中，点击输入行上的语言名称即可切换你说的语言。", -- draft

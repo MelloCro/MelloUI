@@ -177,6 +177,10 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.100", lines = {
+		"Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts.",
+		"Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off.",
+	} },
 	{ version = "2.1.99", lines = {
 		"Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good.",
 		"Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one.",
@@ -201,10 +205,6 @@ local CHANGELOG = {
 		"Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info.",
 		"Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too.",
 	} },
-	{ version = "2.1.95", lines = {
-		"Target of Target: move it on its own in Edit Layout.",
-		"Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -215,11 +215,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
 	["2.1.99"] = { "=map", "=map" },
 	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 	["2.1.96"] = { false, false, false, false },
-	["2.1.95"] = { false, "UnitFrames.detachTargetCast" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

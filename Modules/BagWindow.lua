@@ -108,7 +108,7 @@ M = MelloUI:RegisterModule("BagWindow", {
 	keep = { "seen", "seenN" },   -- (1.2.4, pr-01's G1) the player's own record of the items seen: never in a profile
 	defaults = { recentFor = "close", columns = 10, itemSize = 37, foldEmpty = true, sortBy = "quality", bank = true,
 		lootFlight = true, itemsGlide = true, moneyRoll = true, fullWarning = true, specialBags = true,
-		reagentWithBags = false },
+		reagentWithBags = false, currencies = true },
 	options = {
 		-- (0.20.4; the user, 2026-10-11: "the categories have a priority, whats shown on top ... most people have their
 		-- hearthstone on top", look A of bag_kinds_sketch: the kinds in the player's order, lines and groups among them,
@@ -154,6 +154,11 @@ M = MelloUI:RegisterModule("BagWindow", {
 		{ type = "toggle", key = "specialBags", name = "Special Bags",
 		  search = "special bag profession mining herb ammo pouch quiver soul shard enchanting colour color",
 		  desc = "Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are." },
+		-- (2.1.100; Nixxen on Discord: "Add currency visibility options to the bag", the user's pick C of
+		-- bag_currency_sketch) the game's Show on Backpack currencies at the window's foot (CU, The item buttons)
+		{ type = "toggle", key = "currencies", name = "Currencies", new = "2.1.100",
+		  search = "currency currencies token tokens backpack show honor marks foot",
+		  desc = "The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip." },
 		{ type = "dropdown", key = "sortBy", name = "Sort Items By", values = SORT_BY,
 		  desc = "How items are ordered inside each kind." },
 		-- (0.21.3; the user, 2026-10-13: "Yes to all" to the animation previews, and "more impactfull animations
@@ -1265,14 +1270,124 @@ function SB.Key()
 	end
 	key:SetText(table.concat(SB.parts, "    "))
 	key:ClearAllPoints()
-	if win.coins and win.coins:IsShown() then
+	local CU = M.Currencies
+	local last = CU and CU.n > 0 and CU.buttons[CU.n]
+	if last then
+		-- (2.1.100: after the currencies, the foot's left shared)
+		key:SetPoint("LEFT", last, "RIGHT", CU.GAP + 4, 0)
+	elseif win.coins and win.coins:IsShown() then
 		key:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
 	else
 		key:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET, G.MONEY_Y_NOW)
 	end
 	local money = win.money and win.money:GetWidth() or 0
-	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16))
+	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16 - (CU and CU.width or 0)))
 	key:Show()
+end
+
+-- (2.1.100; Nixxen on Discord, 2026-11-28: "Add currency visibility options to the bag", the user's pick C of
+-- BuildData/output/bag_currency_sketch: "Left of the foot") the currencies marked Show on Backpack in the game's
+-- Currency tab, at the window's foot from the left as the game's bag shows them (its count, then its icon; the
+-- count broken up, shortened past five characters: BackpackTokenFrameMixin:Update), each its own tooltip (the game's
+-- SetBackpackToken); the special bags' key after them, the money on the right. Off: Currencies (Windows > Look).
+-- Laid with the window and on CURRENCY_DISPLAY_UPDATE while it shows (Listen); a button made at its first need
+-- (in a do-block: the file's main chunk is at Lua's 200 locals)
+-- (the sketch's: a 13 px icon, 10 between them, the first 10 in from the content's edge; the count in the money's
+-- own number font, as the sketch drew it the money's size)
+M.Currencies = { buttons = {}, n = 0, width = 0, ICON = 13, GAP = 10, LEFT = 10, MAX = 10 }
+do
+local CU = M.Currencies
+
+function CU.On()
+	return not (M.db and M.db.currencies == false)
+end
+
+function CU.Count(n)
+	local ok, s = pcall(BreakUpLargeNumbers, n)
+	s = ok and MelloUI.Safe.Text(s) or tostring(n)
+	local len = rawget(_G, "strlenutf8")
+	if (len and len(s) or #s) > 5 then
+		local okA, a = pcall(AbbreviateNumbers, n)
+		s = okA and MelloUI.Safe.Text(a) or s
+	end
+	return s
+end
+
+local CurrencyEnter = Shared("OnEnter on a bag window currency", function(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	local ok = pcall(GameTooltip.SetBackpackToken, GameTooltip, self.index)
+	if not ok or GameTooltip:NumLines() == 0 then
+		GameTooltip:SetText(self.name or "")   -- (no tooltip of the game's: its name)
+	end
+	GameTooltip:Show()
+end, "script")
+
+local CurrencyLeave = Shared("OnLeave on a bag window currency", function(self)
+	W.TipLeave(self)
+end, "script")
+
+function CU.Button(i)
+	local b = CU.buttons[i]
+	if not b then
+		b = CreateFrame("Frame", nil, win.frame)
+		b:SetHeight(G.MONEY_H)
+		b.icon = b:CreateTexture(nil, "ARTWORK")
+		b.icon:SetSize(CU.ICON, CU.ICON)
+		b.icon:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+		b.count = W.Text(b, "NumberFontNormal", "", "text")
+		b.count:SetPoint("RIGHT", b.icon, "LEFT", -2, 0)
+		b:EnableMouse(true)
+		Perf.SetScript(b, "OnEnter", CurrencyEnter)
+		Perf.SetScript(b, "OnLeave", CurrencyLeave)
+		CU.buttons[i] = b
+	end
+	return b
+end
+
+function CU.Lay()
+	local f = win.frame
+	local n, width, prev = 0, 0, nil
+	local CI = C_CurrencyInfo
+	if f and CU.On() and win.tab ~= "reagent" and CI and CI.GetBackpackCurrencyInfo then
+		local Number = MelloUI.Safe.Number
+		for i = 1, CU.MAX do
+			local ok, info = pcall(CI.GetBackpackCurrencyInfo, i)
+			if not (ok and type(info) == "table") then
+				break
+			end
+			local count = Number(info.quantity)
+			if count then
+				n = n + 1
+				local b = CU.Button(n)
+				b.index, b.name = i, MelloUI.Safe.Text(info.name)
+				MelloUI.Icons.Set(b.icon, Number(info.iconFileID) or 134400, CU.ICON)
+				b.count:SetText(CU.Count(count))
+				local w = math.ceil(b.count:GetStringWidth()) + 2 + CU.ICON
+				b:SetWidth(w)
+				b:ClearAllPoints()
+				if prev then
+					b:SetPoint("LEFT", prev, "RIGHT", CU.GAP, 0)
+				elseif win.coins and win.coins:IsShown() then
+					b:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
+				else
+					b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET + CU.LEFT, G.MONEY_Y_NOW)
+				end
+				b:Show()
+				prev, width = b, width + w + CU.GAP
+			end
+		end
+	end
+	for i = n + 1, #CU.buttons do
+		CU.buttons[i]:Hide()
+	end
+	CU.n, CU.width = n, width
+end
+
+-- the foot's left laid again: the currencies, the special bags' key after them
+function CU.Foot()
+	CU.Lay()
+	SB.Key()
+end
 end
 
 -- every button made since the last time dressed as the game's bag slots
@@ -2015,7 +2130,7 @@ function M:Layout()
 	Move.Before()   -- (0.22.1: whether this layout glides)
 	local height = LayKinds()
 	Move.After()
-	SB.Key()
+	M.Currencies.Foot()   -- (2.1.100: the currencies, then the special bags' key)
 	-- For 5 Minutes: laid out again as the first item leaves Recent (one
 	-- timer at a time, unless an earlier end comes)
 	if recentEnds and not (win.expiryAt and win.expiryAt <= recentEnds) then
@@ -3251,6 +3366,7 @@ local LAYOUT_EVENTS = { "BAG_UPDATE_DELAYED", "BAG_NEW_ITEMS_UPDATED", "QUEST_AC
 	"MERCHANT_SHOW", "MERCHANT_CLOSED", "GET_ITEM_INFO_RECEIVED", "CURSOR_CHANGED",
 	"PLAYERBANKSLOTS_CHANGED", "BANK_TABS_CHANGED" }   -- (0.21.1: the bank's; registered only where the client has them)
 local MARK_EVENTS = { "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN", "INVENTORY_SEARCH_UPDATE" }
+local FOOT_EVENTS = { "CURRENCY_DISPLAY_UPDATE" }   -- (2.1.100: the currencies at the foot)
 
 local relay = false
 function LayoutSoon()
@@ -3301,6 +3417,10 @@ local OnEvent = Shared("OnEvent of the bag window", function(_, event, arg1)
 		end
 	elseif event == "ITEM_LOCK_CHANGED" or event == "BAG_UPDATE_COOLDOWN" or event == "INVENTORY_SEARCH_UPDATE" then
 		Refresh()
+	elseif event == "CURRENCY_DISPLAY_UPDATE" then
+		if win.frame and win.frame:IsShown() then
+			M.Currencies.Foot()
+		end
 	else
 		LayoutSoon()
 	end
@@ -3313,7 +3433,7 @@ function Listen()
 		Perf.SetScript(events, "OnEvent", OnEvent)
 	end
 	local on = (win.frame and win.frame:IsShown()) or BankShown()
-	for _, list in ipairs({ LAYOUT_EVENTS, MARK_EVENTS }) do
+	for _, list in ipairs({ LAYOUT_EVENTS, MARK_EVENTS, FOOT_EVENTS }) do
 		for _, ev in ipairs(list) do
 			if on then
 				pcall(events.RegisterEvent, events, ev)

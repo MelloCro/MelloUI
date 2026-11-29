@@ -794,6 +794,7 @@ function L.Define(R, Link)
 	R("Windows", "Windows", "Look", { BackpackPanel = "Tweaks.greyJunk", BankPanel = "Tweaks.greyJunk", GuildBankPanel = "Tweaks.greyJunk" }, { name = "Grey Out Junk" })
 	-- (2.1.26, the user's pick 1B of bag_special_kinds_sketch) the bag window by kind's: a special bag's slots in its colour
 	R("Windows", "Windows", "Look", { BackpackPanel = "BagWindow.specialBags", BankPanel = "BagWindow.specialBags" }, { free = true })
+	R("Windows", "Windows", "Look", { BackpackPanel = "BagWindow.currencies" }, { free = true })   -- (2.1.100: Nixxen)
 	R("Windows", "Windows", "Layout", { BackpackPanel = "Tweaks.bagSlotsOnBags" }, { name = "Bag Slots On Bag Window" })
 	-- (2.1.40, reagentWithBags: the Reagent Bag in the bags' one view, after Fold Empty Slots, whose Empty it joins)
 	for _, key in ipairs({ "columns", "itemSize", "foldEmpty", "reagentWithBags", "sortBy" }) do

@@ -1400,6 +1400,7 @@ Lang:Add("ruRU", {
 	["The Reagent Bag's items among your bags' kinds in one view, its slots in its own colour and its free slots in an Empty slot of their own, instead of on its own side tab."] = "Предметы сумки реагентов среди видов ваших сумок в одном виде, её ячейки своего цвета, а свободные ячейки в отдельной ячейке «Пусто», вместо её собственной боковой вкладки.", -- draft
 	["Special Bags"] = "Особые сумки", -- draft
 	["Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "Предметы в особой сумке (сумка шахтера, сумка травника, подсумок, колчан...) окрашены в цвет этой сумки, а внизу окна перечислены эти сумки и насколько они заполнены.", -- draft
+	["The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip."] = "Валюты, отмеченные «Показывать в рюкзаке» на вкладке валют игры, видны внизу слева в окне сумок вместе с количеством. Наведите на валюту, чтобы увидеть подсказку.", -- draft
 	["Sort Items By"] = "Сортировать предметы по", -- draft
 	["How items are ordered inside each kind."] = "Как упорядочены предметы внутри вида.", -- draft
 	["Quality"] = "Качество", -- draft
@@ -2530,6 +2531,8 @@ Lang:Add("ruRU", {
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "Карта: корабли и дирижабли там, где они должны быть сейчас, по твоим поездкам и данным других игроков MelloUI, с расписанием у причалов.", -- draft
 	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "Карта: время кораблей и дирижаблей становится точнее, чем больше людей на них ездит, а измеренный круг сохраняется навсегда.", -- draft
 	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "Карта: подсказка корабля показывает, насколько может ошибаться его время. Менее точное время больше не заменяет лучшее.", -- draft
+	["Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts."] = "Сумки: валюты с отметкой «Показывать в рюкзаке» видны внизу слева в окне сумок вместе с количеством.", -- draft
+	["Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off."] = "Сумки: наведите на валюту, чтобы увидеть подсказку. Окна > Вид > Валюты выключает их.", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Карта: линии кораблей — короткие начала от каждой пристани. Наведите на пристань, чтобы увидеть маршруты целиком.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Координаты в чате, например 45.2 63.8 или 45, 63, становятся ссылкой: щелчок показывает путь туда. Можно также ввести /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Чат: в виде «Минимальный» щёлкните по названию языка в строке ввода, чтобы сменить язык, на котором вы говорите.", -- draft

@@ -1400,6 +1400,7 @@ Lang:Add("koKR", {
 	["The Reagent Bag's items among your bags' kinds in one view, its slots in its own colour and its free slots in an Empty slot of their own, instead of on its own side tab."] = "재료 가방의 아이템을 한 보기에서 가방의 종류와 함께 표시하고, 그 칸은 고유한 색으로, 빈 칸은 별도의 '빈 칸'에 표시합니다. 별도의 측면 탭 대신입니다.", -- draft
 	["Special Bags"] = "특수 가방", -- draft
 	["Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "특수 가방(채광 가방, 약초 가방, 탄약 주머니, 화살통 ...)에 든 아이템은 그 가방의 색을 띠고, 창 아래쪽에 그 가방들과 채워진 정도가 표시됩니다.", -- draft
+	["The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip."] = "게임의 화폐 탭에서 '가방에 표시'를 선택한 화폐가 가방 창 왼쪽 아래에 수량과 함께 표시됩니다. 마우스를 올리면 툴팁이 나옵니다.", -- draft
 	["Sort Items By"] = "아이템 정렬 기준", -- draft
 	["How items are ordered inside each kind."] = "각 종류 안에서 아이템 정렬 방식.", -- draft
 	["Quality"] = "품질", -- draft
@@ -2530,6 +2531,8 @@ Lang:Add("koKR", {
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "지도: 배와 비행선을 지금 있어야 할 곳에 표시합니다. 탑승 기록과 다른 MelloUI 플레이어의 정보로 알아내며, 선착장에 시간이 나옵니다.", -- draft
 	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "지도: 배와 비행선 시간은 더 많은 사람이 탈수록 더 정확해지며, 측정된 운항 주기는 계속 보관됩니다.", -- draft
 	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "지도: 배의 툴팁이 그 시간이 얼마나 어긋날 수 있는지 알려 줍니다. 덜 확실한 시간이 더 나은 시간을 더 이상 대체하지 않습니다.", -- draft
+	["Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts."] = "가방: '가방에 표시'를 선택한 화폐가 가방 창 왼쪽 아래에 수량과 함께 표시됩니다.", -- draft
+	["Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off."] = "가방: 화폐에 마우스를 올리면 툴팁이 나옵니다. 창 > 모양 > 화폐로 끌 수 있습니다.", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "지도: 배 경로는 각 부두에서 나가는 짧은 시작선입니다. 부두를 가리키면 전체 경로가 보입니다.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "45.2 63.8 이나 45, 63 같은 채팅의 좌표가 링크가 되어, 누르면 그곳까지 길을 보여 줍니다. /way 45.2 63.8 로 입력할 수도 있습니다.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "대화: 최소 보기에서 입력줄에 있는 언어 이름을 클릭하면 사용하는 언어를 바꿀 수 있습니다.", -- draft

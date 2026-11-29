@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.100
+
+- Bags: the currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of MelloUI's bag window, with their count, and pointing at one shows its tooltip. Windows > Look > Currencies turns them off.
+
 ## 2.1.99
 
 - Map: boat and zeppelin times get more accurate over time. MelloUI measures each route's loop from your rides and other MelloUI players' and keeps it, so a boat seen hours ago is still placed right. A time that may be off says by how much, and a less sure time no longer replaces a better one.
