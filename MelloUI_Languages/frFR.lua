@@ -1518,6 +1518,11 @@ Lang:Add("frFR", {
 	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Barres d'info : Avec votre familier affiche la ligne et les couleurs de menace en solo tant que votre familier est sorti.", -- draft
 	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "La déconnexion avec Route est plus rapide : ce que vous avez parcouru est gardé et ajouté aux chemins de Route la fois suivante.", -- draft
 	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Journal de quêtes : Maj-clic sur une récompense la lie dans le chat, Ctrl-clic l'essaie sur vous.", -- draft
+	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus : ses chiffres de dégâts et de soins s'affichent maintenant sur les barres d'action de MelloUI, celles de la manette aussi.", -- draft
+	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus : son Trigger Glow et l'assombrissement hors de portée y fonctionnent aussi. Il a son propre interrupteur sur la page Addons.", -- draft
+	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Les autres addons trouvent maintenant eux-mêmes les barres d'action, les cadres d'unité et de groupe et les sacs de MelloUI, via MelloUI_API.", -- draft
+	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus : sa prédiction de sorts, ses marques de DoT, ses boucliers et sa prédiction de soins s'affichent maintenant sur les cadres d'unité et de groupe de MelloUI.", -- draft
+	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It? : ses marques de transmogrification s'affichent maintenant sur les objets de la fenêtre de sacs et de la banque de MelloUI.", -- draft
 	["With Your Pet"] = "Avec votre familier", -- draft
 	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Votre familier compte comme un groupe : la ligne de menace et les couleurs de menace s'affichent dans vos combats tant que votre familier est sorti, en solo aussi. Vous voyez les monstres sur le point de quitter votre familier pour vous, et ceux qui l'ont fait.", -- draft
 	["Progress Motion"] = "Animation de progression",
@@ -3397,6 +3402,7 @@ Lang:Add("frFR", {
 	["Installed"] = "Installé",
 	["Missing one?"] = "Il en manque un ?",
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "Demandez-le dans le salon des demandes d'addons du Discord de MelloUI :",
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "Vous écrivez un addon ? MelloUI_API lui indique quelles barres et quels cadres MelloUI affiche à la place de ceux du jeu :", -- draft
 	["Who does what"] = "Qui fait quoi",
 	["Job"] = "Tâche",
 	["Done by"] = "Fait par",

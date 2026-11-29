@@ -101,6 +101,24 @@ local TEXT = {
 local A = { bars = {}, built = nil, buttons = {}, shows = {}, byAction = {}, gameOf = {}, wantShown = {},
 	byGame = {} }   -- (2.1.67) [the game's button] = ours at its place (its command's), for KeysToGame's press
 OB.Actions = A
+-- (2.1.103) the public API's action buttons (MelloUI_API.ActionButtons, Core/PublicAPI.lua): Action Bars 1-8's while
+-- ours stand in, the controller bars' display buttons while those show
+-- (the API missing -- a /reload after an update made while the game runs cannot open its new file -- nothing here)
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("actions", "OwnActionBars", function(add)
+		if not OB.On(PART) then
+			return
+		end
+		for _, b in ipairs(A.buttons) do
+			add(b)
+		end
+		if OB.Pad and OB.Pad.on then
+			for _, b in ipairs(A.shows) do
+				add(b)
+			end
+		end
+	end)
+end
 local FLY = { panels = {} }   -- (2.1.19) the flyouts of ours (the section Flyouts)
 
 --------------------------------------------------------------------------------

@@ -1479,6 +1479,11 @@ Lang:Add("koKR", {
 	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "이름표: 소환수와 함께를 켜면 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 색이 보입니다.", -- draft
 	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Route를 켠 채 로그아웃이 더 빨라졌습니다: 걸은 길은 보관되었다가 다음에 Route의 길에 더해집니다.", -- draft
 	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "퀘스트 목록: 보상을 Shift-클릭하면 대화창에 링크하고, Ctrl-클릭하면 착용해 봅니다.", -- draft
+	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: 피해와 치유 수치가 이제 MelloUI의 행동 단축바에도 보입니다. 컨트롤러 단축바도 마찬가지입니다.", -- draft
+	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: Trigger Glow와 사거리 밖 어둡게 하기도 그곳에서 작동합니다. 애드온 페이지에 자체 스위치가 있습니다.", -- draft
+	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "이제 다른 애드온이 MelloUI_API로 MelloUI의 행동 단축바, 유닛 프레임, 파티 프레임, 가방을 직접 찾을 수 있습니다.", -- draft
+	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: 시전 예측, DoT 표시, 보호막, 치유 예측이 이제 MelloUI의 유닛 프레임과 파티 프레임에도 보입니다.", -- draft
+	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: 형상변환 표시가 이제 MelloUI의 가방 창과 은행의 아이템에도 보입니다.", -- draft
 	["With Your Pet"] = "소환수와 함께", -- draft
 	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "소환수를 파티로 칩니다: 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 위협 색이 보입니다. 소환수를 떠나 당신에게 오려는 적과 이미 온 적을 볼 수 있습니다.", -- draft
 	["Progress Motion"] = "진행 움직임", -- draft
@@ -3112,6 +3117,7 @@ Lang:Add("koKR", {
 	["Installed"] = "설치됨", -- draft
 	["Missing one?"] = "빠진 애드온이 있나요?", -- draft
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "MelloUI 디스코드의 애드온 요청 채널에서 요청하세요:", -- draft
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "애드온을 만드나요? MelloUI_API가 MelloUI가 게임 대신 보여 주는 단축바와 프레임을 알려 줍니다:", -- draft
 	["Who does what"] = "누가 무엇을 하나", -- draft
 	["Job"] = "작업", -- draft
 	["Done by"] = "담당", -- draft

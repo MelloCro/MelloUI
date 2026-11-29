@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.103
+
+- DoesItDiePlus: its damage and healing numbers, its Trigger Glow and its range dimming now show on MelloUI's action bars, the controller's display buttons too (before, it only reached the game's own buttons, which MelloUI's bars hide). On the Addons page, with its own switch.
+- DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction on MelloUI's unit frames, group frames and mana bar too.
+- Can I Mog It?: its transmog marks on the items in MelloUI's bag window and bank (before, only on the game's own bags, which MelloUI's window replaces). On the Addons page, with its own switch.
+- Other addons can now find MelloUI's action bars, unit frames, group frames and bag window through MelloUI_API, instead of the game's hidden ones. For addon authors: API.md in the addon's folder and on GitHub, linked at the bottom of the Addons page's Compatibility tab.
+
 ## 2.1.102
 
 - Nameplates: With Your Pet (Nameplates, the enemies' Threat tab). Your pet counts as a group, so the threat line and the threat colours show in your solo fights while your pet is out: you see the mobs about to leave your pet for you, and the ones that have.

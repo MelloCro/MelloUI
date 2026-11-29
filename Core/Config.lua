@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.103", lines = {
+		"DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too.",
+		"DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page.",
+		"Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API.",
+		"DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames.",
+		"Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank.",
+	} },
 	{ version = "2.1.102", lines = {
 		"Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out.",
 		"Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time.",
@@ -196,15 +203,6 @@ local CHANGELOG = {
 		"Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good.",
 		"Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one.",
 	} },
-	{ version = "2.1.98", lines = {
-		"Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom.",
-		"Map: Painted map on the map's layers page brings back the game's map art.",
-		"Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one.",
-		"Map: zone names in small capitals with a soft glow, their levels small underneath.",
-		"Map: boat lines are short starts out of each dock. Point at a dock for its whole routes.",
-		"Map: water in its true colours, waves rolling in, cave entrances marked.",
-		"Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -215,11 +213,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
 	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
 	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
 	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
 	["2.1.99"] = { "=map", "=map" },
-	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

@@ -685,6 +685,21 @@ local function BankContainers()
 	return bankTabs
 end
 local BANK = NewView("bank", BankContainers, false)
+
+-- (2.1.103) the public API's bag item buttons (MelloUI_API.BagButtons, Core/PublicAPI.lua): every slot button of the
+-- bags and the bank (the API keeps the shown ones). The API missing -- a /reload after an update made while the game
+-- runs cannot open its new file -- nothing here
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("bags", "BagWindow", function(add)
+		for _, view in ipairs({ BAGS, BANK }) do
+			for bag, list in pairs(view.slots) do
+				for slot, b in pairs(list) do
+					add(b, bag, slot, view.name)
+				end
+			end
+		end
+	end)
+end
 local BankShown   -- (the bank's section: is the bank by kind showing)
 
 local function Entry(i)

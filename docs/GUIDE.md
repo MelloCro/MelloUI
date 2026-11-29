@@ -2311,6 +2311,16 @@ or a click catcher out of the stops, `MelloUI.Gamepad.Focusable(frame)` makes a 
 with its own click one. A part that decided something by the mode at its start listens to the
 bus's `gamepad` (on / off).
 
+**Frames other addons draw on** (2.1.103; `Core/PublicAPI.lua`, `API.md`, docs/plans/public-api.md).
+Other addons reach MelloUI's own frames through `MelloUI_API`, never by a bridge per addon. A module
+that makes frames standing in for the game's (action buttons, unit frames, group frames) registers
+them once with `MelloUI.PublicAPI.Source(kind, owner, fn)`: `"actions"` (`fn(add)`, `add(button)`),
+`"units"` (`fn(unit) -> frame`), `"groups"` (`fn(add)`, `add(frame, kind)`), `"standin"`
+(`fn(gameGlobalName) -> frame`), and tells the bus when they are built again (the API's callbacks
+follow `ownbars`, `units` and `groupframes`). The suite's f124/publicapi fails on a file that makes a
+named secure action or unit button, or a group header, without a source, unless it is listed there
+with the reason other addons have nothing to draw on it.
+
 ## Notes on the Forever client
 
 - Interface version is `16001` (1.60.1). The addon directory is `_forever_`.

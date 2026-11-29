@@ -368,6 +368,31 @@ I.LIST = {
 	  parts = { { "its fill on MelloUI's action bars", function()
 		return type(rawget(_G, "ManaRise_RegisterBarAddon")) == "function"
 	  end } } },
+	-- (2.1.103; Wolvegrimm on Discord: "since you added manarise, think you could let DoesItDiePlus also write over your
+	-- Action Bars?") its numbers, glows and range dimming on MelloUI's own action buttons: Modules/ManaRise.lua hands
+	-- them to its Frames API (working while that API is there)
+	{ key = "DoesItDiePlus", name = "DoesItDiePlus", folders = { "UsefulPlatesAndTooltips", "DoesItDiePlus" },
+	  group = "frames",
+	  url = "https://www.curseforge.com/wow/addons/doesitdieplus",
+	  does = { "Its damage and healing numbers, its Trigger Glow and its range dimming on MelloUI's action bars, including the controller's display buttons.",
+		"Its cast prediction, DoT marks, shields and heal prediction on MelloUI's unit frames, group frames and mana bar." },
+	  short = "Its numbers on MelloUI's bars and frames",
+	  links = {},
+	  parts = { { "its numbers on MelloUI's action bars", function()
+		local C = MelloUI.DoesItDiePlusCompat
+		return C ~= nil and C.Frames() ~= nil
+	  end } } },
+	-- (2.1.103, the public API's next stage) its transmog marks on MelloUI's bag window and bank: Modules/CanIMogIt.lua
+	-- hands it their item buttons (MelloUI_API.BagButtons) through its own public calls
+	{ key = "CanIMogIt", name = "Can I Mog It?", folders = { "CanIMogIt" }, group = "bags",
+	  url = "https://www.curseforge.com/wow/addons/can-i-mog-it",
+	  does = { "Its transmog marks on the items in MelloUI's bag window and bank." },
+	  short = "Its transmog marks in MelloUI's bag window",
+	  links = {},
+	  parts = { { "its marks in MelloUI's bag window", function()
+		local C = MelloUI.CanIMogItCompat
+		return C ~= nil and C.Ready()
+	  end } } },
 	{ key = "Clique", name = "Clique", folders = { "Clique" }, group = "frames",
 	  url = "https://www.curseforge.com/wow/addons/clique",
 	  does = { "Its click-casting on MelloUI's unit and group frames." },

@@ -140,6 +140,12 @@ function OB.Frame(name)
 	return OB.own[name]
 end
 
+-- (2.1.103) the public API's stand-ins (MelloUI_API.StandIn, Core/PublicAPI.lua): ours for the game's global name
+-- (the API missing -- a /reload after an update made while the game runs cannot open its new file -- nothing here)
+if MelloUI.PublicAPI then
+	MelloUI.PublicAPI.Source("standin", "OwnBars", OB.Frame)
+end
+
 function OB.G(name)
 	local f = OB.own[name]
 	if f ~= nil then

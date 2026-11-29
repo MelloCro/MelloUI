@@ -1479,6 +1479,11 @@ Lang:Add("ruRU", {
 	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Индикаторы здоровья: С питомцем показывает линию и цвета угрозы в одиночных боях, пока ваш питомец призван.", -- draft
 	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Выход из игры с Route стал быстрее: пройденный путь сохраняется и добавляется к дорогам Route в следующий раз.", -- draft
 	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Журнал заданий: Shift-щелчок по награде даёт ссылку в чат, Ctrl-щелчок примеряет её.", -- draft
+	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: его числа урона и лечения теперь видны на панелях действий MelloUI, и на панелях геймпада тоже.", -- draft
+	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: его Trigger Glow и затемнение вне досягаемости там тоже работают. У него свой переключатель на странице аддонов.", -- draft
+	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Другие аддоны теперь сами находят панели действий, рамки юнитов и группы и сумки MelloUI через MelloUI_API.", -- draft
+	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: его прогноз заклинаний, метки DoT, щиты и прогноз лечения теперь видны на рамках юнитов и группы MelloUI.", -- draft
+	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: его метки трансмогрификации теперь видны на предметах в окне сумок и банке MelloUI.", -- draft
 	["With Your Pet"] = "С питомцем", -- draft
 	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Ваш питомец считается группой: линия угрозы и цвета угрозы видны в ваших боях, пока питомец призван, и в одиночку тоже. Вы видите врагов, готовых бросить питомца ради вас, и тех, кто уже бросил.", -- draft
 	["Progress Motion"] = "Анимация хода", -- draft
@@ -3112,6 +3117,7 @@ Lang:Add("ruRU", {
 	["Installed"] = "Установлен", -- draft
 	["Missing one?"] = "Чего-то не хватает?", -- draft
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "Попросите о нём в канале запросов аддонов в Discord MelloUI:", -- draft
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "Пишете аддон? MelloUI_API подскажет ему, какие панели и рамки MelloUI показывает вместо игровых:", -- draft
 	["Who does what"] = "Кто что делает", -- draft
 	["Job"] = "Задача", -- draft
 	["Done by"] = "Выполняет", -- draft

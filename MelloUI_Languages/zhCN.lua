@@ -1479,6 +1479,11 @@ Lang:Add("zhCN", {
 	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "姓名板：开启“带着宠物”后，宠物在场时单人战斗也显示仇恨线和仇恨颜色。", -- draft
 	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "开启 Route 时登出更快：你走过的路会保留，下次再并入 Route 的道路。", -- draft
 	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "任务日志：Shift-点击奖励可在聊天中链接，Ctrl-点击可试穿。", -- draft
+	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus：它的伤害和治疗数字现在会显示在 MelloUI 的动作条上，手柄的也一样。", -- draft
+	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus：它的 Trigger Glow 和超出范围变暗在那里同样有效。插件页面上有它自己的开关。", -- draft
+	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "其他插件现在可以通过 MelloUI_API 自行找到 MelloUI 的动作条、单位框体、团队框体和背包。", -- draft
+	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus：它的施法预测、持续伤害标记、护盾和治疗预测现在会显示在 MelloUI 的单位框体和团队框体上。", -- draft
+	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?：它的幻化标记现在会显示在 MelloUI 背包窗口和银行中的物品上。", -- draft
 	["With Your Pet"] = "带着宠物", -- draft
 	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "你的宠物算作队伍：宠物在场时，你的战斗中会显示仇恨线和仇恨颜色，单人也一样。你能看到即将离开宠物转向你的敌人，以及已经转向你的敌人。", -- draft
 	["Progress Motion"] = "进度动画", -- draft
@@ -3112,6 +3117,7 @@ Lang:Add("zhCN", {
 	["Installed"] = "已安装", -- draft
 	["Missing one?"] = "缺少某个插件？", -- draft
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "请在 MelloUI 的 Discord 插件请求频道中提出：", -- draft
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "在编写插件？MelloUI_API 会告诉它 MelloUI 用哪些动作条和框体取代了游戏自带的：", -- draft
 	["Who does what"] = "谁负责什么", -- draft
 	["Job"] = "工作", -- draft
 	["Done by"] = "由谁完成", -- draft

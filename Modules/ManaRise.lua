@@ -1,5 +1,6 @@
 --------------------------------------------------------------------------------
--- MelloUI - ManaRise compatibility (2.1.71; the user, 2026-11-22: "manarise addon full compatibility")
+-- MelloUI - our action buttons for the addons that draw on action buttons: ManaRise (2.1.71; the user, 2026-11-22:
+-- "manarise addon full compatibility") and DoesItDiePlus (2.1.103, below): one list of ours (MR.Buttons, MR.Slot)
 --
 -- ManaRise (Natetrix, CurseForge; All Rights Reserved: nothing of it copied, only its public calls used) fills the
 -- icons of the game's action buttons -- and of the bar addons it knows (Bartender4, Dominos, ElvUI, EllesmereUI) --
@@ -20,45 +21,24 @@
 
 local _, ns = ...
 local MelloUI = ns.MelloUI
-local OB = MelloUI.OwnBars
 local Perf = MelloUI.Perf:Scope("ManaRise compatibility")
-local Finite = MelloUI.Safe.Finite
 
 local MR = { NAME = "MelloUI", registered = false }
 MelloUI.ManaRiseCompat = MR   -- (the tests, the Addons page's part check)
 
--- our buttons now (a fresh list each ask: ManaRise asks at its discovers, out of a fight, never per frame)
+-- our buttons now and each one's action slot: the public API's (2.1.103, Core/PublicAPI.lua -- MelloUI_API's
+-- ActionButtons and ActionSlot, fed by OwnActionBars.lua): Action Bars 1-8's while ours stand in, the controller
+-- bars' display buttons while those show; a fresh list each ask (ManaRise asks at its discovers, out of a fight)
+-- (the API missing -- a /reload after an update made while the game runs cannot open its new file: none until a restart)
 function MR.Buttons()
-	local out = {}
-	local A = OB and OB.Actions
-	if not (A and OB.On and OB.On("actions")) then
-		return out
-	end
-	for _, b in ipairs(A.buttons or {}) do
-		out[#out + 1] = b
-	end
-	if OB.Pad and OB.Pad.on then
-		for _, b in ipairs(A.shows or {}) do
-			out[#out + 1] = b
-		end
-	end
-	return out
+	return MelloUI.PublicAPI and MelloUI.PublicAPI.ActionButtons() or {}
 end
 
--- a button's action slot now: its page and ID as the game's CalculateAction reads them (a picture button: the slot it
--- shows); none: an empty one
 function MR.Slot(button)
-	local slot
-	local calc = type(button) == "table" and button.CalcAction
-	if type(calc) == "function" then
-		local ok, v = pcall(calc, button)
-		slot = ok and Finite(v) or nil
+	if not MelloUI.PublicAPI then
+		return nil, "empty-slot"
 	end
-	slot = slot or Finite(type(button) == "table" and button.action or nil)
-	if slot and slot > 0 then
-		return slot
-	end
-	return nil, "empty-slot"
+	return MelloUI.PublicAPI.ActionSlot(button)
 end
 
 -- registered once (true: it took ours); never while the Addons page's switch is off or ManaRise is not there
@@ -107,3 +87,122 @@ MelloUI:On("ownbars", function(part)
 	end
 end, "ManaRise compatibility")
 MelloUI:On("ownbars:padslots", MR.Refresh, "ManaRise compatibility: controller slots")
+
+--------------------------------------------------------------------------------
+-- DoesItDiePlus (2.1.103; Wolvegrimm on Discord: "since you added manarise, think you could let DoesItDiePlus also
+-- write over your Action Bars? It is nice to see the numbers in a clear way before you cast!")
+--
+-- DoesItDiePlus (Aryo, CurseForge; its folder UsefulPlatesAndTooltips; GPL-3.0-or-later: nothing of it copied, only
+-- its public API used, API.md) draws its damage and healing numbers, its Trigger Glow and its range dimming on the
+-- game's action buttons and the bar addons it knows (Bartender4, ElvUI, EllesmereUI, DaylightUI); MelloUI's own it
+-- never finds. Its Frames API takes them: UsefulPlatesAndTooltips_API.Get("Frames").RegisterActionButtonSource(owner,
+-- fn), fn(add) calling add(button, slotFn) for every button of ours now -- the same list and slots as ManaRise's
+-- (MR.Buttons, MR.Slot). It gathers the buttons when a source registers, so ours are registered again (the same
+-- owner: the old one replaced) whenever they are built again. Its labels and glows are its own regions on our
+-- buttons (it writes no field on them); nothing of ours is written by it, nor anything of its by us.
+-- The Addons page's switch (Use with MelloUI): off, ours are never handed over (from the next /reload).
+--------------------------------------------------------------------------------
+local DIDP = { NAME = "MelloUI", registered = false }
+MelloUI.DoesItDiePlusCompat = DIDP   -- (the tests, the Addons page's part check)
+
+-- its Frames API, or nil (not loaded, or an older one without it)
+function DIDP.Frames()
+	local api = rawget(_G, "UsefulPlatesAndTooltips_API")
+	local get = type(api) == "table" and rawget(api, "Get")
+	if type(get) ~= "function" then
+		return nil
+	end
+	local ok, frames = pcall(get, "Frames")
+	if ok and type(frames) == "table" and type(frames.RegisterActionButtonSource) == "function" then
+		return frames
+	end
+	return nil
+end
+
+-- its source: every button of ours now, each with its slot (asked at its gathering, out of the per-frame path)
+local function Source(add)
+	for _, b in ipairs(MR.Buttons()) do
+		add(b, MR.Slot)
+	end
+end
+
+-- (2.1.103, the public API's next stage: docs/plans/public-api.md) its cast prediction, DoT marks, shields and heal
+-- prediction on MelloUI's own unit frames, group frames and mana bar: its unit, group and power bar sources, answered
+-- from the public API (MelloUI_API.UnitFrame / GroupFrames: nil while the game's own frame is in use, so it falls back
+-- to its own search). It asks them as it draws.
+-- (the API missing -- a /reload after an update made while the game runs cannot open its new file -- nothing)
+function DIDP.UnitSource(unit)
+	local api = MelloUI.PublicAPI and MelloUI.PublicAPI.UnitFrame
+	if not api then
+		return nil
+	end
+	local f, health, _, portrait = api(unit)
+	if f then
+		return f, health, portrait
+	end
+	return nil
+end
+
+function DIDP.GroupSource(out)
+	local api = MelloUI.PublicAPI and MelloUI.PublicAPI.GroupFrames
+	if not api then
+		return out
+	end
+	for _, e in ipairs(api()) do
+		out[#out + 1] = { unit = e.unit, bar = e.healthBar, host = e.frame, kind = e.kind }
+	end
+	return out
+end
+
+function DIDP.PowerSource(unit)
+	local api = MelloUI.PublicAPI and MelloUI.PublicAPI.UnitFrame
+	if not api then
+		return nil
+	end
+	local f, _, power = api(unit or "player")
+	return f and power or nil
+end
+
+-- handed over now (again: it gathers ours afresh); never while the Addons page's switch is off or it is not there
+function DIDP.Register()
+	local I = MelloUI.Integrations
+	if I and I.Use and not I.Use("DoesItDiePlus") then
+		return false
+	end
+	local frames = DIDP.Frames()
+	if not frames then
+		return false
+	end
+	local ok = pcall(frames.RegisterActionButtonSource, DIDP.NAME, Source)
+	-- (2.1.103) the unit, group and power bar sources (an older one without them: the buttons alone)
+	for _, reg in ipairs({ { "RegisterUnitFrameSource", DIDP.UnitSource }, { "RegisterGroupFramesSource", DIDP.GroupSource },
+		{ "RegisterPowerBarSource", DIDP.PowerSource } }) do
+		if type(frames[reg[1]]) == "function" then
+			pcall(frames[reg[1]], DIDP.NAME, reg[2])
+		end
+	end
+	DIDP.registered = DIDP.registered or ok
+	return ok
+end
+
+local didpEvents = CreateFrame("Frame")
+didpEvents:RegisterEvent("PLAYER_LOGIN")
+didpEvents:RegisterEvent("ADDON_LOADED")
+Perf.SetScript(didpEvents, "OnEvent", function(_, event, addon)
+	if event == "PLAYER_LOGIN" then
+		didpEvents:UnregisterEvent("PLAYER_LOGIN")
+		DIDP.Register()
+	elseif addon == "UsefulPlatesAndTooltips" or addon == "DoesItDiePlus" then
+		DIDP.Register()
+	end
+end)
+MelloUI:On("ownbars", function(part)
+	if part == "actions" and DIDP.registered then
+		DIDP.Register()
+	end
+end, "DoesItDiePlus compatibility")
+MelloUI:On("ownbars:padslots", function()
+	if DIDP.registered then
+		DIDP.Register()
+	end
+end, "DoesItDiePlus compatibility: controller slots")

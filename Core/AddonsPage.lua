@@ -63,6 +63,8 @@ local TEXT = {
 	installed = "Installed",
 	missing = "Missing one?",
 	ask = "Ask for it in the addon requests channel on MelloUI's Discord:",
+	-- (2.1.103, the public API: docs/plans/public-api.md) its authors pointed at MelloUI_API (Core/PublicAPI.lua)
+	authors = "Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:",
 	jobs = "Who does what",
 	colJob = "Job", colBy = "Done by",
 	-- (2.1.51) a guide's card: its own arrow beside MelloUI's World Marker
@@ -83,6 +85,7 @@ local SHOWS = { { value = "tracker", label = TEXT.showsTracker }, { value = "own
 local DIMMED = 0.5
 AP.TEXT = TEXT
 AP.DISCORD = "https://discord.com/channels/1552056753833648140/1570155693305110558"
+AP.API_DOC = "https://github.com/MelloCro/MelloUI/blob/main/API.md"
 
 local function Tr(s)
 	return MelloUI.Lang.T(s)
@@ -590,6 +593,13 @@ function AP.Compatibility(sec, width, skin)
 	ay = ay + 20
 	local link = LinkBox(ask, AP.DISCORD, width - T.PAD * 2 - 8)
 	link:SetPoint("TOPLEFT", ask, "TOPLEFT", T.PAD + 4, -ay)
+	ay = ay + T.BUTTON_H + 14
+	-- (2.1.103) an addon's author: the public API, so the addon finds MelloUI's frames itself
+	local authors = W.Text(ask, "GameFontHighlight", Tr(TEXT.authors), "text")
+	authors:SetPoint("TOPLEFT", ask, "TOPLEFT", T.PAD + 4, -ay)
+	ay = ay + 20
+	local doc = LinkBox(ask, AP.API_DOC, width - T.PAD * 2 - 8)
+	doc:SetPoint("TOPLEFT", ask, "TOPLEFT", T.PAD + 4, -ay)
 	ask:SetHeight(ay + T.BUTTON_H + 12)
 	-- (the installed ones marked, again at each show: an addon loaded on demand since)
 	local function Marks()
