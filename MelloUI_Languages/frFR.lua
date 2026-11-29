@@ -930,9 +930,9 @@ Lang:Add("frFR", {
 	["Mail Recipients"] = "Destinataires du courrier",
 	["A button beside the mailbox's To field lists your characters and your Battle.net friends' characters: click one and its name is filled in."] = "Un bouton à côté du champ Destinataire de la boîte aux lettres liste vos personnages et ceux de vos amis Battle.net : cliquez sur l’un d’eux et son nom est saisi.",
 	["Who was that again? One click and the letter has its name."] = "C’était qui, déjà ? Un clic et la lettre a son destinataire.",
-	["Battle.net Friends' Characters"] = "Personnages des amis Battle.net",
+	["Battle.net Friends' Characters"] = "Afficher les personnages de vos amis Battle.net",
 	["The list shows your Battle.net friends too, each with the characters the game has shown of them while they played. Off: your own characters only, and none of theirs noted."] = "La liste affiche aussi vos amis Battle.net et les personnages associés que le jeu a rencontrés. Désactivé : seuls vos personnages sont affichés.",
-	["Subject from the First Item"] = "Sujet tiré du premier objet",
+	["Subject from the First Item"] = "Remplir le sujet automatiquement",
 	["An empty subject takes the name of the first item you attach, with its count for a stack. What you type yourself stays."] = "Si le sujet est vide, le nom du premier objet joint est utilisé, avec sa quantité s’il s’agit d’une pile. Un sujet que vous avez saisi reste inchangé.",
 	-- DemonGrimoires
 	["Demon Grimoires"] = "Grimoires démoniaques",
@@ -5181,6 +5181,9 @@ Lang:Add("frFR", {
 	["trolls"] = "trolls",
 	["cvar uiScale = %s, useUiScale = %s"] = "Variables du jeu uiScale = %s, useUiScale = %s",
 	["MelloUI Players: %d in the group as read, the moment %s, in a group %s"] = "Joueurs MelloUI : %d membres du groupe recensés ; animation %s ; en groupe : %s",
+	["Recent Names"] = "Noms récents",
+	["Guild And Friends While Typing"] = "Rechercher dans la guilde et les amis",
+	["A button beside the mailbox's To field lists your characters and your friends' to pick from."] = "Un bouton à côté du champ « À » permet de choisir vos personnages et ceux de vos amis.",
 })
 
 -- No longer in the addon (kept for a line that comes back; never loaded):
