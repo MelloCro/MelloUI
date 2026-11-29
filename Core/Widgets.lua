@@ -2396,7 +2396,9 @@ end
 -- owner's padding: the tabs' gaps jumped).
 --   W.FlatTab(tab, skin) -> tab   once per tab; then
 --   tab:SetSelected(on)   the selected look; the selected tab disabled, as the game's select makes it (a click on it
---                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one
+--                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one.
+--                         tab.melloStayEnabled (2.1.101): it stays clickable while selected (a tab that opens a list
+--                         of its own: the Fight History's More)
 --   W.TabFit(tab, pad) -> width   the tab as wide as its label and `pad` at each side (the configurator's row)
 --   tab.melloLine (the line), tab.melloGlow (its light: a Shade band, made at the tab's first select)
 --------------------------------------------------------------------------------
@@ -2500,7 +2502,7 @@ do
 	local function TabSetSelected(tab, on)
 		on = on and true or false
 		tabOn[tab] = on or nil
-		tab:SetEnabled(not on)
+		tab:SetEnabled(not on or rawget(tab, "melloStayEnabled") == true)
 		if on and GameTooltip:GetOwner() == tab then
 			GameTooltip:Hide()
 		end

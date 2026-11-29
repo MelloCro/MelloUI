@@ -116,7 +116,7 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		  format = function(v) return tostring(math.floor(v + 0.5)) end,
 		  desc = "How far one turn of the mouse wheel scrolls." },
 		{ type = "toggle", key = "itemButtons", name = "Quest Items",
-		  desc = "A quest's usable item beside it. Click to use it out of combat." },
+		  desc = "A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse." },
 		{ type = "toggle", key = "progressMotion", name = "Progress Motion", play = "progress",
 		  desc = "Counts roll to their new number, finished objectives get a tick, and a finished quest lights up." },
 		{ type = "header", name = "Nearest First" },
@@ -1767,6 +1767,8 @@ end
 --------------------------------------------------------------------------------
 
 local itemOverlay
+-- (2.1.101) a fight's quest items held still: Hold.Begin / Order / Check / End, below the rebuild
+local Hold = { on = false, buttons = {}, n = 0, order = nil, MAX = 10 }
 
 local function DetachOverlay()
 	if itemOverlay and not InCombatLockdown() then
@@ -1818,12 +1820,16 @@ end
 -- a fight is starting: the secure button leaves the list while it still can
 -- (PLAYER_REGEN_DISABLED comes before the lockdown), so nothing secure hangs
 -- on the list while it scrolls in combat
+-- (2.1.101) and every quest item in view gets a secure button of its own for the fight (Hold), given back at its end
 combatWatcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 Perf.SetScript(combatWatcher, "OnEvent", function(self, event)
 	if event == "PLAYER_REGEN_DISABLED" then
 		DetachOverlay()
+		Hold.Begin()
+		self:RegisterEvent("PLAYER_REGEN_ENABLED")
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		Hold.End()
 		if pendingGame ~= nil then
 			SetGameTracker(pendingGame)
 		end
@@ -3883,6 +3889,9 @@ local function UpdateThumb()
 end
 
 local function SetOffset(offset)
+	if Hold.on then
+		return   -- (2.1.101: held still in a fight: the view stays where it was)
+	end
 	scrollOffset = math.max(0, math.min(offset, MaxScroll()))
 	content:ClearAllPoints()
 	content:SetPoint("TOPLEFT", clip, "TOPLEFT", 0, scrollOffset)
@@ -3897,6 +3906,9 @@ local function SetOffset(offset)
 end
 
 Scroll = function(delta)
+	if Hold.on then
+		return   -- (2.1.101: a fight's items held under their secure buttons: the list does not scroll)
+	end
 	M.handScrolled = GetTime()   -- (the player's own scroll: a new guide step leaves the view where it is a while)
 	local step = tonumber(M.db and M.db.scrollStep) or 25
 	SetOffset(scrollOffset - delta * step)
@@ -4877,6 +4889,9 @@ local function Rebuild()
 	local guide = GUIDE.data
 	local guideOpen = guide and not SectionCollapsed("guide")
 	Near.Order(quests, followedID, questsOpen, guideOpen and guide or nil)
+	if Hold.on then
+		Hold.Order(quests)   -- (2.1.101: in a fight held still, the order the fight began with)
+	end
 	local keep = { guide = guideOpen or nil }
 	for _, id in ipairs(quests) do
 		keep[id] = questsOpen or nil
@@ -5015,6 +5030,9 @@ local function Rebuild()
 	-- Route's 'where' asked for while the tracker shows quests (Nearest first)
 	Near.AfterFill()
 	Near.Want()
+	if Hold.on then
+		Hold.Check()   -- (2.1.101: each held item still under its secure button, or that button's own picture)
+	end
 end
 
 -- One rebuild a frame at most, whatever number of events came. Driven from
@@ -5035,6 +5053,196 @@ local function MarkDirty()
 end
 Near.MarkDirty = MarkDirty
 Motion.Dirty = MarkDirty
+
+--------------------------------------------------------------------------------
+-- (2.1.101; players: quest items "not usable from the Quest Tracker, mostly while in combat", the user's pick "Items
+-- hold still") A fight held still. As it starts (PLAYER_REGEN_DISABLED: still out of the lockdown) every quest item
+-- in the list's view gets a secure button of its own over it -- on UIParent, the item's place and size copied, never
+-- anchored to the list (a frame a protected one hangs on could not move in the fight) -- and the list keeps the order
+-- the fight began with and does not scroll, so each item stays under its button. One whose item moved or went (a line
+-- grew, the list folded) shows the item's own picture where it stood: what you see is what a click uses. At the
+-- fight's end the buttons go and the list is itself again; the pointer already on an item takes the usual one at once
+--------------------------------------------------------------------------------
+
+-- a list put in order by `before` (an insertion, stable): no table.sort in this file -- an order function with a
+-- tolerance is not one (Nearest First's rule, v140/tracker S1)
+function Hold.Sort(list, before)
+	for i = 2, #list do
+		local v, j = list[i], i - 1
+		while j >= 1 and before(v, list[j]) do
+			list[j + 1] = list[j]
+			j = j - 1
+		end
+		list[j + 1] = v
+	end
+end
+
+function Hold.Enter(self)
+	if self.inline and not self.icon:IsShown() then
+		Art.ItemLit(self.inline, true)
+	end
+	if self.link then
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
+		GameTooltip:Show()
+	end
+end
+
+function Hold.Leave(self)
+	GameTooltip:Hide()
+	if self.inline then
+		Art.ItemLit(self.inline, false)
+	end
+end
+
+function Hold.Button(i)
+	local b = Hold.buttons[i]
+	if b then
+		return b
+	end
+	b = CreateFrame("Button", "MelloUIQuestTrackerHeld" .. i, UIParent, "SecureActionButtonTemplate")
+	b:SetAttribute("type", "item")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetAllPoints(b)
+	b.icon:Hide()
+	Perf.SetScript(b, "OnEnter", Hold.Enter)
+	Perf.SetScript(b, "OnLeave", Hold.Leave)
+	b:Hide()
+	Hold.buttons[i] = b
+	return b
+end
+
+function Hold.Begin()
+	if Hold.on or InCombatLockdown() then
+		return
+	end
+	if not (frame and clip and frame:IsVisible() and M.db and M.db.itemButtons) then
+		return
+	end
+	-- (the list's view: an item whose middle is in it; the clip and the items one scale, the tracker's)
+	local cl, cb, cw, ch = clip:GetRect()
+	if not (cl and cb and cw and ch) then
+		return
+	end
+	local ui = UIParent:GetEffectiveScale()
+	local n = 0
+	for _, block in pairs(blocks) do
+		local item = block.item
+		if n < Hold.MAX and item and item.itemLink and item:IsVisible() then
+			local l, bt, w, h = item:GetRect()
+			local cx, cy = l and (l + w / 2), bt and (bt + h / 2)
+			if cx and cx >= cl and cx <= cl + cw and cy >= cb and cy <= cb + ch then
+				n = n + 1
+				local b = Hold.Button(n)
+				b:SetScale(item:GetEffectiveScale() / ui)
+				b:ClearAllPoints()
+				b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, bt)
+				b:SetSize(w, h)
+				b:SetFrameStrata(item:GetFrameStrata())
+				b:SetFrameLevel(item:GetFrameLevel() + 5)
+				b:SetAttribute("item", item.itemLink)
+				b.icon:SetTexture(item.icon:GetTexture())
+				b.icon:Hide()
+				b.inline, b.link, b.l, b.b, b.dimmed = item, item.itemLink, l, bt, nil
+				b:Show()
+			end
+		end
+	end
+	if n == 0 then
+		return
+	end
+	-- the order the fight began with: each quest's place in the list now
+	local at, rank = {}, {}
+	for key in pairs(blocks) do
+		if type(key) == "number" and Motion.listY[key] then
+			rank[#rank + 1] = key
+		end
+	end
+	Hold.Sort(rank, function(a, b) return Motion.listY[a] < Motion.listY[b] end)
+	for i, id in ipairs(rank) do
+		at[id] = i
+	end
+	Hold.n, Hold.order, Hold.on = n, at, true
+end
+
+-- the quests in the order the fight began with (one watched since: after them, as Nearest First put it)
+function Hold.Order(quests)
+	local at = Hold.order
+	if not at then
+		return
+	end
+	local pos = {}
+	for i, id in ipairs(quests) do
+		pos[id] = i
+	end
+	Hold.Sort(quests, function(a, b)
+		local ia, ib = at[a], at[b]
+		if ia and ib then
+			return ia < ib
+		elseif ia or ib then
+			return ia ~= nil
+		end
+		return pos[a] < pos[b]
+	end)
+end
+
+-- after a rebuild in the fight: each held item still under its button (its own look), else the button's picture
+function Hold.Check()
+	for i = 1, Hold.n do
+		local b = Hold.buttons[i]
+		local it = b.inline
+		if it and it.itemLink ~= b.link then
+			-- (its row another quest's now: given back as it was)
+			if b.dimmed then
+				it:SetAlpha(1)
+			end
+			b.inline, b.dimmed, it = nil, nil, nil
+		end
+		local here = false
+		if it and it:IsVisible() then
+			local l, bt = it:GetLeft(), it:GetBottom()
+			here = l ~= nil and bt ~= nil and math.abs(l - b.l) < 1 and math.abs(bt - b.b) < 1
+		end
+		b.icon:SetShown(not here)
+		if it then
+			it:SetAlpha(here and 1 or 0)   -- (moved: its picture is the held button's now -- never two of it)
+			b.dimmed = not here or nil
+		end
+	end
+end
+
+function Hold.End()
+	if not Hold.on then
+		return
+	end
+	if InCombatLockdown() then
+		C_Timer.After(0.5, Hold.End)   -- (the lockdown not lifted yet)
+		return
+	end
+	for i = 1, Hold.n do
+		local b = Hold.buttons[i]
+		b:Hide()
+		b:ClearAllPoints()
+		b.icon:Hide()
+		if b.inline then
+			b.inline:SetAlpha(1)
+			Art.ItemLit(b.inline, false)
+		end
+		b.inline, b.link, b.dimmed = nil, nil, nil
+	end
+	Hold.n, Hold.on, Hold.order = 0, false, nil
+	MarkDirty()
+	-- (the pointer already on an item as the fight ends: the usual secure button over it at once, no move off and back)
+	for _, block in pairs(blocks) do
+		local item = block.item
+		if item and item.itemLink and item:IsVisible() and item:IsMouseOver() then
+			AttachOverlay(item)
+			break
+		end
+	end
+end
+M.Hold = Hold   -- (the tests)
 -- (2.1.52) an objective's line in this tracker while it shows (Core/QuestMoments.lua flies an item picked up to it)
 M.objLines = M.objLines or {}
 function M:ObjectiveLine(questID, index)

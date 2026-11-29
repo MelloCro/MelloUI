@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.101
+
+- Fight History: it now shows everything the game's own meter records. Taken and Deaths sit next to Damage and Healing, and More holds absorbs, interrupts, dispels, avoidable damage and damage to enemies. Click anyone for their spells, in one fight or over the whole run. Deaths shows who died, when, killed by what, and what hit them. No more switching MelloUI's meter off to look into a fight.
+- Fixed: quest items in the Quest Tracker can be used in a fight now. While you fight, the list holds still (no scrolling or reordering) so every item stays where you see it.
+- Fixed: a name hidden for friendly NPCs in the Nameplate Designer (your pet's too) no longer comes back after a fight or when you revive your pet.
+
 ## 2.1.100
 
 - Bags: the currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of MelloUI's bag window, with their count, and pointing at one shows its tooltip. Windows > Look > Currencies turns them off.

@@ -177,6 +177,12 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.101", lines = {
+		"Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies.",
+		"Fight History: click anyone for their spells, and see who died, to what, and what hit them.",
+		"Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends.",
+		"Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive.",
+	} },
 	{ version = "2.1.100", lines = {
 		"Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts.",
 		"Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off.",
@@ -199,12 +205,6 @@ local CHANGELOG = {
 		"Route: coordinates in chat become a link. Click one for the way there.",
 		"Map: every entrance of a dungeon shows, such as Uldaman's side entrance.",
 	} },
-	{ version = "2.1.96", lines = {
-		"Spoken: MelloUI works with it. While it reads quests, MelloUI's Voice Over stays quiet.",
-		"Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget.",
-		"Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info.",
-		"Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -215,11 +215,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
 	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
 	["2.1.99"] = { "=map", "=map" },
 	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
-	["2.1.96"] = { false, false, false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

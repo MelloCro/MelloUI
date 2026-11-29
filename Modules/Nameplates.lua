@@ -397,6 +397,27 @@ function M.For(uf)
 	return M.kind
 end
 
+-- (2.1.101; Wolvegrimm's pet name back after a fight, a revive -- HookUnitFrame's UpdateIsFriend / UpdateIsPlayer) the
+-- plate laid again when its kind changed, or when its name is not as its kind's Designer place has it (a hidden name
+-- seen: the unit cleared and set again on the same frame). Not before the game knows the friend answer (its isFriend
+-- unset: OnUnitSet's IsPlayer comes first), nor without a Designer layout; a secret answer keeps the kind it had
+M.KindCheck = Perf.Shared("UpdateIsFriend / UpdateIsPlayer on a nameplate (its kind)", function(uf)
+	if type(uf) ~= "table" or rawget(uf, "isFriend") == nil or not M.HasLayout() then
+		return
+	end
+	local was = M.kindOf[uf]
+	local kind = M.KindOf(uf)
+	local place = M.PartPlace("name", kind)
+	local hide = place ~= nil and place.show == false
+	local name = uf.name
+	if was ~= kind or (name and (M.nameHidden[name] == true) ~= hide) then
+		local ok, err = pcall(M.Relay, uf, true)
+		if not ok then
+			MelloUI:Notice("Nameplates: a plate's kind change failed: %s", tostring(err))
+		end
+	end
+end)
+
 -- the friendly kinds' options: the enemy's eight, each under its kind's name (made here, after the module's own:
 -- one schema for the three), new with 2.1.83. Their rows: Core/ConfigLayout.lua, the designer's Friendly NPCs and
 -- Friendly players
@@ -1351,6 +1372,17 @@ local function HookUnitFrame(unitFrame)
 	end
 	if type(unitFrame.OnUnitCleared) == "function" then
 		hooksecurefunc(unitFrame, "OnUnitCleared", Plate.Cleared)
+	end
+	-- (2.1.101; Wolvegrimm on Discord: "Trying to hide my pet's name, but it appears after some fights ... Even when NPC
+	-- names is set to off. It seems to always show back up after I revive it") the plate's friend and player answers
+	-- settled after its layout: the game sets a new unit's IsPlayer, lays the plate out (read then, the friend answer
+	-- not set yet: an enemy's place, its name shown), and only then its IsFriend -- again at a faction change
+	-- (UNIT_FACTION) -- with no layout after either (Blizzard_NamePlateUnitFrame.lua OnUnitSet, UpdateIsFriend)
+	if type(unitFrame.UpdateIsFriend) == "function" then
+		hooksecurefunc(unitFrame, "UpdateIsFriend", M.KindCheck)
+	end
+	if type(unitFrame.UpdateIsPlayer) == "function" then
+		hooksecurefunc(unitFrame, "UpdateIsPlayer", M.KindCheck)
 	end
 end
 
@@ -3779,6 +3811,11 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
 			end
 		end
 		if M.HasLayout() and plate and plate.UnitFrame and not (plate.IsForbidden and plate:IsForbidden()) then
+			-- (2.1.101; Wolvegrimm: a pet's hidden name back) the styled plates' name place came only from the layout
+			-- hook, which a new frame's first unit never passes (its hooks are made at this add): its kind's checked here
+			if Active() then
+				M.KindCheck(plate.UnitFrame)
+			end
 			M.LayGameParts(plate.UnitFrame)
 		end
 		if QuestActive() then
