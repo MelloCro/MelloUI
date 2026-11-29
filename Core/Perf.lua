@@ -1442,7 +1442,14 @@ BUG.READS = { "ContainerFrameItemButton_OnClick", "ContainerFrame_GetExtendedPri
 	"C_AuctionHouse", "C_ItemSocketInfo", "C_MountJournal", "C_Spell", "AuctionHouseFrame", "AzeriteRespecFrame",
 	"RuneforgeFrame", "MerchantFrame", "BankFrame", "GuildBankFrame", "MailFrame", "AuctionFrame", "TradeFrame",
 	"ItemUpgradeFrame", "ObliterumForgeFrame", "ChallengesKeystoneFrame", "StackSplitFrame" }
-BUG.FIELDS = { "MerchantFrame", "BankFrame", "ItemButtonUtil", "ItemLocation", "C_Container" }
+BUG.FIELDS = { "MerchantFrame", "BankFrame", "ItemButtonUtil", "ItemLocation", "C_Container",
+	-- (2.1.99; the 2.1.96 report: the game's buff frame errored on a secret in its own combat-change update -- it ran
+	-- tainted, its error window's pad footer then turned the pad's sets -- while its aura updates of the same second
+	-- ran clean: only that path reads isInEditMode and visibleSetting, both the game's Edit Mode's writes)
+	"BuffFrame", "DebuffFrame", "EditModeManagerFrame" }
+-- (2.1.99) tables inside them, and the game's CVar cache (CvarUtil.lua: a CVAR_UPDATE writes it unchecked, its own
+-- comment: a tainted cached value taints every later read)
+BUG.INNER = { { "BuffFrame", "AuraContainer" }, { "DebuffFrame", "AuraContainer" }, { "CVarCallbackRegistry", "cvarValueCache" } }
 
 -- (2.1.61; a controller player's report, 2026-11-19: ten blocks in the game's own gamepad code, each way cut at its 14th
 -- line -- all the game's, nothing on where the run began, and the user could capture no taint log) The way keeps both of
@@ -2061,6 +2068,11 @@ function BUG.NotGames(button)
 	end
 	local bank = rawget(_G, "BankFrame")
 	Fields("BankFrame.BankPanel", type(bank) == "table" and bank.BankPanel or nil)
+	for _, path in ipairs(BUG.INNER) do
+		local outer = rawget(_G, path[1])
+		local inner = type(outer) == "table" and rawget(outer, path[2]) or nil
+		Fields(path[1] .. "." .. path[2], inner)
+	end
 	Fields("button", button)
 	return out
 end

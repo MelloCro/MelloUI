@@ -177,6 +177,10 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.99", lines = {
+		"Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good.",
+		"Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one.",
+	} },
 	{ version = "2.1.98", lines = {
 		"Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom.",
 		"Map: Painted map on the map's layers page brings back the game's map art.",
@@ -201,9 +205,6 @@ local CHANGELOG = {
 		"Target of Target: move it on its own in Edit Layout.",
 		"Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout.",
 	} },
-	{ version = "2.1.94", lines = {
-		"Action Bars: items in the game's bags can be used again after opening the bags with MelloUI's bag bar.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -214,11 +215,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.99"] = { "=map", "=map" },
 	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 	["2.1.96"] = { false, false, false, false },
 	["2.1.95"] = { false, "UnitFrames.detachTargetCast" },
-	["2.1.94"] = { false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
@@ -272,7 +273,8 @@ local COMMANDS = {
 	{ "/route status", "the route, its road data and your flight points" },
 	{ "/route clear", "stop the route" },
 	-- (2.1.97; the user: "type the coordinates in chat and get navigated to them") Route.lua's M.Way; TomTom's /way wins
-	{ "/way 45.2 63.8", "the way to that point of your zone's map (/way <zone> 45.2 63.8 for another zone; with TomTom, /route 45.2 63.8)" },
+	{ "/way 45.2 63.8", "the way to that point of your zone's map" },
+	{ "/way <zone> 45.2 63.8", "the same in another zone (with TomTom: /route)" },
 	{ "/services", "the list of the nearest services" },
 	{ "/services <service>", "route to the nearest one, e.g. /services repair" },
 	{ "/restock", "your Restock List: what to keep in your bags" },

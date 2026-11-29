@@ -2490,7 +2490,8 @@ Lang:Add("koKR", {
 	["Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget."] = "Spoken: 내레이터 스타일로 MelloUI를 고르면 대사가 음성 위젯에 나옵니다.", -- draft
 	["Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info."] = "Spoken: 퀘스트 목록, 추적기 메뉴, 던전 정보에서 녹음을 재생하세요.", -- draft
 	["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "퀘스트 목록: 녹음 없는 퀘스트도 읽기로 다시 읽어 줍니다. 녹음 없는 대사 읽기를 꺼도 마찬가지입니다.", -- draft
-	["the way to that point of your zone's map (/way <zone> 45.2 63.8 for another zone; with TomTom, /route 45.2 63.8)"] = "현재 지역 지도에서 그 지점으로 가는 길 (다른 지역은 /way <지역> 45.2 63.8; TomTom이 있으면 /route 45.2 63.8)", -- draft
+	["the way to that point of your zone's map"] = "현재 지역 지도에서 그 지점으로 가는 길", -- draft
+	["the same in another zone (with TomTom: /route)"] = "다른 지역에서도 같음 (TomTom이 있으면 /route)", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: \"%s\"라는 지역이 없습니다. 지도에 나오는 이름으로 쓰거나, 지금 있는 지역이면 빼세요.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route: 그 좌표는 Route가 갈 수 있는 곳이 아닙니다.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: 현재 지역 지도의 장소는 /way 45.2 63.8, 다른 지역은 /way Elwynn Forest 45.2 63.8 처럼 입력하세요.", -- draft
@@ -2522,11 +2523,13 @@ Lang:Add("koKR", {
 	["Estimated from your ride %s ago."] = "%s 전 탑승 기준 추정.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "%s 전 비행선 관리인의 안내 기준 추정.", -- draft
 	["Estimated from %s's time, %s ago."] = "%s의 시간 기준 추정, %s 전.", -- draft
-	["It may be off if the server restarted since."] = "그 후 서버가 재시작되었다면 틀릴 수 있습니다.", -- draft
+	["It may be off by up to %s."] = "최대 %s 정도 어긋날 수 있습니다.", -- draft
 	["a moment"] = "잠시", -- draft
 	["%d min"] = "%d분", -- draft
 	["%d h"] = "%d시간", -- draft
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "지도: 배와 비행선을 지금 있어야 할 곳에 표시합니다. 탑승 기록과 다른 MelloUI 플레이어의 정보로 알아내며, 선착장에 시간이 나옵니다.", -- draft
+	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "지도: 배와 비행선 시간은 더 많은 사람이 탈수록 더 정확해지며, 측정된 운항 주기는 계속 보관됩니다.", -- draft
+	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "지도: 배의 툴팁이 그 시간이 얼마나 어긋날 수 있는지 알려 줍니다. 덜 확실한 시간이 더 나은 시간을 더 이상 대체하지 않습니다.", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "지도: 배 경로는 각 부두에서 나가는 짧은 시작선입니다. 부두를 가리키면 전체 경로가 보입니다.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "45.2 63.8 이나 45, 63 같은 채팅의 좌표가 링크가 되어, 누르면 그곳까지 길을 보여 줍니다. /way 45.2 63.8 로 입력할 수도 있습니다.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "대화: 최소 보기에서 입력줄에 있는 언어 이름을 클릭하면 사용하는 언어를 바꿀 수 있습니다.", -- draft

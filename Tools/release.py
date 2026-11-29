@@ -50,6 +50,11 @@ Discord the list stays as it is, and the run says so.
 The Supporters page's Contributors (Media/ContributorsData.lua, 2.1.65) are refreshed the same way from the pull
 requests merged on GitHub (Tools/contributors.py) and go into the release commit too; without gh or GitHub the list
 stays as it is, never a refusal.
+
+The boats' and zeppelins' loop lengths players measured (2.1.99, MapBoats' boatLoops in the game's saved files) are
+folded into MelloUI_Map/MapLoops.lua (Tools/build_boat_loops.py --learned; with --dry-run in a dry run) and go into
+the release commit, so each release starts closer; without a saved file or anything measured surer the data stays as
+it is, never a refusal.
 """
 import argparse
 import os
@@ -66,6 +71,7 @@ NEW_TAGS = os.path.join(HERE, "lint", "check_new_tags.py")
 WHATS_NEW = os.path.join(HERE, "lint", "check_whats_new.py")
 SUPPORTERS = os.path.join(ROOT, "Workspace", "Discord", "src", "supporters.js")
 CONTRIBUTORS = os.path.join(HERE, "contributors.py")
+BOAT_LOOPS = os.path.join(HERE, "build_boat_loops.py")
 
 
 def git(*args, capture=True):
@@ -258,6 +264,21 @@ def refresh_contributors(dry):
     return lines or [f"contributors.py exited {r.returncode} -- the list stays as it is"]
 
 
+def refresh_boat_loops(dry):
+    """The loop lengths players measured into MelloUI_Map/MapLoops.lua (Tools/build_boat_loops.py --learned; with
+    --dry-run in a dry run). Never refuses: returns (lines to print) whatever happens."""
+    cmd = [sys.executable, BOAT_LOOPS, "--learned"] + (["--dry-run"] if dry else [])
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=180)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return [f"not folded ({exc}) -- the loops stay as they are"]
+    lines = [line.rstrip() for line in ((r.stdout or "") + (r.stderr or "")).splitlines() if line.strip()]
+    if r.returncode != 0:
+        return ["not folded -- the loops stay as they are:"] + lines[-4:]
+    return lines
+
+
 def write_tocs(edits, version, interface):
     """The Version and Interface lines of every TOC in `edits` ((path, label, text) each)."""
     for path, _, body in edits:
@@ -361,6 +382,7 @@ def main():
     # the supporters list, fresh from the Discord roles (written before `pending`, so it goes into the commit)
     supporter_lines = refresh_supporters(a.dry_run)
     contributor_lines = refresh_contributors(a.dry_run)   # (2.1.65: from GitHub, also before `pending`)
+    boat_lines = refresh_boat_loops(a.dry_run)   # (2.1.99: the loop lengths players measured, also before `pending`)
     pending = git("status", "--short")
 
     print(f"{'.'.join(map(str, current))} -> {version}  (tag {tag}, branch {branch})")
@@ -383,6 +405,7 @@ def main():
     print("New tags: " + "\n  ".join(tags_lines))
     print("Supporters: " + "\n  ".join(supporter_lines))
     print("Contributors: " + "\n  ".join(contributor_lines))
+    print("Boat loops: " + "\n  ".join(boat_lines))
     if a.dry_run:
         print("dry run: nothing changed")
         return

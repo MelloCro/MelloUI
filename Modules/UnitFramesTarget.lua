@@ -1670,6 +1670,70 @@ for _, kind in ipairs(KINDS) do
 	kind.Update = function(f) O.Update(f or kind.frame) end
 end
 
+-- (/ufdump own) every visible picture over a region's middle but those of `skip` (ours, moved away): its name, its
+-- frame's, its alpha on the screen, its picture. A dump only: its tables made on the command
+function O.DrawnAt(add, region, skip)
+	local Number = MelloUI.Safe.Number
+	local okC, cx, cy = pcall(region.GetCenter, region)
+	cx, cy = okC and Number(cx), okC and Number(cy)
+	if not (cx and cy) then
+		add("  the old spot: no place to read")
+		return
+	end
+	add(("  drawn at the old spot (%.0f, %.0f):"):format(cx, cy))
+	local function Ours(f)
+		for _ = 1, 10 do
+			if f == nil then
+				return false
+			elseif f == skip then
+				return true
+			end
+			local ok, p = pcall(f.GetParent, f)
+			f = ok and p or nil
+		end
+		return false
+	end
+	local n = 0
+	-- (a frame's regions as they come, no table made: check_panels' table-walk)
+	local function Look(f, ...)
+		for i = 1, select("#", ...) do
+			local r = select(i, ...)
+			local okT, isTex = pcall(r.IsObjectType, r, "Texture")
+			local okS, shown = pcall(r.IsVisible, r)
+			if okT and isTex and okS and shown == true then
+				local okA, a = pcall(r.GetAlpha, r)
+				local okE, fa = pcall(f.GetEffectiveAlpha, f)
+				a = (okA and Number(a) or 0) * (okE and Number(fa) or 0)
+				local okP, l, b, w, h = pcall(r.GetRect, r)
+				l, b, w, h = okP and Number(l), okP and Number(b), okP and Number(w), okP and Number(h)
+				if a > 0.01 and l and b and w and h and cx >= l and cx <= l + w and cy >= b and cy <= b + h then
+					n = n + 1
+					local okN, name = pcall(r.GetDebugName, r)
+					local okF, fname = pcall(f.GetDebugName, f)
+					local okX, tex = pcall(r.GetTexture, r)
+					local okY, atlas = pcall(r.GetAtlas, r)
+					add(("    %s on %s, alpha %.2f, %s"):format(okN and tostring(name) or "?", okF and tostring(fname) or "?",
+						a, tostring(okY and atlas or (okX and tex) or "?")))
+				end
+			end
+		end
+	end
+	local function Walk(f)
+		Look(f, f:GetRegions())
+	end
+	local f = EnumerateFrames()
+	while f and n < 12 do
+		local okV, vis = pcall(f.IsVisible, f)
+		if okV and vis == true and not Ours(f) then
+			pcall(Walk, f)
+		end
+		f = EnumerateFrames(f)
+	end
+	if n == 0 then
+		add("    nothing")
+	end
+end
+
 -- (/ufdump own) the target's and the focus's lines
 U.dumps[#U.dumps + 1] = function(add)
 	for _, kind in ipairs(KINDS) do
@@ -1685,6 +1749,12 @@ U.dumps[#U.dumps + 1] = function(add)
 			add(("game %s: shown %s, showTargetOfTarget %s; ours visible %s"):format(kind.gameToT,
 				tostring(tot and tot:IsShown()), tostring(MelloUI:CVarText("showTargetOfTarget")),
 				tostring(kind.tot and kind.tot:IsVisible())))
+			-- (2.1.99; the user's screenshot of 2026-11-29: the target of target moved, a portrait left where it stood)
+			-- every picture drawn where the game's target of target's portrait stands, whoever's (on the command only)
+			local spot = tot and rawget(tot, "Portrait")
+			if spot and kind.tot and MelloUI:GetPosition(kind.totKey or "") then
+				O.DrawnAt(add, spot, kind.tot)
+			end
 		end
 		local n = 0
 		for _, owner in ipairs({ kind.owner, kind.totOwner }) do

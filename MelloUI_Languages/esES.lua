@@ -2490,7 +2490,8 @@ Lang:Add("esES", {
 	["Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget."] = "Spoken: elige MelloUI como estilo de narrador para ver sus líneas en el widget de voz.", -- draft
 	["Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info."] = "Spoken: reproduce sus grabaciones desde el registro de misiones, el menú del rastreador y Dungeon Info.", -- draft
 	["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "Registro de misiones: Leer vuelve a leer una misión sin grabación, también con Leer líneas sin voz desactivado.", -- draft
-	["the way to that point of your zone's map (/way <zone> 45.2 63.8 for another zone; with TomTom, /route 45.2 63.8)"] = "el camino a ese punto del mapa de tu zona (/way <zona> 45.2 63.8 para otra zona; con TomTom, /route 45.2 63.8)", -- draft
+	["the way to that point of your zone's map"] = "el camino a ese punto del mapa de tu zona", -- draft
+	["the same in another zone (with TomTom: /route)"] = "lo mismo en otra zona (con TomTom: /route)", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: no hay ninguna zona llamada \"%s\". Escribe su nombre como lo muestra el mapa, o quítalo para la zona en la que estás.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route: esas coordenadas no son un lugar al que Route pueda ir.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: escribe /way 45.2 63.8 para un lugar del mapa de tu zona, o /way Elwynn Forest 45.2 63.8.", -- draft
@@ -2522,11 +2523,13 @@ Lang:Add("esES", {
 	["Estimated from your ride %s ago."] = "Estimado a partir de tu viaje hace %s.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "Estimado a partir del aviso del maestro de zepelines hace %s.", -- draft
 	["Estimated from %s's time, %s ago."] = "Estimado a partir del horario de %s, hace %s.", -- draft
-	["It may be off if the server restarted since."] = "Puede no ser exacto si el servidor se reinició desde entonces.", -- draft
+	["It may be off by up to %s."] = "Puede desviarse hasta %s.", -- draft
 	["a moment"] = "un momento", -- draft
 	["%d min"] = "%d min", -- draft
 	["%d h"] = "%d h", -- draft
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "Mapa: barcos y zepelines donde deberían estar ahora, aprendidos de tus viajes y de otros jugadores de MelloUI, con horarios en los muelles.", -- draft
+	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "Mapa: los horarios de barcos y zepelines son más exactos cuanta más gente viaja, y una vuelta medida se guarda para siempre.", -- draft
+	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "Mapa: la descripción de un barco dice cuánto puede desviarse su hora. Una hora menos segura ya no reemplaza a una mejor.", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Mapa: las líneas de barcos son inicios cortos desde cada muelle. Señala un muelle para ver sus rutas completas.", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Las coordenadas del chat, como 45.2 63.8 o 45, 63, se vuelven un enlace: un clic muestra el camino hasta allí. También puedes escribir /way 45.2 63.8.", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Chat: en la vista Mínima, haz clic en el nombre del idioma en la línea donde escribes para cambiar el idioma que hablas.", -- draft

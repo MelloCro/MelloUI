@@ -184,7 +184,7 @@ M = MelloUI:RegisterModule("Map", {
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
 	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
-	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes" },
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",

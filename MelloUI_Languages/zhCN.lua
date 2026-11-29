@@ -2490,7 +2490,8 @@ Lang:Add("zhCN", {
 	["Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget."] = "Spoken：把 MelloUI 选为它的旁白样式，即可在配音小组件里看到它的台词。", -- draft
 	["Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info."] = "Spoken：可从任务日志、追踪菜单和地下城信息播放它的录音。", -- draft
 	["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "任务日志：没有录音的任务，点“朗读”也会重新朗读，即使关闭了“朗读无配音台词”。", -- draft
-	["the way to that point of your zone's map (/way <zone> 45.2 63.8 for another zone; with TomTom, /route 45.2 63.8)"] = "前往你所在区域地图上该点的路线（其他区域用 /way <区域> 45.2 63.8；装有 TomTom 时用 /route 45.2 63.8）", -- draft
+	["the way to that point of your zone's map"] = "前往你所在区域地图上该点的路线", -- draft
+	["the same in another zone (with TomTom: /route)"] = "其他区域同理（装有 TomTom 时用 /route）", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route：没有叫 \"%s\" 的区域。请按地图上显示的名字输入，或省略它以使用你所在的区域。", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route：这个坐标不是 Route 能去的地方。", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route：输入 /way 45.2 63.8 前往你所在区域地图上的位置，或 /way Elwynn Forest 45.2 63.8。", -- draft
@@ -2522,11 +2523,13 @@ Lang:Add("zhCN", {
 	["Estimated from your ride %s ago."] = "根据你 %s前的乘坐估算。", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "根据飞艇管理员 %s前的广播估算。", -- draft
 	["Estimated from %s's time, %s ago."] = "根据 %s 的时间估算，%s前。", -- draft
-	["It may be off if the server restarted since."] = "如果服务器此后重启过，可能不准。", -- draft
+	["It may be off by up to %s."] = "可能偏差最多 %s。", -- draft
 	["a moment"] = "片刻", -- draft
 	["%d min"] = "%d 分钟", -- draft
 	["%d h"] = "%d 小时", -- draft
 	["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "地图：船只和飞艇显示在它们此刻应在的位置，依据你的乘坐和其他 MelloUI 玩家的数据，码头显示时间。", -- draft
+	["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "地图：乘坐的人越多，船只和飞艇的时间就越准确，测得的航线周期会一直保留。", -- draft
+	["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "地图：船只的提示会显示其时间可能偏差多少。不太可靠的时间不再取代更好的时间。", -- draft
 	["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "地图：船只航线只显示从各码头出发的一小段。指向码头可看到完整航线。", -- draft
 	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "聊天中的坐标（如 45.2 63.8 或 45, 63）会变成链接：点击即可显示前往该处的路线。也可以输入 /way 45.2 63.8。", -- draft
 	["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "聊天：在极简视图中，点击输入行上的语言名称即可切换你说的语言。", -- draft

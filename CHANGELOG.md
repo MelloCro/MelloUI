@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.99
+
+- Map: boat and zeppelin times get more accurate over time. MelloUI measures each route's loop from your rides and other MelloUI players' and keeps it, so a boat seen hours ago is still placed right. A time that may be off says by how much, and a less sure time no longer replaces a better one.
+
 ## 2.1.98
 
 - Map: Kalimdor, the Eastern Kingdoms and Zephras Isle are painted anew from the game's own world. Every coast, river, road, forest, rock and town is where it really is, and the map stays sharp from the whole world down to a village. Forests open up along roads, rivers, buildings, dungeon entrances and caves, and every building, bridge, dock and pier shows the game's own picture of it, sharp up close: Booty Bay's harbour, Stormwind's streets and canals, Thandol Span.

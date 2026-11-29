@@ -13,9 +13,21 @@
 --                   zone's change or your stopping, stopped far from any dock)
 --   the shouts      a zeppelin master's "The zeppelin to ... has just arrived" (if Forever has them)
 --   your party and guild, every MelloUI player (a background chat channel, T.CHANNEL): the times others learned,
---                   sent as they learn them, asked for once (a reply waits a moment; another's as fresh: none)
--- A time this old (T.OLD) shows fainter and says so; older still (T.FORGET) it is forgotten. The times kept in the
--- module's settings (boatTimes, never in a profile: Map.lua's keep).
+--                   sent as they learn them, asked for once (a reply waits a moment; another's as good: none)
+-- Getting better over time (2.1.99; the user, 2026-11-29: "how do we ensure that our users have the most accurate data,
+-- is it going to improve over time?"):
+--   lengths kept    a loop's length and each crossing's time, once learned, are kept for good (boatLoops): only the
+--                   moment a boat was seen goes stale. A length is measured from two sightings of one moment (the
+--                   same dock, coming in or leaving) some loops apart, yours or others'; crossings are averaged
+--   better wins     every time says how far off it may be now: the moment's own (a ride's, a call's) and the drift
+--                   of a length not known exactly, each loop since. The one off by less is kept, not the newer; a
+--                   time far off a good one waits for a second sender to agree (a misread, a wrong report)
+--   shared basis    a time sent carries the moment it saw, how good it is, the length it was placed by and what
+--                   that length rests on, and the crossings timed (an earlier build's times: the moment only)
+--   each release    Tools/build_boat_loops.py --learned (run by Tools/release.py) writes the lengths players
+--                   measured into MapLoops.lua, so each release starts closer
+-- A time off by more than T.FAINT shows fainter and says by how much; off by half a loop it shows nothing; older than
+-- T.FORGET it is forgotten. Kept in the module's settings (boatTimes, boatLoops; never in a profile: Map.lua's keep).
 --
 --   Boats.Start(db) / Stop()          the learning (Map's OnEnable / OnDisable); db: the module's settings
 --   Boats.Init(canvas, pins)          the map's layer and its beat (the map's window made)
@@ -56,10 +68,24 @@ local T = {
 	TRACE = 8,            -- the ride's last moments kept for /mellomap boats
 	RIDE_LOOKS = 2400,    -- looks a ride is watched at most (20 minutes)
 	SHOUT_NEAR = 500,     -- yards: a zeppelin master's call is of the tower this near
-	OLD = 6 * 3600,       -- seconds: a time this old shows fainter, saying so ...
-	FORGET = 24 * 3600,   -- ... this old: forgotten
+	-- how far off a time may be now: its moment's own, and its loop's length's doubt for every loop since
+	E_RIDE = 3,           -- seconds a ride's moment may be off (two looks a second, a still deck asked)
+	E_SHOUT = 2,          -- ... a zeppelin master's call's
+	E_EARLIER = 6,        -- ... a time an earlier build sent (it says nothing of how good it is)
+	E_PASSED = 0.5,       -- ... more each time a time is passed on
+	DATA_CE = 0.5,        -- seconds a length of the server's data (cmangos') may be off a loop (2026-11-29, against
+	                      -- the lengths measured on Forever: five of its seven within 0.01, one 0.15, one 2.3 short)
+	LEG_CE = 2,           -- ... a loop of crossings timed whole, for each crossing
+	SOME_CE = 0.05,       -- ... a share of the loop: some crossings timed, the others at their pace
+	GUESS_CE = 0.1,       -- ... a share of the loop: none timed, the yards at the known boats' pace
+	CE_MIN = 0.02,        -- a length never surer than this
+	AMBIGUOUS = 0.25,     -- two sightings this share of a loop's doubt apart: which loop each was is not sure
+	AVERAGE = 10,         -- a crossing's time: the mean of its last this many timings at most (it can still move)
+	FAINT = 20,           -- seconds a time may be off: past this it shows fainter, saying by how much
+	FORGET = 7 * 24 * 3600,   -- seconds: a time this old is forgotten (the lengths are kept for good)
+	DISAGREE = 20,        -- seconds another's time lies off a good one of yours: held until a second sender agrees
 	SKEW = 120,           -- seconds a time may lie ahead of your clock
-	CYCLE_OFF = 0.2,      -- a loop's time this share off the data's: not taken
+	CYCLE_OFF = 0.2,      -- a loop's length this share off the data's: a misread, not taken
 	LEG_OFF = 0.4,        -- a crossing timed whole this share off the data's guess: a misread, not kept (the user's
 	                      -- rides of 2026-11-29: Steamwheedle to Powderfuse 75 s, back 72, the guesses 65 and 66)
 	ALPHA = 0.82,         -- the boat's mark (an estimate) ...
@@ -93,15 +119,15 @@ local TEXT = {
 	ride = "Estimated from your ride %s ago.",
 	shout = "Estimated from the zeppelin master's call %s ago.",
 	other = "Estimated from %s's time, %s ago.",
-	old = "It may be off if the server restarted since.",
+	off = "It may be off by up to %s.",
 	moment = "a moment",
 	minutes = "%d min",
 	hours = "%d h",
 }
 Boats.TEXT = TEXT
 
-local S = { settings = nil, db = nil, index = nil, watch = nil, ride = nil, last = nil, sent = {}, asked = {},
-	senders = {}, waiting = {}, events = nil, canvas = nil, pins = nil, beat = nil, specs = {}, on = false,
+local S = { settings = nil, db = nil, loops = nil, ver = 0, doubt = {}, index = nil, watch = nil, ride = nil, last = nil,
+	sent = {}, asked = {}, senders = {}, waiting = {}, events = nil, canvas = nil, pins = nil, beat = nil, specs = {}, on = false,
 	mini = { marks = {}, n = 0, want = false },
 	-- (/mellomap boats: what the learning saw -- the watch's starts, the zeppelin calls, the messages)
 	count = { watch = 0, calls = 0, sent = 0, got = 0, blank = 0, mine = 0 }, call = nil, trace = {}, traceN = 0,
@@ -178,77 +204,170 @@ local function Index()
 end
 Boats.Index = Index
 
--- a loop's moments for its time known k (nil: the data's): it comes into dock i at arr[i] (arr[1] = 0), leaves at
--- dep[i], sails ride[i] seconds to the next, a loop of c. A crossing you timed whole (k.legs[i]) takes its own time
--- (the user's rides of 2026-11-29: 75 s there, 72 back -- one loop time by the yards would swing between the two);
--- the others go at the timed ones' pace, on a loop the data only estimates, whose loop is then theirs; a loop time of
--- the server's own (loop.data), met twice (k.by "loop") or sent ("shared") stays, the others sharing what is left.
--- (A loop time without k.by: an earlier build's, from a ride it misread -- not taken.) Kept for k (a new k a learn)
-local HELD = { loop = true, shared = true, leg = true }
-local function Times(e, k)
-	local key = k or false
-	local tm = e.times
-	if tm and tm.k == key then
+-- a loop's lengths learned, kept for good (the module's boatLoops; `make`: made when missing): c seconds a loop, give or
+-- take ce, by "measured" (two sightings of one moment some loops apart) or "shared" (another's measured one); legs[i]
+-- the crossing from dock i timed whole (the mean of its last ln[i] timings); marks[mark] the last sighting of each
+-- moment ({ t, e }); pend a measured length far off a good one, waiting for a second to agree
+local function Loop(id, make)
+	local db = S.loops
+	local L = db and db[id]
+	if type(L) ~= "table" then
+		if not (make and db) then
+			return nil
+		end
+		L = {}
+		db[id] = L
+	end
+	if make then
+		L.legs = type(L.legs) == "table" and L.legs or {}
+		L.ln = type(L.ln) == "table" and L.ln or {}
+		L.marks = type(L.marks) == "table" and L.marks or {}
+	end
+	return L
+end
+Boats.Loop = Loop
+
+local function Bump()
+	S.ver = S.ver + 1
+end
+
+-- a loop's moments by its lengths known (`dataOnly`: the shipped data's alone): it comes into dock i at arr[i] (arr[1]
+-- = 0), leaves at dep[i], sails ride[i] seconds to the next, a loop of c, give or take ce, by: "measured" / "shared"
+-- (boatLoops), "data" (MapLoops: the server's, or measured by players before the release), "crossings" (every
+-- crossing timed whole), "some" (some timed, the others at their pace), "guess" (the yards at the known boats' pace).
+-- A crossing timed (yours, then the shipped one) takes its own time (the user's rides of 2026-11-29: 75 s there, 72
+-- back -- one loop time by the yards swung between the two); with the loop's length known, the untimed ones share
+-- what is left, all timed ones fitted to it
+local function Times(e, dataOnly)
+	local ver = dataOnly and -1 or S.ver
+	local tm = dataOnly and e.dataTimes or e.times
+	if tm and tm.ver == ver then
 		return tm
 	end
 	local loop = e.loop
-	local legs = k and type(k.legs) == "table" and k.legs or nil
-	local waits, yards, knownT, knownY = 0, 0, 0, 0
+	local L = not dataOnly and Loop(e.id) or nil
+	local mine = L and type(L.legs) == "table" and L.legs or EMPTY
+	local shipped = type(loop.rides) == "table" and loop.rides or EMPTY
+	local n = #loop.docks
+	local waits, yards, knownT, knownY, timed, count = 0, 0, 0, 0, {}, 0
 	for i, d in ipairs(loop.docks) do
 		local y = loop.legs[i] or 0
 		waits, yards = waits + d[4], yards + y
-		local m = legs and Finite(legs[i])
-		if m then
-			knownT, knownY = knownT + m, knownY + y
+		local v = (not dataOnly and Finite(mine[i])) or Finite(shipped[i])
+		if v and v > 0 then
+			timed[i] = v
+			knownT, knownY, count = knownT + v, knownY + y, count + 1
 		end
 	end
-	local held = k and HELD[k.by] and Finite(k.cycle)
-	local exact = loop.data or (held and k.by ~= "leg")
-	local c = held or loop.cycle
-	local restY = yards - knownY
-	local rest
-	if knownY > 0 and not exact then
-		rest = restY * knownT / knownY
-	else
-		rest = max(0, c - waits - knownT)
+	local c, ce, by
+	if L and Finite(L.c) and Finite(L.ce) and L.c > waits then
+		c, ce, by = L.c, L.ce, L.by == "shared" and "shared" or "measured"
+	elseif loop.data then
+		c, ce, by = loop.cycle, Finite(loop.ce) or T.DATA_CE, "data"
 	end
-	tm = { k = key, arr = {}, dep = {}, ride = {} }
+	local restY = yards - knownY
+	local rest, fit = 0, 1
+	if c then
+		rest = max(0, c - waits - knownT)
+		if restY <= 0 and knownT > 0 then
+			fit, rest = max(0, c - waits) / knownT, 0   -- (every crossing timed: fitted to the length known)
+		end
+	elseif count == n and n > 0 then
+		ce, by = T.LEG_CE * n, "crossings"
+	elseif knownY > 0 then
+		rest = restY * knownT / knownY
+		ce, by = T.SOME_CE * (waits + knownT + rest), "some"
+	else
+		rest = max(0, loop.cycle - waits)
+		ce, by = T.GUESS_CE * loop.cycle, "guess"
+	end
+	tm = { ver = ver, arr = {}, dep = {}, ride = {}, ce = max(T.CE_MIN, ce), by = by }
 	local t = 0
 	for i, d in ipairs(loop.docks) do
 		tm.arr[i] = t
 		t = t + d[4]
 		tm.dep[i] = t
-		tm.ride[i] = legs and Finite(legs[i]) or (restY > 0 and rest * (loop.legs[i] or 0) / restY or 0)
+		tm.ride[i] = timed[i] and timed[i] * fit or (restY > 0 and rest * (loop.legs[i] or 0) / restY or 0)
 		t = t + tm.ride[i]
 	end
 	tm.c = t
-	e.times = tm
+	if dataOnly then
+		e.dataTimes = tm
+	else
+		e.times = tm
+	end
 	return tm
 end
 Boats.Times = Times
 
--- a loop's time known (its phase: the moment its boat came into its first dock) and its age; nil, forgotten
+-- a time's loop zero (the moment its boat came into its first dock), by the lengths known now: from the moment it saw
+-- (k.mark "<dock><arrive|depart>", k.markAt), so a length learned later places it better; a time with no moment (an
+-- earlier build's share): its own k.at. Kept a time while the lengths stay
+local zeros = setmetatable({}, { __mode = "k" })
+local function At(e, k)
+	local z = zeros[k]
+	if z and z.ver == S.ver then
+		return z.at
+	end
+	local at = Finite(k.at)
+	local i, kind = nil, nil
+	if type(k.mark) == "string" then
+		i, kind = k.mark:match("^(%d+)(%a+)$")
+		i = tonumber(i)
+	end
+	local t = Finite(k.markAt)
+	local tm = Times(e)
+	if t and i and tm.arr[i] then
+		at = t - (kind == "arrive" and tm.arr[i] or tm.dep[i])
+	end
+	at = at or 0
+	zeros[k] = { ver = S.ver, at = at }
+	return at
+end
+Boats.At = At
+
+-- how far off a time may be at `now`, in seconds: its moment's own, and the length's doubt for every loop since
+local function Err(e, k, now)
+	local tm = Times(e)
+	local age = max(0, now - (Finite(k.learned) or now))
+	return (Finite(k.e) or T.E_EARLIER) + age / tm.c * tm.ce
+end
+Boats.Err = Err
+
+-- a loop's time known, its age and how far off it may be now; nil: none, forgotten, or off by half a loop (it says
+-- nothing then; a length learned later may make it good again)
 local function Entry(e)
 	local db = S.db
 	local k = db and db[e.id]
-	if type(k) ~= "table" or not Finite(k.at) then
+	if type(k) ~= "table" or not (Finite(k.at) or Finite(k.markAt)) then
 		return nil
 	end
-	local age = Now() - (Finite(k.learned) or 0)
+	local now = Now()
+	local age = now - (Finite(k.learned) or 0)
 	if age > T.FORGET or age < -T.SKEW then
 		db[e.id] = nil
 		return nil
 	end
-	return k, max(0, age)
+	local err = Err(e, k, now)
+	if err > Times(e).c / 2 then
+		return nil
+	end
+	return k, max(0, age), err
 end
 Boats.Entry = Entry
+
+-- a loop's time known and how far off it may be (Entry's, its age left out)
+local function Held(e)
+	local k, _, err = Entry(e)
+	return k, err
+end
 
 -- where a loop's boat is at `now`: in dock i (`leaves` seconds), or on leg i (from dock i to the next, p of the way,
 -- `arrives` seconds)
 function Boats.Where(e, k, now)
-	local tm = Times(e, k)
+	local tm = Times(e)
 	local c = tm.c
-	local t = (now - k.at) % c
+	local t = (now - At(e, k)) % c
 	local n = #tm.arr
 	for i = 1, n do
 		if t < tm.dep[i] then
@@ -265,9 +384,9 @@ end
 
 -- seconds until a loop's boat next comes into dock i; 0 and the seconds it leaves in while it is in
 local function NextIn(e, k, i, now)
-	local tm = Times(e, k)
+	local tm = Times(e)
 	local c = tm.c
-	local t = (now - k.at) % c
+	local t = (now - At(e, k)) % c
 	if t >= tm.arr[i] and t < tm.dep[i] then
 		return 0, tm.dep[i] - t
 	end
@@ -276,57 +395,136 @@ end
 Boats.NextIn = NextIn
 
 --------------------------------------------------------------------------------
--- Learning a moment
+-- Learning: the lengths (kept for good), and the time a boat was seen (the better one kept)
 --------------------------------------------------------------------------------
 
 local Send
 
--- a loop's boat came into ("arrive") or left ("depart") its dock i at `when`; src: "ride" | "shout" | "party" |
--- "guild" | "channel", who: a sender's name. Your own twice at the same dock some loops apart: the loop's real time.
--- `leg`: an arrival's crossing timed whole (seconds from the dock before): kept as that crossing's own
-local function Learn(e, i, kind, when, src, who, leg)
-	local db = S.db
-	if not db then
+-- two lengths of a loop as one: by their doubts (the surer one weighs more)
+local function Join(c1, e1, c2, e2)
+	local w1, w2 = 1 / (e1 * e1), 1 / (e2 * e2)
+	return (c1 * w1 + c2 * w2) / (w1 + w2), max(T.CE_MIN, 1 / sqrt(w1 + w2))
+end
+
+-- far apart by more than their doubts allow (three times)
+local function Apart(c1, e1, c2, e2)
+	return abs(c1 - c2) > 3 * sqrt(e1 * e1 + e2 * e2)
+end
+
+-- a crossing timed whole (`secs` from dock `from` to the next) into its mean; a misread one (far off the data's
+-- guess) not kept
+local function Cross(e, from, secs)
+	local guess = Times(e, true).ride[from]
+	if not (guess and guess > 0 and abs(secs - guess) <= guess * T.LEG_OFF) then
 		return
 	end
-	local old = type(db[e.id]) == "table" and db[e.id] or nil
-	local loop = e.loop
-	local mine = src == "ride" or src == "shout"
-	local k = { learned = when, src = src, who = who }
-	if old and HELD[old.by] then
-		k.cycle, k.by = old.cycle, old.by
+	local L = Loop(e.id, true)
+	local had = Finite(L.legs[from])
+	local n = had and min(Finite(L.ln[from]) or 1, T.AVERAGE - 1) or 0
+	L.legs[from] = had and (had * n + secs) / (n + 1) or secs
+	L.ln[from] = n + 1
+	Bump()
+end
+
+-- a sighting of one moment (`mark`) at `t`, off by up to `err`: with the last one of that moment some loops before, the
+-- loop's length -- when which loop each was is sure (their distance times the length's doubt within T.AMBIGUOUS of a
+-- loop). One far off a good length waits for a second like it (a misread; or the data wrong: route 301's cmangos
+-- length is 2.3 s short of Forever's)
+local function Measure(e, mark, t, err)
+	local L = Loop(e.id, true)
+	local a = L.marks[mark]
+	L.marks[mark] = { t = t, e = err }
+	local at, ae = type(a) == "table" and Finite(a.t), type(a) == "table" and Finite(a.e)
+	if not (at and ae) then
+		return
 	end
-	local legs = old and type(old.legs) == "table" and old.legs or nil
-	if leg then
-		local from = (i - 2) % #e.docks + 1
-		local guess = Times(e, nil).ride[from]
-		if guess > 0 and abs(leg - guess) <= guess * T.LEG_OFF then
-			local copy = {}
-			for j, v in pairs(legs or EMPTY) do
-				copy[j] = v
-			end
-			copy[from] = leg
-			legs = copy
+	local tm = Times(e)
+	local c, ce = tm.c, tm.ce
+	local span = t - at
+	if span < c / 2 or span * ce / (c * c) > T.AMBIGUOUS then
+		return
+	end
+	local n = floor(span / c + 0.5)
+	local cm, cme = span / n, max(T.CE_MIN, (err + ae) / n)
+	if abs(cm - e.loop.cycle) > e.loop.cycle * T.CYCLE_OFF then
+		return
+	end
+	if Apart(cm, cme, c, ce) then
+		-- (a second from another visit: a ride's leaving and coming in measured against the same earlier ride are one)
+		local p = L.pend
+		local other = type(p) ~= "table" or not Finite(p.t) or t - p.t >= c / 2
+		if other and type(p) == "table" and Finite(p.c) and Finite(p.ce) and not Apart(p.c, p.ce, cm, cme) then
+			L.c, L.ce = Join(p.c, p.ce, cm, cme)
+			L.by, L.pend = "measured", nil
+			Bump()
+		elseif other then
+			L.pend = { c = cm, ce = cme, t = t }
 		end
+		return
 	end
-	k.legs = legs
-	if mine and old and old.mark == i .. kind and Finite(old.markAt) then
-		local span = when - old.markAt
-		local n = floor(span / Times(e, old).c + 0.5)
-		if n >= 1 and abs(span / n - loop.cycle) <= loop.cycle * T.CYCLE_OFF then
-			k.cycle, k.by = span / n, "loop"
+	L.c, L.ce = Join(c, ce, cm, cme)
+	L.by, L.pend = "measured", nil
+	Bump()
+end
+
+-- the one of two times kept: the one off by less now (the newer of two as good); another's far off a good one of yours
+-- only when a second sender agrees with it (your own eyes always)
+local function Better(e, new, old, now, mine)
+	if type(old) ~= "table" or not (Finite(old.at) or Finite(old.markAt)) then
+		return true
+	end
+	local c = Times(e).c
+	local oldErr, newErr = Err(e, old, now), Err(e, new, now)
+	local function Off(a, b)
+		return abs((a - b + c / 2) % c - c / 2)
+	end
+	local at = At(e, new)
+	if not mine and oldErr < T.FAINT and Off(at, At(e, old)) > max(T.DISAGREE, 3 * (oldErr + newErr)) then
+		local d = S.doubt[e.id]
+		if d and d.who ~= new.who and Off(at, d.at) <= 3 * (newErr + d.e) then
+			S.doubt[e.id] = nil
+			return true
 		end
+		S.doubt[e.id] = { at = at, e = newErr, who = new.who }
+		return false, true
 	end
-	local tm = Times(e, k)
-	k.at = when - (kind == "arrive" and tm.arr[i] or tm.dep[i])
-	if mine then
-		k.mark, k.markAt = i .. kind, when
+	return newErr <= oldErr + 0.5
+end
+
+-- a time held (k) or not: the better kept, yours sent on; took, and whether it was held in doubt
+local function Take(e, k, now, mine)
+	local db = S.db
+	if not db then
+		return false
 	end
-	db[e.id] = k
+	local took, doubted = Better(e, k, db[e.id], now, mine)
+	if took then
+		db[e.id] = k
+	end
 	Boats.Changed()
-	if mine then
+	if took and mine then
 		Send(e, k)
 	end
+	return took, doubted
+end
+
+-- a loop's boat came into ("arrive") or left ("depart") its dock i at `when`; src: "ride" | "shout" | "party" |
+-- "guild" | "channel", who: a sender's name, err: how far off the moment may be (yours: T.E_RIDE / T.E_SHOUT).
+-- `leg`: an arrival's crossing timed whole (seconds from the dock before); `now`: the tests'
+local function Learn(e, i, kind, when, src, who, leg, err, now)
+	if not S.db then
+		return
+	end
+	local mine = src == "ride" or src == "shout"
+	err = err or (src == "shout" and T.E_SHOUT) or T.E_RIDE
+	if leg then
+		Cross(e, (i - 2) % #e.docks + 1, leg)
+	end
+	local mark = i .. kind
+	Measure(e, mark, when, err)
+	local k = { learned = when, src = src, who = who, e = err, mark = mark, markAt = when }
+	k.at = At(e, k)
+	return Take(e, k, now or Now(), mine)
 end
 Boats.Learn = Learn
 
@@ -608,11 +806,28 @@ end
 local CODE = { ride = "r", shout = "s" }   -- (a time passed on: "o")
 local FROM = { PARTY = "party", RAID = "party", INSTANCE_CHAT = "party", GUILD = "guild", CHANNEL = "channel" }
 
+-- what a sent length rests on (Times' by)
+local BY = { data = "d", measured = "m", shared = "s", crossings = "x", some = "p", guess = "g" }
+local UNBY = { m = "measured", s = "shared" }
+
+-- a time sent (2.1.99): "2,<loop>,<mark>,<its moment>,<learned>,<r|s|o>,<off by>,<length>,<its doubt>,<what it rests
+-- on>,<crossings timed, a/b/->,<the session's number>"; a time with no moment (an earlier build's): mark "-", the
+-- moment its loop zero. (2.1.98 sent "1,<loop>,<loop zero>,<length x10>,<learned>,<r|s|o>,<number>": the moment
+-- only taken of those, their length resting on nothing said)
 local function Encode(e, k)
-	local c = Times(e, k).c
-	c = (k.by or k.legs) and abs(c - e.loop.cycle) > 0.05 and c or 0
-	return ("1,%d,%d,%d,%d,%s,%s"):format(e.id, floor(k.at + 0.5), floor(c * 10 + 0.5),
-		floor(k.learned + 0.5), CODE[k.src] or "o", S.tag)
+	local tm = Times(e)
+	local L = Loop(e.id)
+	local legs = {}
+	for j = 1, #e.docks do
+		local v = L and type(L.legs) == "table" and Finite(L.legs[j])
+		legs[j] = v and ("%.1f"):format(v) or "-"
+	end
+	local mark, t = k.mark, Finite(k.markAt)
+	if type(mark) ~= "string" or not t then
+		mark, t = "-", At(e, k)
+	end
+	return ("2,%d,%s,%.1f,%d,%s,%.1f,%.2f,%.2f,%s,%s,%s"):format(e.id, mark, t, floor((Finite(k.learned) or t) + 0.5),
+		CODE[k.src] or "o", Finite(k.e) or T.E_EARLIER, tm.c, tm.ce, BY[tm.by] or "g", table.concat(legs, "/"), S.tag)
 end
 Boats.Encode = Encode
 
@@ -695,15 +910,20 @@ function Boats.Ask(audience)
 	end
 end
 
--- asked: the fresh times you have, after a moment -- none another sent as fresh meanwhile
+-- asked: the good times you have (off by under T.FAINT), after a moment -- none another sent as good meanwhile
 local function Answer(kind)
 	if S.answering then
 		return
 	end
 	local now = Now()
+	local index = Index()
 	for id, k in pairs(S.db or {}) do
-		if type(k) == "table" and Finite(k.learned) and now - k.learned < T.OLD then
-			S.waiting[id] = k.learned
+		local e = index.byId[id]
+		if e and type(k) == "table" and Finite(k.learned) then
+			local err = Err(e, k, now)
+			if err < T.FAINT then
+				S.waiting[id] = err
+			end
 		end
 	end
 	if not next(S.waiting) then
@@ -712,18 +932,57 @@ local function Answer(kind)
 	S.answering = true
 	C_Timer.After(T.REPLY[1] + random() * (T.REPLY[2] - T.REPLY[1]), function()
 		S.answering = false
-		local index = Index()
 		local target = kind == "CHANNEL" and ChannelId() or nil
 		if kind ~= "CHANNEL" or target then
-			for id, learned in pairs(S.waiting) do
+			for id in pairs(S.waiting) do
 				local e, k = index.byId[id], S.db and S.db[id]
-				if e and type(k) == "table" and k.learned == learned then
+				if e and type(k) == "table" then
 					SendTo(Encode(e, k), kind, target)
 				end
 			end
 		end
 		wipe(S.waiting)
 	end)
+end
+
+-- another's lengths: a measured length surer than yours taken ("shared"; far off a good one of yours only when a
+-- second sender agrees), their crossings where you timed none
+local function Lengths(e, c, ce, by, legs, who)
+	local L
+	if UNBY[by] and c and ce and ce > 0 and abs(c - e.loop.cycle) <= e.loop.cycle * T.CYCLE_OFF then
+		local tm = Times(e)
+		ce = max(T.CE_MIN, ce + T.CE_MIN)   -- (a little less sure for being passed on)
+		if ce < tm.ce * 0.8 then
+			L = Loop(e.id, true)
+			local strong = tm.by == "data" or tm.by == "measured" or tm.by == "shared"
+			local p = L.spend
+			if strong and Apart(c, ce, tm.c, tm.ce) then
+				if type(p) == "table" and p.who ~= who and Finite(p.c) and Finite(p.ce) and not Apart(p.c, p.ce, c, ce) then
+					L.c, L.ce = Join(p.c, p.ce, c, ce)
+					L.by, L.spend = "shared", nil
+					Bump()
+				else
+					L.spend = { c = c, ce = ce, who = who }
+				end
+			else
+				L.c, L.ce, L.by, L.spend = c, ce, "shared", nil
+				Bump()
+			end
+		end
+	end
+	if type(legs) == "string" then
+		local j = 0
+		for part in (legs .. "/"):gmatch("([^/]*)/") do
+			j = j + 1
+			local v = tonumber(part)
+			if v and j <= #e.docks then
+				L = Loop(e.id, true)
+				if not Finite(L.legs[j]) then
+					Cross(e, j, v)
+				end
+			end
+		end
+	end
 end
 
 -- a message of another MelloUI player (`now`: the tests')
@@ -764,26 +1023,50 @@ function Boats.Receive(prefix, msg, kind, sender, now)
 	if msg == "Q" or msg:match("^Q,%d+$") then
 		return Answer(kind)
 	end
-	local v, id, at, c10, learned = msg:match("^(%d+),(%d+),(%-?%d+),(%d+),(%d+),%a,?%d*$")
-	id, at, learned = tonumber(id), tonumber(at), tonumber(learned)
-	local e = v == "1" and id and Index().byId[id]
-	if not (e and at and learned) or learned > now + T.SKEW or learned < now - T.FORGET then
+	local f = {}
+	for part in (msg .. ","):gmatch("([^,]*),") do
+		f[#f + 1] = part
+	end
+	local id, learned = tonumber(f[2]), tonumber(f[5])
+	local e = id and Index().byId[id]
+	if not (e and learned) or learned > now + T.SKEW or learned < now - T.FORGET then
 		return
 	end
-	local cycle = (tonumber(c10) or 0) / 10
-	if cycle > 0 and abs(cycle - e.loop.cycle) > e.loop.cycle * T.CYCLE_OFF then
+	local k, i, sight
+	if f[1] == "2" then
+		-- (2.1.99: the moment seen, how good, the lengths and what they rest on)
+		local t, err = tonumber(f[4]), tonumber(f[7])
+		if not (t and err and err >= 0 and err < 600) then
+			return
+		end
+		err = err + T.E_PASSED
+		Lengths(e, tonumber(f[8]), tonumber(f[9]), f[10], f[11], who)
+		i, sight = f[3]:match("^(%d+)(%a+)$")
+		i = tonumber(i)
+		if i and e.docks[i] and (sight == "arrive" or sight == "depart") then
+			k = { learned = learned, src = from, who = who, e = err, mark = i .. sight, markAt = t }
+		else
+			k = { at = t, learned = learned, src = from, who = who, e = err }
+		end
+	elseif f[1] == "1" then
+		-- (2.1.98's: the loop zero only; the length it sent rests on nothing it says)
+		local at = tonumber(f[3])
+		if not at then
+			return
+		end
+		k = { at = at, learned = learned, src = from, who = who, e = T.E_EARLIER }
+	else
 		return
 	end
-	if S.waiting[id] and S.waiting[id] <= learned then
-		S.waiting[id] = nil   -- (another answered with this or fresher: ours stays unsent)
+	k.at = At(e, k)
+	local err = Err(e, k, now)
+	if S.waiting[id] and err <= S.waiting[id] + 0.5 then
+		S.waiting[id] = nil   -- (another answered with one as good: ours stays unsent)
 	end
-	local have = S.db[id]
-	if type(have) == "table" and (Finite(have.learned) or 0) >= learned then
-		return
+	local _, doubted = Take(e, k, now, false)
+	if k.mark and not doubted then
+		Measure(e, k.mark, k.markAt, k.e)   -- (a moment another saw, measuring the length too; a doubted one not)
 	end
-	S.db[id] = { at = at, learned = learned, src = from, who = who, cycle = cycle > 0 and cycle or nil,
-		by = cycle > 0 and "shared" or nil, legs = type(have) == "table" and have.legs or nil }   -- (your crossings kept)
-	Boats.Changed()
 end
 
 -- the channel's own notices kept out of the chat ("Joined Channel: [MelloUI]")
@@ -824,6 +1107,33 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 	end
 end
 
+-- an earlier build's times (2.1.98): their crossings into the lengths kept for good, how good each was said, the
+-- length they held dropped (it rested on nothing said: one player's guess passed on as if measured)
+local function Migrate()
+	for id, k in pairs(S.db) do
+		if type(k) == "table" and k.e == nil then
+			local own = k.src == "ride" or k.src == "shout"
+			k.e = (k.src == "shout" and T.E_SHOUT) or (own and T.E_RIDE) or T.E_EARLIER
+			if type(k.legs) == "table" then
+				local L = Loop(id, true)
+				for j, v in pairs(k.legs) do
+					if Finite(v) and not Finite(L.legs[j]) then
+						L.legs[j], L.ln[j] = v, 1
+					end
+				end
+			end
+			if own and type(k.mark) == "string" and Finite(k.markAt) then
+				local L = Loop(id, true)
+				L.marks[k.mark] = L.marks[k.mark] or { t = k.markAt, e = k.e }
+			else
+				k.mark, k.markAt = nil, nil
+			end
+			k.legs, k.cycle, k.by = nil, nil, nil
+		end
+	end
+	Bump()
+end
+
 function Boats.Start(settings)
 	if type(settings) ~= "table" then
 		return
@@ -832,7 +1142,12 @@ function Boats.Start(settings)
 	if type(settings.boatTimes) ~= "table" then
 		settings.boatTimes = {}
 	end
-	S.db = settings.boatTimes
+	if type(settings.boatLoops) ~= "table" then
+		settings.boatLoops = {}
+	end
+	S.db, S.loops = settings.boatTimes, settings.boatLoops
+	Bump()
+	Migrate()
 	S.on = true
 	local f = S.events
 	if not f then
@@ -903,8 +1218,8 @@ local function Ago(age)
 	return W.Tr(TEXT.hours):format(floor(age / 3600))
 end
 
--- where a time came from, said in a line
-function Boats.SourceLine(k, age)
+-- where a time came from, said in a line; off by more than T.FAINT: by how much
+function Boats.SourceLine(k, age, err)
 	local line
 	if k.src == "ride" then
 		line = W.Tr(TEXT.ride):format(Ago(age))
@@ -913,8 +1228,8 @@ function Boats.SourceLine(k, age)
 	else
 		line = W.Tr(TEXT.other):format(k.who or "?", Ago(age))
 	end
-	if age > T.OLD then
-		line = line .. " " .. W.Tr(TEXT.old)
+	if err and err > T.FAINT then
+		line = line .. " " .. W.Tr(TEXT.off):format(Clock(err))
 	end
 	return line
 end
@@ -931,21 +1246,21 @@ function Boats.DockLine(row)
 		return nil
 	end
 	local e, i = hit[1], hit[2]
-	local k, age = Entry(e)
+	local k, age, err = Entry(e)
 	if not k then
 		return nil
 	end
 	local wait, leaves = NextIn(e, k, i, Now())
 	local line = wait == 0 and W.Tr(TEXT.inDock):format(Clock(leaves)) or W.Tr(TEXT.nextIn):format(Clock(wait))
-	return line, Boats.SourceLine(k, age)
+	return line, Boats.SourceLine(k, age, err)
 end
 
 -- a boat's own tooltip
 local function BoatTip(pin)
 	local e = Index().byId[pin.key]
-	local k, age
+	local k, age, err
 	if e then
-		k, age = Entry(e)
+		k, age, err = Entry(e)
 	end
 	if not k then
 		return nil
@@ -960,10 +1275,11 @@ local function BoatTip(pin)
 	local first = where.leg and W.Tr(TEXT.arrives):format(W.Tr(e.docks[where.leg % #e.docks + 1].row
 		and e.docks[where.leg % #e.docks + 1].row[4] or "?"), Clock(where.arrives))
 		or W.Tr(TEXT.inDock):format(Clock(where.leaves))
-	return title, first .. "\n" .. Boats.SourceLine(k, age)
+	return title, first .. "\n" .. Boats.SourceLine(k, age, err)
 end
 
--- a boat's mark: its kind's (the docks' own, MapLayers' TransportSpec) see-through, with a clock; an old time's fainter
+-- a boat's mark: its kind's (the docks' own, MapLayers' TransportSpec) see-through, with a clock; a time that may be
+-- off by more than T.FAINT fainter
 local function Spec(e, old)
 	local key = (e.kind or 1) .. (old and "o" or "")
 	local spec = S.specs[key]
@@ -1076,9 +1392,9 @@ function Boats.Lay(now)
 	local layer = pins.layers.boats
 	local changed = false
 	for _, e in ipairs(Index().list) do
-		local k, age
+		local k, err
 		if on and Mine(e) then
-			k, age = Entry(e)
+			k, err = Held(e)
 		end
 		local x, y
 		if k then
@@ -1088,7 +1404,7 @@ function Boats.Lay(now)
 			end
 		end
 		if x then
-			pins:Set("boats", e.id, x, y, Spec(e, age > T.OLD))
+			pins:Set("boats", e.id, x, y, Spec(e, err > T.FAINT))
 			changed = true
 		elseif layer and layer.pins[e.id] then
 			pins:Remove("boats", e.id)
@@ -1190,28 +1506,33 @@ function Boats.Dump(now)
 	Add("Messages: %d sent (%d of them handed back to you), %d got%s; channel %s", S.count.sent, S.count.mine,
 		S.count.got, S.from and (", the last from " .. S.from) or "",
 		ChannelId() and ("joined (" .. ChannelId() .. ")") or "not joined")
+	local by = { measured = "measured", shared = "measured by another", data = "the data's",
+		crossings = "its crossings timed", some = "some crossings timed", guess = "a guess from the yards" }
 	for _, e in ipairs(index.list) do
-		local k, age = Entry(e)
+		local k, age, err = Entry(e)
 		local title = Name(e, 1) .. " - " .. Name(e, 2)
+		local tm, L = Times(e), Loop(e.id)
+		local timed = {}
+		for j = 1, #e.docks do
+			local v = L and type(L.legs) == "table" and Finite(L.legs[j])
+			if v then
+				timed[#timed + 1] = ("%s to %s %ss (%d)"):format(Name(e, j), Name(e, j % #e.docks + 1), Yd(v),
+					type(L.ln) == "table" and Finite(L.ln[j]) or 1)
+			end
+		end
+		local pend = L and type(L.pend) == "table" and Finite(L.pend.c)
+		local loop = ("loop %ss give or take %ss (%s; data %ss)%s%s"):format(Yd(tm.c), ("%.2f"):format(tm.ce),
+			by[tm.by] or tm.by, Yd(e.loop.cycle), #timed > 0 and ("; timed: " .. table.concat(timed, ", ")) or "",
+			pend and ("; a length far off waits for a second: " .. Yd(pend)) or "")
 		if k then
 			local where = Boats.Where(e, k, now)
 			local at = where.leg and ("sailing to %s, %d%%, in %s"):format(Name(e, where.leg % #e.docks + 1),
 				floor(where.p * 100 + 0.5), Clock(where.arrives))
 				or ("in %s, leaves in %s"):format(Name(e, where.dock), Clock(where.leaves))
-			local by = { loop = "met twice", leg = "from a crossing", shared = "sent" }
-			local timed = {}
-			for j = 1, #e.docks do
-				local v = type(k.legs) == "table" and Finite(k.legs[j])
-				if v then
-					timed[#timed + 1] = ("%s to %s %ss"):format(Name(e, j), Name(e, j % #e.docks + 1), Yd(v))
-				end
-			end
-			Add("  %d %s: %s; from %s%s %s ago, loop %ss (%s; data %ss)%s", e.id, title, at, k.src or "?",
-				k.who and (" " .. k.who) or "", Clock(age), Yd(Times(e, k).c),
-				HELD[k.by] and by[k.by] or (#timed > 0 and "from your crossings") or "the data's", Yd(e.loop.cycle),
-				#timed > 0 and ("; timed: " .. table.concat(timed, ", ")) or "")
+			Add("  %d %s: %s; from %s%s %s ago, off by up to %ss; %s", e.id, title, at, k.src or "?",
+				k.who and (" " .. k.who) or "", Clock(age), Yd(err), loop)
 		else
-			Add("  %d %s: not known yet", e.id, title)
+			Add("  %d %s: not known yet; %s", e.id, title, loop)
 		end
 	end
 	return table.concat(out, "\n")
@@ -1313,9 +1634,9 @@ function Boats.MiniDraw(cont, round, R, RX, RY)
 		local now = Now()
 		local Offset, m = Route.MinimapOffset, T.MINI_SIZE / 2
 		for _, e in ipairs(Index().list) do
-			local k, age
+			local k, err
 			if Mine(e) then
-				k, age = Entry(e)
+				k, err = Held(e)
 			end
 			local where = k and Boats.Where(e, k, now)
 			if where and where.leg then
@@ -1340,7 +1661,7 @@ function Boats.MiniDraw(cont, round, R, RX, RY)
 							W.Icon(f.icon, T.MARK[e.kind or 1] or T.MARK[1])
 						end
 						f.id = e.id
-						f.icon:SetAlpha(age > T.OLD and T.ALPHA_OLD or T.ALPHA)
+						f.icon:SetAlpha(err > T.FAINT and T.ALPHA_OLD or T.ALPHA)
 						Route.MarkPlace(f, T.MINI_SIZE, frame, "CENTER", gx, gy)
 					end
 				end
