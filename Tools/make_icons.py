@@ -371,6 +371,24 @@ def pad_shape(name, size):
     return scaled(img, size)
 
 
+def clock_hands(size):
+    """(2.1.98; the user's pick "C" of worldmap_sketch/boats: an estimated boat wears a small clock) a clock's two hands
+    and its hub, white on clear, `size` square, to lie on the count badge's coin (badge_disc under it in innerPanel,
+    badge_edge round it in selectedTrim -- MapPins' spec.corner): the hour hand up, the minute hand towards four"""
+    from PIL import ImageDraw
+    n = size * PAD_SS
+    img = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    c, t = n / 2, n * 0.09
+    ink = (255, 255, 255, 255)
+    for ex, ey in ((c, c - n * 0.25), (c + n * 0.2, c + n * 0.08)):
+        d.line((c, c, ex, ey), fill=ink, width=max(1, round(t)))
+        d.ellipse((ex - t / 2, ey - t / 2, ex + t / 2, ey + t / 2), fill=ink)   # (a round end)
+    k = n * 0.065
+    d.ellipse((c - k, c - k, c + k, c + k), fill=ink)
+    return scaled(img, size)
+
+
 def pad_pill(edge, size):
     """the bumpers' and triggers' pill, `size` (w, h) 2:1: its fill, or (`edge`) its ring as badge_edge's"""
     from PIL import ImageDraw
@@ -820,6 +838,8 @@ def files():
         out.append(("pad_" + name, pad_shape(name, 64)))
     out.append(("pad_pill_disc", pad_pill(False, (64, 32))))
     out.append(("pad_pill_edge", pad_pill(True, (64, 32))))
+    # (2.1.98) an estimated boat's clock (MapBoats: MapPins' spec.corner)
+    out.append(("badge_clock", clock_hands(64)))
     # (2.1.98) the map's calm badges: each kind's ring and symbol
     return out
 
@@ -852,6 +872,7 @@ def bigs():
         out.append(("pad_" + name, pad_shape(name, 256), 64))
     out.append(("pad_pill_disc", pad_pill(False, (128, 64)), "64x32"))
     out.append(("pad_pill_edge", pad_pill(True, (128, 64)), "64x32"))
+    out.append(("badge_clock", clock_hands(256), 64))
     return out
 
 

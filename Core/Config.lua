@@ -184,6 +184,7 @@ local CHANGELOG = {
 		"Map: zone names in small capitals with a soft glow, their levels small underneath.",
 		"Map: boat lines are short starts out of each dock. Point at a dock for its whole routes.",
 		"Map: water in its true colours, waves rolling in, cave entrances marked.",
+		"Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks.",
 	} },
 	{ version = "2.1.97", lines = {
 		"Route: type /way 45.2 63.8 to be shown the way there.",
@@ -213,7 +214,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves" },
+	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
 	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 	["2.1.96"] = { false, false, false, false },
 	["2.1.95"] = { false, "UnitFrames.detachTargetCast" },

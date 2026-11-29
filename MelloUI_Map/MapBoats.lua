@@ -1,0 +1,1364 @@
+--------------------------------------------------------------------------------
+-- MelloUI Map - the boats and zeppelins, estimated (2.1.98; docs/plans/live-transports.md)
+--
+-- The user, 2026-11-28: "We are still missing the realtime tracking of boats and zepelins on the map". The client
+-- tells addons nothing of them (/mellomap vehicles: none, even on board), so they are worked out: each one runs a
+-- fixed loop (MapLoops.lua: its docks, its wait in each, the yards between, the loop's seconds), and one moment of it
+-- -- it came into a dock, or it left one -- places it at every moment after, until the server restarts. The user's
+-- pick "C" of worldmap_sketch/boats: the boat sailing its trail, a little see-through with a clock on it, and the
+-- times at the docks ("leaves 0:35", "in 2:10"); learned, all four ("your rides, party and guild, every MelloUI
+-- player, zeppelin shouts"), from:
+--   your rides      standing on a boat, your place moves along under you: it left the dock you stood by; it stops by
+--                   the next: it came in there (a watch of your place, only near a dock or on board -- started by a
+--                   zone's change or your stopping, stopped far from any dock)
+--   the shouts      a zeppelin master's "The zeppelin to ... has just arrived" (if Forever has them)
+--   your party and guild, every MelloUI player (a background chat channel, T.CHANNEL): the times others learned,
+--                   sent as they learn them, asked for once (a reply waits a moment; another's as fresh: none)
+-- A time this old (T.OLD) shows fainter and says so; older still (T.FORGET) it is forgotten. The times kept in the
+-- module's settings (boatTimes, never in a profile: Map.lua's keep).
+--
+--   Boats.Start(db) / Stop()          the learning (Map's OnEnable / OnDisable); db: the module's settings
+--   Boats.Init(canvas, pins)          the map's layer and its beat (the map's window made)
+--   Boats.DockLine(row)               a dock tooltip's line of a data row: its estimate, and the source's line
+--   Boats.Channel(on)                 the channel joined or left (the setting)
+--   Boats.Mini(on)                    the boats on the minimap (Route's minimap layer), by the same switch
+--------------------------------------------------------------------------------
+
+local _, ns = ...
+local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
+local Safe = MelloUI.Safe
+local Finite, Text, Secret = Safe.Finite, Safe.Text, Safe.IsSecret
+local W = MelloUI.Widgets
+local pairs, ipairs, type, pcall, tonumber = pairs, ipairs, type, pcall, tonumber
+local floor, abs, sqrt, min, max, random = math.floor, math.abs, math.sqrt, math.min, math.max, math.random
+local wipe = wipe
+local EMPTY = {}
+
+local Boats = {}
+ns.Boats = Boats
+
+local T = {
+	DOCK = 100,           -- yards: a loop's dock and a data row's this near are one (build_quest_list's TRANSPORT_DOCK)
+	NEAR = 600,           -- yards from a dock: your place watched
+	ABOARD = 45,          -- yards from a dock's point: on its boat or zeppelin (its deck round the point its path names)
+	SAMPLE = 0.5,         -- seconds between two looks at your place while watched
+	CARRIED = 1.5,        -- yards a second you move standing still: carried
+	TOO_FAST = 200,       -- ... past this: a jump (a loading screen, a hearthstone), not a ride
+	STILL = 0.3,          -- yards a second under which you are still again ...
+	STILL_LOOKS = 3,      -- ... for this many looks in a row: it stopped (or you stepped off and stopped)
+	SURE_LOOKS = 2,       -- looks in a row carried before a ride is taken (one: a push, a blink -- not a boat)
+	CARRIED_PLUS = 8,     -- yards a second you move past your own speed, walking on deck: carried still
+	ARRIVE_NEAR = 100,    -- yards from a dock the boat last carried you: it came in there (you may walk off at once,
+	                      -- the user's ride of 2026-11-29 into Powderfuse Port learned nothing: a still deck asked)
+	AWAY = 300,           -- yards from the dock a ride left (or another continent): back there is a loop's arrival
+	LOOK_AFTER = 3,       -- seconds after the start your place is looked at once (the start comes after the login's
+	                      -- events: the user, 2026-11-29, 20 yards from a dock after a reload, no watch)
+	TRACE = 8,            -- the ride's last moments kept for /mellomap boats
+	RIDE_LOOKS = 2400,    -- looks a ride is watched at most (20 minutes)
+	SHOUT_NEAR = 500,     -- yards: a zeppelin master's call is of the tower this near
+	OLD = 6 * 3600,       -- seconds: a time this old shows fainter, saying so ...
+	FORGET = 24 * 3600,   -- ... this old: forgotten
+	SKEW = 120,           -- seconds a time may lie ahead of your clock
+	CYCLE_OFF = 0.2,      -- a loop's time this share off the data's: not taken
+	LEG_OFF = 0.4,        -- a crossing timed whole this share off the data's guess: a misread, not kept (the user's
+	                      -- rides of 2026-11-29: Steamwheedle to Powderfuse 75 s, back 72, the guesses 65 and 66)
+	ALPHA = 0.82,         -- the boat's mark (an estimate) ...
+	ALPHA_OLD = 0.5,      -- ... an old time's
+	CORNER = "badge_clock",   -- its clock (MapPins' spec.corner)
+	MOVE_SLOW = 0.5,      -- seconds between the boats' places on the map ...
+	MOVE_FAST = 0.1,      -- ... from this zoom on (they move further on the screen)
+	FAST_FROM = 4,
+	MINI_SIZE = 13,       -- on the minimap (the flight masters': MapLayers' MINI.SIZE)
+	OWNER = "Map boats",  -- on Route's minimap layer
+	PREFIX = "MelloUIBoat",
+	CHANNEL = "MelloUI",
+	JOIN_AFTER = 30,      -- seconds after the start the channel is joined and the guild asked
+	ASK_AFTER = 8,        -- ... the channel asked after joining
+	ASK_EVERY = 600,      -- seconds between two asks of one audience
+	REPLY = { 2, 8 },     -- seconds a reply waits (at random)
+	SEND_EVERY = 60,      -- seconds between two sends of one loop's time
+	PER_SENDER = 20,      -- messages a minute taken from one sender
+	ICONS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\",
+	MARK = { [1] = "mark_boat", [2] = "mark_zeppelin", [5] = "mark_zeppelin" },
+}
+Boats.T = T
+
+local TEXT = {
+	estimate = "%s (estimate)",
+	arrives = "Arrives in %s in about %s",
+	inDock = "In the dock, leaves in about %s",
+	nextIn = "Next one in about %s",
+	leaves = "leaves %s",
+	comes = "in %s",
+	ride = "Estimated from your ride %s ago.",
+	shout = "Estimated from the zeppelin master's call %s ago.",
+	other = "Estimated from %s's time, %s ago.",
+	old = "It may be off if the server restarted since.",
+	moment = "a moment",
+	minutes = "%d min",
+	hours = "%d h",
+}
+Boats.TEXT = TEXT
+
+local S = { settings = nil, db = nil, index = nil, watch = nil, ride = nil, last = nil, sent = {}, asked = {},
+	senders = {}, waiting = {}, events = nil, canvas = nil, pins = nil, beat = nil, specs = {}, on = false,
+	mini = { marks = {}, n = 0, want = false },
+	-- (/mellomap boats: what the learning saw -- the watch's starts, the zeppelin calls, the messages)
+	count = { watch = 0, calls = 0, sent = 0, got = 0, blank = 0, mine = 0 }, call = nil, trace = {}, traceN = 0,
+	-- (a number of this session's on every message: the game hands your own back, and Forever's sender names are
+	-- not UnitName's -- the user's /mellomap boats of 2026-11-29: "8 sent, 8 got")
+	tag = tostring(math.random(100000, 999999)), from = nil }
+for i = 1, T.TRACE do
+	S.trace[i] = { at = 0 }
+end
+Boats.S = S
+
+--------------------------------------------------------------------------------
+-- The clock: the server's seconds (the same for every player), smooth between its ticks
+--------------------------------------------------------------------------------
+
+local syncS, syncT
+local function Now()
+	local s = Finite(GetServerTime and GetServerTime())
+	local t = GetTime()
+	if not s then
+		return t
+	end
+	if s ~= syncS then
+		syncS, syncT = s, t
+	end
+	return s + min(0.999, max(0, t - syncT))
+end
+Boats.Now = Now
+
+local function Clock(s)
+	s = max(0, floor(s + 0.5))
+	return ("%d:%02d"):format(floor(s / 60), s % 60)
+end
+Boats.Clock = Clock
+
+--------------------------------------------------------------------------------
+-- The loops, each dock with its row of the map's data (its name, its way's title, its kind, its side)
+--------------------------------------------------------------------------------
+
+local function Near(c1, x1, y1, c2, x2, y2, r)
+	return c1 == c2 and abs(x1 - x2) < r and abs(y1 - y2) < r
+end
+
+local function Index()
+	local index = S.index
+	if index then
+		return index
+	end
+	local data = rawget(_G, "MelloUI_QuestListData")
+	local rows = type(data) == "table" and type(data.transports) == "table" and data.transports or {}
+	index = { list = {}, byId = {}, byRow = {} }
+	for _, loop in ipairs(ns.MapLoops or {}) do
+		local n = #loop.docks
+		local e = { loop = loop, id = loop.id, docks = {} }
+		for i, d in ipairs(loop.docks) do
+			local nx = loop.docks[i % n + 1]
+			local dock = { cont = d[1], x = d[2], y = d[3] }
+			for _, row in ipairs(rows) do
+				if Near(row[5], row[6], row[7], d[1], d[2], d[3], T.DOCK)
+					and Near(row[11], row[12], row[13], nx[1], nx[2], nx[3], T.DOCK) then
+					dock.row = row
+					e.kind, e.side = e.kind or row[1], e.side or row[2]
+					index.byRow[row] = { e, i }
+					break
+				end
+			end
+			e.docks[i] = dock
+		end
+		index.list[#index.list + 1] = e
+		index.byId[loop.id] = e
+	end
+	S.index = index
+	return index
+end
+Boats.Index = Index
+
+-- a loop's moments for its time known k (nil: the data's): it comes into dock i at arr[i] (arr[1] = 0), leaves at
+-- dep[i], sails ride[i] seconds to the next, a loop of c. A crossing you timed whole (k.legs[i]) takes its own time
+-- (the user's rides of 2026-11-29: 75 s there, 72 back -- one loop time by the yards would swing between the two);
+-- the others go at the timed ones' pace, on a loop the data only estimates, whose loop is then theirs; a loop time of
+-- the server's own (loop.data), met twice (k.by "loop") or sent ("shared") stays, the others sharing what is left.
+-- (A loop time without k.by: an earlier build's, from a ride it misread -- not taken.) Kept for k (a new k a learn)
+local HELD = { loop = true, shared = true, leg = true }
+local function Times(e, k)
+	local key = k or false
+	local tm = e.times
+	if tm and tm.k == key then
+		return tm
+	end
+	local loop = e.loop
+	local legs = k and type(k.legs) == "table" and k.legs or nil
+	local waits, yards, knownT, knownY = 0, 0, 0, 0
+	for i, d in ipairs(loop.docks) do
+		local y = loop.legs[i] or 0
+		waits, yards = waits + d[4], yards + y
+		local m = legs and Finite(legs[i])
+		if m then
+			knownT, knownY = knownT + m, knownY + y
+		end
+	end
+	local held = k and HELD[k.by] and Finite(k.cycle)
+	local exact = loop.data or (held and k.by ~= "leg")
+	local c = held or loop.cycle
+	local restY = yards - knownY
+	local rest
+	if knownY > 0 and not exact then
+		rest = restY * knownT / knownY
+	else
+		rest = max(0, c - waits - knownT)
+	end
+	tm = { k = key, arr = {}, dep = {}, ride = {} }
+	local t = 0
+	for i, d in ipairs(loop.docks) do
+		tm.arr[i] = t
+		t = t + d[4]
+		tm.dep[i] = t
+		tm.ride[i] = legs and Finite(legs[i]) or (restY > 0 and rest * (loop.legs[i] or 0) / restY or 0)
+		t = t + tm.ride[i]
+	end
+	tm.c = t
+	e.times = tm
+	return tm
+end
+Boats.Times = Times
+
+-- a loop's time known (its phase: the moment its boat came into its first dock) and its age; nil, forgotten
+local function Entry(e)
+	local db = S.db
+	local k = db and db[e.id]
+	if type(k) ~= "table" or not Finite(k.at) then
+		return nil
+	end
+	local age = Now() - (Finite(k.learned) or 0)
+	if age > T.FORGET or age < -T.SKEW then
+		db[e.id] = nil
+		return nil
+	end
+	return k, max(0, age)
+end
+Boats.Entry = Entry
+
+-- where a loop's boat is at `now`: in dock i (`leaves` seconds), or on leg i (from dock i to the next, p of the way,
+-- `arrives` seconds)
+function Boats.Where(e, k, now)
+	local tm = Times(e, k)
+	local c = tm.c
+	local t = (now - k.at) % c
+	local n = #tm.arr
+	for i = 1, n do
+		if t < tm.dep[i] then
+			return { dock = i, leaves = tm.dep[i] - t }
+		end
+		local arrive = i < n and tm.arr[i + 1] or c
+		if t < arrive then
+			local r = tm.ride[i]
+			return { leg = i, p = r > 0 and (t - tm.dep[i]) / r or 1, arrives = arrive - t }
+		end
+	end
+	return { dock = 1, leaves = tm.dep[1] }
+end
+
+-- seconds until a loop's boat next comes into dock i; 0 and the seconds it leaves in while it is in
+local function NextIn(e, k, i, now)
+	local tm = Times(e, k)
+	local c = tm.c
+	local t = (now - k.at) % c
+	if t >= tm.arr[i] and t < tm.dep[i] then
+		return 0, tm.dep[i] - t
+	end
+	return (tm.arr[i] - t) % c
+end
+Boats.NextIn = NextIn
+
+--------------------------------------------------------------------------------
+-- Learning a moment
+--------------------------------------------------------------------------------
+
+local Send
+
+-- a loop's boat came into ("arrive") or left ("depart") its dock i at `when`; src: "ride" | "shout" | "party" |
+-- "guild" | "channel", who: a sender's name. Your own twice at the same dock some loops apart: the loop's real time.
+-- `leg`: an arrival's crossing timed whole (seconds from the dock before): kept as that crossing's own
+local function Learn(e, i, kind, when, src, who, leg)
+	local db = S.db
+	if not db then
+		return
+	end
+	local old = type(db[e.id]) == "table" and db[e.id] or nil
+	local loop = e.loop
+	local mine = src == "ride" or src == "shout"
+	local k = { learned = when, src = src, who = who }
+	if old and HELD[old.by] then
+		k.cycle, k.by = old.cycle, old.by
+	end
+	local legs = old and type(old.legs) == "table" and old.legs or nil
+	if leg then
+		local from = (i - 2) % #e.docks + 1
+		local guess = Times(e, nil).ride[from]
+		if guess > 0 and abs(leg - guess) <= guess * T.LEG_OFF then
+			local copy = {}
+			for j, v in pairs(legs or EMPTY) do
+				copy[j] = v
+			end
+			copy[from] = leg
+			legs = copy
+		end
+	end
+	k.legs = legs
+	if mine and old and old.mark == i .. kind and Finite(old.markAt) then
+		local span = when - old.markAt
+		local n = floor(span / Times(e, old).c + 0.5)
+		if n >= 1 and abs(span / n - loop.cycle) <= loop.cycle * T.CYCLE_OFF then
+			k.cycle, k.by = span / n, "loop"
+		end
+	end
+	local tm = Times(e, k)
+	k.at = when - (kind == "arrive" and tm.arr[i] or tm.dep[i])
+	if mine then
+		k.mark, k.markAt = i .. kind, when
+	end
+	db[e.id] = k
+	Boats.Changed()
+	if mine then
+		Send(e, k)
+	end
+end
+Boats.Learn = Learn
+
+--------------------------------------------------------------------------------
+-- Your rides: your place watched near a dock or on board
+--------------------------------------------------------------------------------
+
+-- your place in the world's yards (the paths' own: GetWorldPosFromMapPos), nil where it is not to be had
+local function PlayerWorld()
+	local CM = C_Map
+	if not (CM and CM.GetBestMapForUnit and CM.GetPlayerMapPosition and CM.GetWorldPosFromMapPos) then
+		return nil
+	end
+	local ok, mapID = pcall(CM.GetBestMapForUnit, "player")
+	mapID = ok and Finite(mapID) or nil
+	if not mapID then
+		return nil
+	end
+	local okP, pos = pcall(CM.GetPlayerMapPosition, mapID, "player")
+	if not (okP and type(pos) == "table") then
+		return nil
+	end
+	local okW, cont, wp = pcall(CM.GetWorldPosFromMapPos, mapID, pos)
+	if not (okW and type(wp) == "table" and wp.GetXY) then
+		return nil
+	end
+	local okX, x, y = pcall(wp.GetXY, wp)
+	cont, x, y = Finite(cont), okX and Finite(x) or nil, okX and Finite(y) or nil
+	if cont and x and y then
+		return cont, x, y
+	end
+	return nil
+end
+Boats.PlayerWorld = PlayerWorld
+
+-- the loops' dock nearest a place within r yards (of loop `only`, when given): its loop, its index
+local function DockNear(cont, x, y, r, only)
+	local best, bi, bd
+	for _, e in ipairs(Index().list) do
+		if not only or e == only then
+			for i, d in ipairs(e.docks) do
+				if d.cont == cont then
+					local dd = sqrt((d.x - x) ^ 2 + (d.y - y) ^ 2)
+					if dd < r and (not bd or dd < bd) then
+						best, bi, bd = e, i, dd
+					end
+				end
+			end
+		end
+	end
+	return best, bi
+end
+
+local function Speed()
+	local get = rawget(_G, "GetUnitSpeed")
+	if not get then
+		return 0
+	end
+	local ok, s = pcall(get, "player")
+	return ok and Finite(s) or 0
+end
+
+-- you moving by your own feet (or mount, or swimming): GetUnitSpeed's, or the game's own "moving" when it says 0
+local function Moving(speed)
+	if speed > 0 then
+		return true
+	end
+	local get = rawget(_G, "IsPlayerMoving")
+	if not get then
+		return false
+	end
+	local ok, on = pcall(get)
+	return ok and not Secret(on) and on == true
+end
+
+-- a moment of the ride kept (/mellomap boats): what, at, the dock's loop and index, a measure (yards a second or
+-- yards), the ring's tables made once
+local function Trace(what, at, e, i, v)
+	S.traceN = S.traceN + 1
+	local t = S.trace[(S.traceN - 1) % T.TRACE + 1]
+	t.what, t.at, t.e, t.i, t.v = what, at, e, i, v
+end
+Boats.Trace = Trace
+
+local function OnTaxi()
+	if not UnitOnTaxi then
+		return false
+	end
+	local ok, on = pcall(UnitOnTaxi, "player")
+	return ok and not Secret(on) and on == true
+end
+
+-- one look at your place (the watch's beat; `now`, `cont, x, y`, `speed`: the tests')
+function Boats.Look(now, cont, x, y, speed)
+	now = now or Now()
+	if not cont then
+		cont, x, y = PlayerWorld()
+	end
+	local given = speed ~= nil
+	speed = speed or Speed()
+	local last = S.last
+	if not cont then
+		if last then
+			last.cont = nil
+		end
+		if S.ride then
+			S.count.blank = S.count.blank + 1
+		end
+		return
+	end
+	if not last then
+		last = {}
+		S.last = last
+	end
+	-- (the look before this one: where you were, and when)
+	local pc, px, py, pat = last.cont, last.x, last.y, last.at
+	last.cont, last.x, last.y, last.at = cont, x, y, now
+	local rate
+	if pc == cont and now > pat then
+		rate = sqrt((x - px) ^ 2 + (y - py) ^ 2) / (now - pat)
+	end
+	local moving = given and speed > 0 or (not given and Moving(speed))
+	local fast = rate and rate < T.TOO_FAST and not OnTaxi()
+	local carried = fast and not moving and rate > T.CARRIED
+	last.rate, last.speed, last.carried = rate, speed, carried   -- (/mellomap boats)
+	local ride = S.ride
+	if not ride then
+		if carried then
+			-- it moves under you: the boat leaving the dock you stood by (taken on the next look, still carried)
+			local e, i = DockNear(pc, px, py, T.ABOARD)
+			S.ride = { e = e, from = i, at = pat, sure = false, n = 1, still = 0, looks = 0, far = false,
+				cc = cont, cx = x, cy = y, cat = now }
+		elseif not DockNear(cont, x, y, T.NEAR) then
+			Boats.Watch(false)
+		end
+		return
+	end
+	ride.looks = ride.looks + 1
+	-- (walking on a moving deck: faster over the ground than your own feet)
+	local aboard = carried or (fast and moving and rate > speed + T.CARRIED_PLUS)
+	if aboard then
+		ride.still = 0
+		ride.cc, ride.cx, ride.cy, ride.cat = cont, x, y, now
+		if not ride.sure then
+			ride.n = ride.n + 1
+			if ride.n >= T.SURE_LOOKS then
+				ride.sure = true
+				Trace("left", ride.at, ride.e, ride.from, rate)
+				if ride.e then
+					Learn(ride.e, ride.from, "depart", ride.at, "ride")
+				end
+			end
+		end
+		if not ride.far then
+			local d = ride.e and ride.e.docks[ride.from]
+			if not d or d.cont ~= cont or sqrt((d.x - x) ^ 2 + (d.y - y) ^ 2) > T.AWAY then
+				ride.far = true
+			end
+		end
+	elseif not ride.sure then
+		S.ride = nil   -- (one look: a push, a blink, a fall -- no boat)
+		return
+	elseif rate and rate < T.STILL and not moving then
+		ride.still = ride.still + 1
+		if ride.still >= T.STILL_LOOKS then
+			-- still: the boat stopped, or you stepped off and stopped -- the dock by the place it last carried you
+			-- (a loop's own; back at the one it left only after a loop away), at that moment
+			local e, i = DockNear(ride.cc, ride.cx, ride.cy, T.ARRIVE_NEAR, ride.e)
+			if e and (e ~= ride.e or i ~= ride.from or ride.far) then
+				Trace("arrived", ride.cat, e, i)
+				-- (from the dock before, straight: the crossing timed whole)
+				local leg = e == ride.e and ride.from and i == ride.from % #e.docks + 1 and ride.cat - ride.at or nil
+				Learn(e, i, "arrive", ride.cat, "ride", nil, leg)
+			else
+				local ne, ni = DockNear(ride.cc, ride.cx, ride.cy, 100000)
+				local d = ne and ne.docks[ni]
+				Trace(e and "back" or "off", ride.cat, ne, ni, d and sqrt((d.x - ride.cx) ^ 2 + (d.y - ride.cy) ^ 2))
+			end
+			S.ride = nil
+		end
+	elseif moving then
+		ride.still = 0   -- (walking about on deck, or off it)
+	end
+	if S.ride and ride.looks > T.RIDE_LOOKS then
+		S.ride = nil
+	end
+end
+
+local function WatchBeat(f, elapsed)
+	f.wait = (f.wait or 0) - elapsed
+	if f.wait > 0 then
+		return
+	end
+	f.wait = T.SAMPLE
+	Boats.Look()
+end
+
+function Boats.Watch(on)
+	local f = S.watch
+	if on and not f then
+		f = CreateFrame("Frame")
+		f:Hide()
+		f:SetScript("OnUpdate", WatchBeat)
+		S.watch = f
+	end
+	if on and not f:IsShown() then
+		S.count.watch = S.count.watch + 1
+	end
+	if f then
+		f:SetShown(on and true or false)
+	end
+	if not on then
+		S.ride, S.last = nil, nil
+	end
+end
+
+-- (a zone's change, your stopping, the start) near a dock: your place watched
+local function Nearby()
+	if S.watch and S.watch:IsShown() then
+		return
+	end
+	local cont, x, y = PlayerWorld()
+	if cont and DockNear(cont, x, y, T.NEAR) then
+		Boats.Watch(true)
+	end
+end
+Boats.Nearby = Nearby
+
+--------------------------------------------------------------------------------
+-- The zeppelin masters' calls
+--------------------------------------------------------------------------------
+
+-- a call heard: "The zeppelin to <its next tower> has just arrived" -- the tower near you, the zeppelin whose next
+-- tower it names (or the only one there); `cont, x, y`: the tests'
+function Boats.Shout(text, cont, x, y)
+	text = Text(text)
+	if type(text) ~= "string" then
+		return
+	end
+	local low = text:lower()
+	if low:find("zeppelin", 1, true) then
+		S.count.calls, S.call = S.count.calls + 1, text   -- (/mellomap boats: the call's own words)
+	end
+	if not (low:find("zeppelin", 1, true) and low:find("arriv", 1, true)) then
+		return
+	end
+	if not cont then
+		cont, x, y = PlayerWorld()
+	end
+	if not cont then
+		return
+	end
+	local named, only, n = nil, nil, 0
+	for _, e in ipairs(Index().list) do
+		if e.kind == 2 then
+			for i, d in ipairs(e.docks) do
+				if d.cont == cont and sqrt((d.x - x) ^ 2 + (d.y - y) ^ 2) < T.SHOUT_NEAR then
+					n = n + 1
+					only = { e, i }
+					local nx = e.docks[i % #e.docks + 1]
+					local word = nx.row and type(nx.row[4]) == "string" and nx.row[4]:lower():match("^[^%s]+")
+					if word and low:find(word, 1, true) then
+						named = { e, i }
+					end
+				end
+			end
+		end
+	end
+	local hit = named or (n == 1 and only)
+	if hit then
+		Learn(hit[1], hit[2], "arrive", Now(), "shout")
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Sharing: your party, raid and guild, and the channel
+--------------------------------------------------------------------------------
+
+local CODE = { ride = "r", shout = "s" }   -- (a time passed on: "o")
+local FROM = { PARTY = "party", RAID = "party", INSTANCE_CHAT = "party", GUILD = "guild", CHANNEL = "channel" }
+
+local function Encode(e, k)
+	local c = Times(e, k).c
+	c = (k.by or k.legs) and abs(c - e.loop.cycle) > 0.05 and c or 0
+	return ("1,%d,%d,%d,%d,%s,%s"):format(e.id, floor(k.at + 0.5), floor(c * 10 + 0.5),
+		floor(k.learned + 0.5), CODE[k.src] or "o", S.tag)
+end
+Boats.Encode = Encode
+
+local function ChannelId()
+	local get = rawget(_G, "GetChannelName")
+	if not get then
+		return nil
+	end
+	local ok, id = pcall(get, T.CHANNEL)
+	id = ok and Finite(id) or nil
+	return id and id > 0 and id or nil
+end
+
+local function SendTo(msg, kind, target)
+	local CI = C_ChatInfo
+	if CI and CI.SendAddonMessage then
+		pcall(CI.SendAddonMessage, T.PREFIX, msg, kind, target)
+		S.count.sent = S.count.sent + 1
+	end
+end
+
+local function Group()
+	if IsInRaid and IsInRaid() then
+		return "RAID"
+	elseif IsInGroup and IsInGroup() then
+		return "PARTY"
+	end
+	return nil
+end
+
+-- a time you learned to everyone sharing (a loop at most every T.SEND_EVERY)
+Send = function(e, k)
+	local set = S.settings
+	if not set then
+		return
+	end
+	local now = Now()
+	if (S.sent[e.id] or 0) > now - T.SEND_EVERY then
+		return
+	end
+	S.sent[e.id] = now
+	local msg = Encode(e, k)
+	if set.boatsShare ~= false then
+		local g = Group()
+		if g then
+			SendTo(msg, g)
+		end
+		if IsInGuild and IsInGuild() then
+			SendTo(msg, "GUILD")
+		end
+	end
+	local id = set.boatsChannel ~= false and ChannelId()
+	if id then
+		SendTo(msg, "CHANNEL", id)
+	end
+end
+
+-- the times asked of an audience ("GROUP", "GUILD", "CHANNEL"; once in T.ASK_EVERY)
+function Boats.Ask(audience)
+	local set = S.settings
+	if not (set and S.on) then
+		return
+	end
+	local now = Now()
+	if (S.asked[audience] or -T.ASK_EVERY) > now - T.ASK_EVERY then
+		return
+	end
+	if audience == "CHANNEL" then
+		local id = set.boatsChannel ~= false and ChannelId()
+		if id then
+			S.asked[audience] = now
+			SendTo("Q," .. S.tag, "CHANNEL", id)
+		end
+	elseif set.boatsShare ~= false then
+		local kind = audience == "GUILD" and (IsInGuild and IsInGuild() and "GUILD") or (audience == "GROUP" and Group())
+		if kind then
+			S.asked[audience] = now
+			SendTo("Q," .. S.tag, kind)
+		end
+	end
+end
+
+-- asked: the fresh times you have, after a moment -- none another sent as fresh meanwhile
+local function Answer(kind)
+	if S.answering then
+		return
+	end
+	local now = Now()
+	for id, k in pairs(S.db or {}) do
+		if type(k) == "table" and Finite(k.learned) and now - k.learned < T.OLD then
+			S.waiting[id] = k.learned
+		end
+	end
+	if not next(S.waiting) then
+		return
+	end
+	S.answering = true
+	C_Timer.After(T.REPLY[1] + random() * (T.REPLY[2] - T.REPLY[1]), function()
+		S.answering = false
+		local index = Index()
+		local target = kind == "CHANNEL" and ChannelId() or nil
+		if kind ~= "CHANNEL" or target then
+			for id, learned in pairs(S.waiting) do
+				local e, k = index.byId[id], S.db and S.db[id]
+				if e and type(k) == "table" and k.learned == learned then
+					SendTo(Encode(e, k), kind, target)
+				end
+			end
+		end
+		wipe(S.waiting)
+	end)
+end
+
+-- a message of another MelloUI player (`now`: the tests')
+function Boats.Receive(prefix, msg, kind, sender, now)
+	if prefix ~= T.PREFIX or Secret(msg) or Secret(sender) or Secret(kind) then
+		return
+	end
+	local set = S.settings
+	local from = FROM[kind]
+	if not (set and S.db and from and type(msg) == "string" and type(sender) == "string") then
+		return
+	end
+	if (from == "channel" and set.boatsChannel == false) or (from ~= "channel" and set.boatsShare == false) then
+		return
+	end
+	local tag = msg:match(",(%d+)$")
+	if tag and tag == S.tag then
+		S.count.mine = S.count.mine + 1   -- (your own, handed back)
+		return
+	end
+	local who = Ambiguate and Ambiguate(sender, "short") or sender
+	local me = UnitName and UnitName("player")
+	if who == me then
+		return
+	end
+	S.count.got = S.count.got + 1
+	S.from = sender
+	now = now or Now()
+	local r = S.senders[sender]
+	if not r or r.at < now - 60 then
+		r = { at = now, n = 0 }
+		S.senders[sender] = r
+	end
+	r.n = r.n + 1
+	if r.n > T.PER_SENDER then
+		return
+	end
+	if msg == "Q" or msg:match("^Q,%d+$") then
+		return Answer(kind)
+	end
+	local v, id, at, c10, learned = msg:match("^(%d+),(%d+),(%-?%d+),(%d+),(%d+),%a,?%d*$")
+	id, at, learned = tonumber(id), tonumber(at), tonumber(learned)
+	local e = v == "1" and id and Index().byId[id]
+	if not (e and at and learned) or learned > now + T.SKEW or learned < now - T.FORGET then
+		return
+	end
+	local cycle = (tonumber(c10) or 0) / 10
+	if cycle > 0 and abs(cycle - e.loop.cycle) > e.loop.cycle * T.CYCLE_OFF then
+		return
+	end
+	if S.waiting[id] and S.waiting[id] <= learned then
+		S.waiting[id] = nil   -- (another answered with this or fresher: ours stays unsent)
+	end
+	local have = S.db[id]
+	if type(have) == "table" and (Finite(have.learned) or 0) >= learned then
+		return
+	end
+	S.db[id] = { at = at, learned = learned, src = from, who = who, cycle = cycle > 0 and cycle or nil,
+		by = cycle > 0 and "shared" or nil, legs = type(have) == "table" and have.legs or nil }   -- (your crossings kept)
+	Boats.Changed()
+end
+
+-- the channel's own notices kept out of the chat ("Joined Channel: [MelloUI]")
+local function Notice(_, _, _, _, _, _, _, _, _, _, name)
+	return not Secret(name) and name == T.CHANNEL
+end
+
+function Boats.Channel(on)
+	local join, leave = rawget(_G, "JoinTemporaryChannel"), rawget(_G, "LeaveChannelByName")
+	if on then
+		if not ChannelId() and join then
+			pcall(join, T.CHANNEL)
+		end
+		C_Timer.After(T.ASK_AFTER, function()
+			Boats.Ask("CHANNEL")
+		end)
+	elseif ChannelId() and leave then
+		pcall(leave, T.CHANNEL)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- The start: the events, the prefix, the channel a while after
+--------------------------------------------------------------------------------
+
+local EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA",
+	"PLAYER_STOPPED_MOVING", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_ADDON", "GROUP_JOINED" }
+
+local function OnEvent(_, event, a1, a2, a3, a4)
+	if event == "CHAT_MSG_ADDON" then
+		Boats.Receive(a1, a2, a3, a4)
+	elseif event == "CHAT_MSG_MONSTER_YELL" then
+		Boats.Shout(a1)
+	elseif event == "GROUP_JOINED" then
+		Boats.Ask("GROUP")
+	else
+		Nearby()
+	end
+end
+
+function Boats.Start(settings)
+	if type(settings) ~= "table" then
+		return
+	end
+	S.settings = settings
+	if type(settings.boatTimes) ~= "table" then
+		settings.boatTimes = {}
+	end
+	S.db = settings.boatTimes
+	S.on = true
+	local f = S.events
+	if not f then
+		f = CreateFrame("Frame")
+		f:SetScript("OnEvent", OnEvent)
+		S.events = f
+		local CI = C_ChatInfo
+		if CI and CI.RegisterAddonMessagePrefix then
+			pcall(CI.RegisterAddonMessagePrefix, T.PREFIX)
+		end
+		local CU = rawget(_G, "ChatFrameUtil")
+		local add = CU and CU.AddMessageEventFilter or rawget(_G, "ChatFrame_AddMessageEventFilter")
+		if type(add) == "function" then
+			pcall(add, "CHAT_MSG_CHANNEL_NOTICE", Notice)
+		end
+	end
+	for _, event in ipairs(EVENTS) do
+		f:RegisterEvent(event)
+	end
+	C_Timer.After(T.LOOK_AFTER, function()
+		if S.on then
+			Nearby()   -- (the login's own events came before this start)
+		end
+	end)
+	if not S.joinPlanned then
+		S.joinPlanned = true
+		C_Timer.After(T.JOIN_AFTER, function()
+			S.joinPlanned = false
+			if S.on and S.settings then
+				if S.settings.boatsChannel ~= false then
+					Boats.Channel(true)
+				end
+				Boats.Ask("GUILD")
+				Boats.Ask("GROUP")
+			end
+		end)
+	end
+end
+
+function Boats.Stop()
+	S.on = false
+	if S.events then
+		S.events:UnregisterAllEvents()
+	end
+	Boats.Watch(false)
+	Boats.Channel(false)
+end
+
+--------------------------------------------------------------------------------
+-- The map: the boats on their trails, the times at the docks, the tooltips
+--------------------------------------------------------------------------------
+
+local function Mine(e)
+	local side = e.side
+	if side == 0 or side == nil then
+		return true
+	end
+	local f = UnitFactionGroup and Text((UnitFactionGroup("player")))
+	return (side == 1 and f == "Alliance") or (side == 2 and f == "Horde")
+end
+
+local function Ago(age)
+	if age < 60 then
+		return W.Tr(TEXT.moment)
+	elseif age < 3600 then
+		return W.Tr(TEXT.minutes):format(floor(age / 60))
+	end
+	return W.Tr(TEXT.hours):format(floor(age / 3600))
+end
+
+-- where a time came from, said in a line
+function Boats.SourceLine(k, age)
+	local line
+	if k.src == "ride" then
+		line = W.Tr(TEXT.ride):format(Ago(age))
+	elseif k.src == "shout" then
+		line = W.Tr(TEXT.shout):format(Ago(age))
+	else
+		line = W.Tr(TEXT.other):format(k.who or "?", Ago(age))
+	end
+	if age > T.OLD then
+		line = line .. " " .. W.Tr(TEXT.old)
+	end
+	return line
+end
+
+local function LayerOn()
+	local layer = S.pins and S.pins.layers.boats
+	return layer and layer.on and true or false
+end
+
+-- (MapLayers' dock tooltip) a data row's estimate: its line, and the source's
+function Boats.DockLine(row)
+	local hit = LayerOn() and Index().byRow[row]
+	if not hit then
+		return nil
+	end
+	local e, i = hit[1], hit[2]
+	local k, age = Entry(e)
+	if not k then
+		return nil
+	end
+	local wait, leaves = NextIn(e, k, i, Now())
+	local line = wait == 0 and W.Tr(TEXT.inDock):format(Clock(leaves)) or W.Tr(TEXT.nextIn):format(Clock(wait))
+	return line, Boats.SourceLine(k, age)
+end
+
+-- a boat's own tooltip
+local function BoatTip(pin)
+	local e = Index().byId[pin.key]
+	local k, age
+	if e then
+		k, age = Entry(e)
+	end
+	if not k then
+		return nil
+	end
+	local where = Boats.Where(e, k, Now())
+	local dock = e.docks[where.leg or where.dock]
+	local row = dock and dock.row
+	if not row then
+		return nil
+	end
+	local title = W.Tr(TEXT.estimate):format(W.Tr(row[3]))
+	local first = where.leg and W.Tr(TEXT.arrives):format(W.Tr(e.docks[where.leg % #e.docks + 1].row
+		and e.docks[where.leg % #e.docks + 1].row[4] or "?"), Clock(where.arrives))
+		or W.Tr(TEXT.inDock):format(Clock(where.leaves))
+	return title, first .. "\n" .. Boats.SourceLine(k, age)
+end
+
+-- a boat's mark: its kind's (the docks' own, MapLayers' TransportSpec) see-through, with a clock; an old time's fainter
+local function Spec(e, old)
+	local key = (e.kind or 1) .. (old and "o" or "")
+	local spec = S.specs[key]
+	if not spec then
+		local dock = ns.Layers.TransportSpec and ns.Layers.TransportSpec(e.kind or 1)
+		spec = {}
+		for k, v in pairs(dock or {}) do
+			spec[k] = v
+		end
+		spec.icon = spec.icon or (T.ICONS .. (T.MARK[e.kind or 1] or T.MARK[1]))
+		spec.alpha = old and T.ALPHA_OLD or T.ALPHA
+		spec.tip, spec.enter, spec.leave, spec.click = BoatTip, nil, nil, nil
+		spec.corner = T.CORNER
+		spec.sub = (spec.sub or 1) + 1
+		S.specs[key] = spec
+	end
+	return spec
+end
+
+-- a place p of the way along a trail's points (by their lengths, kept a trail)
+local lengths = setmetatable({}, { __mode = "k" })
+local function Along(pts, p)
+	local cum = lengths[pts]
+	if not cum then
+		cum = { 0 }
+		local total = 0
+		for i = 3, #pts - 1, 2 do
+			total = total + sqrt((pts[i] - pts[i - 2]) ^ 2 + (pts[i + 1] - pts[i - 1]) ^ 2)
+			cum[#cum + 1] = total
+		end
+		lengths[pts] = cum
+	end
+	local want = max(0, min(1, p)) * cum[#cum]
+	for j = 2, #cum do
+		if cum[j] >= want then
+			local seg = cum[j] - cum[j - 1]
+			local f = seg > 0 and (want - cum[j - 1]) / seg or 0
+			local i = 2 * j - 3
+			return pts[i] + (pts[i + 2] - pts[i]) * f, pts[i + 1] + (pts[i + 3] - pts[i + 1]) * f
+		end
+	end
+	return pts[#pts - 1], pts[#pts]
+end
+Boats.Along = Along
+
+-- a leg's place on the canvas, p of the way (its trail: MapTrails' own, from the two docks' data points)
+local function OnCanvas(e, leg, p)
+	local row = e.docks[leg] and e.docks[leg].row
+	local Trails, Layers = ns.Trails, ns.Layers
+	if not (row and Trails and Trails.Between and Layers and Layers.WorldPoint) then
+		return nil
+	end
+	e.ends = e.ends or {}
+	local ends = e.ends[leg]
+	if not ends then
+		local ax, ay = Layers.WorldPoint(row[5], row[6], row[7])
+		local bx, by = Layers.WorldPoint(row[11], row[12], row[13])
+		ends = ax and bx and { ax, ay, bx, by } or false
+		e.ends[leg] = ends
+	end
+	if not ends then
+		return nil
+	end
+	local pts, back = Trails.Between(ends[1], ends[2], ends[3], ends[4])
+	if not pts then
+		return nil
+	end
+	return Along(pts, back and 1 - p or p)
+end
+
+-- the docks' times: the soonest of a dock's ways (the one in the dock first)
+local function Notes(now)
+	local pins = S.pins
+	local docks = pins and pins.layers.transports
+	if not docks then
+		return
+	end
+	local on = LayerOn()
+	local index = Index()
+	for _, pin in pairs(docks.pins) do
+		local text, hot
+		local d = on and type(pin.data) == "table" and pin.data.rows
+		if d then
+			local best
+			for _, row in ipairs(d) do
+				local hit = index.byRow[row]
+				local k = hit and Mine(hit[1]) and Entry(hit[1])
+				if k then
+					local wait, leaves = NextIn(hit[1], k, hit[2], now)
+					if wait == 0 then
+						text, hot, best = W.Tr(TEXT.leaves):format(Clock(leaves)), true, -1
+					elseif not best or (best >= 0 and wait < best) then
+						text, best = W.Tr(TEXT.comes):format(Clock(wait)), wait
+					end
+				end
+			end
+		end
+		pins:Note(pin, text, hot)
+	end
+end
+
+-- the boats and the times laid (the map's beat; `now`: the tests')
+function Boats.Lay(now)
+	local pins = S.pins
+	if not pins then
+		return
+	end
+	now = now or Now()
+	local on = LayerOn()
+	local layer = pins.layers.boats
+	local changed = false
+	for _, e in ipairs(Index().list) do
+		local k, age
+		if on and Mine(e) then
+			k, age = Entry(e)
+		end
+		local x, y
+		if k then
+			local where = Boats.Where(e, k, now)
+			if where.leg then
+				x, y = OnCanvas(e, where.leg, where.p)
+			end
+		end
+		if x then
+			pins:Set("boats", e.id, x, y, Spec(e, age > T.OLD))
+			changed = true
+		elseif layer and layer.pins[e.id] then
+			pins:Remove("boats", e.id)
+			changed = true
+		end
+	end
+	if changed then
+		pins:Lay()
+	end
+	Notes(now)
+end
+
+local function Beat(f, elapsed)
+	f.wait = (f.wait or 0) - elapsed
+	if f.wait > 0 then
+		return
+	end
+	local c = S.canvas
+	f.wait = c and c.z and c.z >= T.FAST_FROM and T.MOVE_FAST or T.MOVE_SLOW
+	Boats.Lay()
+end
+
+function Boats.Init(canvas, pins)
+	S.canvas, S.pins = canvas, pins
+	pins:Layer("boats", ns.Layers.T.ORDER.boats)
+	local f = CreateFrame("Frame", nil, canvas.frame)   -- (its beat only while the map shows)
+	f:SetScript("OnUpdate", Beat)
+	S.beat = f
+end
+
+-- a time learned or taken: the map and the minimap at once
+function Boats.Changed()
+	if S.beat then
+		S.beat.wait = 0
+	end
+end
+
+--------------------------------------------------------------------------------
+-- /mellomap boats: what the learning sees -- your place and speed, the watch and the ride, the calls and the
+-- messages, each loop's time. A dump only (the in-game test of the rides): its tables made on the command
+--------------------------------------------------------------------------------
+
+local function Yd(v)
+	return v and ("%.1f"):format(v) or "-"
+end
+
+function Boats.Dump(now)
+	now = now or Now()
+	local out = {}
+	local function Add(...)
+		out[#out + 1] = string.format(...)
+	end
+	local index = Index()
+	local function Name(e, i)
+		local d = e and e.docks[i]
+		return d and d.row and Text(W.Tr(d.row[4])) or ("dock " .. tostring(i))
+	end
+	Add("Learning %s, map layer %s, %d loops (%d matched to the map's docks)", S.on and "on" or "off",
+		not S.pins and "not made yet (the map not opened)" or LayerOn() and "on" or "off", #index.list, (function()
+			local n = 0
+			for _ in pairs(index.byRow) do
+				n = n + 1
+			end
+			return n
+		end)())
+	local cont, x, y = PlayerWorld()
+	if cont then
+		local e, i = DockNear(cont, x, y, 100000)
+		local d = e and e.docks[i]
+		Add("You: continent %d at %.1f, %.1f, speed %s; nearest dock %s (loop %s) %s yd away", cont, x, y,
+			Yd(Speed()), e and Name(e, i) or "-", e and tostring(e.id) or "-",
+			d and Yd(sqrt((d.x - x) ^ 2 + (d.y - y) ^ 2)) or "-")
+	else
+		Add("You: no place in the world right now (GetPlayerMapPosition gave none)")
+	end
+	local watching = S.watch and S.watch:IsShown()
+	Add("Watch: %s (started %d times)", watching and "on" or "off", S.count.watch)
+	local last = S.last
+	if last then
+		Add("Last look: moving %s yd/s, speed %s, carried %s", Yd(last.rate), Yd(last.speed),
+			last.carried and "yes" or "no")
+	end
+	local ride = S.ride
+	if ride then
+		Add("Ride: from %s (loop %s), %s, %d looks, still %d, %s", ride.e and Name(ride.e, ride.from) or "a place off the docks",
+			ride.e and tostring(ride.e.id) or "-", ride.sure and "sure" or "not sure yet", ride.looks, ride.still,
+			ride.far and "gone far" or "near where it left")
+	end
+	if S.count.blank > 0 then
+		Add("Looks with no place while riding: %d", S.count.blank)
+	end
+	local said = { left = "left", arrived = "came into", back = "back where it left, too soon:", off = "stopped off the docks; nearest" }
+	for j = math.max(1, S.traceN - T.TRACE + 1), S.traceN do
+		local t = S.trace[(j - 1) % T.TRACE + 1]
+		Add("  %s ago: %s %s (loop %s)%s", Clock(now - t.at), said[t.what] or t.what, t.e and Name(t.e, t.i) or "-",
+			t.e and tostring(t.e.id) or "-", t.v and (" " .. Yd(t.v) .. (t.what == "left" and " yd/s" or " yd")) or "")
+	end
+	Add("Zeppelin calls heard: %d%s", S.count.calls, S.call and (", the last: " .. S.call) or "")
+	Add("Messages: %d sent (%d of them handed back to you), %d got%s; channel %s", S.count.sent, S.count.mine,
+		S.count.got, S.from and (", the last from " .. S.from) or "",
+		ChannelId() and ("joined (" .. ChannelId() .. ")") or "not joined")
+	for _, e in ipairs(index.list) do
+		local k, age = Entry(e)
+		local title = Name(e, 1) .. " - " .. Name(e, 2)
+		if k then
+			local where = Boats.Where(e, k, now)
+			local at = where.leg and ("sailing to %s, %d%%, in %s"):format(Name(e, where.leg % #e.docks + 1),
+				floor(where.p * 100 + 0.5), Clock(where.arrives))
+				or ("in %s, leaves in %s"):format(Name(e, where.dock), Clock(where.leaves))
+			local by = { loop = "met twice", leg = "from a crossing", shared = "sent" }
+			local timed = {}
+			for j = 1, #e.docks do
+				local v = type(k.legs) == "table" and Finite(k.legs[j])
+				if v then
+					timed[#timed + 1] = ("%s to %s %ss"):format(Name(e, j), Name(e, j % #e.docks + 1), Yd(v))
+				end
+			end
+			Add("  %d %s: %s; from %s%s %s ago, loop %ss (%s; data %ss)%s", e.id, title, at, k.src or "?",
+				k.who and (" " .. k.who) or "", Clock(age), Yd(Times(e, k).c),
+				HELD[k.by] and by[k.by] or (#timed > 0 and "from your crossings") or "the data's", Yd(e.loop.cycle),
+				#timed > 0 and ("; timed: " .. table.concat(timed, ", ")) or "")
+		else
+			Add("  %d %s: not known yet", e.id, title)
+		end
+	end
+	return table.concat(out, "\n")
+end
+
+--------------------------------------------------------------------------------
+-- The minimap: the boats round you, as the map lays them (the minimap wears what the map wears)
+--------------------------------------------------------------------------------
+
+-- a world place on Route's minimap yards: the continent's map place is linear in the world's yards (worked out once a
+-- continent from three places)
+local affine = {}
+local function RouteYards(cont, x, y)
+	local a = affine[cont]
+	if a == nil then
+		a = false
+		local CM = C_Map
+		if CM and CM.GetMapPosFromWorldPos and CreateVector2D then
+			local p = {}
+			for i, v in ipairs({ { 0, 0 }, { 1000, 0 }, { 0, 1000 } }) do
+				local ok, mapID, pos = pcall(CM.GetMapPosFromWorldPos, cont, CreateVector2D(v[1], v[2]))
+				local px, py
+				if ok and type(pos) == "table" and pos.GetXY then
+					px, py = pos:GetXY()
+				end
+				p[i] = Finite(mapID) and Finite(px) and Finite(py) and { mapID, px, py } or nil
+			end
+			if p[1] and p[2] and p[3] and p[1][1] == p[2][1] and p[1][1] == p[3][1] then
+				a = { map = p[1][1], x0 = p[1][2], y0 = p[1][3], xx = (p[2][2] - p[1][2]) / 1000,
+					yx = (p[2][3] - p[1][3]) / 1000, xy = (p[3][2] - p[1][2]) / 1000, yy = (p[3][3] - p[1][3]) / 1000 }
+			end
+		end
+		affine[cont] = a
+	end
+	local R = MelloUI.Route
+	if not (a and R and R.ToYards) then
+		return nil
+	end
+	local mx, my = a.x0 + a.xx * x + a.xy * y, a.y0 + a.yx * x + a.yy * y
+	local ok, c, yx, yy = pcall(R.ToYards, a.map, mx, my)
+	if ok then
+		return c, yx, yy
+	end
+	return nil
+end
+
+-- a leg's world place, p of the way: along its course while the course reaches the next dock, else straight
+local function OnWorld(e, leg, p)
+	local a = e.docks[leg]
+	local b = e.docks[leg % #e.docks + 1]
+	if not (a and b) or a.cont ~= b.cont then
+		return nil
+	end
+	local course = a.row and a.row[15]
+	if type(course) == "table" and #course >= 4 and abs(course[#course - 1] - b.x) < T.DOCK
+		and abs(course[#course] - b.y) < T.DOCK then
+		local x, y = Along(course, p)
+		return a.cont, x, y
+	end
+	return a.cont, a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p
+end
+
+local function MiniEnter(f)
+	local title, body = BoatTip({ key = f.id })
+	if title then
+		W.ShowTooltip(f, title, body, nil, "ANCHOR_CURSOR")
+	end
+end
+
+local function MiniLeave()
+	GameTooltip:Hide()
+end
+
+local function MiniMark(i, frame)
+	local f = S.mini.marks[i]
+	if not f then
+		f = CreateFrame("Frame", nil, frame)
+		f:SetFrameLevel(frame:GetFrameLevel() + 1)
+		f.icon = f:CreateTexture(nil, "ARTWORK")
+		f.icon:SetAllPoints(f)
+		if f.SetMouseClickEnabled then
+			f:EnableMouse(true)
+			f:SetMouseClickEnabled(false)
+			f:SetScript("OnEnter", MiniEnter)
+			f:SetScript("OnLeave", MiniLeave)
+			f:SetScript("OnHide", MiniLeave)
+		end
+		S.mini.marks[i] = f
+	end
+	return f
+end
+
+-- Route's minimap layer's tick (cont nil: hidden)
+function Boats.MiniDraw(cont, round, R, RX, RY)
+	local Route = MelloUI.Route
+	local frame = Route and Route.MinimapFrame()
+	local n = 0
+	if cont and frame and LayerOn() ~= false then
+		local now = Now()
+		local Offset, m = Route.MinimapOffset, T.MINI_SIZE / 2
+		for _, e in ipairs(Index().list) do
+			local k, age
+			if Mine(e) then
+				k, age = Entry(e)
+			end
+			local where = k and Boats.Where(e, k, now)
+			if where and where.leg then
+				local wc, wx, wy = OnWorld(e, where.leg, where.p)
+				local c, yx, yy
+				if wc then
+					c, yx, yy = RouteYards(wc, wx, wy)
+				end
+				if c == cont then
+					local gx, gy = Offset(yx, yy)
+					local inside
+					if round then
+						inside = gx * gx + gy * gy <= (R - m) * (R - m)
+					else
+						inside = abs(gx) <= RX - m and abs(gy) <= RY - m
+					end
+					if inside then
+						n = n + 1
+						local f = MiniMark(n, frame)
+						if f.kind ~= e.kind then
+							f.kind = e.kind
+							W.Icon(f.icon, T.MARK[e.kind or 1] or T.MARK[1])
+						end
+						f.id = e.id
+						f.icon:SetAlpha(age > T.OLD and T.ALPHA_OLD or T.ALPHA)
+						Route.MarkPlace(f, T.MINI_SIZE, frame, "CENTER", gx, gy)
+					end
+				end
+			end
+		end
+	end
+	for i = n + 1, S.mini.n do
+		S.mini.marks[i]:Hide()
+	end
+	S.mini.n = n
+end
+
+-- (Map.lua: its OnEnable and OnDisable, the switch) the minimap's boats wanted or not
+function Boats.Mini(on)
+	local R = MelloUI.Route
+	if type(R) == "table" and type(R.WantMinimap) == "function" and type(R.ToYards) == "function" then
+		R.WantMinimap(T.OWNER, on and Boats.MiniDraw or nil)
+	end
+end
+
+return Boats

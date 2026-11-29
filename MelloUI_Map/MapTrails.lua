@@ -40,7 +40,7 @@
 
 local _, ns = ...
 local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
-local ipairs, type, sqrt, floor = ipairs, type, math.sqrt, math.floor
+local ipairs, type, sqrt, floor, abs = ipairs, type, math.sqrt, math.floor, math.abs
 
 local Trails = {}
 ns.Trails = Trails
@@ -62,6 +62,7 @@ local T = {
 	STUB_ALPHA = 0.8,    -- ... its strength at the dock
 	FROM = 1.15,         -- (2.1.98) the docks' own zoom (MapLayers' PLACES_FROM): no line where no dock shows
 	HOT_NEAR = 1.5,      -- world units: a way's end this near a pointed dock is that dock's
+	SAME = 0.05,         -- (2.1.98) world units: a trail's end this near a dock's point is that dock (Trails.Between)
 	ZOOM_STEP = 1.1,     -- the width and the stretches again when the zoom moved by this factor
 	FADE = 1.3,          -- a stub's fade along its way (alpha (1 - share) ^ FADE)
 	MAX_LINES = 2400,    -- the Lines at most
@@ -455,6 +456,26 @@ function Trails.Hot(pin)
 	if S.shown and S.holder and S.k then
 		Lay()
 	end
+end
+
+-- (2.1.98; MapBoats: the estimated boats sail the trails) the trail between two docks' canvas points: its points
+-- (x, y, ... world units, from a to b as it was built) and whether it runs from b to a; nil without one (worked out at
+-- the map's first open), and for a fading stub (its far end on a map the world does not show)
+function Trails.Between(ax, ay, bx, by)
+	for _, t in ipairs(S.trails or {}) do
+		local p = t.pts
+		if not t.fade then
+			local n = #p
+			if abs(p[1] - ax) < T.SAME and abs(p[2] - ay) < T.SAME and abs(p[n - 1] - bx) < T.SAME
+				and abs(p[n] - by) < T.SAME then
+				return p, false
+			elseif abs(p[1] - bx) < T.SAME and abs(p[2] - by) < T.SAME and abs(p[n - 1] - ax) < T.SAME
+				and abs(p[n] - ay) < T.SAME then
+				return p, true
+			end
+		end
+	end
+	return nil
 end
 
 -- (the tests, the dump) the trails worked out and the Lines laid now

@@ -106,6 +106,9 @@
 --                                    shown at that zoom, and counted on that mark's badge (pin.behind)
 --   opts.under = true                (a layer's) a pin of it inside a zone's name is not shown at that zoom (the
 --                                    names' boxes: pins.nameBoxes(k, z), MapLayers' NameBoxes)
+-- (2.1.98, MapBoats: the estimated boats and the docks' times)
+--   spec.corner = icon               a small picture in the count's badge, where a pin holds no count (a boat's clock)
+--   pins:Note(pin, text, hot)        a short text in a small pill under the pin (nil: none), in the gold of `hot`
 --   opts.hub = spec                  (a layer's) below T.HUB_TO its pins within T.HUB_PX gather, T.HUB_MIN or more
 --                                    becoming one hub in this look (pin.hub; its own spec kept in pin.ownSpec): its
 --                                    members' three most common pictures inside it, its count on the badge
@@ -138,6 +141,9 @@ local T = {
 	RING_STEP = 0.8,    -- a pin stepping aside: rings this share of its size apart, two of them, eight places a ring
 	BADGE = 12,         -- the count's badge (px), its middle this share of the pin's size right and down of the pin's
 	BADGE_AT = { 0.38, 0.32 },
+	NOTE_H = 15,        -- (2.1.98) a pin's note: its pill's height, the text's room either side, its gap under the pin
+	NOTE_PAD = 6,
+	NOTE_GAP = 2,
 	COUNT = "map_count",   -- (qu-04) the count's picture where a look draws its own (Skin.ICON, a look's set)
 	FRAME_EMBLEM = 0.72,   -- (qu-04) an emblem inside a look's own seal picture (Oldschool's frame): this share of it
 	LABEL_GAP = { 4, 14 },   -- px from a pin's edge a name may stand, the near ring first
@@ -312,6 +318,9 @@ local function HideTex(pin)
 			for _, kid in ipairs(tex.kids) do
 				kid:Hide()
 			end
+		end
+		if tex.note then
+			tex.note:Hide()   -- (2.1.98: its note)
 		end
 		if tex.label then
 			tex.label.fs:Hide()
@@ -611,7 +620,7 @@ local function LayBadge(b, force)
 	end
 end
 
-local function Badge(pin, tex)
+local function Badge(pin, tex, round)
 	local b = tex.badge
 	if not b then
 		local W = MelloUI.Widgets
@@ -635,7 +644,8 @@ local function Badge(pin, tex)
 		tex.badge = b
 		badges[b] = true
 	end
-	local plain = pin.spec.plain and true or false
+	-- (2.1.98: `round`, a corner's picture: MelloUI's own round badge in every look, as the sketch drew it)
+	local plain = (pin.spec.plain or round) and true or false
 	local changed = b.plain ~= plain
 	b.plain = plain
 	LayBadge(b, changed)
@@ -736,6 +746,65 @@ end
 
 -- (2.1.0) a laid pin's count and name as the pins kept apart say (on the lay after they were worked out, or after its
 -- texture changed)
+-- (2.1.98, MapBoats) a pin's note: a short text in a small pill under it (the level pills' shape, innerPanel in a
+-- trim edge; the text and the edge gold while `hot`), made the first time the pin has one
+local function NoteShow(pin, tex)
+	local text = pin.note
+	local nt = tex.note
+	if not text then
+		if nt then
+			nt:Hide()
+		end
+		return
+	end
+	local W = MelloUI.Widgets
+	if not nt then
+		local lf = pin.layer.frame
+		nt = CreateFrame("Frame", nil, lf)
+		nt:SetFrameLevel(lf:GetFrameLevel() + 1)
+		nt:EnableMouse(false)
+		nt.edge = nt:CreateTexture(nil, "ARTWORK", nil, 1)
+		nt.edge:SetAllPoints()
+		MelloUI.Icons.Set(nt.edge, "pad_pill_disc", T.NOTE_H)
+		nt.disc = nt:CreateTexture(nil, "ARTWORK", nil, 2)
+		nt.disc:SetPoint("TOPLEFT", 1, -1)
+		nt.disc:SetPoint("BOTTOMRIGHT", -1, 1)
+		MelloUI.Icons.Set(nt.disc, "pad_pill_disc", T.NOTE_H)
+		W.Paint(nt.disc, "innerPanel", "vertex")
+		nt.text = nt:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		nt.text:SetPoint("CENTER", 0, 0)
+		tex.note = nt
+	end
+	if nt.said ~= text then
+		nt.said = text
+		nt.text:SetText(text)
+		nt:SetSize(floor((Finite(nt.text:GetStringWidth()) or 30) + 2 * T.NOTE_PAD + 0.5), T.NOTE_H)
+	end
+	local hot = pin.noteHot and true or false
+	if nt.hot ~= hot then
+		nt.hot = hot
+		W.Paint(nt.edge, hot and "selectedTrim" or "trim", "vertex")
+		W.Paint(nt.text, hot and "selectedTrim" or "text", "text")
+	end
+	nt:ClearAllPoints()
+	nt:SetPoint("TOP", tex, "BOTTOM", 0, -T.NOTE_GAP)
+	nt:Show()
+end
+
+-- a pin's note set (nil: none): drawn at once where the pin shows
+function Pins:Note(pin, text, hot)
+	if not pin or (pin.note == text and (pin.noteHot and true or false) == (hot and true or false)) then
+		return
+	end
+	pin.note, pin.noteHot = text, hot and true or nil
+	local tex = pin.tex
+	if tex and pin.shown and not pin.spec.frame then
+		NoteShow(pin, tex)
+	elseif tex and tex.note and not text then
+		tex.note:Hide()
+	end
+end
+
 local function Extras(self, pin, tex)
 	pin.apartAt = self.apartGen
 	if tex.disc and pin.spec.disc and not tex.own then
@@ -753,13 +822,35 @@ local function Extras(self, pin, tex)
 	if tex.lead and tex.leadOn then
 		tex.lead:Show()
 	end
-	-- (2.1.98, pick 4) the count: the pins it holds and the ones that gave way to it
+	-- (2.1.98, pick 4) the count: the pins it holds and the ones that gave way to it; (2.1.98) without one, the
+	-- spec's corner picture in the badge
 	local n = (pin.members and #pin.members or 1) + (pin.behind or 0)
-	if n > 1 then
-		local b = Badge(pin, tex)
-		if b.n ~= n then
-			b.n = n
-			b.num:SetText(n)
+	local corner = n <= 1 and pin.spec.corner
+	if n > 1 or corner then
+		local b = Badge(pin, tex, corner and true or nil)
+		if corner then
+			local pic = b.pic
+			if not pic then
+				pic = b:CreateTexture(nil, "ARTWORK", nil, 3)
+				pic:SetAllPoints()
+				MelloUI.Widgets.Paint(pic, "text", "vertex")
+				b.pic = pic
+			end
+			if b.picIcon ~= corner then
+				b.picIcon = corner
+				MelloUI.Icons.Set(pic, corner, T.BADGE)
+			end
+			pic:Show()
+			b.num:Hide()
+		else
+			if b.pic then
+				b.pic:Hide()
+			end
+			b.num:Show()
+			if b.n ~= n then
+				b.n = n
+				b.num:SetText(n)
+			end
 		end
 		local s = PinPx(pin.spec)
 		b:ClearAllPoints()
@@ -768,6 +859,7 @@ local function Extras(self, pin, tex)
 	elseif tex.badge then
 		tex.badge:Hide()
 	end
+	NoteShow(pin, tex)
 	-- (2.1.98, pick 4) a hub's pictures: its members' most common kinds, inside its seal
 	local kids = tex.kids
 	local icons = pin.hub and pin.hubIcons

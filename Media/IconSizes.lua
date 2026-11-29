@@ -39,6 +39,7 @@ ns.MelloUI.IconSizes = {
 		["Icons\\Faction\\Alliance"] = 128,
 		["Icons\\Faction\\Horde"] = 128,
 		["Textures\\Icons\\arrow_player"] = 128,
+		["Textures\\Icons\\badge_clock"] = 64,
 		["Textures\\Icons\\badge_disc"] = 64,
 		["Textures\\Icons\\badge_edge"] = 64,
 		["Textures\\Icons\\bag_backpack"] = 128,

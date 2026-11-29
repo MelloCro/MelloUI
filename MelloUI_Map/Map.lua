@@ -50,6 +50,7 @@ local Kit = MelloUI.Kit
 local Canvas, Pins, Layers, Log, Search = ns.Canvas, ns.Pins, ns.Layers, ns.QuestLog, ns.Search
 local AddonPins, Objectives = ns.AddonPins, ns.Objectives
 local Town = ns.TownMarks   -- (2.1.53: the town marks, MapTownMarks.lua)
+local Boats = ns.Boats   -- (2.1.98: the boats and zeppelins, estimated: MapBoats.lua)
 local Levels = ns.Levels    -- (2.1.55: the level labels, MapLevels.lua)
 local Trails = ns.Trails  -- (2.1.0: the boats' and the zeppelins' trails, MapTrails.lua)
 local Dungeon = ns.Dungeon -- (2.1.0: a dungeon's own plan inside one, MapDungeon.lua)
@@ -89,7 +90,7 @@ local TEXT = {
 	pinShared = "Shared pin",
 	pinNoShare = "You have no pin to share: Ctrl-click on the map to set one.",
 	open = "Open The Map",
-	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you",
+	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you | /mellomap boats: what the boat estimates learned",
 	off = "The map is off: switch it on in /mello (Quests and travel > Map).",
 	you = "You",       -- (2.1.41: the footer's coordinates)
 	mouse = "Mouse",
@@ -123,6 +124,9 @@ local SWITCHES = {
 	{ key = "spirits", label = "Spirit healers", layers = { "spirits" }, group = 2, icon = "svc_spirit" },
 	{ key = "transports", label = "Boats, zeppelins and portals", layers = { "transports" }, trails = true, group = 2,
 	  icon = "pin_boat" },
+	-- (2.1.98; the user's pick "C" of worldmap_sketch/boats) where the boats and zeppelins are now, worked out from their
+	-- loops (MapBoats.lua), and the times at their docks: on as the docks
+	{ key = "boats", label = "Boats and zeppelins (estimated)", layers = { "boats" }, group = 2, icon = "pin_boat" },
 	{ key = "entrances", label = "Dungeons and raids", layers = { "entrances" }, group = 2, icon = "pin_dungeon" },
 	-- (2.1.0, qu-01) the capitals and the towns the world map names
 	{ key = "places", label = "Cities and towns", layers = { "places", "towns" }, group = 2, icon = "svc_inn" },
@@ -173,11 +177,14 @@ M = MelloUI:RegisterModule("Map", {
 	enabledByDefault = true,
 	-- (2.1.39: iconScale, the title row's slider; 2.1.41: coords, the footer's coordinates; 2.1.42: fog, Fog Of War)
 	-- (2.1.98: waves, the painted map's moving swell)
-	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true },
+	-- (2.1.98: boatsShare, boatsChannel -- the boats' times swapped with your party and guild, with every MelloUI player)
+	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
+		boatsShare = true, boatsChannel = true },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
-	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI" },
+	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",
@@ -199,6 +206,12 @@ M = MelloUI:RegisterModule("Map", {
 		-- one place the Animations page (Core/ConfigLayout.lua)
 		{ type = "toggle", key = "waves", name = "Animated Waves", new = "2.1.98",
 		  desc = "On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still." },
+		-- (2.1.98; the user's pick of worldmap_sketch/boats: "your rides, party and guild, every MelloUI player, zeppelin
+		-- shouts") MapBoats' sharing: the times you learn go out, others' come in
+		{ type = "toggle", key = "boatsShare", name = "Share Boat Times", new = "2.1.98",
+		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
+		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player", new = "2.1.98",
+		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
 	},
 })
 
@@ -636,6 +649,10 @@ local function SetLayer(key, on)
 	end
 	if key == "spirits" then
 		Layers.MiniSpirits(on and M.isEnabled)   -- (2.1.92: the spirit healers on the minimap, by the same switch)
+	end
+	if key == "boats" then
+		Boats.Mini(on and M.isEnabled)   -- (2.1.98: the estimated boats on the minimap, by the same switch)
+		Boats.Changed()
 	end
 	-- (2.1.55) the level labels' switches: their pills, badges and lines laid again, the minimap's too
 	Levels.Changed(key)
@@ -1168,6 +1185,7 @@ local function Build()
 		Trails.Init(canvas)
 	end
 	AddonPins.Init(canvas, pins)
+	Boats.Init(canvas, pins)   -- (2.1.98: the estimated boats' layer and its beat)
 	Levels.Init(canvas, pins)
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
@@ -1902,6 +1920,8 @@ function M:OnEnable(db)
 	Waves()   -- (2.1.98)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
+	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
+	Boats.Mini(LayerOn("boats"))   -- (2.1.98: the estimated boats there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
 	AddonPins.MiniRares(true)   -- (2.1.57: another addon's rares off the minimap while RareScanner's stand there)
 	Levels.Mini(true)   -- (2.1.55: the pills and fishing badges there, by the same switches)
@@ -1915,6 +1935,8 @@ function M:OnSettingChanged(key, _, db)
 		Fog()
 	elseif key == "waves" then
 		Waves()
+	elseif key == "boatsChannel" then
+		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	end
 end
 
@@ -1939,6 +1961,8 @@ function M:OnDisable()
 	Dungeon.Listen(false)
 	Layers.MiniFlights(false)   -- (2.1.50)
 	Layers.MiniSpirits(false)   -- (2.1.92)
+	Boats.Stop()   -- (2.1.98)
+	Boats.Mini(false)
 	Town.Mini(false)   -- (2.1.53)
 	AddonPins.MiniRares(false)   -- (2.1.57)
 	Levels.Mini(false)   -- (2.1.55)
@@ -1963,6 +1987,8 @@ SlashCmdList.MELLOMAP = function(msg)
 		MelloUI:ShowText("Map", Dump())
 	elseif cmd == "vehicles" then   -- (2.1.98: what the client says of the boats and zeppelins near you; Vehicles)
 		MelloUI:ShowText("Map: vehicles", Vehicles())
+	elseif cmd == "boats" then   -- (2.1.98: what the boat estimates learned and see; MapBoats' Dump)
+		MelloUI:ShowText("Map: boats", Boats.Dump())
 	elseif cmd == "here" then   -- (2.1.52: what lies under the mouse; Here)
 		MelloUI:ShowText("Map: under the mouse", Here())
 	elseif cmd == "share" then

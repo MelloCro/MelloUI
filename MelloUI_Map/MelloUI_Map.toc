@@ -12,10 +12,12 @@ MapData.lua
 MapFills.lua
 MapDungeons.lua
 MapPainted.lua
+MapLoops.lua
 MapCanvas.lua
 MapPins.lua
 MapLayers.lua
 MapTrails.lua
+MapBoats.lua
 MapAddonPins.lua
 MapTownMarks.lua
 MapWaters.lua

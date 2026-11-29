@@ -82,7 +82,7 @@ local T = {
 	-- over the group, as the game's own map stacks it (Blizzard_WorldMap.lua: PIN_FRAME_LEVEL_CORPSE after the group's)
 	SPIRITS_AGAIN = 5,       -- (2.1.92) ... their list asked again this often while Questie's is not ready yet
 	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
-		flights = 14, quests = 20,
+		flights = 14, boats = 15, quests = 20,   -- (2.1.98: boats, MapBoats' estimated ones, over their docks)
 		gossip = 26,
 		route = 30, waypoint = 32, group = 40, corpse = 45, player = 50 },
 	GOSSIP_ICON = "chat_general",   -- a guard's directions: the speech bubble (the game's gossip icon in MapAddonPins too)
@@ -104,8 +104,9 @@ local T = {
 	LEVEL_H = 8,             -- ... the line's height in the names' room
 	-- the names' size by the zoom ("we need to tune the Font sizes to not take that much space"): NAME_SMALL of the
 	-- face at the world's and a continent's zoom, NAME_FULL from a zone's (NAME_FULL_AT); the level line LEVEL_SCALE
-	-- of its small face at every zoom. (The user, 2026-11-28: "many zone names dont even appear": the sketch's 11, 13
-	-- and 10 px were drawn on the simulator's picture of the map, 1.4063 of its px a UI unit -- 7.8, 9.2 and 7.1 units)
+	-- of its small face at every zoom. (The user, 2026-11-28: "many zone names dont even appear" -- at the sketch's
+	-- size, 0.69 / 0.81 of the 17-unit title face, a continent's zoom on the user's map left out a third of the names:
+	-- smaller than the sketch now, and stepping aside; seen in game, "Looks good")
 	NAME_SMALL = 0.49,
 	NAME_FULL = 0.58,
 	NAME_FULL_AT = 2.5,
@@ -791,20 +792,38 @@ end
 -- transports: one pin a dock, every way from it on hover (2.1.0: docks that touch, every way from each, the harbour
 -- named once)
 local tipLines = {}
+-- (2.1.98, MapBoats) a way's line with its boat's estimate ("Boat to Ratchet: Next one in about 2:10"), and the
+-- estimate's source (the freshest of the dock's, said once at the end)
+local function WayLine(d, j, line)
+	local Boats = ns.Boats
+	local est, src = nil, nil
+	if Boats and type(d.rows) == "table" and d.rows[j] then
+		est, src = Boats.DockLine(d.rows[j])
+	end
+	line = W.Tr(line)
+	return est and W.Tr("%s: %s"):format(line, est) or line, src
+end
 local function DockTip(pin)
 	if not pin.members then
-		local lines = {}
-		for _, line in ipairs(pin.data.lines or EMPTY) do
-			lines[#lines + 1] = W.Tr(line)
+		local lines, source = {}, nil
+		for j, line in ipairs(pin.data.lines or EMPTY) do
+			local src
+			lines[#lines + 1], src = WayLine(pin.data, j, line)
+			source = source or src
 		end
+		lines[#lines + 1] = source
 		return W.Tr(pin.data.title), table.concat(lines, "\n")
 	end
 	wipe(tipLines)
+	local source
 	for _, m in ipairs(pin.members) do
 		local d = m.data
 		local other = type(d) == "table" and d.title ~= pin.data.title and d.title
-		for _, line in ipairs(type(d) == "table" and d.lines or EMPTY) do
-			line = other and W.Tr("%s: %s"):format(W.Tr(other), W.Tr(line)) or W.Tr(line)
+		for j, line in ipairs(type(d) == "table" and d.lines or EMPTY) do
+			local src
+			line, src = WayLine(d, j, line)
+			source = source or src
+			line = other and W.Tr("%s: %s"):format(W.Tr(other), line) or line
 			local said = false
 			for _, l in ipairs(tipLines) do
 				if l == line then
@@ -817,6 +836,7 @@ local function DockTip(pin)
 			end
 		end
 	end
+	tipLines[#tipLines + 1] = source
 	tipLines[#tipLines + 1] = W.Tr(TEXT.spread)   -- (its click glides in until they part, as a door's and a quest's)
 	return W.Tr(pin.data.title), table.concat(tipLines, "\n")
 end
@@ -830,6 +850,7 @@ local function TransportSpec(kind)
 	end
 	return spec
 end
+Layers.TransportSpec = TransportSpec   -- (2.1.98: MapBoats' boats wear their docks' mark)
 
 local function Transports()
 	local pins, side, data = S.pins, Side(), Data()
@@ -844,7 +865,7 @@ local function Transports()
 				local key = floor(wx * 4) .. ":" .. floor(wy * 4)
 				local dock = docks[key]
 				if not dock then
-					dock = { title = row[4], lines = {}, kind = kind }
+					dock = { title = row[4], lines = {}, rows = {}, kind = kind }   -- (2.1.98: rows, MapBoats')
 					docks[key] = dock
 					local pin = pins:Set("transports", key, wx, wy, TransportSpec(kind))
 					if pin then
@@ -852,6 +873,7 @@ local function Transports()
 					end
 				end
 				dock.lines[#dock.lines + 1] = row[3]
+				dock.rows[#dock.rows + 1] = row
 			end
 		end
 	end
