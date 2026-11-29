@@ -204,13 +204,13 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly." },
 		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
 		-- one place the Animations page (Core/ConfigLayout.lua)
-		{ type = "toggle", key = "waves", name = "Animated Waves", new = "2.1.98",
+		{ type = "toggle", key = "waves", name = "Animated Waves",
 		  desc = "On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still." },
 		-- (2.1.98; the user's pick of worldmap_sketch/boats: "your rides, party and guild, every MelloUI player, zeppelin
 		-- shouts") MapBoats' sharing: the times you learn go out, others' come in
-		{ type = "toggle", key = "boatsShare", name = "Share Boat Times", new = "2.1.98",
+		{ type = "toggle", key = "boatsShare", name = "Share Boat Times",
 		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
-		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player", new = "2.1.98",
+		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player",
 		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
 	},
 })
