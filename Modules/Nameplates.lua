@@ -52,6 +52,7 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		questIconSize = 22,
 		threatLine = true,
 		threatColours = false,   -- (2.1.53) the health bar coloured by threat and your role
+		threatPet = false,       -- (2.1.102) the threat line and colours in your fights with your pet out, solo too
 		-- (2.1.53) its three colours, each a colour wheel's (W.ColourValue), starting on the meaning colours
 		threatSafeColour = "meaning:threatSafe", threatCloseColour = "meaning:threatClose",
 		threatAggroColour = "meaning:threatAggro",
@@ -131,6 +132,10 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		  desc = "In group fights, a thin line on an enemy's bar showing how close it is to turning on you. For tanks, it turns red when you lose a mob." },
 		-- (2.1.53; the user, 2026-11-15: "i need a checkbox to enable Custom Threat Nameplate Healthbar colours depending
 		-- on the Role") M.THREAT_TINT
+		-- (2.1.102; Wolvegrimm on Discord: "can we have threat mechanics like the line and color for classes that have
+		-- pets? essentially make it so we are always in a group") Threat.HasPet
+		{ type = "toggle", key = "threatPet", name = "With Your Pet", new = "2.1.102",
+		  desc = "Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have." },
 		{ type = "toggle", key = "threatColours", name = "Threat Colours By Role",
 		  desc = "In group fights, an enemy's health bar takes a colour by its threat on you and your role. Tanks see the mobs they hold, are losing and have lost; healers and damage dealers see the mobs about to turn on them and the ones that have." },
 		-- (2.1.53; the user's pick A of the Threat Colours Picks sketch, one colour a state for every role, then "Yes, add
@@ -2698,10 +2703,11 @@ local function ThreatOn()
 		and M.ThreatLineHere()
 end
 
--- a group fight: the player in combat, in a party or a raid
+-- a group fight: the player in combat, in a party or a raid; (2.1.102, With Your Pet) or with the pet out
 local function GroupFight()
 	local ok, fighting = pcall(UnitAffectingCombat, "player")
-	return ok and fighting == true and Threat.Grouped()
+	return ok and fighting == true
+		and (Threat.Grouped() or (M.db ~= nil and M.db.threatPet == true and Threat.HasPet()))
 end
 
 local function ThreatLine(uf)
@@ -2958,7 +2964,7 @@ local function HideAllThreat()
 end
 
 local THREAT_EVENTS = { "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_REGEN_DISABLED",
-	"PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE" }
+	"PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE", "UNIT_PET" }
 
 local QUEST_EVENTS = {
 	"QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN",
@@ -3880,6 +3886,11 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
 		ThreatAll()
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		HideAllThreat()
+	elseif event == "UNIT_PET" then
+		-- (2.1.102, With Your Pet: a pet called or sent away in a fight)
+		if not Secret(unit) and unit == "player" then
+			ThreatAll()
+		end
 	elseif event == "UNIT_NAME_UPDATE" then
 		Plate.OnNameUpdate(unit)
 	else
@@ -4062,7 +4073,7 @@ function M:OnSettingChanged(key, value, db)
 		return
 	end
 	-- (2.1.53: either switch keeps the threat events; a threat colour picked: the plates coloured again)
-	if key == "threatLine" or key == "threatColours" or M.THREAT_KEYS[key] then
+	if key == "threatLine" or key == "threatColours" or key == "threatPet" or M.THREAT_KEYS[key] then
 		RegisterThreatEvents(ThreatOn())
 		if ThreatOn() then
 			ThreatAll()

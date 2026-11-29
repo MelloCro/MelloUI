@@ -177,6 +177,11 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.102", lines = {
+		"Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out.",
+		"Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time.",
+		"Quest log: shift-click a reward to link it in chat, ctrl-click to try it on.",
+	} },
 	{ version = "2.1.101", lines = {
 		"Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies.",
 		"Fight History: click anyone for their spells, and see who died, to what, and what hit them.",
@@ -200,11 +205,6 @@ local CHANGELOG = {
 		"Map: water in its true colours, waves rolling in, cave entrances marked.",
 		"Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks.",
 	} },
-	{ version = "2.1.97", lines = {
-		"Route: type /way 45.2 63.8 to be shown the way there.",
-		"Route: coordinates in chat become a link. Click one for the way there.",
-		"Map: every entrance of a dungeon shows, such as Uldaman's side entrance.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -215,11 +215,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
 	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
 	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
 	["2.1.99"] = { "=map", "=map" },
 	["2.1.98"] = { "=map", "=map", "=map", "=map", "=map", "Map.waves", "=map" },
-	["2.1.97"] = { false, "Route.chatCoords", "=map" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

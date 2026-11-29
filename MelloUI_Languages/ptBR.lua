@@ -1476,6 +1476,11 @@ Lang:Add("ptBR", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "O item usável de uma missão ao lado dela. Clique para usá-lo, em combate também: a lista fica parada para que os itens continuem sob o mouse.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Rastreador de missões: itens de missão podem ser usados em combate. A lista fica parada até o combate acabar.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Placas: os nomes que você oculta para PNJs amistosos, o do seu ajudante também, continuam ocultos depois de um combate ou de revivê-lo.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Placas: Com seu ajudante mostra a linha e as cores de ameaça em lutas solo enquanto seu ajudante está fora.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Sair do jogo com o Route ficou mais rápido: o que você andou é guardado e somado aos caminhos do Route na próxima vez.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Registro de missões: Shift-clique numa recompensa a vincula no chat, Ctrl-clique a prova em você.", -- draft
+	["With Your Pet"] = "Com seu ajudante", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Seu ajudante conta como grupo: a linha de ameaça e as cores de ameaça aparecem nas suas lutas enquanto seu ajudante está fora, solo também. Você vê os inimigos prestes a deixar seu ajudante por você, e os que já deixaram.", -- draft
 	["Progress Motion"] = "Animação de progresso", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "As contagens rolam até o novo número, objetivos concluídos ganham um visto e uma missão concluída se acende.", -- draft
 	["Nearest First"] = "Mais próximo primeiro", -- draft

@@ -1476,6 +1476,11 @@ Lang:Add("koKR", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "퀘스트의 사용 가능한 아이템이 옆에 표시됩니다. 클릭하면 사용하며 전투 중에도 됩니다. 이때 목록이 멈춰 있어 아이템이 마우스 아래에 그대로 있습니다.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "퀘스트 추적기: 전투 중에도 퀘스트 아이템을 사용할 수 있습니다. 전투가 끝날 때까지 목록이 멈춰 있습니다.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "이름표: 우호적 NPC에서 숨긴 이름은 소환수 이름도 포함해 전투 후나 부활 후에도 숨겨진 채로 있습니다.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "이름표: 소환수와 함께를 켜면 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 색이 보입니다.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Route를 켠 채 로그아웃이 더 빨라졌습니다: 걸은 길은 보관되었다가 다음에 Route의 길에 더해집니다.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "퀘스트 목록: 보상을 Shift-클릭하면 대화창에 링크하고, Ctrl-클릭하면 착용해 봅니다.", -- draft
+	["With Your Pet"] = "소환수와 함께", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "소환수를 파티로 칩니다: 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 위협 색이 보입니다. 소환수를 떠나 당신에게 오려는 적과 이미 온 적을 볼 수 있습니다.", -- draft
 	["Progress Motion"] = "진행 움직임", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "개수가 새 숫자로 굴러가고, 완료한 임무에 체크, 완료한 퀘스트가 빛납니다.", -- draft
 	["Nearest First"] = "가까운 순", -- draft

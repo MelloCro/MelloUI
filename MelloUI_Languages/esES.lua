@@ -1476,6 +1476,11 @@ Lang:Add("esES", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "El objeto usable de una misión a su lado. Haz clic para usarlo, también en combate: entonces la lista se queda quieta para que los objetos sigan bajo tu ratón.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Seguimiento de misiones: los objetos de misión se pueden usar en combate. La lista se queda quieta hasta que acaba el combate.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Placas de nombre: los nombres que ocultas para PNJ amistosos, también el de tu mascota, siguen ocultos tras un combate o al revivirla.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Placas de nombre: Con tu mascota muestra la línea y los colores de amenaza en combates en solitario mientras tu mascota está fuera.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Salir del juego con Route es más rápido: lo que caminaste se guarda y se añade a los caminos de Route la próxima vez.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Registro de misiones: Mayús-clic en una recompensa la enlaza en el chat, Ctrl-clic te la prueba.", -- draft
+	["With Your Pet"] = "Con tu mascota", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Tu mascota cuenta como grupo: la línea de amenaza y los colores de amenaza aparecen en tus combates mientras tu mascota está fuera, también en solitario. Ves los enemigos a punto de dejar a tu mascota por ti, y los que ya lo han hecho.", -- draft
 	["Progress Motion"] = "Animación de progreso", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "Los contadores giran hasta su nuevo número, los objetivos cumplidos reciben una marca y una misión terminada se ilumina.", -- draft
 	["Nearest First"] = "Lo más cercano primero", -- draft

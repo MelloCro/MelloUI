@@ -1515,6 +1515,11 @@ Lang:Add("frFR", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "L'objet utilisable d'une quête à côté d'elle. Un clic l'utilise, en combat aussi : la liste reste alors immobile pour que les objets restent sous votre souris.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Suivi des quêtes : les objets de quête s'utilisent en combat. La liste reste immobile jusqu'à la fin du combat.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Barres d'info : les noms masqués pour les PNJ amicaux, celui de votre familier aussi, restent masqués après un combat ou une résurrection.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Barres d'info : Avec votre familier affiche la ligne et les couleurs de menace en solo tant que votre familier est sorti.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "La déconnexion avec Route est plus rapide : ce que vous avez parcouru est gardé et ajouté aux chemins de Route la fois suivante.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Journal de quêtes : Maj-clic sur une récompense la lie dans le chat, Ctrl-clic l'essaie sur vous.", -- draft
+	["With Your Pet"] = "Avec votre familier", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Votre familier compte comme un groupe : la ligne de menace et les couleurs de menace s'affichent dans vos combats tant que votre familier est sorti, en solo aussi. Vous voyez les monstres sur le point de quitter votre familier pour vous, et ceux qui l'ont fait.", -- draft
 	["Progress Motion"] = "Animation de progression",
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "Les compteurs défilent vers leur nouveau nombre, les objectifs faits reçoivent une coche et une quête terminée s'illumine.",
 	["Nearest First"] = "Le plus proche d'abord",

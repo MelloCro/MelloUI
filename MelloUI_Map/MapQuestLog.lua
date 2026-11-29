@@ -732,6 +732,38 @@ local RewardEnter = Perf.Shared("OnEnter on the map's quest log rewards", functi
 	GameTooltip:Show()
 end, "script")
 
+-- (2.1.102; Agge on Discord: "Shift-clicking Vanq Sword in questlog ... for my personal bug") a reward's link, as the
+-- game's own quest log has it: the quest's item link (its quest named, as the tooltip's), checked against the reward's
+-- own name (a client that read the game's selected quest instead links nothing wrong); else the item's own link
+local function RewardLink(b)
+	local name = Text(b.name:GetText())
+	local link = Text((Ask(rawget(_G, "GetQuestLogItemLink"), b.kind, b.index, S.selected)))
+	if link and name and link:find("[" .. name .. "]", 1, true) then
+		return link
+	end
+	local item = rawget(_G, "C_Item")
+	if b.itemID and type(item) == "table" then
+		local ok, _, own = pcall(item.GetItemInfo, b.itemID)
+		own = ok and Text(own) or nil
+		if own then
+			return own
+		end
+	end
+	return nil
+end
+
+-- shift: the link into the chat; ctrl: the dressing room (the game's HandleModifiedItemClick, its own reward buttons')
+local RewardClick = Perf.Shared("OnClick on the map's quest log rewards", function(self)
+	if not (self.kind and self.index and S.selected) or not IsModifiedClick() then
+		return
+	end
+	local link = RewardLink(self)
+	local handle = rawget(_G, "HandleModifiedItemClick")
+	if link and type(handle) == "function" then
+		handle(link)
+	end
+end, "script")
+
 local function Reward(i)
 	local b = S.rewards[i]
 	if b then
@@ -755,6 +787,7 @@ local function Reward(i)
 	b.name:SetWordWrap(false)
 	Perf.SetScript(b, "OnEnter", RewardEnter)
 	Perf.SetScript(b, "OnLeave", W.TipLeave)
+	Perf.SetScript(b, "OnClick", RewardClick)
 	S.rewards[i] = b
 	return b
 end
@@ -773,12 +806,12 @@ local function Rewards(id, kind, n, y)
 		y = y + (Finite(S.choose:GetStringHeight()) or 12) + 6
 	end
 	for i = 1, count do
-		local ok, name, texture, amount = pcall(info, i, id)
+		local ok, name, texture, amount, _, _, itemID = pcall(info, i, id)
 		name = ok and Text(name) or nil
 		if name then
 			n = n + 1
 			local b = Reward(n)
-			b.kind, b.index = kind, i
+			b.kind, b.index, b.itemID = kind, i, Finite(itemID)
 			b.icon:SetTexture(Plain(texture) or 134400)
 			amount = Finite(amount)
 			b.count:SetText(amount and amount > 1 and amount or "")

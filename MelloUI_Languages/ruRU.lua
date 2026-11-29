@@ -1476,6 +1476,11 @@ Lang:Add("ruRU", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "Используемый предмет задания рядом с ним. Щелчок использует его, и в бою тоже: тогда список замирает, чтобы предметы оставались под мышью.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Список заданий: предметы заданий можно использовать в бою. Список замирает до конца боя.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Индикаторы здоровья: имена, скрытые для дружественных НИП, и имя вашего питомца тоже, остаются скрытыми после боя или воскрешения.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Индикаторы здоровья: С питомцем показывает линию и цвета угрозы в одиночных боях, пока ваш питомец призван.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Выход из игры с Route стал быстрее: пройденный путь сохраняется и добавляется к дорогам Route в следующий раз.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Журнал заданий: Shift-щелчок по награде даёт ссылку в чат, Ctrl-щелчок примеряет её.", -- draft
+	["With Your Pet"] = "С питомцем", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Ваш питомец считается группой: линия угрозы и цвета угрозы видны в ваших боях, пока питомец призван, и в одиночку тоже. Вы видите врагов, готовых бросить питомца ради вас, и тех, кто уже бросил.", -- draft
 	["Progress Motion"] = "Анимация хода", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "Счётчики прокручиваются к новому числу, выполненные задачи получают галочку, выполненное задание вспыхивает.", -- draft
 	["Nearest First"] = "Сначала ближайшие", -- draft

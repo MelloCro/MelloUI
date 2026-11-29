@@ -1478,6 +1478,11 @@ Lang:Add("deDE", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "Der benutzbare Gegenstand einer Quest daneben. Ein Klick benutzt ihn, auch im Kampf: Dann bleibt die Liste still stehen, damit die Gegenstände unter deiner Maus bleiben.", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Questverfolgung: Questgegenstände lassen sich im Kampf benutzen. Die Liste bleibt bis zum Ende des Kampfes still stehen.", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Namensplaketten: Namen, die du für freundliche NPCs ausblendest, auch der deines Begleiters, bleiben nach einem Kampf oder einer Wiederbelebung verborgen.", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Namensplaketten: Mit deinem Begleiter zeigt die Bedrohungslinie und -farben auch in Solokämpfen, solange dein Begleiter draußen ist.", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Ausloggen mit Route ist schneller: Was du gelaufen bist, wird behalten und beim nächsten Mal in Routes Wege eingefügt.", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Questlog: Umschalt-Klick auf eine Belohnung verlinkt sie im Chat, Strg-Klick probiert sie an.", -- draft
+	["With Your Pet"] = "Mit deinem Begleiter", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Dein Begleiter zählt als Gruppe: Die Bedrohungslinie und die Bedrohungsfarben erscheinen in deinen Kämpfen, solange dein Begleiter draußen ist, auch solo. Du siehst die Gegner, die gleich von deinem Begleiter zu dir wechseln, und die, die es getan haben.", -- draft
 	["Progress Motion"] = "Fortschrittsbewegung",
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "Zähler rollen zur neuen Zahl, erfüllte Ziele bekommen einen Haken und eine fertige Quest leuchtet auf.",
 	["Nearest First"] = "Nächste zuerst",

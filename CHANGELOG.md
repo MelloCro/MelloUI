@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.102
+
+- Nameplates: With Your Pet (Nameplates, the enemies' Threat tab). Your pet counts as a group, so the threat line and the threat colours show in your solo fights while your pet is out: you see the mobs about to leave your pet for you, and the ones that have.
+- Logging out with Route on is quicker. What you walked in a session that never asked Route for a way is kept as it is and added to Route's roads the next time they are built, instead of building all of them while the game logs you out. And only the continents you walked on are worked out again.
+- Fixed: shift-clicking a quest's reward in the map's quest log now links it in chat, and ctrl-click tries it on, as in the game's own quest log.
+
 ## 2.1.101
 
 - Fight History: it now shows everything the game's own meter records. Taken and Deaths sit next to Damage and Healing, and More holds absorbs, interrupts, dispels, avoidable damage and damage to enemies. Click anyone for their spells, in one fight or over the whole run. Deaths shows who died, when, killed by what, and what hit them. No more switching MelloUI's meter off to look into a fight.

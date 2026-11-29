@@ -1476,6 +1476,11 @@ Lang:Add("zhCN", {
 	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "任务的可用物品显示在旁边。点击即可使用，战斗中也可以：此时列表保持不动，物品会停留在鼠标下方。", -- draft
 	["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "任务追踪：战斗中也能使用任务物品。战斗结束前列表保持不动。", -- draft
 	["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "姓名板：为友方NPC隐藏的名字（包括你的宠物）在战斗或复活后仍保持隐藏。", -- draft
+	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "姓名板：开启“带着宠物”后，宠物在场时单人战斗也显示仇恨线和仇恨颜色。", -- draft
+	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "开启 Route 时登出更快：你走过的路会保留，下次再并入 Route 的道路。", -- draft
+	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "任务日志：Shift-点击奖励可在聊天中链接，Ctrl-点击可试穿。", -- draft
+	["With Your Pet"] = "带着宠物", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "你的宠物算作队伍：宠物在场时，你的战斗中会显示仇恨线和仇恨颜色，单人也一样。你能看到即将离开宠物转向你的敌人，以及已经转向你的敌人。", -- draft
 	["Progress Motion"] = "进度动画", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "计数滚动到新数字，完成的目标打勾，完成的任务会亮起。", -- draft
 	["Nearest First"] = "最近的在前", -- draft

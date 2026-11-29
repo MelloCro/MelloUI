@@ -1022,6 +1022,8 @@ function L.Define(R, Link)
 	R("Nameplates", "enemies:health", "Layout", "Nameplates.plateWidth")
 	R("Nameplates", "enemies:health", "Layout", "Nameplates.plateHeight")
 	R("Nameplates", "enemies:threat", "General", "Nameplates.threatLine")
+	-- (2.1.102; Wolvegrimm: the threat line and colours for pet classes, solo) both the line's and the colours'
+	R("Nameplates", "enemies:threat", "General", "Nameplates.threatPet")
 	R("Nameplates", "enemies:combo", "General", "Nameplates.comboPoints")
 	R("Nameplates", "enemies:combo", "Layout", "Nameplates.comboSize")   -- (under its switch: the user, 2026-10-04)
 	-- (2.1.52: their offsets move them only at the code's own place -- asleep once the preview gave them a place of

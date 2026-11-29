@@ -552,11 +552,17 @@ end
 -- them: a breadcrumb on a road's cell still lands on the road.
 -- (done: the build's slices so far, expected: all of them, for the loading
 -- line's bar: Build.Expect)
-local Build = { ready = false, pending = {}, deadline = 0, count = 0, MAX_PENDING = 5000, done = 0, expected = 0 }
+local Build = { ready = false, pending = {}, deadline = 0, count = 0, MAX_PENDING = 5000, done = 0, expected = 0,
+	kinds = {}, fns = {}, touched = {} }
 
 -- A breadcrumb or a flight: may land on a road's cell, so the roads must be
 -- in first
 function Build.Learn(fn, ...)
+	-- (2.1.102) the continent learned on (every learn's first argument): the logout works out only those again
+	local cont = ...
+	if cont ~= nil then
+		Build.touched[cont] = true
+	end
 	if Build.ready then
 		return fn(...)
 	end
@@ -567,6 +573,13 @@ function Build.Learn(fn, ...)
 		-- soon cost more than the graph itself
 		Build.Want()
 	end
+end
+
+-- (2.1.102; sh4dd0w on Discord: "Could you also try to optimize log out time?") a learn's own name, so a change still
+-- waiting at logout is saved as it is (MelloUIRoutes.walked) and made at the next build: the logout no longer builds
+-- the whole graph for it
+function Build.Name(name, fn)
+	Build.kinds[fn], Build.fns[name] = name, fn
 end
 
 -- Any other change to the graph (the saved variable, /route reset)
@@ -1603,23 +1616,32 @@ end
 
 -- The learned part of the graph: what the saved variable and the baker keep
 -- (the flight times learned by timing with it).
-local function LearnedOnly()
+-- (2.1.102; sh4dd0w on Discord: "Could you also try to optimize log out time?") `only`: the continents learned on
+-- this session (Build.touched), worked out again; every other one's saved paths (`kept`) go back as they came -- what
+-- working it out again would give, the 0.19.8 shortcut's per continent; one with none saved has nothing of the player's
+-- (the baked paths come again with every build). `only` nil: every continent worked out (a reset this session)
+local function LearnedOnly(kept, only)
 	local out = { graphs = {}, pins = live.pins, flights = live.flights }
+	local was = type(kept) == "table" and type(kept.graphs) == "table" and kept.graphs or {}
 	for cont, g in pairs(live.graphs) do
-		local og = {}
-		for key, node in pairs(g) do
-			if not Links.IsRoad(node) then
-				local links = {}
-				Links.Each(node, function(other, cost)
-					local o = g[other]
-					if o and not Links.IsRoad(o) then
-						links[other] = cost
-					end
-				end)
-				og[key] = { node[1], node[2], links }
+		if only and not only[cont] then
+			out.graphs[cont] = was[cont] or was[tostring(cont)]
+		else
+			local og = {}
+			for key, node in pairs(g) do
+				if not Links.IsRoad(node) then
+					local links = {}
+					Links.Each(node, function(other, cost)
+						local o = g[other]
+						if o and not Links.IsRoad(o) then
+							links[other] = cost
+						end
+					end)
+					og[key] = { node[1], node[2], links }
+				end
 			end
+			out.graphs[cont] = og
 		end
-		out.graphs[cont] = og
 	end
 	return out
 end
@@ -2017,6 +2039,7 @@ do
 			end
 		end
 	end
+	Build.Name("flight", FlightLinks)
 
 	LearnFlights = function()
 		if not (M.isEnabled and M.db.learn and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and GetTaxiMapID) then
@@ -4564,6 +4587,7 @@ do
 	-- traced roads stay as they were merged (memory audit, 2026-09-24: the
 	-- road data is let go once merged, so it is no longer merged in afresh)
 	ForgetLearned = function()
+		Build.reset = true   -- (2.1.102: the logout works every continent out again, LearnedOnly)
 		for node, e in pairs(roadEdits) do
 			for key, cost in pairs(e) do
 				Links.Set(node, key, cost or nil)
@@ -6599,6 +6623,9 @@ do
 			end
 		end
 	end
+
+	Build.Name("landing", Landing)
+	Build.Name("crumb", Crumb)
 
 	-- The graph changes go through Build.Learn: made now, or once the graph
 	-- is built; the recorder's own state (the last breadcrumb, the flight)
@@ -11721,6 +11748,8 @@ local function AdoptSaved()
 		if not Build.ready and pending[#pending] then
 			pending[#pending].adopt = true
 		end
+		-- (2.1.102) the last session's walk, saved as it was (never built then): made now, after the saved paths
+		Build.Replay(saved.walked)
 		return true
 	end
 	return false
@@ -12156,6 +12185,45 @@ do
 		return true
 	end
 
+	-- (2.1.102) the changes waiting for a graph never built, as data: { name, n, arguments... } in their order; a reset
+	-- waiting among them (/route reset) drops the saved paths and what came before it. Nil when one has no name (it
+	-- cannot wait: the whole build, as before)
+	function Build.Walked()
+		local walked, reset = {}, false
+		for _, op in ipairs(Build.pending) do
+			if op.fn == ForgetLearned then
+				walked, reset = {}, true
+			elseif op.adopt then
+				reset = false   -- (the saved paths merged after a reset: they stand)
+			else
+				local name = Build.kinds[op.fn]
+				if not name then
+					return nil
+				end
+				local w = { name, op.n }
+				for i = 1, op.n do
+					w[i + 2] = op[i]
+				end
+				walked[#walked + 1] = w
+			end
+		end
+		return walked, reset
+	end
+
+	-- the saved walk made again (Build.Learn: now, or with the build), each by its name; one unknown or malformed left
+	function Build.Replay(walked)
+		if type(walked) ~= "table" then
+			return
+		end
+		for _, w in ipairs(walked) do
+			local fn = type(w) == "table" and Build.fns[w[1]]
+			local n = type(w) == "table" and tonumber(w[2])
+			if fn and n and n >= 1 and n <= 8 and w[3] ~= nil then
+				Build.Learn(fn, unpack(w, 3, n + 2))
+			end
+		end
+	end
+
 	function Build.Save()
 		-- (Route off all session: the saved roads never adopted, OnEnable's
 		-- job; taken in now, or the write below kept an empty graph and the
@@ -12163,13 +12231,25 @@ do
 		if not mergedSaved then
 			AdoptSaved()
 		end
+		local saved = Build.saved
 		if NothingLearned() then
-			local saved = Build.saved
 			MelloUIRoutes = { graphs = saved and saved.graphs or {}, pins = live.pins, flights = live.flights }
 			return
 		end
+		-- (2.1.102; sh4dd0w on Discord: "Could you also try to optimize log out time?") a walk on a graph never built
+		-- this session (no route asked for): the saved paths as they came and the walk saved as it is, made at the
+		-- next build -- no roads loaded and no whole graph built here (it could take most of a second)
+		if not Build.ready and not Build.job then
+			local walked, reset = Build.Walked()
+			if walked then
+				MelloUIRoutes = { graphs = (not reset and saved and saved.graphs) or {}, pins = live.pins,
+					flights = live.flights, walked = #walked > 0 and walked or nil }
+				return
+			end
+		end
 		Build.Finish()
-		MelloUIRoutes = LearnedOnly()
+		-- (a reset this session: every continent worked out again)
+		MelloUIRoutes = LearnedOnly(saved, not Build.reset and Build.touched or nil)
 	end
 end
 
