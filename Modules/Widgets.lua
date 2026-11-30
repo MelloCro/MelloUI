@@ -50,19 +50,23 @@
 --                       to the nearest vendor
 --   Talent Points       points to spend
 --   Well Fed Ending     the buff's last two minutes (read out of combat)
---   Weapon Poisons & Oils   (0.17.0) a poison, an oil or a stone run out on a
---                       weapon, or its last two minutes, while you carry one
+--   Weapon Buffs        (0.17.0) a poison, an oil or a stone run out on a
+--                       weapon, or its last two minutes, while you carry one;
+--                       (2.1.105) a shaman's imbue too, while you know it
 --   Your Buffs          (0.17.0) a buff of yours missing on you
 --   Your Buffs On The Group   (0.17.0) your group buffs missing on the others
 --   Tracking            (2.1.104, off at first) none of the trackings picked
 --                       is on (Find Minerals, Find Herbs ...); a click: on
+--   Gear Enchants       (2.1.105, off at first) an item worn without the
+--                       enchant set for its slot (Which Enchants)
 -- The column's order and fold (user, 2026-09-30; Core/Reminders.lua's
 -- `priority` and `combat`): "now" -- loot rolls, summons, resurrect offers,
 -- ready checks -- always show, right above Voice Over; the others ongoing,
 -- but whispers, the auction house and profession cooldowns "wait" (the first
 -- to fold past Most Widgets Shown) and, with Feed Pet and Crafting, fold
 -- while in combat and come back after it.
--- Each has its switch on the Reminders page's Widgets tab. Nothing is made
+-- Each has its switch on Quality of Life's Widgets tab, those by the portrait
+-- on its Reminders tab (2.1.105, the user: "all of it under 1 category"). Nothing is made
 -- or read at login: one event frame with the first OnEnable, only the
 -- switched-on uses' events, and the widget builds nothing before a row or a
 -- reminder comes up. Secret-safe: a secret value leaves the state as it was.
@@ -97,6 +101,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		bags = true, bagsAt = 2, talents = true, wellfed = true,
 		weapon = true, buffs = true, groupBuffs = true,
 		tracking = false,   -- (2.1.104: off at first, the user's word)
+		enchants = false,   -- (2.1.105: off at first, as new reminders are)
 	},
 	options = {
 		{ type = "header", name = "In The Column" },
@@ -141,8 +146,10 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  desc = "You have talent points to spend." },
 		{ type = "toggle", key = "wellfed", name = "Well Fed Ending",
 		  desc = "Well Fed has two minutes left." },
-		{ type = "toggle", key = "weapon", name = "Weapon Poisons & Oils",
-		  desc = "A poison, oil or sharpening stone on your weapon has run out or is ending. Click to put it back on." },
+		-- (2.1.105; the user: "Make sure to also include sharpening stones, enchants etc") a shaman's weapon imbues too,
+		-- under a plainer name
+		{ type = "toggle", key = "weapon", name = "Weapon Buffs",
+		  desc = "A sharpening stone, weightstone, oil, poison or a shaman's weapon imbue on your weapon has run out or is ending. Click to put it back on." },
 		{ type = "toggle", key = "buffs", name = "Your Buffs",
 		  desc = "One of your own buffs is missing on you. Click to cast it." },
 		{ type = "toggle", key = "groupBuffs", name = "Your Buffs On The Group",
@@ -171,6 +178,30 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  desc = "What your character can track, each with a switch. One of the picked ones on is enough. The gathering ones on at first.",
 		  build = function(canvas)
 			MelloUI:GetModule("Widgets").Tracking.Build(canvas)
+		  end },
+		-- (2.1.105; the user: "we need a option for people to manually type either the name or Spell ID to track
+		-- something in the reminder") a tracking typed by its name or spell ID, watched with the picked ones
+		{ type = "canvas", key = "trackNames", name = "Track By Name", new = "2.1.105",
+		  heightAt = function()
+			return MelloUI:GetModule("Widgets").Tracking.NamesHeight()
+		  end,
+		  search = "tracking track name spell id typed custom own add find treasure",
+		  desc = "Type a tracking's name (or its spell ID) for the reminder to watch with the ones picked above, such as one the list does not show.",
+		  build = function(canvas)
+			MelloUI:GetModule("Widgets").Tracking.BuildNames(canvas)
+		  end },
+		-- (2.1.105; the user: "where people can select a gear slot and set a enchant that they want to have on that slot,
+		-- when its missing, it shows the reminder") off at first
+		{ type = "toggle", key = "enchants", name = "Gear Enchants", new = "2.1.105",
+		  desc = "An item you wear is missing the enchant you set for its slot in Which Enchants." },
+		{ type = "canvas", key = "enchantPicks", name = "Which Enchants", new = "2.1.105",
+		  heightAt = function()
+			return MelloUI:GetModule("Widgets").Gear.Height()
+		  end,
+		  search = "enchant enchants gear slot missing head shoulder cloak back chest bracer wrist gloves hands legs boots feet weapon shield scope arcanum",
+		  desc = "Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first.",
+		  build = function(canvas)
+			MelloUI:GetModule("Widgets").Gear.Build(canvas)
 		  end },
 	},
 })
@@ -318,6 +349,14 @@ local TEXT = {
 	-- (2.1.104) Tracking
 	trackLabel = "Tracking", trackOne = "%s is off", trackTwo = "%s and %s are off", trackMany = "Your tracking is off",
 	trackHint = "Click: turn it on.", trackNone = "Nothing to track yet: learn a gathering skill or a tracking.",
+	-- (2.1.105, Track By Name: W.SpellList's words, as Personal Display's)
+	trackAddLabel = "Add by name", trackAddTip = "a tracking spell you know", trackAddHint = "Spell name or ID",
+	trackAdd = "+ Add", trackRemove = "Remove", trackNamed = "by its name",
+	-- (2.1.105, Gear Enchants)
+	gearLabel = "Enchants", gearNone = "%s: no enchant", gearWrong = "%s: %s missing", gearMany = "%d items miss their enchant",
+	gearHint = "Put the enchant back on, or ask an enchanter.", gearOff = "Not checked", gearAny = "Any enchant",
+	gearNow = "Now: %s", gearNowNone = "Now: no enchant", gearNowEmpty = "Nothing worn there", gearThis = "The one on it now",
+	gearUnknown = "an enchant",
 	-- (2.1.28) Which Buffs' rows
 	picksYou = "You", picksGroup = "Group", picksOr = "or %s", picksNone = "Your class has no buffs these reminders check.",
 	qiLabel = "Quest Items", qiUse = "Click to use", qiHint = "Click: use it.", qiBags = "%d in your bags",
@@ -2326,6 +2365,36 @@ local BUFF = {
 		[8717] = { 277501 },   -- Scroll of Imbue Greater Frost
 		[8718] = { 277502 },   -- Scroll of Imbue Precision
 	},
+	-- (2.1.105; the user: "include sharpening stones, enchants etc") [enchant id] = { the class spells that put it on:
+	-- a shaman's imbues, every rank } (Tools/weapon_enchants.py --spells, from the client's own tables)
+	SPELLS = {
+		[1] = { 8019 },   -- Rockbiter Weapon
+		[2] = { 8033 },   -- Frostbrand Weapon
+		[3] = { 8030 },   -- Flametongue Weapon
+		[4] = { 8027 },   -- Flametongue Weapon
+		[5] = { 8024 },   -- Flametongue Weapon
+		[6] = { 8018 },   -- Rockbiter Weapon
+		[12] = { 8038 },   -- Frostbrand Weapon
+		[29] = { 8017 },   -- Rockbiter Weapon
+		[283] = { 8232 },   -- Windfury Weapon
+		[284] = { 8235 },   -- Windfury Weapon
+		[503] = { 10399 },   -- Rockbiter Weapon
+		[523] = { 16339 },   -- Flametongue Weapon
+		[524] = { 10456 },   -- Frostbrand Weapon
+		[525] = { 10486 },   -- Windfury Weapon
+		[683] = { 16315 },   -- Rockbiter Weapon
+		[1663] = { 16314 },   -- Rockbiter Weapon
+		[1664] = { 16316 },   -- Rockbiter Weapon
+		[1665] = { 16341 },   -- Flametongue Weapon
+		[1666] = { 16342 },   -- Flametongue Weapon
+		[1667] = { 16355 },   -- Frostbrand Weapon
+		[1668] = { 16356 },   -- Frostbrand Weapon
+		[1669] = { 16362 },   -- Windfury Weapon
+	},
+	-- (2.1.105) a weapon's places: a hand's stone, oil or poison (its slot) and its imbue (100 + its slot) -- Forever keeps
+	-- both on one weapon; the hands' names in Enum.WeaponSlot
+	PLACES = { 16, 17, 116, 117 },
+	WS = { [16] = "MainHand", [17] = "OffHand" },
 	-- [class] = its buffs: spells[1] is the one cast (known? its name and
 	-- icon); any other in the list counts as on (the group version, another
 	-- armor). any: one of them known and on is enough, named as the one last
@@ -2360,7 +2429,7 @@ for i = 1, 40 do
 end
 
 local weapon = { seen = {}, item = {}, want = {}, left = {}, name = {}, carried = {}, wanted = false, due = nil,
-	serial = 0 }
+	serial = 0, now = {}, nowLeft = {}, spell = {}, blind = {} }   -- (by place: BUFF.PLACES)
 local buffs = { class = nil, mine = {}, missing = {}, scratch = {}, had = {}, seen = {}, died = false, active = false }
 local group = { lists = {}, order = {}, count = 0, units = {}, active = false }
 
@@ -2409,47 +2478,103 @@ local function WeaponSchedule(due)
 	end
 end
 
--- the two hands' timed enchants: the one seen, run out or in its last two
--- minutes, and whether one to put back is carried
-local function WeaponRead()
+-- (2.1.105) the hands' timed enchants now, by place (BUFF.PLACES): weapon.now[place] its enchant, weapon.nowLeft[place]
+-- its seconds left. C_Item.GetWeaponEnchantInfo lists both of a weapon's (a stone's, oil's or poison's and a shaman's
+-- imbue: the old global misses the imbue, memory forever-weapon-enchants), the old global where it is missing; an
+-- enchant neither BUFF.ITEMS nor BUFF.SPELLS knows is no place's. A hand read secret is blind (its places kept as they
+-- were). false when the game cannot say
+function BUFF.WeaponNow()
+	local now, left = weapon.now, weapon.nowLeft
+	for _, p in ipairs(BUFF.PLACES) do
+		now[p], left[p] = nil, nil
+	end
+	local function Put(slot, id, ms)
+		id, ms = Num(id), Num(ms)
+		local p = id and (BUFF.ITEMS[id] and slot or BUFF.SPELLS[id] and 100 + slot) or nil
+		if p then
+			now[p], left[p] = id, ms and ms / 1000 or nil
+		end
+	end
+	local CI, E = _G.C_Item, _G.Enum
+	local ws = type(E) == "table" and E.WeaponSlot or nil
+	if type(CI) == "table" and CI.GetWeaponEnchantInfo and type(ws) == "table" then
+		for _, slot in ipairs(BUFF.HANDS) do
+			local list = Ask(CI.GetWeaponEnchantInfo, ws[BUFF.WS[slot]])
+			weapon.blind[slot] = Secret(list) or type(list) ~= "table" or nil
+			if not weapon.blind[slot] then
+				for _, e in ipairs(list) do
+					local has = type(e) == "table" and e.hasEnchant
+					if Secret(has) then
+						weapon.blind[slot] = true
+					elseif has == true then
+						Put(slot, e.enchantID, e.timeLeft)
+					end
+				end
+			end
+		end
+		return true
+	end
 	local ok, mh, mhLeft, _, mhID, oh, ohLeft, _, ohID = pcall(_G.GetWeaponEnchantInfo)
 	if not ok then
 		return false
 	end
+	weapon.blind[16] = (Secret(mh) or Secret(mhLeft) or Secret(mhID)) or nil
+	weapon.blind[17] = (Secret(oh) or Secret(ohLeft) or Secret(ohID)) or nil
+	if not weapon.blind[16] and mh then
+		Put(16, mhID, mhLeft)
+	end
+	if not weapon.blind[17] and oh then
+		Put(17, ohID, ohLeft)
+	end
+	return true
+end
+
+-- the hands' timed enchants: each place's one seen, run out or in its last two minutes, and whether one to put back is
+-- carried (a stone, an oil, a poison: its item) or known (an imbue: its spell)
+local function WeaponRead()
+	if not BUFF.WeaponNow() then
+		return false
+	end
 	local wanted, soonest = false, nil
-	for i = 1, 2 do
-		local slot = BUFF.HANDS[i]
-		local has, left, id
-		if i == 1 then
-			has, left, id = mh, mhLeft, mhID
-		else
-			has, left, id = oh, ohLeft, ohID
-		end
+	for _, p in ipairs(BUFF.PLACES) do
+		local slot = p > 100 and p - 100 or p
 		-- (another weapon in the hand: the old one's enchant is not its to miss)
 		local item = Num((Ask(_G.GetInventoryItemID, "player", slot)))
-		if item ~= weapon.item[slot] then
-			weapon.item[slot], weapon.seen[slot] = item, nil
+		if item ~= weapon.item[p] then
+			weapon.item[p], weapon.seen[p] = item, nil
 		end
-		weapon.want[slot], weapon.left[slot], weapon.name[slot], weapon.carried[slot] = nil, nil, nil, nil
-		if not (Secret(has) or Secret(left) or Secret(id)) then
-			id, left = Num(id), Num(left)
-			if has and id and BUFF.ITEMS[id] then
-				weapon.seen[slot] = id
+		if not weapon.blind[slot] then
+			weapon.want[p], weapon.left[p], weapon.name[p], weapon.carried[p], weapon.spell[p] = nil, nil, nil, nil, nil
+			local id, secs = weapon.now[p], weapon.nowLeft[p]
+			if id then
+				weapon.seen[p] = id
 			end
-			local seen = weapon.seen[slot]
-			local secs = has and left and left / 1000 or nil
-			if seen and (not has or (secs and secs <= BUFF.WARN)) then
-				local carried = Carried(seen)
-				if carried then
-					weapon.want[slot], weapon.name[slot], weapon.carried[slot] = true, ItemName(carried), carried
-					weapon.left[slot] = has and secs or nil
-					wanted = true
+			local seen = weapon.seen[p]
+			if seen and (not id or (secs and secs <= BUFF.WARN)) then
+				if p > 100 then
+					local spells = BUFF.SPELLS[seen]
+					local spell = spells and spells[1]
+					if spell and Known(spell) then
+						weapon.want[p], weapon.spell[p] = true, Spell(spell)
+						weapon.name[p] = weapon.spell[p]
+						weapon.left[p] = id and secs or nil
+						wanted = true
+					end
+				else
+					local carried = Carried(seen)
+					if carried then
+						weapon.want[p], weapon.name[p], weapon.carried[p] = true, ItemName(carried), carried
+						weapon.left[p] = id and secs or nil
+						wanted = true
+					end
 				end
 			end
 			if secs and secs > BUFF.WARN then
 				local due = GetTime() + secs - BUFF.WARN
 				soonest = (soonest == nil or due < soonest) and due or soonest
 			end
+		elseif weapon.want[p] then
+			wanted = true   -- (a hand read secret: as it was)
 		end
 	end
 	if soonest ~= weapon.due and (soonest == nil or weapon.due == nil or math.abs(soonest - weapon.due) > 5) then
@@ -2459,11 +2584,27 @@ local function WeaponRead()
 	return wanted
 end
 
-local function WeaponLine(slot)
+-- the first place wanted (main hand first, its item enchant before its imbue), and the n-th
+function BUFF.WeaponWanted(n)
+	n = n or 1
+	local order = { 16, 116, 17, 117 }
+	for _, p in ipairs(order) do
+		if weapon.want[p] then
+			n = n - 1
+			if n == 0 then
+				return p
+			end
+		end
+	end
+	return nil
+end
+
+local function WeaponLine(p)
+	local slot = p > 100 and p - 100 or p
 	local hand = slot == BUFF.HANDS[1] and TEXT.mainHand or TEXT.offHand
-	local name = weapon.name[slot] or TEXT.anEnchant
-	if weapon.left[slot] then
-		return M.F(TEXT.weaponLeft, hand, name, Clock(math.max(0, weapon.left[slot])))
+	local name = weapon.name[p] or TEXT.anEnchant
+	if weapon.left[p] then
+		return M.F(TEXT.weaponLeft, hand, name, Clock(math.max(0, weapon.left[p])))
 	end
 	return M.F(TEXT.weaponOut, hand, name)
 end
@@ -2740,23 +2881,35 @@ local WEAPON = {
 		return WeaponRead()
 	end,
 	text = function()
-		local slot = weapon.want[BUFF.HANDS[1]] and BUFF.HANDS[1] or BUFF.HANDS[2]
-		return WeaponLine(slot)
+		local p = BUFF.WeaponWanted()
+		return p and WeaponLine(p) or ""
 	end,
 	icon = function()
-		local slot = weapon.want[BUFF.HANDS[1]] and BUFF.HANDS[1] or BUFF.HANDS[2]
-		local t = Ask(_G.GetInventoryItemTexture, "player", slot)
+		local p = BUFF.WeaponWanted()
+		local t = p and Ask(_G.GetInventoryItemTexture, "player", p > 100 and p - 100 or p)
 		return (not Secret(t) and t) or "Interface\\Icons\\INV_Misc_Bag_08"
 	end,
 	tooltip = function(_, tip)
-		if weapon.want[BUFF.HANDS[1]] and weapon.want[BUFF.HANDS[2]] then
-			TipLine(tip, WeaponLine(BUFF.HANDS[2]))
+		for n = 2, #BUFF.PLACES do
+			local p = BUFF.WeaponWanted(n)
+			if not p then
+				break
+			end
+			TipLine(tip, WeaponLine(p))
 		end
 	end,
-	-- the item used, then the hand's slot: the game puts it on that weapon
+	-- the item used (an imbue cast, the highest rank known: by its name), then the hand's slot: the game puts it on
+	-- that weapon
 	secure = function()
-		local slot = weapon.want[BUFF.HANDS[1]] and BUFF.HANDS[1] or BUFF.HANDS[2]
-		local item = weapon.carried[slot]
+		local p = BUFF.WeaponWanted()
+		if not p then
+			return nil
+		end
+		local slot = p > 100 and p - 100 or p
+		if weapon.spell[p] then
+			return "/cast " .. weapon.spell[p] .. "\n/use " .. slot
+		end
+		local item = weapon.carried[p]
 		return item and ("/use item:" .. item .. "\n/use " .. slot) or nil
 	end,
 	persistent = function()
@@ -2912,71 +3065,163 @@ local BUFF_EVENTS = { PLAYER_DEAD = true, UNIT_AURA = true, PLAYER_REGEN_ENABLED
 --------------------------------------------------------------------------------
 -- By the portrait: tracking (2.1.104; the user: "people need more options to track for example missing professions
 -- skills like Find Minerals, Find Herbs etc, off by default but the option should be there"). Off at first. Up while none
--- of the trackings picked in Which Tracking is on: what this character can track is the game's own list (the
--- minimap's tracking types with a spell -- Find Minerals, Find Herbs, Find Fish, Find Treasure, a hunter's tracks,
--- Sense Undead, Sense Demons; only those known), the gathering ones picked at first (db.trackPick[spell]: a choice
--- other than that). One picked on is enough. Its face is the picked one last seen on (else the first picked); a click
--- casts it (the widget's secure part: out of combat). Not in fights; Not now until one is on and all go off again
--- (dismiss "change"). Read at the game's tracking change, a spell learned, back to life, after a fight. (One table:
--- the file is near Lua's 200 locals)
+-- of the trackings watched is on: what this character can track is the game's own list (the minimap's tracking types
+-- with a spell -- Find Minerals, Find Herbs, Find Fish, Find Treasure, a hunter's tracks, Sense Undead, Sense Demons; only
+-- those known), the gathering ones picked at first (db.trackPick[key]: a choice other than that; a key the spell's ID,
+-- or its name for a type the game names no spell of). One watched on is enough. Its face is the watched one last seen on
+-- (else the first); a click casts it (the widget's secure part: out of combat). Not in fights; Not now until one is on
+-- and all go off again (dismiss "change"). Read at the game's tracking change, a spell learned, back to life, after a
+-- fight. (One table: the file is near Lua's 200 locals)
+-- (2.1.105; the user: "Find treasure is missing from the Reminder Tracker") a type the game's info names no spell of
+-- takes its filter's (as the game's own tracking menu reads it), else its name; a known tracking spell the game's list
+-- leaves out (TRACK.SPELLS: Find Treasure, the gathering ones) is listed all the same, its aura on you telling whether
+-- it is on. And ("an option for people to manually type either the name or Spell ID") Track By Name: the trackings
+-- typed (db.trackNames, their names: W.SpellList's box), always watched -- one the list holds is that row, another
+-- known one its own, read by its aura
 --------------------------------------------------------------------------------
 
 local TRACK = {
 	-- the gathering trackings, picked at first (this client's spells: Find Minerals, Find Herbs -- each twice --, Find Fish)
 	GATHER = { [2580] = true, [8388] = true, [2383] = true, [8387] = true, [43308] = true },
+	-- the tracking spells listed when known even where the game's list leaves them out (the client's SpellEffect: each
+	-- the resource tracking aura, 45): Find Minerals, Find Herbs, Find Fish, Find Treasure
+	SPELLS = { 2580, 8388, 2383, 8387, 43308, 2481 },
 	ICON = "Interface\\Icons\\INV_Misc_Map_01",
 	EVENTS = { "MINIMAP_UPDATE_TRACKING", "SPELLS_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_REGEN_ENABLED" },
 	HEARS = {},
-	list = {},      -- what the character can track now: entries { id, index, name, icon, on } (from `pool`)
+	list = {},      -- Which Tracking's: entries { key, id, name, icon, on, index, typed } (from `pool`)
+	typed = {},     -- Track By Name's known ones the list does not hold
 	pool = {},
-	missing = {},   -- the picked ones, all off (when none picked is on)
-	last = nil,     -- the spell of the picked tracking last seen on
+	used = 0,
+	missing = {},   -- the watched ones, all off (when none watched is on)
+	last = nil,     -- the key of the watched tracking last seen on
 	active = false,
+	NONE = {},
 }
-M.Tracking = TRACK   -- (Which Tracking's rows; the tests)
+M.Tracking = TRACK   -- (Which Tracking's rows, Track By Name's; the tests)
 for _, e in ipairs(TRACK.EVENTS) do
 	TRACK.HEARS[e] = true
 end
 
--- the game's tracking types with a spell, into TRACK.list; false when the game cannot say
+-- an entry of the pool's into `into`
+function TRACK.Add(into, key, id, name, on, icon, index)
+	TRACK.used = TRACK.used + 1
+	local e = TRACK.pool[TRACK.used] or {}
+	TRACK.pool[TRACK.used] = e
+	e.key, e.id, e.name, e.on, e.icon, e.index, e.typed = key, id, name, on and true or false, icon or TRACK.ICON, index, nil
+	into[#into + 1] = e
+	return e
+end
+
+-- the entry of that spell (its ID) or that name in `list`
+function TRACK.Find(list, id, name)
+	local low = type(name) == "string" and name:lower() or nil
+	for i = 1, #list do
+		local e = list[i]
+		if (id and e.id == id) or (low and type(e.name) == "string" and e.name:lower() == low) then
+			return e
+		end
+	end
+	return nil
+end
+
+-- a spell this character knows
+function TRACK.Known(id)
+	local f = rawget(_G, "IsPlayerSpell")
+	local C = rawget(_G, "C_SpellBook")
+	local v
+	if f then
+		v = Ask(f, id)
+	elseif C and C.IsSpellKnown then
+		v = Ask(C.IsSpellKnown, id)
+	end
+	return not Secret(v) and v == true
+end
+
+-- a tracking the game's list leaves out: on while its aura is on you
+function TRACK.AuraOn(id, name)
+	local U = C_UnitAuras
+	if not U then
+		return false
+	end
+	local a = U.GetPlayerAuraBySpellID and Ask(U.GetPlayerAuraBySpellID, id) or nil
+	if a == nil and name and U.GetAuraDataBySpellName then
+		a = Ask(U.GetAuraDataBySpellName, "player", name, "HELPFUL")
+	end
+	return type(a) == "table"
+end
+
+-- Track By Name's names
+function TRACK.Names()
+	local t = M.db and M.db.trackNames
+	return type(t) == "table" and t or TRACK.NONE
+end
+
+-- the game's tracking types with a spell, the known ones it leaves out and the typed ones; false when the game cannot say
 function TRACK.Read()
 	local C = _G.C_Minimap
-	local list = TRACK.list
+	local list, typed = TRACK.list, TRACK.typed
 	wipe(list)
+	wipe(typed)
+	TRACK.used = 0
 	if not (C and C.GetNumTrackingTypes and C.GetTrackingInfo) then
 		return false
 	end
 	local n = Num((Ask(C.GetNumTrackingTypes))) or 0
 	for i = 1, n do
 		local info = Ask(C.GetTrackingInfo, i)
-		local id = type(info) == "table" and Num(info.spellID) or nil
-		local on = id and info.active
-		if id and not Secret(on) then
-			local e = TRACK.pool[#list + 1] or {}
-			TRACK.pool[#list + 1] = e
-			e.id, e.index, e.on = id, i, on == true
-			e.name = Text(info.name) or Spell(id, tostring(id))
-			e.icon = (not Secret(info.texture) and info.texture) or SpellIcon(id) or TRACK.ICON
-			list[#list + 1] = e
+		if type(info) == "table" then
+			local id = Num(info.spellID)
+			if not id and C.GetTrackingFilter then
+				local f = Ask(C.GetTrackingFilter, i)
+				id = type(f) == "table" and Num(f.spellID) or nil
+			end
+			local name, on = Text(info.name), info.active
+			local key = id or (Text(info.type) == "spell" and name) or nil
+			if key and not Secret(on) then
+				TRACK.Add(list, key, id, name or Spell(id, tostring(id)), on == true,
+					(not Secret(info.texture) and info.texture) or (id and SpellIcon(id)), i)
+			end
+		end
+	end
+	for _, id in ipairs(TRACK.SPELLS) do
+		local name = Spell(id)
+		if TRACK.Known(id) and not TRACK.Find(list, id, name) then
+			name = name or tostring(id)
+			TRACK.Add(list, id, id, name, TRACK.AuraOn(id, name), SpellIcon(id), nil)
+		end
+	end
+	local Typed = MelloUI.Widgets.SpellTyped
+	for _, t in ipairs(TRACK.Names()) do
+		local name, id = Typed(t)
+		name = name or t
+		local e = TRACK.Find(list, id, name) or TRACK.Find(typed, id, name)
+		if e then
+			e.typed = true
+		elseif id and TRACK.Known(id) then
+			TRACK.Add(typed, id, id, name, TRACK.AuraOn(id, name), SpellIcon(id), nil).typed = true
 		end
 	end
 	return true
 end
 
--- a tracking's spell picked: the player's choice, else on when it is a gathering one
-function TRACK.Picked(id)
+-- a tracking watched: typed by name, else the player's choice, else on when it is a gathering one
+function TRACK.Picked(e)
+	if e.typed then
+		return true
+	end
 	local t = M.db and M.db.trackPick
 	local v
 	if type(t) == "table" then
-		v = t[id]
+		v = t[e.key]
 	end
 	if v == nil then
-		return TRACK.GATHER[id] == true
+		return e.id ~= nil and TRACK.GATHER[e.id] == true
 	end
 	return v == true
 end
 
--- up: none picked is on (one known)
+-- up: none watched is on (one known)
 function TRACK.Check()
 	if not TRACK.Read() then
 		return TRACK.active
@@ -2984,13 +3229,15 @@ function TRACK.Check()
 	local miss = TRACK.missing
 	wipe(miss)
 	local anyOn = false
-	for i = 1, #TRACK.list do
-		local e = TRACK.list[i]
-		if TRACK.Picked(e.id) then
-			if e.on then
-				anyOn, TRACK.last = true, e.id
-			else
-				miss[#miss + 1] = e
+	for _, from in ipairs({ TRACK.list, TRACK.typed }) do
+		for i = 1, #from do
+			local e = from[i]
+			if TRACK.Picked(e) then
+				if e.on then
+					anyOn, TRACK.last = true, e.key
+				else
+					miss[#miss + 1] = e
+				end
 			end
 		end
 	end
@@ -3001,11 +3248,11 @@ function TRACK.Check()
 	return TRACK.active
 end
 
--- the one a click turns on: the picked one last seen on, else the first picked
+-- the one a click turns on: the watched one last seen on, else the first watched
 function TRACK.Want()
 	local m = TRACK.missing
 	for i = 1, #m do
-		if m[i].id == TRACK.last then
+		if m[i].key == TRACK.last then
 			return m[i]
 		end
 	end
@@ -3040,7 +3287,7 @@ TRACK.SPEC = {
 	end,
 	secure = function()
 		local want = TRACK.Want()
-		return want and ("/cast " .. Spell(want.id, want.name)) or nil
+		return want and ("/cast " .. (want.id and Spell(want.id, want.name) or want.name)) or nil
 	end,
 	persistent = function()
 		return TRACK.active
@@ -3062,26 +3309,482 @@ function TRACK.Build(canvas)
 	end
 	for i = 1, #TRACK.list do
 		local e = TRACK.list[i]
-		local id = e.id
+		local key, gather = e.key, e.id ~= nil and TRACK.GATHER[e.id] == true
 		local r = W.Row(canvas, (i - 1) * W.ROW_HEIGHT, W.ROW_HEIGHT, e.name, nil, nil, { indent = Picks.ICON + 6 })
 		W.IconBox(r, Picks.ICON, e.icon):SetPoint("LEFT", r, "LEFT", 12, 0)
 		local sw = W.Switch(r, function()
-			return TRACK.Picked(id)
+			local t = M.db and M.db.trackPick
+			local v = type(t) == "table" and t[key] or nil
+			if v == nil then
+				return gather
+			end
+			return v == true
 		end, function(on)
 			local t = {}
 			for k, v in pairs(M.db and type(M.db.trackPick) == "table" and M.db.trackPick or t) do
 				t[k] = v
 			end
 			-- (kept only where it is not the default)
-			if on == (TRACK.GATHER[id] == true) then
-				t[id] = nil
+			if on == gather then
+				t[key] = nil
 			else
-				t[id] = on and true or false
+				t[key] = on and true or false
 			end
 			MelloUI:NotifySettingChanged("Widgets", "trackPick", next(t) ~= nil and t or nil)
 		end)
 		sw:SetPoint("CENTER", r, "RIGHT", Picks.GROUP_X, 0)
 		sw:Refresh()
+	end
+end
+
+-- Track By Name: the box and a row per typed tracking (W.SpellList, as Personal Display's)
+function TRACK.NamesHeight()
+	return (1 + #TRACK.Names()) * MelloUI.Widgets.ROW_HEIGHT
+end
+
+function TRACK.AddName(typed)
+	local name = MelloUI.Widgets.SpellTyped(typed)
+	if not name then
+		return false
+	end
+	local list, low = {}, name:lower()
+	for _, n in ipairs(TRACK.Names()) do
+		if n:lower() == low then
+			return false
+		end
+		list[#list + 1] = n
+	end
+	list[#list + 1] = name
+	MelloUI:NotifySettingChanged("Widgets", "trackNames", list)
+	return true
+end
+
+function TRACK.RemoveName(i)
+	local list = {}
+	for j, n in ipairs(TRACK.Names()) do
+		if j ~= i then
+			list[#list + 1] = n
+		end
+	end
+	MelloUI:NotifySettingChanged("Widgets", "trackNames", #list > 0 and list or nil)
+end
+
+function TRACK.BuildNames(canvas)
+	MelloUI.Widgets.SpellList(canvas, { label = TEXT.trackAddLabel, tip = TEXT.trackAddTip, hint = TEXT.trackAddHint,
+		add = TEXT.trackAdd, remove = TEXT.trackRemove, rowTip = TEXT.trackNamed, names = TRACK.Names,
+		added = TRACK.AddName, removed = TRACK.RemoveName, icon = function(name)
+			local _, id = MelloUI.Widgets.SpellTyped(name)
+			return id and SpellIcon(id) or TRACK.ICON
+		end, height = TRACK.NamesHeight })
+end
+
+--------------------------------------------------------------------------------
+-- By the portrait: gear enchants (2.1.105; the user: "where people can select a gear slot and set a enchant that they
+-- want to have on that slot, when its missing, it shows the reminder"). Off at first. Which Enchants: each gear slot an
+-- enchant can go on, "Not checked" at first, "Any enchant" or one of GEAR.ENCHANTS for that slot (db.gearEnchants[slot]:
+-- "any" or the enchant's ID; the one on the item now offered too where the list lacks it). Up while an item worn in a
+-- checked slot has no enchant, or not the one set (its link's enchant: item:<id>:<enchant>); a slot with nothing worn
+-- asks nothing. Not in fights; Not now until all is as set and one goes missing again (dismiss "change"). Read at a gear
+-- change, an item enchanted, after a fight. (One table: the file is near Lua's 200 locals)
+--------------------------------------------------------------------------------
+
+local GEAR = {
+	-- the slots an enchant goes on, in the character window's order, each with the game's own name for it
+	ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 16, 17, 18 },
+	SLOTNAME = { [1] = "HEADSLOT", [2] = "NECKSLOT", [3] = "SHOULDERSLOT", [15] = "BACKSLOT", [5] = "CHESTSLOT",
+		[9] = "WRISTSLOT", [10] = "HANDSSLOT", [6] = "WAISTSLOT", [7] = "LEGSSLOT", [8] = "FEETSLOT", [11] = "FINGER0SLOT",
+		[12] = "FINGER1SLOT", [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT", [18] = "RANGEDSLOT" },
+	SLOTEN = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [15] = "Back", [5] = "Chest", [9] = "Wrist", [10] = "Hands",
+		[6] = "Waist", [7] = "Legs", [8] = "Feet", [11] = "Finger", [12] = "Finger", [16] = "Main Hand", [17] = "Off Hand",
+		[18] = "Ranged" },
+	EVENTS = { "PLAYER_EQUIPMENT_CHANGED", "UNIT_INVENTORY_CHANGED", "PLAYER_REGEN_ENABLED" },
+	HEARS = {},
+	-- [enchant id] = { source, slot, ... }: the source an Enchanting spell (its name read in game, "Enchant Chest -"
+	-- cut off) or minus the item that puts it on (its name; `t` the enchant's own text where two share one name) --
+	-- Tools/weapon_enchants.py --gear, from the client's own tables (Forever's own enchants)
+	ENCHANTS = {
+		[15] = { -2304, 5, 7, 8, 10 },   -- Light Armor Kit
+		[24] = { 7443, 5 },   -- Enchant Chest - Minor Intellect
+		[30] = { -4405, 18, t = "Scope (+1 Damage)" },   -- Crude Scope
+		[32] = { -4406, 18, t = "Scope (+2 Damage)" },   -- Standard Scope
+		[33] = { -4407, 18, t = "Scope (+3 Damage)" },   -- Accurate Scope
+		[34] = { -6043, 16, t = "Counterweight +3% Attack Speed" },   -- Iron Counterweight
+		[36] = { -5421, 16, 17, t = "Enchant: Fiery Blaze" },   -- Fiery Blaze Enchantment
+		[37] = { -6041, 16, 17, t = "Weapon Chain - Immune Disarm" },   -- Steel Weapon Chain
+		[41] = { 7420, 5 },   -- Enchant Chest - Inferior Stamina
+		[43] = { -6042, 17, t = "Iron Spike (8-12)" },   -- Iron Shield Spike
+		[44] = { 7426, 5 },   -- Enchant Chest - Minor Absorption
+		[63] = { 13538, 5 },   -- Enchant Chest - Lesser Absorption
+		[65] = { 7454, 15 },   -- Enchant Cloak - Minor Resistance
+		[66] = { 7863, 8 },   -- Enchant Boots - Minor Stamina
+		[241] = { 13503, 16, 17 },   -- Enchant Weapon - Lesser Striking
+		[242] = { 7748, 5 },   -- Enchant Chest - Lesser Stamina
+		[243] = { 7766, 9 },   -- Enchant Bracer - Minor Spirit
+		[246] = { 7776, 5 },   -- Enchant Chest - Lesser Intellect
+		[247] = { 7867, 8 },   -- Enchant Boots - Minor Agility
+		[248] = { 7782, 9 },   -- Enchant Bracer - Minor Strength
+		[249] = { 7786, 16, 17 },   -- Enchant Weapon - Minor Beastslayer
+		[250] = { 7788, 16, 17 },   -- Enchant Weapon - Minor Striking
+		[254] = { 7857, 5 },   -- Enchant Chest - Stamina
+		[255] = { 13485, 17 },   -- Enchant Shield - Lesser Spirit
+		[256] = { 7861, 15 },   -- Enchant Cloak - Lesser Fire Resistance
+		[463] = { -7967, 17, t = "Mithril Spike (16-20)" },   -- Mithril Shield Spike
+		[464] = { -7969, 8, t = "Mithril Spurs" },   -- Mithril Spurs
+		[663] = { -10546, 18, t = "Scope (+5 Damage)" },   -- Deadly Scope
+		[664] = { -10548, 18, t = "Scope (+7 Damage)" },   -- Sniper Scope
+		[723] = { 7793, 16 },   -- Enchant 2H Weapon - Lesser Intellect
+		[744] = { 13421, 15 },   -- Enchant Cloak - Lesser Protection
+		[783] = { 7771, 15 },   -- Enchant Cloak - Minor Protection
+		[803] = { 13898, 16, 17 },   -- Enchant Weapon - Fiery Weapon
+		[804] = { 13522, 15 },   -- Enchant Cloak - Lesser Shadow Resistance
+		[805] = { 7745, 16 },   -- Enchant 2H Weapon - Minor Impact
+		[823] = { 13536, 9 },   -- Enchant Bracer - Lesser Strength
+		[843] = { 13607, 5 },   -- Enchant Chest - Intellect
+		[844] = { 13612, 10 },   -- Enchant Gloves - Mining
+		[845] = { 13617, 10 },   -- Enchant Gloves - Herbalism
+		[847] = { 13626, 5 },   -- Enchant Chest - Minor Stats
+		[848] = { 13635, 15 },   -- Enchant Cloak - Defense
+		[849] = { 13882, 15 },   -- Enchant Cloak - Lesser Agility
+		[850] = { 13640, 5 },   -- Enchant Chest - Greater Stamina
+		[851] = { 13380, 16 },   -- Enchant 2H Weapon - Lesser Spirit
+		[852] = { 13631, 17 },   -- Enchant Shield - Lesser Stamina
+		[853] = { 13653, 16, 17 },   -- Enchant Weapon - Lesser Beastslayer
+		[854] = { 13655, 16, 17 },   -- Enchant Weapon - Lesser Elemental Slayer
+		[856] = { 13661, 9 },   -- Enchant Bracer - Strength
+		[857] = { 13663, 5 },   -- Enchant Chest - Greater Intellect
+		[863] = { 13689, 17 },   -- Enchant Shield - Lesser Block
+		[865] = { 13698, 10 },   -- Enchant Gloves - Skinning
+		[866] = { 13700, 5 },   -- Enchant Chest - Lesser Stats
+		[884] = { 13746, 15 },   -- Enchant Cloak - Greater Defense
+		[903] = { 13794, 15 },   -- Enchant Cloak - Resistance
+		[904] = { 13935, 8 },   -- Enchant Boots - Agility
+		[905] = { 13822, 9 },   -- Enchant Bracer - Intellect
+		[906] = { 13841, 10 },   -- Enchant Gloves - Advanced Mining
+		[907] = { 13905, 17 },   -- Enchant Shield - Greater Spirit
+		[908] = { 13858, 5 },   -- Enchant Chest - Superior Stamina
+		[909] = { 13868, 10 },   -- Enchant Gloves - Advanced Herbalism
+		[910] = { 25083, 15 },   -- Enchant Cloak - Stealth
+		[911] = { 13890, 8 },   -- Enchant Boots - Minor Speed
+		[912] = { 13915, 16, 17 },   -- Enchant Weapon - Demonslaying
+		[913] = { 13917, 5 },   -- Enchant Chest - Superior Intellect
+		[923] = { 13931, 9 },   -- Enchant Bracer - Deflection
+		[924] = { 7428, 9 },   -- Enchant Bracer - Minor Deflect
+		[925] = { 13646, 9 },   -- Enchant Bracer - Lesser Deflection
+		[926] = { 13933, 17 },   -- Enchant Shield - Frost Resistance
+		[927] = { 13887, 10 },   -- Enchant Gloves - Strength
+		[928] = { 13941, 5 },   -- Enchant Chest - Stats
+		[929] = { 13817, 17 },   -- Enchant Shield - Stamina
+		[930] = { 13947, 10 },   -- Enchant Gloves - Riding Skill
+		[931] = { 13948, 10 },   -- Enchant Gloves - Minor Haste
+		[943] = { 13693, 16, 17 },   -- Enchant Weapon - Striking
+		[963] = { 13937, 16 },   -- Enchant 2H Weapon - Greater Impact
+		[1483] = { -11622, 1, 7, t = "Mana +150" },   -- Lesser Arcanum of Rumination
+		[1503] = { -11642, 1, 7, t = "HP +100" },   -- Lesser Arcanum of Constitution
+		[1504] = { -11643, 1, 7, t = "Armor +125" },   -- Lesser Arcanum of Tenacity
+		[1505] = { -11644, 1, 7, t = "+20 Fire Resistance" },   -- Lesser Arcanum of Resilience
+		[1506] = { -11645, 1, 7, t = "Strength +8" },   -- Lesser Arcanum of Voracity
+		[1507] = { -11646, 1, 7, t = "Stamina +8" },   -- Lesser Arcanum of Voracity
+		[1508] = { -11647, 1, 7, t = "Agility +8" },   -- Lesser Arcanum of Voracity
+		[1509] = { -11648, 1, 7, t = "Intellect +8" },   -- Lesser Arcanum of Voracity
+		[1510] = { -11649, 1, 7, t = "Spirit +8" },   -- Lesser Arcanum of Voracity
+		[1704] = { -12645, 17, t = "Thorium Spike (20-30)" },   -- Thorium Shield Spike
+		[1883] = { 20008, 9 },   -- Enchant Bracer - Greater Intellect
+		[1884] = { 20009, 9 },   -- Enchant Bracer - Superior Spirit
+		[1885] = { 20010, 9 },   -- Enchant Bracer - Superior Strength
+		[1886] = { 20017, 17 },   -- Enchant Shield - Greater Stamina
+		[1887] = { 13815, 10 },   -- Enchant Gloves - Agility
+		[1888] = { 20014, 15 },   -- Enchant Cloak - Greater Resistance
+		[1889] = { 20015, 15 },   -- Enchant Cloak - Superior Defense
+		[1890] = { 20016, 17 },   -- Enchant Shield - Superior Spirit
+		[1891] = { 20025, 5 },   -- Enchant Chest - Greater Stats
+		[1892] = { 20026, 5 },   -- Enchant Chest - Major Stamina
+		[1893] = { 20028, 5 },   -- Enchant Chest - Major Intellect
+		[1894] = { 20029, 16, 17 },   -- Enchant Weapon - Icy Chill
+		[1896] = { 20030, 16 },   -- Enchant 2H Weapon - Superior Impact
+		[1897] = { 13529, 16 },   -- Enchant 2H Weapon - Lesser Impact
+		[1898] = { 20032, 16, 17 },   -- Enchant Weapon - Lifestealing
+		[1899] = { 20033, 16, 17 },   -- Enchant Weapon - Unholy Weapon
+		[1900] = { 20034, 16, 17 },   -- Enchant Weapon - Crusader
+		[1903] = { 20035, 16 },   -- Enchant 2H Weapon - Major Spirit
+		[1904] = { 20036, 16 },   -- Enchant 2H Weapon - Major Intellect
+		[2443] = { 21931, 16, 17 },   -- Enchant Weapon - Winter's Might
+		[2463] = { 13657, 15 },   -- Enchant Cloak - Fire Resistance
+		[2483] = { -18169, 3, t = "+5 Fire Resistance" },   -- Flame Mantle of the Dawn
+		[2484] = { -18170, 3, t = "+5 Frost Resistance" },   -- Frost Mantle of the Dawn
+		[2485] = { -18171, 3, t = "+5 Arcane Resistance" },   -- Arcane Mantle of the Dawn
+		[2486] = { -18172, 3, t = "+5 Nature Resistance" },   -- Nature Mantle of the Dawn
+		[2487] = { -18173, 3, t = "+5 Shadow Resistance" },   -- Shadow Mantle of the Dawn
+		[2488] = { -18182, 3, t = "+5 All Resistances" },   -- Chromatic Mantle of the Dawn
+		[2503] = { -18251, 5, 7, 8, 10, t = "Defense +3" },   -- Core Armor Kit
+		[2504] = { 22749, 16, 17 },   -- Enchant Weapon - Spell Power
+		[2505] = { 22750, 16, 17 },   -- Enchant Weapon - Healing Power
+		[2523] = { -18283, 18, t = "+3% Hit" },   -- Biznicks 247x128 Accurascope
+		[2543] = { -18329, 1, 7, t = "Attack Speed +1%" },   -- Arcanum of Rapidity
+		[2544] = { -18330, 1, 7, t = "Healing and Spell Damage +8" },   -- Arcanum of Focus
+		[2545] = { -18331, 1, 7, t = "Dodge +1%" },   -- Arcanum of Protection
+		[2563] = { 23799, 16, 17 },   -- Enchant Weapon - Strength
+		[2564] = { 23800, 16, 17 },   -- Enchant Weapon - Agility
+		[2565] = { 23801, 9 },   -- Enchant Bracer - Mana Regeneration
+		[2566] = { 23802, 9 },   -- Enchant Bracer - Healing Power
+		[2567] = { 23803, 16, 17 },   -- Enchant Weapon - Mighty Spirit
+		[2568] = { 23804, 16, 17 },   -- Enchant Weapon - Mighty Intellect
+		[2583] = { -19782, 1, 7, t = "Defense +7/Stamina +10/Block Value +15" },   -- Presence of Might
+		[2584] = { -19783, 1, 7, t = "Defense +7/Stamina +10/Healing Spells +24" },   -- Syncretist's Sigil
+		[2585] = { -19784, 1, 7, t = "Attack Power +28/Dodge +1%" },   -- Death's Embrace
+		[2586] = { -19785, 1, 7, t = "Ranged Attack Power +24/Stamina +10/Hit +1%" },   -- Falcon's Call
+		[2587] = { -19786, 1, 7, t = "Healing and Spell Damage +13/Intellect +15" },   -- Vodouisant's Vigilant Embrace
+		[2588] = { -19787, 1, 7, t = "Healing and Spell Damage +18/Spell Hit +1%" },   -- Presence of Sight
+		[2589] = { -19788, 1, 7, t = "Healing and Spell Damage +18/Stamina +10" },   -- Hoodoo Hex
+		[2590] = { -19789, 1, 7, t = "Mana Regen +4/Stamina +10/Healing Spells +24" },   -- Prophetic Aura
+		[2591] = { -19790, 1, 7, t = "Intellect +10/Stamina +10/Healing Spells +24" },   -- Animist's Caress
+		[2604] = { -20078, 3, t = "+33 Healing Spells" },   -- Zandalar Signet of Serenity
+		[2605] = { -20076, 3, t = "+18 Spell Damage and Healing" },   -- Zandalar Signet of Mojo
+		[2606] = { -20077, 3, t = "+30 Attack Power" },   -- Zandalar Signet of Might
+		[2613] = { 25072, 10 },   -- Enchant Gloves - Threat
+		[2614] = { 25073, 10 },   -- Enchant Gloves - Shadow Power
+		[2615] = { 25074, 10 },   -- Enchant Gloves - Frost Power
+		[2616] = { 25078, 10 },   -- Enchant Gloves - Fire Power
+		[2617] = { 25079, 10 },   -- Enchant Gloves - Healing Power
+		[2619] = { 25081, 15 },   -- Enchant Cloak - Greater Fire Resistance
+		[2620] = { 25082, 15 },   -- Enchant Cloak - Greater Nature Resistance
+		[2621] = { 25084, 15 },   -- Enchant Cloak - Subtlety
+		[2622] = { 25086, 15 },   -- Enchant Cloak - Dodge
+		[2646] = { 27837, 16 },   -- Enchant 2H Weapon - Agility
+		[2681] = { -22635, 1, 7, t = "+10 Nature Resistance" },   -- Savage Guard
+		[2682] = { -22636, 1, 7, t = "+10 Frost Resistance" },   -- Ice Guard
+		[2683] = { -22638, 1, 7, t = "+10 Shadow Resistance" },   -- Shadow Guard
+		[2715] = { -23547, 3, t = "Healing +31 and 5 mana per 5 sec." },   -- Resilience of the Scourge
+		[2716] = { -23549, 3, t = "Stamina +16 and Armor +100" },   -- Fortitude of the Scourge
+		[2717] = { -23548, 3, t = "Attack Power +26 and +1% Critical Strike" },   -- Might of the Scourge
+		[2721] = { -23545, 3, t = "Spell Damage +15 and +1% Spell Critical Strike" },   -- Power of the Scourge
+		[8203] = { 7859, 9 },   -- Enchant Bracer - Lesser Spirit
+		[8204] = { 13637, 8 },   -- Enchant Boots - Lesser Agility
+		[8205] = { 13695, 16 },   -- Enchant 2H Weapon - Impact
+		[8206] = { 20012, 10 },   -- Enchant Gloves - Greater Agility
+		[8207] = { 20013, 10 },   -- Enchant Gloves - Greater Strength
+		[8481] = { -2313, 5, 7, 8, 10 },   -- Medium Armor Kit
+		[8484] = { -4265, 5, 7, 8, 10 },   -- Heavy Armor Kit
+		[8487] = { -8173, 5, 7, 8, 10 },   -- Thick Armor Kit
+		[8490] = { -15564, 5, 7, 8, 10 },   -- Rugged Armor Kit
+		[8734] = { 13622, 9 },   -- Enchant Bracer - Lesser Intellect
+	},
+	slots = nil,    -- the slots with an enchant to pick, made at the first need (Which Enchants, the reminder)
+	missing = {},   -- the checked slots missing theirs
+	active = false,
+	NONE = {},
+}
+M.Gear = GEAR   -- (Which Enchants' rows; the tests)
+for _, e in ipairs(GEAR.EVENTS) do
+	GEAR.HEARS[e] = true
+end
+
+-- the slots any enchant goes on, made once: [slot] = { enchant id, ... }, and their order
+function GEAR.Slots()
+	if not GEAR.slots then
+		local by, list = {}, {}
+		for id, e in pairs(GEAR.ENCHANTS) do
+			for i = 2, #e do
+				by[e[i]] = by[e[i]] or {}
+				local l = by[e[i]]
+				l[#l + 1] = id
+			end
+		end
+		for _, slot in ipairs(GEAR.ORDER) do
+			if by[slot] then
+				list[#list + 1] = slot
+			end
+		end
+		GEAR.slots, GEAR.bySlot = list, by
+	end
+	return GEAR.slots
+end
+
+-- a slot's name, the game's own
+function GEAR.SlotName(slot)
+	local g = GEAR.SLOTNAME[slot]
+	local name = g and Text(rawget(_G, g))
+	return name or M.Tr(GEAR.SLOTEN[slot] or tostring(slot))
+end
+
+-- an enchant's name: an Enchanting spell's ("Enchant Chest - Greater Stats" -> "Greater Stats"; whole with `full`), an
+-- item's (its own text while the game has not loaded the item); nil for one the list does not hold
+function GEAR.Name(id, full)
+	local e = GEAR.ENCHANTS[id]
+	if not e then
+		return nil
+	end
+	local name
+	if e[1] > 0 then
+		name = Spell(e[1])
+		if name and not full then
+			name = name:match("^.- %- (.+)$") or name
+		end
+	else
+		name = ItemName(-e[1])
+		if name and full and e.t then
+			name = name .. " (" .. e.t .. ")"
+		end
+	end
+	return name or e.t or ("#" .. id)
+end
+
+-- the enchant on what is worn in a slot: its ID, 0 for none; nil while nothing is worn or the game will not say
+function GEAR.On(slot)
+	local link = Ask(_G.GetInventoryItemLink, "player", slot)
+	if Secret(link) or type(link) ~= "string" then
+		return nil
+	end
+	local e = link:match("item:%-?%d+:(%-?%d*)")
+	if not e then
+		return nil
+	end
+	return tonumber(e) or 0
+end
+
+-- up: a checked slot's item without its enchant
+function GEAR.Check()
+	local want = M.db and M.db.gearEnchants
+	local miss = GEAR.missing
+	wipe(miss)
+	if type(want) == "table" then
+		for _, slot in ipairs(GEAR.ORDER) do
+			local w = want[slot]
+			if w ~= nil then
+				local have = GEAR.On(slot)
+				if have ~= nil and ((w == "any" and have == 0) or (type(w) == "number" and have ~= w)) then
+					miss[#miss + 1] = slot
+				end
+			end
+		end
+	end
+	GEAR.active = #miss > 0
+	return GEAR.active
+end
+
+function GEAR.Line(slot)
+	local w = M.db and type(M.db.gearEnchants) == "table" and M.db.gearEnchants[slot]
+	if type(w) == "number" then
+		return M.F(TEXT.gearWrong, GEAR.SlotName(slot), GEAR.Name(w) or M.Tr(TEXT.gearUnknown))
+	end
+	return M.F(TEXT.gearNone, GEAR.SlotName(slot))
+end
+
+GEAR.SPEC = {
+	key = "enchants", label = TEXT.gearLabel, urgency = 6, hint = TEXT.gearHint, dismiss = "change",
+	enabled = function() return On("enchants") end,
+	check = function()
+		return GEAR.Check() == true
+	end,
+	text = function()
+		local m = GEAR.missing
+		if #m == 1 then
+			return GEAR.Line(m[1])
+		end
+		return M.F(TEXT.gearMany, #m)
+	end,
+	icon = function()
+		local slot = GEAR.missing[1]
+		local t = slot and Ask(_G.GetInventoryItemTexture, "player", slot)
+		return (not Secret(t) and t) or "Interface\\Icons\\Trade_Engraving"
+	end,
+	tooltip = function(_, tip)
+		if #GEAR.missing > 1 then
+			for i = 1, #GEAR.missing do
+				TipLine(tip, GEAR.Line(GEAR.missing[i]))
+			end
+		end
+	end,
+	persistent = function()
+		return GEAR.active
+	end,
+}
+
+-- Which Enchants: a row per slot, what is on it now under its name, the pick on its right
+function GEAR.Height()
+	return math.max(1, #GEAR.Slots()) * MelloUI.Widgets.ROW_HEIGHT
+end
+
+-- a slot's list: Not checked, Any enchant, the one on it now when the list lacks it, then its enchants by name (two of
+-- one name told apart by their whole name); every label read again (an item's name the game loads later)
+function GEAR.Values(slot, values)
+	values = values or {}
+	wipe(values)
+	values[1] = { value = "off", label = M.Tr(TEXT.gearOff) }
+	values[2] = { value = "any", label = M.Tr(TEXT.gearAny) }
+	local now = GEAR.On(slot)
+	if now and now > 0 and not GEAR.ENCHANTS[now] then
+		values[#values + 1] = { value = now, label = M.Tr(TEXT.gearThis) }
+	end
+	local list, seen = {}, {}
+	for _, id in ipairs(GEAR.bySlot[slot] or GEAR.NONE) do
+		local name = GEAR.Name(id)
+		list[#list + 1] = { value = id, label = name }
+		seen[name] = (seen[name] or 0) + 1
+	end
+	for _, v in ipairs(list) do
+		if seen[v.label] > 1 then
+			v.label = GEAR.Name(v.value, true)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.label < b.label
+	end)
+	for _, v in ipairs(list) do
+		values[#values + 1] = v
+	end
+	return values
+end
+
+function GEAR.NowText(slot)
+	local now = GEAR.On(slot)
+	if now == nil then
+		return M.Tr(TEXT.gearNowEmpty)
+	elseif now == 0 then
+		return M.Tr(TEXT.gearNowNone)
+	end
+	return M.F(TEXT.gearNow, GEAR.Name(now) or M.Tr(TEXT.gearUnknown))
+end
+
+function GEAR.Build(canvas)
+	local W = MelloUI.Widgets
+	local slots = GEAR.Slots()
+	local CI = _G.C_Item
+	for _, list in pairs(GEAR.bySlot) do   -- (the items' names asked of the game: read when they come, at a refresh)
+		for _, id in ipairs(list) do
+			local src = GEAR.ENCHANTS[id][1]
+			if src < 0 and CI and CI.RequestLoadItemDataByID then
+				Ask(CI.RequestLoadItemDataByID, -src)
+			end
+		end
+	end
+	local rows = {}
+	for i, slot in ipairs(slots) do
+		local r = W.Row(canvas, (i - 1) * W.ROW_HEIGHT, W.ROW_HEIGHT, GEAR.SlotName(slot), GEAR.NowText(slot), nil)
+		local values = GEAR.Values(slot)
+		local dd = W.Dropdown(r, 220, function()
+			local t = M.db and M.db.gearEnchants
+			local v = type(t) == "table" and t[slot] or nil
+			return v == nil and "off" or v
+		end, function(v)
+			local t = {}
+			for k, x in pairs(M.db and type(M.db.gearEnchants) == "table" and M.db.gearEnchants or t) do
+				t[k] = x
+			end
+			t[slot] = v ~= "off" and v or nil
+			MelloUI:NotifySettingChanged("Widgets", "gearEnchants", next(t) ~= nil and t or nil)
+		end, values, { default = M.Tr(TEXT.gearOff) })
+		dd:SetPoint("RIGHT", r, "RIGHT", -12, 0)
+		rows[i] = { row = r, dd = dd, values = values, slot = slot }
+	end
+	-- (the page shown again, a setting changed: what is worn read again, the lists' names too)
+	canvas.Refresh = function()
+		for _, x in ipairs(rows) do
+			if x.row.hint and x.row.hint.SetText then
+				x.row.hint:SetText(GEAR.NowText(x.slot))
+			end
+			GEAR.Values(x.slot, x.values)
+			x.dd:Refresh()
+		end
 	end
 end
 
@@ -3668,12 +4371,13 @@ local RARE = {
 
 local ORDER = { "loot", "loot2", "loot3", "loot4", "corpse", "timed", "summon", "resurrect", "ready", "threat", "whisper",
 	"pet", "auction", "craft",
-	"cooldown", "questItem", "healer", "rare", "bags", "talents", "wellfed", "weapon", "buffs", "groupBuffs", "tracking" }
+	"cooldown", "questItem", "healer", "rare", "bags", "talents", "wellfed", "weapon", "buffs", "groupBuffs", "tracking", "enchants" }
 local SPECS = { loot = LOOT, loot2 = LootSpec(2), loot3 = LootSpec(3), loot4 = LootSpec(4), corpse = CORPSE, timed = TIMED,
 	summon = SUMMON, resurrect = RESURRECT, ready = READY, threat = THREAT,
 	whisper = WHISPER, pet = PET, auction = AUCTION, craft = CRAFT, cooldown = COOLDOWN, questItem = QITEM,
 	healer = HEALER, rare = RARE, bags = BAGS, talents = TALENTS,
-	wellfed = WELLFED, weapon = WEAPON, buffs = BUFFS_SPEC, groupBuffs = GROUP, tracking = TRACK.SPEC }
+	wellfed = WELLFED, weapon = WEAPON, buffs = BUFFS_SPEC, groupBuffs = GROUP, tracking = TRACK.SPEC,
+	enchants = GEAR.SPEC }
 -- (2.1.53) the loot rows past the first: on and off with Loot Rolls' one switch
 local LOOT_USE = { loot2 = "loot", loot3 = "loot", loot4 = "loot" }
 for _, key in ipairs(ORDER) do
@@ -3716,6 +4420,7 @@ local EVENTS = {
 	buffs = { "UNIT_AURA", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
 	groupBuffs = { "UNIT_AURA", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" },
 	tracking = TRACK.EVENTS,
+	enchants = GEAR.EVENTS,
 }
 -- (the three that hear several of these: sets of their own)
 qitem.HEARS, healer.HEARS, rare.HEARS = {}, {}, {}
@@ -3735,6 +4440,9 @@ local function OnEvent(_, event, a1, a2, a3)
 	end
 	if TRACK.HEARS[event] and On("tracking") then
 		Refresh("tracking")
+	end
+	if GEAR.HEARS[event] and On("enchants") and (event ~= "UNIT_INVENTORY_CHANGED" or (not Secret(a1) and a1 == "player")) then
+		Refresh("enchants")
 	end
 	if rare.HEARS[event] and On("rare") then
 		if event == "VIGNETTE_MINIMAP_UPDATED" then
@@ -4321,7 +5029,9 @@ function M:OnSettingChanged(key, value, db)
 		Refresh("buffs", true)
 	elseif key == "groupBuffOff" then
 		Refresh("groupBuffs", true)
-	elseif key == "trackPick" then   -- (2.1.104: Which Tracking)
+	elseif key == "trackPick" or key == "trackNames" then   -- (2.1.104: Which Tracking; 2.1.105: Track By Name)
 		Refresh("tracking", true)
+	elseif key == "gearEnchants" then   -- (2.1.105: Which Enchants)
+		Refresh("enchants", true)
 	end
 end

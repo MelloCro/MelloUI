@@ -33,6 +33,9 @@
 --                                      module builds (0.20.0)
 --   W.CanvasHeight(canvas, height)     that row's new height: what it holds
 --                                      grew or shrank (2.1.13)
+--   W.SpellList(canvas, spec)          spells typed by name or spell ID: the
+--                                      box, Add, a row each with Remove;
+--                                      W.SpellTyped(typed) -> name, id (2.1.105)
 --   W.OrderList(parent, width, spec)   rows put in order by dragging them,
 --                                      ticks, lines and groups (0.20.4)
 --   W.OrderListHeight(rows)            the height of an order list of so many
@@ -5606,6 +5609,7 @@ do
 		canvas.Refresh = NoRefresh
 		canvas.melloRow = row
 		canvas.melloPaperRow = opts.paper   -- (2.1.104: its rows in ink on the parchment, W.Row)
+		canvas.melloNew = new   -- (2.1.105: the update it came with, for a row of its own to wear the tag: W.SpellList)
 		local width = Num(parent:GetWidth())
 		width = (width and width > 0 and width or 700) - 2 * (opts.inset or 0)
 		local ok, err = pcall(build, canvas, width)
@@ -5629,6 +5633,119 @@ do
 		if row.melloOnHeight then
 			row.melloOnHeight(row, height)
 		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.105) Spells a player types (Personal Display's Track By Name, the Tracking reminder's Add By Name; the user: "we
+-- need a option for people to manually type either the name or Spell ID"): a box to type a spell's name or its spell
+-- ID with an Add button, a row per spell under it -- its picture, its name, Remove. One for every such list.
+--   W.SpellTyped(typed) -> name, id   a typed spell as the game names it: a spell ID its spell's name (nil when the game
+--                                      knows no spell of that ID) and the ID; a name as typed (trimmed), its ID when
+--                                      the game finds the spell by that name (one the character knows)
+--   W.SpellList(canvas, spec)          the box at spec.top (default 0), the rows under it, the canvas row's height with
+--                                      them (W.CanvasHeight); canvas:LaySpells() lays the rows again
+--     spec.label, spec.tip             the box's row: its label and its line
+--     spec.hint, spec.add, spec.remove the box's grey hint, the two buttons' words; spec.rowTip each spell row's line
+--                                      (English, through W.Tr)
+--     spec.names() -> { name, ... }    the spells now
+--     spec.added(typed) -> true        a typed text taken (false: nothing to add -- empty, unknown, there already)
+--     spec.removed(i)                  the i-th taken out
+--     spec.icon(name) -> texture       its picture; spec.height() -> the canvas's whole height now
+--------------------------------------------------------------------------------
+do
+	local SPELL_ICON = 18
+	local Text = MelloUI.Safe.Text
+
+	function W.SpellTyped(typed)
+		typed = type(typed) == "string" and typed:gsub("^%s+", ""):gsub("%s+$", "") or ""
+		if typed == "" then
+			return nil
+		end
+		local api = rawget(_G, "C_Spell")
+		local id = tonumber(typed)
+		if id then
+			local ok, name = false, nil
+			if api and api.GetSpellName then
+				ok, name = pcall(api.GetSpellName, id)
+			end
+			name = ok and Text(name) or nil
+			return (name and name ~= "") and name or nil, id
+		end
+		if api and api.GetSpellInfo then
+			local ok, info = pcall(api.GetSpellInfo, typed)
+			if ok and type(info) == "table" then
+				local sid = Num(info.spellID)
+				if sid then
+					return Text(info.name) or typed, sid
+				end
+			end
+		end
+		return typed
+	end
+
+	function W.SpellList(canvas, spec)
+		local top = spec.top or 0
+		-- (the box's row wears the canvas's New tag: a canvas row has none of its own, W.CanvasRow)
+		local new = rawget(canvas, "melloNew")
+		local row = W.Row(canvas, top, W.ROW_HEIGHT, spec.label, spec.tip, nil, new and { new = new } or nil)
+		local box = CreateFrame("EditBox", nil, row)
+		box:SetSize(150, 20)
+		box:SetAutoFocus(false)
+		box:SetFontObject("MelloUIFont_GameFontHighlightSmall")
+		box:SetTextInsets(4, 4, 0, 0)
+		box:SetMaxLetters(64)
+		W.FlatField(box)
+		local hint = W.Text(box, "GameFontHighlightSmall", W.Tr(spec.hint), "text")
+		hint:SetPoint("LEFT", box, "LEFT", 4, 0)
+		local add = W.Button(row, W.Tr(spec.add), 56, nil, { height = 20 })
+		add:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+		box:SetPoint("RIGHT", add, "LEFT", -4, 0)
+		local rows = {}
+		local function Lay()
+			local names = spec.names() or NO_OPTS
+			for i, name in ipairs(names) do
+				local r = rows[i]
+				if not r then
+					r = W.Row(canvas, top + i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, spec.rowTip and W.Tr(spec.rowTip), nil,
+						{ indent = SPELL_ICON + 6 })
+					r.icon = W.IconBox(r, SPELL_ICON, nil)
+					r.icon:SetPoint("LEFT", r, "LEFT", 12, 0)
+					r.remove = W.Button(r, W.Tr(spec.remove), 70, nil, { height = 20 })
+					r.remove:SetPoint("RIGHT", r, "RIGHT", -12, 0)
+					r.remove:HookScript("OnClick", function()
+						spec.removed(r.index)
+						canvas:LaySpells()
+					end)
+					rows[i] = r
+				end
+				r.index = i
+				r.label:SetText(name)
+				r.icon:SetIcon(spec.icon(name))
+				r:Show()
+			end
+			for i = #names + 1, #rows do
+				rows[i]:Hide()
+			end
+			W.CanvasHeight(canvas, spec.height())
+		end
+		local function Add()
+			if spec.added(box:GetText()) then
+				box:SetText("")
+				box:ClearFocus()
+				Lay()
+			end
+		end
+		box:SetScript("OnTextChanged", function(self)
+			hint:SetShown(self:GetText() == "")
+		end)
+		box:SetScript("OnEscapePressed", function(self)
+			self:ClearFocus()
+		end)
+		box:SetScript("OnEnterPressed", Add)
+		add:HookScript("OnClick", Add)
+		canvas.spellBox, canvas.spellRows, canvas.LaySpells = box, rows, Lay
+		Lay()
 	end
 end
 

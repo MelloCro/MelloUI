@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.105
+
+- Reminders: every reminder by your portrait now sits in one place, under Quality of Life > Reminders: Your Buffs, Which Buffs, Weapon Buffs, Well Fed, Bags Almost Full, Talent Points and Tracking (they were on the Widgets tab).
+- Reminders: Track By Name adds any tracking you know by its name or spell ID for the Tracking reminder to watch.
+- Reminders: Gear Enchants, off at first. In Which Enchants, set for each gear slot the enchant it should have (any enchant, or the one you pick), and a reminder shows when an item you wear is missing it.
+- Reminders: Weapon Buffs (was Weapon Poisons & Oils) reminds you about a shaman's weapon imbues too (Rockbiter, Flametongue, Frostbrand and Windfury Weapon), as it does sharpening stones, weightstones, oils and poisons. A click casts it again.
+- Fixed: Find Treasure was missing from Which Tracking. Trackings the game lists without a spell, and known ones it leaves out of its list, show there now.
+
 ## 2.1.104
 
 - Map: the painted map draws narrow roads whole: the climb from Mulgore's north-west fields is there, and roads no longer break into dashes where they thin. The trails across the plateau west of Mulgore, the roads through Deadwind Pass and down to Karazhan, Stonetalon's road down to the Barrens, the path from Hearthglen in the Western Plaguelands, Stranglethorn's jungle trails, the Shimmering Flats' racetrack, Dun Morogh's roads across the snow and Silithus' road are drawn too, like roads. Zephras Isle floats in the sky: clouds round its cliffs, the rock beneath it and its shadow on the sea far below, with its pier, floating islets and airship towers drifting beside it, no square of sea round it anymore. Zooming in and out is smoother: the map keeps the detail it just showed ready, so it no longer blinks or loads again when you zoom back, and Zephras Isle no longer flickers. Swamp water (Dustwallow Marsh, Un'Goro Crater, the Swamp of Sorrows, the Wetlands, Desolace) is drawn dark, as the game draws it, instead of pale lines that looked like roads. Up close, town walls, fences and gates now show with the buildings, such as the walls round Powderfuse Port in Riverglades, and so do the docks of the boat between Steamwheedle Port and Powderfuse Port, Forever's other new piers along the Riverglades coast, Forever's own walls, tents, walkways, watchtower and the bridge of the hex-tower town in Riverglades, and the camps and small buildings all over the map: tents, huts, ogre mounds, tauren windbreaks, windmills, farmhouses, flight master roosts, battlements, ruins, shipwrecks and the thorn walls round Razorfen, each in its own shape.

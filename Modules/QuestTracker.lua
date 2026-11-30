@@ -4309,11 +4309,13 @@ do
 			return
 		end
 		GameTooltip:SetOwner(layer, "ANCHOR_CURSOR")
+		-- (the palette's text colour, as the tracker's other hints: no numeric colour, v140/sweep T9b)
+		local c = MelloUI.Look.TipPalette().text
 		if link:match("^" .. GUIDE_LINK .. ":%d+$") then
-			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), 1, 1, 1)
+			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), c[1], c[2], c[3])
 		elseif link == STEP_LINK then
 			local away = block.guideAway
-			GameTooltip:SetText(away and away.tip or "", 1, 1, 1, true)
+			GameTooltip:SetText(away and away.tip or "", c[1], c[2], c[3], 1, true)
 		elseif not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then
 			GameTooltip:Hide()
 			return

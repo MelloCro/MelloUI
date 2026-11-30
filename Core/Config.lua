@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.105", lines = {
+		"Reminders: every reminder by your portrait now sits under Quality of Life > Reminders: buffs, weapon, Well Fed, bags, talents and tracking.",
+		"Reminders: Track By Name adds any tracking by its name or spell ID.",
+		"Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot.",
+		"Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons.",
+		"Fixed: Find Treasure was missing from Which Tracking.",
+	} },
 	{ version = "2.1.104", lines = {
 		"Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do.",
 		"Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close.",
@@ -203,10 +210,6 @@ local CHANGELOG = {
 		"Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends.",
 		"Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive.",
 	} },
-	{ version = "2.1.100", lines = {
-		"Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts.",
-		"Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -217,11 +220,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
 	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
 	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
 	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
 	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
-	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
