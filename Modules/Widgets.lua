@@ -168,9 +168,9 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  end },
 		-- (2.1.104; the user: "people need more options to track for example missing professions skills like Find
 		-- Minerals, Find Herbs etc, off by default but the option should be there")
-		{ type = "toggle", key = "tracking", name = "Tracking", new = "2.1.104",
+		{ type = "toggle", key = "tracking", name = "Tracking",
 		  desc = "None of the trackings you picked is on, as Find Minerals or Find Herbs. Click to turn it on." },
-		{ type = "canvas", key = "trackPicks", name = "Which Tracking", new = "2.1.104",
+		{ type = "canvas", key = "trackPicks", name = "Which Tracking",
 		  heightAt = function()
 			return MelloUI:GetModule("Widgets").Tracking.Height()
 		  end,
