@@ -38,6 +38,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, TOOLS)
 import gamefiles as G  # noqa: E402
 import structures as ST  # noqa: E402
+import trails as TR  # noqa: E402
 import forests as F  # noqa: E402
 import trace_terrain as TT  # noqa: E402
 import blp_dxt  # noqa: E402
@@ -53,7 +54,7 @@ MAPS = {"kalimdor": dict(wmap=1, ui=1414, tiles=(19, 48, 9, 55), mm=None, ship="
         "ek": dict(wmap=0, ui=1415, tiles=(23, 45, 20, 61), mm=None, ship="E"),
         # (the user, 2026-11-28: "Yes, paint it") Zephras Isle, its own world map, on no continent: its minimap
         # pictures exported by file ID (MapData.minimap[2991]; not in the simulator's pack), made PNGs in the cache
-        "zephras": dict(wmap=2991, ui=2521, tiles=(25, 33, 22, 29), mm=None, ship="Z")}
+        "zephras": dict(wmap=2991, ui=2521, tiles=(25, 33, 22, 29), mm=None, ship="Z", sky=True)}
 MAP = sys.argv[sys.argv.index("--map") + 1] if "--map" in sys.argv else "kalimdor"
 CFG = MAPS[MAP]
 WMAP = CFG["wmap"]
@@ -128,6 +129,7 @@ def seed_of(x, y):
 
 # ------------------------------------------------------------------------------------------------- the prep pass
 _liquid_kinds = {}
+TINT_COL = {}   # (main(): liquid_colours())
 
 
 def liquid_kinds():
@@ -158,6 +160,48 @@ def liquid_kinds():
             kind = "tint"
         _liquid_kinds[int(r["ID"])] = (kind, rgb)
     return _liquid_kinds
+
+
+# (2.1.104; the user: "check the whole map ... we dont want to confuse people") a water of its own colour (a
+# swamp's, a mud's) painted in its static colour, lightened toward sand and wholly foam where narrow, drew Dustwallow's
+# channels, Un'Goro's river and the Swamp of Sorrows' pools as pale lines, like roads; the client's minimap draws them
+# nearly black (Un'Goro's swamp 0.06 0.07 0.04 against its static 0.66 0.61 0.11). Such a water takes the minimap's own
+# colour over it -- the darkest quarter of what the minimap draws under its cells, a cell in from its shore (the rest
+# is its rims and the ground beside a narrow channel) -- lighter at its shore; where it is measured well
+# (TINT_SAMPLES cells or more: a hot spring's or a puddle's few cells keep their static colour)
+TINT_SAMPLES = 1500
+TINT_EDGE, TINT_DEEP = 1.4, 0.9
+
+
+def liquid_colours(LIQ):
+    """{liquid ID: the minimap's colour over it} for the "tint" waters measured well; kept in the cache"""
+    path = os.path.join(CACHE, "liquid_colours.json")
+    if os.path.exists(path):
+        return {int(k): np.array(v, np.float32) for k, v in json.load(open(path)).items()}
+    kinds = liquid_kinds()
+    out = {}
+    rng = np.random.default_rng(1)
+    for lid in np.unique(LIQ):
+        if kinds.get(int(lid), ("",))[0] != "tint":
+            continue
+        ys, xs = np.nonzero(ndi.binary_erosion(LIQ == lid, iterations=1))
+        if len(ys) < TINT_SAMPLES:
+            continue
+        pick = rng.choice(len(ys), min(len(ys), 4000), replace=False)
+        cols, pics = [], {}
+        for y, x in zip(ys[pick], xs[pick]):
+            t = (x // 128 + TX0, y // 128 + TY0)
+            if t not in pics:
+                mp = os.path.join(MM_DIR, "map%d_%d.png" % t)
+                pics[t] = np.asarray(Image.open(mp).convert("RGB").resize((512, 512))) if os.path.exists(mp) else None
+            if pics[t] is not None:
+                cols.append(pics[t][(y % 128) * 4 + 2, (x % 128) * 4 + 2])
+        if len(cols) >= TINT_SAMPLES:
+            c = np.array(cols, np.float32) / 255
+            dark = np.argsort(c @ np.array([0.3, 0.59, 0.11], np.float32))[:len(c) // 4]
+            out[int(lid)] = c[dark].mean(axis=0).astype(np.float32)
+    json.dump({str(k): v.tolist() for k, v in out.items()}, open(path, "w"))
+    return out
 
 
 def liquid_grid():
@@ -411,6 +455,29 @@ def prep():
     return out
 
 
+# (2.1.104; the user: "some roads are not drawn ... there is a small road that you can climb in the upper left part of
+# mulgore") a road texture's share decides the painted road by hysteresis: a pixel over ROAD_WEAK is road where it
+# joins one over ROAD_STRONG, so a narrow road stays whole instead of breaking into dashes; specks under ROAD_SPECK
+# pixels go. (Before: one cut at 0.42 and a binary opening, which took every road under 3 px -- 6 yards -- away: the
+# climb from Mulgore's north-west fields, the thinning roads round Rog'mar)
+ROAD_STRONG, ROAD_WEAK, ROAD_SPECK = 0.42, 0.18, 6
+EIGHT = np.ones((3, 3), bool)
+
+
+def road_mask(road):
+    b = ndi.gaussian_filter(road, 0.8)
+    weak = b > ROAD_WEAK
+    lab, n = ndi.label(weak, structure=EIGHT)
+    if n == 0:
+        return weak
+    keep = np.zeros(n + 1, bool)
+    keep[np.unique(lab[b > ROAD_STRONG])] = True
+    keep[0] = False
+    sizes = ndi.sum(weak, lab, np.arange(n + 1))
+    keep &= sizes >= ROAD_SPECK
+    return keep[lab]
+
+
 def tile_flat(tx, ty, tex_col, fallback, roads):
     """a tile's ground at 256 px: each texture's share times its colour; and its road share"""
     p = os.path.join(CACHE, "tiles", "w_%d_%d.npy" % (tx, ty))
@@ -452,6 +519,167 @@ def structure_mask(P, X0, Y0, S):
     return out
 
 
+def trail_mask(P, X0, Y0, S):
+    """(2.1.104) the trails (Tools/painted_map/trails.py: Forever's plateau west of Mulgore and Deadwind Pass draw
+    them in a ground texture of their own, not a road texture) in this block's window, 3 px wide: painted as the roads
+    are (the user's pick "A, like a road")"""
+    tr = P.get("trails")
+    m = np.zeros((S, S), bool)
+    if tr is None:
+        return m
+    x = np.round(tr[0] - TX0 * TP - X0).astype(int)
+    y = np.round(tr[1] - TY0 * TP - Y0).astype(int)
+    keep = (x >= 0) & (x < S) & (y >= 0) & (y < S)
+    m[y[keep], x[keep]] = True
+    return ndi.binary_dilation(m, structure=np.ones((3, 3), bool))
+
+
+# (2.1.104; the user: "Zephras isle is actually in the air, but i dont want a square sky texture around it, the sky
+# texture should be more immersive", then "Build both" to the sketch) a map in the sky (CFG sky): its painting is
+# see-through round its land -- the world's own ocean shows far below -- with soft clouds hugging its cliffs, thinning
+# to nothing well inside its rectangle (no edge ever shows), the rock under its cliffs tapering down, and its shadow
+# (and the clouds') on the sea below. Its own lakes and rivers stay water. Made once for the whole map (the clouds'
+# noise is one field), cached in sky.npz
+SKY_SHIFT = (150, 115)        # the isle's shadow: painting px down and to the right (the sun from the north-west)
+SKY_SHADOW, SKY_CLOUD_SHADOW = 0.62, 0.28
+SKY_LIT = np.array([0.98, 0.98, 0.97], np.float32)
+SKY_SHADE = np.array([0.66, 0.72, 0.82], np.float32)
+SKY_ROCK_TOP = np.array([0.36, 0.31, 0.26], np.float32)
+SKY_ROCK_DEEP = np.array([0.12, 0.11, 0.12], np.float32)
+SKY_VERSION = 2
+SKY_FLOAT_MIN = 20            # painting px: a structure piece off the land smaller than this is left out
+
+
+def _smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def _fbm(H, W, seed, scales, gains):
+    out = np.zeros((H, W), np.float32)
+    r = np.random.default_rng(seed)
+    for s, g in zip(scales, gains):
+        n = r.standard_normal((H // s + 3, W // s + 3)).astype(np.float32)
+        n = np.asarray(Image.fromarray(n).resize(((W // s + 3) * s, (H // s + 3) * s), Image.BICUBIC))[:H, :W]
+        out += g * n
+    return out / out.std()
+
+
+def sky_layer(P):
+    """the sky round a map in the sky, over the whole painting: (its land's alpha, the sky's colour premultiplied,
+    the sky's alpha, what floats off the land: its colour and alpha) -- HP x WP; or None for a map on the ground.
+    (2.1.104; the user's look at Zephras' south: its pier to the floating islets and its airship towers are models
+    out over the void, no terrain under them) a structure piece off the land is painted in, in the colour the client's
+    minimap draws under it (its median: one colour a piece, as the build reads a texture's colour), an ink rim; it
+    floats as the land does (the rock under it, its shadow)"""
+    if not CFG.get("sky"):
+        return None
+    path = os.path.join(CACHE, "sky.npz")
+    if os.path.exists(path):
+        z = np.load(path)
+        if int(z["version"]) == SKY_VERSION:
+            return (z["land"].astype(np.float32), z["col"].astype(np.float32), z["alpha"].astype(np.float32),
+                    z["fcol"].astype(np.float32), z["falpha"].astype(np.float32))
+    H, W = HP, WP
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    wat = sample(P["water"].astype(np.float32), yy, xx, 2.0) > 0.5
+    liq = sample((P["liquid"] > 0).astype(np.float32), yy, xx, 2.0, order=0) > 0.5
+    solid = ndi.binary_fill_holes(ndi.binary_closing(~wat | liq, iterations=2))
+    land = ndi.gaussian_filter(solid.astype(np.float32), 0.8)
+    # what floats off the land: the structures out over the void, each piece in its minimap colour
+    sm = structure_mask(P, 0, 0, max(H, W))[:H, :W] > 0.5
+    extra = ndi.binary_closing(sm & ~solid, iterations=1) & ~solid
+    lab, n = ndi.label(extra)
+    fcol = np.zeros((H, W, 3), np.float32)
+    falpha = np.zeros((H, W), np.float32)
+    if n:
+        sizes = ndi.sum(extra, lab, np.arange(n + 1))
+        keep = sizes >= SKY_FLOAT_MIN
+        keep[0] = False
+        extra = keep[lab]
+        mm = np.zeros((H, W, 3), np.float32)
+        for tx in range(TX0, TX1 + 1):
+            for ty in range(TY0, TY1 + 1):
+                mp = os.path.join(MM_DIR, "map%d_%d.png" % (tx, ty))
+                if os.path.exists(mp):
+                    a = np.asarray(Image.open(mp).convert("RGB").resize((TP, TP), Image.BILINEAR)).astype(np.float32)
+                    mm[(ty - TY0) * TP:(ty - TY0 + 1) * TP, (tx - TX0) * TP:(tx - TX0 + 1) * TP] = a / 255
+        lab, n = ndi.label(extra)
+        for k in range(1, n + 1):
+            sel = lab == k
+            c = np.median(mm[sel], axis=0)
+            fcol[sel] = c * 1.05
+        rim = ndi.binary_dilation(extra, iterations=1) & ~extra & ~solid
+        fcol[rim] = INK
+        falpha = ndi.gaussian_filter((extra | rim).astype(np.float32), 0.6)
+        solid = solid | extra
+    dist = ndi.distance_transform_edt(~solid)
+    edge = np.minimum(np.minimum(yy, H - 1 - yy), np.minimum(xx, W - 1 - xx))
+    keep_in = _smooth(20, 170, edge)
+    near, far = np.exp(-dist / 95.0), np.exp(-dist / 240.0)
+    dens = (_fbm(H, W, 21, (160, 80, 40, 20, 10, 5), (1.0, 0.55, 0.32, 0.18, 0.10, 0.05)) * 0.55
+            + 1.25 * near + 0.55 * far - 0.95)
+    cover = np.clip(_smooth(-0.15, 0.9, dens) * keep_in * _smooth(3, 16, dist), 0, 1) * 0.9
+    blur = ndi.gaussian_filter(cover, 5)
+    light = np.clip(0.55 + 6.0 * (blur - ndi.shift(blur, (6, 6), order=1)), 0, 1)[..., None]
+    cloud = SKY_SHADE * (1 - light) + SKY_LIT * light
+    isle_sh = ndi.shift(ndi.gaussian_filter(solid.astype(np.float32), 34), SKY_SHIFT, order=1) * keep_in
+    cloud_sh = ndi.shift(ndi.gaussian_filter(cover, 9), (24, 18), order=1)
+    rock_a = np.zeros((H, W), np.float32)
+    rock_c = np.zeros((H, W, 3), np.float32)
+    m = solid.copy()
+    steps = 34
+    for k in range(1, steps + 1):
+        if k % 2 == 0:
+            m = ndi.binary_erosion(m, iterations=3)
+        sel = (ndi.shift(m.astype(np.float32), (k * 3.2, k * 1.2), order=0) > 0.5) & (rock_a == 0) & ~solid
+        t = k / steps
+        rock_c[sel] = SKY_ROCK_TOP * (1 - t) + SKY_ROCK_DEEP * t
+        rock_a[sel] = 1 - 0.55 * t ** 1.5
+    rock_c = np.clip(rock_c + (_fbm(H, W, 33, (40, 10, 4), (0.3, 0.5, 0.4)) * 0.06)[..., None], 0, 1)
+    # the layers over nothing, bottom up (premultiplied): the isle's shadow and the clouds' (black), the clouds, rock
+    col = np.zeros((H, W, 3), np.float32)
+    alpha = np.zeros((H, W), np.float32)
+    for c, a in ((None, SKY_SHADOW * isle_sh), (None, SKY_CLOUD_SHADOW * cloud_sh), (cloud, cover),
+                 (rock_c, rock_a)):
+        a = np.clip(a, 0, 1)
+        col = col * (1 - a[..., None]) + (0 if c is None else c * a[..., None])
+        alpha = alpha * (1 - a) + a
+    np.savez(path, land=land.astype(np.float16), col=col.astype(np.float16), alpha=alpha.astype(np.float16),
+             fcol=fcol.astype(np.float16), falpha=falpha.astype(np.float16), version=SKY_VERSION)
+    return land, col, alpha, fcol, falpha
+
+
+def sky_window(P, img, waves, LIQ, X0, Y0, S):
+    """a block's painting (RGB, its window S x S at X0, Y0) in the sky: RGBA, the land over the sky; the swell's rings
+    only on the isle's own waters"""
+    land, col, alpha = P["sky"][:3]
+    fcol, falpha = P["sky"][3:5] if len(P["sky"]) >= 5 else (None, None)
+    a0, b0 = max(Y0, 0), max(X0, 0)
+    a1, b1 = min(Y0 + S, land.shape[0]), min(X0 + S, land.shape[1])
+    L = np.zeros((S, S), np.float32)
+    C = np.zeros((S, S, 3), np.float32)
+    A = np.zeros((S, S), np.float32)
+    FC = np.zeros((S, S, 3), np.float32)
+    FA = np.zeros((S, S), np.float32)
+    if a1 > a0 and b1 > b0:
+        sl = (slice(a0 - Y0, a1 - Y0), slice(b0 - X0, b1 - X0))
+        L[sl] = land[a0:a1, b0:b1]
+        C[sl] = col[a0:a1, b0:b1]
+        A[sl] = alpha[a0:a1, b0:b1]
+        if fcol is not None:
+            FC[sl] = fcol[a0:a1, b0:b1]
+            FA[sl] = falpha[a0:a1, b0:b1]
+    # (what floats off the land laid over the painting there -- open water under it -- and counted as land)
+    img = img * (1 - FA[..., None]) + FC * FA[..., None]
+    L = np.maximum(L, FA)
+    pc = img * L[..., None] + C * (1 - L[..., None])
+    pa = L + A * (1 - L)
+    rgb = np.where(pa[..., None] > 1e-4, pc / np.maximum(pa, 1e-4)[..., None], 0)
+    out = np.concatenate([np.clip(rgb, 0, 1), pa[..., None]], axis=2)
+    return out, [w & (LIQ > 0) for w in waves]
+
+
 def render_block(P, bx, by):
     S = BS + 2 * MARGIN
     X0 = bx * BS - MARGIN
@@ -482,6 +710,8 @@ def render_block(P, bx, by):
     elev = np.clip(H, 0, 700) / 700.0
     if not land.any():
         img, waves = water(DS, DD, NB, NF, LIQ)
+        if P.get("sky") is not None:
+            img, waves = sky_window(P, img, waves, LIQ, X0, Y0, S)
         return img[MARGIN:-MARGIN, MARGIN:-MARGIN], None, [w[MARGIN:-MARGIN, MARGIN:-MARGIN] for w in waves]
     # the ground
     flat = np.zeros((S, S, 3), np.float32)
@@ -522,8 +752,7 @@ def render_block(P, bx, by):
     lit[hatch] *= 0.82
     beach = np.clip(1 - DL / 30.0, 0, 1) * land
     lit = mix(lit, np.array([0.92, 0.82, 0.60], np.float32), 0.40 * beach)
-    rd = ndi.gaussian_filter(road, 0.8) > 0.42
-    rd = ndi.binary_opening(rd, iterations=1)
+    rd = road_mask(road) | trail_mask(P, X0, Y0, S)
     edge = ndi.binary_dilation(rd, iterations=1) & ~rd
     lit[edge] = lit[edge] * 0.45 + np.array([0.30, 0.18, 0.12]) * 0.55
     lit[rd] = lit[rd] * 0.30 + np.array([0.90, 0.78, 0.58]) * 0.70
@@ -600,6 +829,8 @@ def render_block(P, bx, by):
     coast = land & (DL < 1.6 * PX)
     img[coast] = INK
     waves = [w & wat for w in waves]
+    if P.get("sky") is not None:
+        img, waves = sky_window(P, np.clip(img, 0, 1), waves, LIQ, X0, Y0, S)
     return (np.clip(img, 0, 1)[MARGIN:-MARGIN, MARGIN:-MARGIN], m[MARGIN:-MARGIN, MARGIN:-MARGIN],
             [w[MARGIN:-MARGIN, MARGIN:-MARGIN] for w in waves])
 
@@ -619,7 +850,14 @@ def water(DS, DD, NB, NF, LIQ):
             continue
         sel = LIQ == lid
         kind, rgb = k
-        if kind == "tint":
+        if kind == "tint" and int(lid) in TINT_COL:
+            # (the minimap's own colour: lighter at its shore, darker in its depths; no foam, no rings)
+            depth = np.clip(DS[sel] / 60.0, 0, 1)[:, None] ** 0.8
+            col = TINT_COL[int(lid)]
+            shade = TINT_EDGE * (1 - depth) + TINT_DEEP * depth
+            out[sel] = np.clip(col * shade, 0, 1) * (1 + 0.03 * NB[sel][:, None])
+            wet[sel] = False
+        elif kind == "tint":
             lake = np.clip(DS[sel] / 90.0, 0, 1)[:, None] ** 0.8
             shallow = mix(rgb, np.array([0.90, 0.88, 0.80], np.float32), 0.25)
             col = shallow * (1 - lake) + rgb * 0.55 * lake
@@ -706,6 +944,18 @@ def sea_u8():
     return (DEEP * 255 + 0.5).astype(np.uint8)
 
 
+def half(im, h2):
+    """a tile at half its size; RGBA by its premultiplied colour (a see-through edge never darkens)"""
+    if im.shape[2] == 3:
+        return cv2.resize(im, (h2, h2), interpolation=cv2.INTER_AREA)
+    f = im.astype(np.float32) / 255
+    pm = np.concatenate([f[..., :3] * f[..., 3:], f[..., 3:]], axis=2)
+    pm = cv2.resize(pm, (h2, h2), interpolation=cv2.INTER_AREA)
+    a = pm[..., 3:]
+    rgb = np.where(a > 1e-4, pm[..., :3] / np.maximum(a, 1e-4), 0)
+    return (np.concatenate([np.clip(rgb, 0, 1), a], axis=2) * 255 + 0.5).astype(np.uint8)
+
+
 def ship():
     """the levels from the blocks -- level 0 the blocks themselves, each next level half as sharp with 2 x 2 tiles in
     one, padded with the open sea -- as BLPs (a tile that is only open sea is left out: sea.blp under it shows the
@@ -714,13 +964,15 @@ def ship():
     for f in os.listdir(SHIP):
         if f.endswith(".blp") or f.endswith(".tga"):
             os.remove(os.path.join(SHIP, f))
-    sea = sea_u8()
+    sky = bool(CFG.get("sky"))
+    nch = 4 if sky else 3
+    sea = np.zeros(4, np.uint8) if sky else sea_u8()   # (a map in the sky: padded with nothing, not the open sea)
     cur = {}
     for by in range(NBY):
         for bx in range(NBX):
             p = os.path.join(OUT, "blocks", "%d_%d.png" % (bx, by))
             if os.path.exists(p):
-                cur[(bx, by)] = np.asarray(Image.open(p).convert("RGB"))
+                cur[(bx, by)] = np.asarray(Image.open(p).convert("RGBA" if sky else "RGB"))
     cols, rows, level = NBX, NBY, 0
     levels = []
     wdir = os.path.join(OUT, "waves")
@@ -733,14 +985,18 @@ def ship():
         w = wave(bx, by, 0)
         if w is not None:
             f = (w * WAVE_MIX)[..., None]
-            im = (im * (1 - f) + WAVE_LINE * 255 * f + 0.5).astype(np.uint8)
+            im = im.copy()
+            im[..., :3] = (im[..., :3] * (1 - f) + WAVE_LINE * 255 * f + 0.5).astype(np.uint8)
         lined[(bx, by)] = im
     while True:
         kept = []
         for (c, r), im in sorted(cur.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-            if np.abs(im.astype(np.int16) - sea).max() <= 6:
+            if sky and im[..., 3].max() <= 2:
                 continue
-            open(os.path.join(SHIP, "%d_%d_%d.blp" % (level, c, r)), "wb").write(blp(im))
+            if not sky and np.abs(im.astype(np.int16) - sea).max() <= 6:
+                continue
+            data = blp_dxt.encode_blp(np.ascontiguousarray(im), "dxt5", mips=True, effort=1) if sky else blp(im)
+            open(os.path.join(SHIP, "%d_%d_%d.blp" % (level, c, r)), "wb").write(data)
             kept += [c, r]
         levels.append({"cols": cols, "rows": rows, "tiles": kept})
         log("level", level, "%d x %d" % (cols, rows), "tiles", len(kept) // 2)
@@ -752,15 +1008,14 @@ def ship():
         nxt = {}
         for r in range(nr):
             for c in range(nc):
-                im = np.empty((BS, BS, 3), np.uint8)
+                im = np.empty((BS, BS, nch), np.uint8)
                 im[:] = sea
                 for dy in (0, 1):
                     for dx in (0, 1):
                         part = cur.get((2 * c + dx, 2 * r + dy))
                         if part is not None:
                             h2 = BS // 2
-                            im[dy * h2:(dy + 1) * h2, dx * h2:(dx + 1) * h2] = cv2.resize(
-                                part, (h2, h2), interpolation=cv2.INTER_AREA)
+                            im[dy * h2:(dy + 1) * h2, dx * h2:(dx + 1) * h2] = half(part, h2)
                 nxt[(c, r)] = im
         cur, cols, rows, level = nxt, nc, nr, level + 1
     structs = []
@@ -817,7 +1072,7 @@ def ship():
     if not os.path.exists(sea_file):
         open(sea_file, "wb").write(blp(np.tile(sea, (64, 64, 1))))
     meta = {"wmap": WMAP, "ui": CFG["ui"], "folder": CFG["ship"], "x": TX0, "y": TY0, "levels": levels,
-            "structures": structs, "waves": waves}
+            "structures": structs, "waves": waves, "sky": sky}
     json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"))
     log("shipped", CFG["ship"], "levels", len(levels), "structure masks", len(structs) // 2, "wave tiles",
         len(waves) // 2)
@@ -878,7 +1133,8 @@ def write_lua():
         "--     row, ... }: the terrain tiles (from x, y) with structures -- buildings, bridges, docks -- each its mask",
         "--     s_<col>_<row>, where the client's own minimap picture of that terrain tile shows; waves = { col, row,",
         "--     ... }: the terrain tiles with the swell's rings, each its phases w_<col>_<row>_<0..2> (the map fades them",
-        "--     one after another) }",
+        "--     one after another); sky = true: a map in the sky, its painting see-through round its land (the",
+        "--     world's own ocean far below) }",
         "--------------------------------------------------------------------------------",
         "",
         "local _, ns = ...",
@@ -893,8 +1149,9 @@ def write_lua():
         if not os.path.exists(p):
             continue
         m = json.load(open(p))
-        lines.append("\t[%d] = { ui = %d, folder = \"%s\", x = %d, y = %d, levels = {"
-                     % (m["wmap"], MAPS[name]["ui"], m["folder"], m["x"], m["y"]))
+        lines.append("\t[%d] = { ui = %d, folder = \"%s\", x = %d, y = %d,%s levels = {"
+                     % (m["wmap"], MAPS[name]["ui"], m["folder"], m["x"], m["y"],
+                        " sky = true," if m.get("sky") else ""))
         for lv in m["levels"]:
             lines.append("\t\t{ cols = %d, rows = %d, tiles = {" % (lv["cols"], lv["rows"]))
             if lv["tiles"]:
@@ -922,6 +1179,15 @@ def main():
     P = prep()
     P["struct"] = structures()
     P["liquid"] = liquid_grid()
+    P["sky"] = sky_layer(P)
+    TINT_COL.update(liquid_colours(P["liquid"]))
+    log("waters in the minimap's colour", sorted(TINT_COL))
+    P["trails"] = TR.centres(WMAP, os.path.join(CACHE, "tiles"), CACHE)
+    hand = TR.traced(MAP)
+    if hand is not None:
+        P["trails"] = hand if P["trails"] is None else (np.concatenate([P["trails"][0], hand[0]]),
+                                                        np.concatenate([P["trails"][1], hand[1]]))
+    log("trail pixels", 0 if P["trails"] is None else len(P["trails"][0]))
     os.makedirs(os.path.join(OUT, "waves"), exist_ok=True)
     log("structure tiles", len(P["struct"]))
     P["pois_px"] = [(p["x"], p["y"]) for p in pois()]

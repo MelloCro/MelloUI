@@ -54,6 +54,8 @@
 --                       weapon, or its last two minutes, while you carry one
 --   Your Buffs          (0.17.0) a buff of yours missing on you
 --   Your Buffs On The Group   (0.17.0) your group buffs missing on the others
+--   Tracking            (2.1.104, off at first) none of the trackings picked
+--                       is on (Find Minerals, Find Herbs ...); a click: on
 -- The column's order and fold (user, 2026-09-30; Core/Reminders.lua's
 -- `priority` and `combat`): "now" -- loot rolls, summons, resurrect offers,
 -- ready checks -- always show, right above Voice Over; the others ongoing,
@@ -94,6 +96,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		rare = true, rareSound = true,
 		bags = true, bagsAt = 2, talents = true, wellfed = true,
 		weapon = true, buffs = true, groupBuffs = true,
+		tracking = false,   -- (2.1.104: off at first, the user's word)
 	},
 	options = {
 		{ type = "header", name = "In The Column" },
@@ -155,6 +158,19 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  desc = "Your class's buffs, each with a switch for its reminder on you and one for the group. All on at first.",
 		  build = function(canvas)
 			MelloUI:GetModule("Widgets").BuffPicks.Build(canvas)
+		  end },
+		-- (2.1.104; the user: "people need more options to track for example missing professions skills like Find
+		-- Minerals, Find Herbs etc, off by default but the option should be there")
+		{ type = "toggle", key = "tracking", name = "Tracking", new = "2.1.104",
+		  desc = "None of the trackings you picked is on, as Find Minerals or Find Herbs. Click to turn it on." },
+		{ type = "canvas", key = "trackPicks", name = "Which Tracking", new = "2.1.104",
+		  heightAt = function()
+			return MelloUI:GetModule("Widgets").Tracking.Height()
+		  end,
+		  search = "tracking track find minerals herbs fish treasure beasts humanoids sense undead demons",
+		  desc = "What your character can track, each with a switch. One of the picked ones on is enough. The gathering ones on at first.",
+		  build = function(canvas)
+			MelloUI:GetModule("Widgets").Tracking.Build(canvas)
 		  end },
 	},
 })
@@ -299,6 +315,9 @@ local TEXT = {
 	groupLabel = "Your Buffs On The Group", groupOne = "%s is without your %s", groupMany = "%d without your %s",
 	groupAll = "%d without your buffs", groupList = "%s: %s", groupMore = "%s and %d more",
 	groupHint = "Click: cast it on them, one by one.",
+	-- (2.1.104) Tracking
+	trackLabel = "Tracking", trackOne = "%s is off", trackTwo = "%s and %s are off", trackMany = "Your tracking is off",
+	trackHint = "Click: turn it on.", trackNone = "Nothing to track yet: learn a gathering skill or a tracking.",
 	-- (2.1.28) Which Buffs' rows
 	picksYou = "You", picksGroup = "Group", picksOr = "or %s", picksNone = "Your class has no buffs these reminders check.",
 	qiLabel = "Quest Items", qiUse = "Click to use", qiHint = "Click: use it.", qiBags = "%d in your bags",
@@ -2518,6 +2537,7 @@ function Picks.Switch(r, b, field, x)
 		MelloUI:NotifySettingChanged("Widgets", field, next(t) ~= nil and t or nil)
 	end)
 	sw:SetPoint("CENTER", r, "RIGHT", x, 0)
+	sw:Refresh()   -- (2.1.104: a canvas's switch shows its state from the start -- the configurator refreshes no canvas)
 	return sw
 end
 
@@ -2888,6 +2908,182 @@ end
 local BUFF_EVENTS = { PLAYER_DEAD = true, UNIT_AURA = true, PLAYER_REGEN_ENABLED = true, UNIT_INVENTORY_CHANGED = true,
 	PLAYER_EQUIPMENT_CHANGED = true, BAG_UPDATE_DELAYED = true, SPELLS_CHANGED = true, GROUP_ROSTER_UPDATE = true,
 	UNIT_CONNECTION = true, PLAYER_ALIVE = true, PLAYER_UNGHOST = true }
+
+--------------------------------------------------------------------------------
+-- By the portrait: tracking (2.1.104; the user: "people need more options to track for example missing professions
+-- skills like Find Minerals, Find Herbs etc, off by default but the option should be there"). Off at first. Up while none
+-- of the trackings picked in Which Tracking is on: what this character can track is the game's own list (the
+-- minimap's tracking types with a spell -- Find Minerals, Find Herbs, Find Fish, Find Treasure, a hunter's tracks,
+-- Sense Undead, Sense Demons; only those known), the gathering ones picked at first (db.trackPick[spell]: a choice
+-- other than that). One picked on is enough. Its face is the picked one last seen on (else the first picked); a click
+-- casts it (the widget's secure part: out of combat). Not in fights; Not now until one is on and all go off again
+-- (dismiss "change"). Read at the game's tracking change, a spell learned, back to life, after a fight. (One table:
+-- the file is near Lua's 200 locals)
+--------------------------------------------------------------------------------
+
+local TRACK = {
+	-- the gathering trackings, picked at first (this client's spells: Find Minerals, Find Herbs -- each twice --, Find Fish)
+	GATHER = { [2580] = true, [8388] = true, [2383] = true, [8387] = true, [43308] = true },
+	ICON = "Interface\\Icons\\INV_Misc_Map_01",
+	EVENTS = { "MINIMAP_UPDATE_TRACKING", "SPELLS_CHANGED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_REGEN_ENABLED" },
+	HEARS = {},
+	list = {},      -- what the character can track now: entries { id, index, name, icon, on } (from `pool`)
+	pool = {},
+	missing = {},   -- the picked ones, all off (when none picked is on)
+	last = nil,     -- the spell of the picked tracking last seen on
+	active = false,
+}
+M.Tracking = TRACK   -- (Which Tracking's rows; the tests)
+for _, e in ipairs(TRACK.EVENTS) do
+	TRACK.HEARS[e] = true
+end
+
+-- the game's tracking types with a spell, into TRACK.list; false when the game cannot say
+function TRACK.Read()
+	local C = _G.C_Minimap
+	local list = TRACK.list
+	wipe(list)
+	if not (C and C.GetNumTrackingTypes and C.GetTrackingInfo) then
+		return false
+	end
+	local n = Num((Ask(C.GetNumTrackingTypes))) or 0
+	for i = 1, n do
+		local info = Ask(C.GetTrackingInfo, i)
+		local id = type(info) == "table" and Num(info.spellID) or nil
+		local on = id and info.active
+		if id and not Secret(on) then
+			local e = TRACK.pool[#list + 1] or {}
+			TRACK.pool[#list + 1] = e
+			e.id, e.index, e.on = id, i, on == true
+			e.name = Text(info.name) or Spell(id, tostring(id))
+			e.icon = (not Secret(info.texture) and info.texture) or SpellIcon(id) or TRACK.ICON
+			list[#list + 1] = e
+		end
+	end
+	return true
+end
+
+-- a tracking's spell picked: the player's choice, else on when it is a gathering one
+function TRACK.Picked(id)
+	local t = M.db and M.db.trackPick
+	local v
+	if type(t) == "table" then
+		v = t[id]
+	end
+	if v == nil then
+		return TRACK.GATHER[id] == true
+	end
+	return v == true
+end
+
+-- up: none picked is on (one known)
+function TRACK.Check()
+	if not TRACK.Read() then
+		return TRACK.active
+	end
+	local miss = TRACK.missing
+	wipe(miss)
+	local anyOn = false
+	for i = 1, #TRACK.list do
+		local e = TRACK.list[i]
+		if TRACK.Picked(e.id) then
+			if e.on then
+				anyOn, TRACK.last = true, e.id
+			else
+				miss[#miss + 1] = e
+			end
+		end
+	end
+	if anyOn then
+		wipe(miss)
+	end
+	TRACK.active = #miss > 0
+	return TRACK.active
+end
+
+-- the one a click turns on: the picked one last seen on, else the first picked
+function TRACK.Want()
+	local m = TRACK.missing
+	for i = 1, #m do
+		if m[i].id == TRACK.last then
+			return m[i]
+		end
+	end
+	return m[1]
+end
+
+TRACK.SPEC = {
+	key = "tracking", label = TEXT.trackLabel, urgency = 8, hint = TEXT.trackHint, dismiss = "change",
+	enabled = function() return On("tracking") end,
+	check = function()
+		return TRACK.Check() == true
+	end,
+	text = function()
+		local m, want = TRACK.missing, TRACK.Want()
+		if #m == 1 and want then
+			return M.F(TEXT.trackOne, want.name)
+		elseif #m == 2 then
+			return M.F(TEXT.trackTwo, m[1].name, m[2].name)
+		end
+		return M.Tr(TEXT.trackMany)
+	end,
+	icon = function()
+		local want = TRACK.Want()
+		return want and want.icon or TRACK.ICON
+	end,
+	tooltip = function(_, tip)
+		if #TRACK.missing > 2 then
+			for i = 1, #TRACK.missing do
+				TipLine(tip, TRACK.missing[i].name)
+			end
+		end
+	end,
+	secure = function()
+		local want = TRACK.Want()
+		return want and ("/cast " .. Spell(want.id, want.name)) or nil
+	end,
+	persistent = function()
+		return TRACK.active
+	end,
+}
+
+-- Which Tracking: a row per tracking the character knows, its icon, its name, its switch
+function TRACK.Height()
+	TRACK.Read()
+	return math.max(1, #TRACK.list) * MelloUI.Widgets.ROW_HEIGHT
+end
+
+function TRACK.Build(canvas)
+	local W = MelloUI.Widgets
+	TRACK.Read()
+	if #TRACK.list == 0 then
+		W.Row(canvas, 0, W.ROW_HEIGHT, W.Tr(TEXT.trackNone), nil, nil)
+		return
+	end
+	for i = 1, #TRACK.list do
+		local e = TRACK.list[i]
+		local id = e.id
+		local r = W.Row(canvas, (i - 1) * W.ROW_HEIGHT, W.ROW_HEIGHT, e.name, nil, nil, { indent = Picks.ICON + 6 })
+		W.IconBox(r, Picks.ICON, e.icon):SetPoint("LEFT", r, "LEFT", 12, 0)
+		local sw = W.Switch(r, function()
+			return TRACK.Picked(id)
+		end, function(on)
+			local t = {}
+			for k, v in pairs(M.db and type(M.db.trackPick) == "table" and M.db.trackPick or t) do
+				t[k] = v
+			end
+			-- (kept only where it is not the default)
+			if on == (TRACK.GATHER[id] == true) then
+				t[id] = nil
+			else
+				t[id] = on and true or false
+			end
+			MelloUI:NotifySettingChanged("Widgets", "trackPick", next(t) ~= nil and t or nil)
+		end)
+		sw:SetPoint("CENTER", r, "RIGHT", Picks.GROUP_X, 0)
+		sw:Refresh()
+	end
+end
 
 --------------------------------------------------------------------------------
 -- Quest items (0.17.0; the user's pick of 2026-09-30, MelloUI-BuildData/
@@ -3472,12 +3668,12 @@ local RARE = {
 
 local ORDER = { "loot", "loot2", "loot3", "loot4", "corpse", "timed", "summon", "resurrect", "ready", "threat", "whisper",
 	"pet", "auction", "craft",
-	"cooldown", "questItem", "healer", "rare", "bags", "talents", "wellfed", "weapon", "buffs", "groupBuffs" }
+	"cooldown", "questItem", "healer", "rare", "bags", "talents", "wellfed", "weapon", "buffs", "groupBuffs", "tracking" }
 local SPECS = { loot = LOOT, loot2 = LootSpec(2), loot3 = LootSpec(3), loot4 = LootSpec(4), corpse = CORPSE, timed = TIMED,
 	summon = SUMMON, resurrect = RESURRECT, ready = READY, threat = THREAT,
 	whisper = WHISPER, pet = PET, auction = AUCTION, craft = CRAFT, cooldown = COOLDOWN, questItem = QITEM,
 	healer = HEALER, rare = RARE, bags = BAGS, talents = TALENTS,
-	wellfed = WELLFED, weapon = WEAPON, buffs = BUFFS_SPEC, groupBuffs = GROUP }
+	wellfed = WELLFED, weapon = WEAPON, buffs = BUFFS_SPEC, groupBuffs = GROUP, tracking = TRACK.SPEC }
 -- (2.1.53) the loot rows past the first: on and off with Loot Rolls' one switch
 local LOOT_USE = { loot2 = "loot", loot3 = "loot", loot4 = "loot" }
 for _, key in ipairs(ORDER) do
@@ -3519,6 +3715,7 @@ local EVENTS = {
 	weapon = { "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" },
 	buffs = { "UNIT_AURA", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
 	groupBuffs = { "UNIT_AURA", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" },
+	tracking = TRACK.EVENTS,
 }
 -- (the three that hear several of these: sets of their own)
 qitem.HEARS, healer.HEARS, rare.HEARS = {}, {}, {}
@@ -3535,6 +3732,9 @@ end
 local function OnEvent(_, event, a1, a2, a3)
 	if BUFF_EVENTS[event] then
 		BuffEvent(event, a1)
+	end
+	if TRACK.HEARS[event] and On("tracking") then
+		Refresh("tracking")
 	end
 	if rare.HEARS[event] and On("rare") then
 		if event == "VIGNETTE_MINIMAP_UPDATED" then
@@ -4121,5 +4321,7 @@ function M:OnSettingChanged(key, value, db)
 		Refresh("buffs", true)
 	elseif key == "groupBuffOff" then
 		Refresh("groupBuffs", true)
+	elseif key == "trackPick" then   -- (2.1.104: Which Tracking)
+		Refresh("tracking", true)
 	end
 end

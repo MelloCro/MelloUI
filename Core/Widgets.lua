@@ -3919,7 +3919,23 @@ do
 		end
 		b.square = square or nil
 		W.HoverLight(b, square and "square" or "round")
+		-- (2.1.104; the user: "Square shapped reminders like the mail etc have a round glow and mouseover
+		-- highlight") the glow tied to it (W.ShapeGlow) takes its shape too
+		local g = b.shapeGlow
+		if g and g.SetShape then
+			g:SetShape(square and "square" or "round")
+		end
 		return true
+	end
+
+	-- (2.1.104) W.ShapeGlow(b, glow) -> glow: a MelloUI.Shade:Glow round the round icon `b` takes b's shape -- square
+	-- while b wears a look's square frame (b.square), round again with it
+	function W.ShapeGlow(b, glow)
+		if type(b) == "table" and type(glow) == "table" and glow.SetShape then
+			b.shapeGlow = glow
+			glow:SetShape(b.square and "square" or "round")
+		end
+		return glow
 	end
 
 	local function SetIcon(b, texture)
@@ -5392,6 +5408,14 @@ function W.Row(parent, y, height, label, hint, desc, opts)
 	if opts.gate then
 		W.Gate(row, opts.gate, opts)
 	end
+	-- (2.1.104; Which Tracking's names all but unseen on the Oldschool parchment) a row a module builds on one of the
+	-- configurator's canvases (Which Buffs, Which Tracking, Tracked Spells ...), then or later: in ink as
+	-- the configurator's own rows are -- its CONFIG.Paper, handed to the canvas on a parchment page (W.CanvasRow's
+	-- opts.paper)
+	local paper = type(parent) == "table" and rawget(parent, "melloPaperRow")
+	if paper then
+		paper(row)
+	end
 	return row
 end
 
@@ -5581,6 +5605,7 @@ do
 		canvas:SetAllPoints(row)
 		canvas.Refresh = NoRefresh
 		canvas.melloRow = row
+		canvas.melloPaperRow = opts.paper   -- (2.1.104: its rows in ink on the parchment, W.Row)
 		local width = Num(parent:GetWidth())
 		width = (width and width > 0 and width or 700) - 2 * (opts.inset or 0)
 		local ok, err = pcall(build, canvas, width)

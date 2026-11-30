@@ -901,6 +901,10 @@ local function Attach(key, target)
 		o:Hide()   -- (no measure: the button's own click routes instead)
 		return
 	end
+	-- (2.1.104; the user: "Reminder mouseover highlight is smaller than it should be", "Square shapped reminders
+	-- ... have a round glow and mouseover highlight") its light laid again now it has the button's size -- made
+	-- before it had any, it lay on the bare rect -- and in the button's own shape
+	W.HoverLight(o, target.square and "square" or "round")
 	o:Show()
 end
 
@@ -948,7 +952,7 @@ local function Mini(i)
 	Perf.SetScript(m, "OnEnter", Enter)
 	Perf.SetScript(m, "OnLeave", Leave)
 	m:SetKit(KitOn())
-	m.glow = MelloUI.Shade:Glow(m, { region = m, size = MINI })   -- look-ok: ApplyGlow, none in the game's look (GlowMode)
+	m.glow = W.ShapeGlow(m, MelloUI.Shade:Glow(m, { region = m, size = MINI }))   -- look-ok: ApplyGlow, none in the game's look (GlowMode)
 	ApplyGlow(m.glow)
 	ui.minis[i] = m
 	AnchorMini(m, i)
@@ -1153,7 +1157,7 @@ Build = function()
 	Perf.SetScript(b, "OnLeave", Leave)
 	b:SetKit(KitOn())
 	ui.button = b
-	ui.glow = MelloUI.Shade:Glow(b, { region = b, size = SIZE })   -- look-ok: ApplyGlows, none in the game's look (GlowMode)
+	ui.glow = W.ShapeGlow(b, MelloUI.Shade:Glow(b, { region = b, size = SIZE }))   -- look-ok: ApplyGlows, none in the game's look (GlowMode)
 	Motion.Make(b)
 	-- the count: a number on a small dark disc at the button's lower right
 	-- (Look.Count)
@@ -2474,7 +2478,7 @@ local function Column()
 		row.modern = not kit   -- (1.2.0: the card's look, Mo.Surface; again as the look switches, Mo.Look)
 		ground:SetAllPoints(face.icon)
 		model:SetAllPoints(face.icon)
-		row.glow = MelloUI.Shade:Glow(face, { region = face, size = FACE, strength = GLOW_LOW })   -- look-ok: ApplyGlows (GlowMode)
+		row.glow = W.ShapeGlow(face, MelloUI.Shade:Glow(face, { region = face, size = FACE, strength = GLOW_LOW }))   -- look-ok: ApplyGlows (GlowMode)
 		-- the ring: a dark track, the gold swipe over it (Look.Ring)
 		local ring = CreateFrame("Cooldown", nil, face)
 		ring:SetFrameLevel(face:GetFrameLevel() + 2)

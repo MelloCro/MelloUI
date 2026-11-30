@@ -42,6 +42,11 @@ from PIL import Image
 from paths import ADDON_MEDIA, master
 
 NAME = ("Textures", "SoftGlowRound.tga")
+# (2.1.104; the user: "Square shapped reminders like the mail etc have a round glow and mouseover highlight") its
+# square twin for a square button (Oldschool's framed icons): the same light, its distance the square's -- a
+# superellipse of power SQUARE_POWER, the corners just rounded as the frame's are
+NAME_SQUARE = ("Textures", "SoftGlowSquare.tga")
+SQUARE_POWER = 8.0
 SIZE = 128        # px, square
 RING = 0.72       # the ring's edge (Core/Shade.lua GLOW_RING; 0.60 until 2026-10-04)
 INNER = 0.62      # clear inside this (0.50)
@@ -62,19 +67,22 @@ def profile(r):
     return np.where(r < PEAK, rise, fall) * (r < 1.0)
 
 
-def alpha():
-    """The texture's alpha, 0..1, SIZE x SIZE (the mean of the samples)."""
+def alpha(square=False):
+    """The texture's alpha, 0..1, SIZE x SIZE (the mean of the samples); square: the square twin's."""
     n = SIZE * SUPER
     c = (np.arange(n) + 0.5) / n * 2.0 - 1.0          # sample centres, -1..1
-    r = np.sqrt(c[None, :] ** 2 + c[:, None] ** 2)
+    if square:
+        r = (np.abs(c[None, :]) ** SQUARE_POWER + np.abs(c[:, None]) ** SQUARE_POWER) ** (1.0 / SQUARE_POWER)
+    else:
+        r = np.sqrt(c[None, :] ** 2 + c[:, None] ** 2)
     a = profile(r)
     return a.reshape(SIZE, SUPER, SIZE, SUPER).mean(axis=(1, 3))
 
 
-def build():
+def build(square=False):
     img = np.zeros((SIZE, SIZE, 4), np.uint8)
     img[..., :3] = 255
-    img[..., 3] = np.clip(alpha() * 255 + 0.5, 0, 255).astype(np.uint8)
+    img[..., 3] = np.clip(alpha(square) * 255 + 0.5, 0, 255).astype(np.uint8)
     buf = io.BytesIO()
     Image.fromarray(img, "RGBA").save(buf, format="TGA")
     return buf.getvalue()
@@ -87,27 +95,32 @@ def main():
         print("unknown argument: %s (nothing written)\n" % " ".join(bad))
         print(__doc__[__doc__.index("    python Tools/"):].rstrip())
         return 2
-    data = build()
-    targets = [master(*NAME), os.path.join(ADDON_MEDIA, *NAME)]
-    digest = hashlib.sha256(data).hexdigest()
-    if "--check" in sys.argv:
-        stale = []
+    stale_any = False
+    for name, square in ((NAME, False), (NAME_SQUARE, True)):
+        data = build(square)
+        targets = [master(*name), os.path.join(ADDON_MEDIA, *name)]
+        digest = hashlib.sha256(data).hexdigest()
+        if "--check" in sys.argv:
+            stale = []
+            for path in targets:
+                try:
+                    with open(path, "rb") as f:
+                        if f.read() != data:
+                            stale.append(path)
+                except OSError:
+                    stale.append(path)
+            for path in stale:
+                print("stale:", os.path.normpath(path))
+            print(name[-1], "sha256", digest, "ok" if not stale else "STALE")
+            stale_any = stale_any or bool(stale)
+            continue
         for path in targets:
-            try:
-                with open(path, "rb") as f:
-                    if f.read() != data:
-                        stale.append(path)
-            except OSError:
-                stale.append(path)
-        for path in stale:
-            print("stale:", os.path.normpath(path))
-        print("sha256", digest, "ok" if not stale else "STALE")
-        return 1 if stale else 0
-    for path in targets:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(data)
-        print("->", os.path.normpath(path))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(data)
+            print("->", os.path.normpath(path))
+    if "--check" in sys.argv:
+        return 1 if stale_any else 0
     print("sha256", digest)
     return 0
 

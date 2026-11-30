@@ -341,6 +341,19 @@ local function PinTip(pin)
 	end
 end
 
+-- (2.1.104; the user: "if i mouseover a objective on the map and press shift for details, it does not do that") the
+-- tooltip of the pin under the pointer drawn again as Shift goes down or up (MODIFIER_STATE_CHANGED, only while the map
+-- shows): the objectives' details with Shift held (the Quest List's O.Tip), as Questie's own icons do
+local function PinTipAgain()
+	local pin = win.tipPin
+	local fill = pin and pin.spec.fillTip
+	if fill and GameTooltip:IsOwned(win.canvas.frame) then
+		GameTooltip:SetOwner(win.canvas.frame, "ANCHOR_CURSOR")
+		fill(GameTooltip, pin)
+		GameTooltip:Show()
+	end
+end
+
 -- (2.1.41) the footer's right: your coordinates, and the mouse's while it is over the map (on the map under it, the
 -- one the footer names), in MelloUI.Coords' words; nothing while Map Coordinates is off. Set only when it changed
 local function ShowCoords()
@@ -1042,6 +1055,7 @@ local function Shown()
 	f:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 	f:RegisterEvent("SUPER_TRACKING_CHANGED")   -- (2.1.68: the quest followed, Focused Quest Only)
 	f:RegisterEvent("DYNAMIC_GOSSIP_POI_UPDATED")
+	f:RegisterEvent("MODIFIER_STATE_CHANGED")   -- (2.1.104: Shift's details in a pin's tooltip, PinTipAgain)
 	if inside then
 		win.opening = true   -- (Dungeon Info's column out at once: the window opens as wide as it)
 		OpenInside(inside)   -- (first: Dungeon Info's column out, so the plan's first view fits beside it)
@@ -1080,6 +1094,7 @@ local function Hidden()
 	f:UnregisterEvent("QUEST_WATCH_LIST_CHANGED")
 	f:UnregisterEvent("SUPER_TRACKING_CHANGED")
 	f:UnregisterEvent("DYNAMIC_GOSSIP_POI_UPDATED")
+	f:UnregisterEvent("MODIFIER_STATE_CHANGED")
 end
 
 -- the window's beat while it shows (the layers' positions; nothing runs while it is closed)
@@ -1098,8 +1113,12 @@ local function Frame_OnUpdate(_, elapsed)
 	end
 end
 
-local function Frame_OnEvent(_, event)
-	if event == "MAP_EXPLORATION_UPDATED" and win.canvas then
+local function Frame_OnEvent(_, event, key)
+	if event == "MODIFIER_STATE_CHANGED" then
+		if key == "LSHIFT" or key == "RSHIFT" then
+			PinTipAgain()
+		end
+	elseif event == "MAP_EXPLORATION_UPDATED" and win.canvas then
 		if win.frame:IsShown() then
 			win.canvas:Explored()
 		else

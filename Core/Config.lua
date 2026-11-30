@@ -177,6 +177,14 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.104", lines = {
+		"Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do.",
+		"Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close.",
+		"Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off.",
+		"Fixed: reminders light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again.",
+		"Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot.",
+		"Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything.",
+	} },
 	{ version = "2.1.103", lines = {
 		"DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too.",
 		"DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page.",
@@ -199,10 +207,6 @@ local CHANGELOG = {
 		"Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts.",
 		"Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off.",
 	} },
-	{ version = "2.1.99", lines = {
-		"Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good.",
-		"Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -213,11 +217,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
 	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
 	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
 	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
 	["2.1.100"] = { "BagWindow.currencies", "BagWindow.currencies" },
-	["2.1.99"] = { "=map", "=map" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
@@ -3626,8 +3630,11 @@ local function MakeRow(sec, r)
 		-- (0.19.9) a preview drawn from its `get` (a bar's shape): no value set
 		row, control = W.ShapeRow(sec, sec.y, r.name, hint, desc, get, o)
 	elseif t == "canvas" then
-		-- (0.20.0) a frame the module builds (the Group Frames' Designer)
+		-- (0.20.0) a frame the module builds (the Group Frames' Designer); (2.1.104) on the parchment, the rows it
+		-- builds there in ink as this page's own (W.Row: CONFIG.Paper)
+		o.paper = KIT and not sec.cogFor and CONFIG.Paper or nil
 		row, control = W.CanvasRow(sec, sec.y, RowH(r, sec), opt.build, o)
+		o.paper = nil
 		row.melloSec, row.melloJob, row.melloOnHeight = sec, sec.curN, CONFIG.CanvasHeight
 	elseif t == "colour" then
 		-- (0.20.0) a colour of the player's: a swatch, the wheel in a flyout

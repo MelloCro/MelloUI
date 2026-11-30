@@ -741,13 +741,21 @@ function Sets.RectGlow(frame, on)
 		if g.SetTextureSliceMargins and g.SetTextureSliceMode and g.SetScale then
 			g:SetTextureSliceMargins(m, m, m, m)
 			g:SetTextureSliceMode(Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched or 0)
-			g:SetScale(Sets.REACH / r.pad)
 		end
-		local box = frame:CreateTexture(nil, "BACKGROUND", nil, -8)   -- (no file: the place, past the cell)
-		box:SetPoint("TOPLEFT", frame, "TOPLEFT", -Sets.REACH, Sets.REACH)
-		box:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", Sets.REACH, -Sets.REACH)
-		g:SetAllPoints(box)
+		g.box = frame:CreateTexture(nil, "BACKGROUND", nil, -8)   -- (no file: the place, past the cell)
 		Sets.rects[frame] = g
+	end
+	-- (2.1.104; the user: "Mouseover highlight does not automatically adjust to the raid frames size", a cell's glow a
+	-- smaller box from its top left) laid again at every hover, as a strip is at every lay: laid once at the first hover,
+	-- the scaled texture kept that size in the game after the cell was resized (a bigger group, Group Frames' size)
+	local box = g.box
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", frame, "TOPLEFT", -Sets.REACH, Sets.REACH)
+	box:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", Sets.REACH, -Sets.REACH)
+	g:ClearAllPoints()
+	g:SetAllPoints(box)
+	if g.SetScale and g.SetTextureSliceMargins then
+		g:SetScale(Sets.REACH / r.pad)
 	end
 	PaintGlow(g, "hover")
 	g:Show()

@@ -151,6 +151,10 @@ local T = {
 	-- tile's pixels a terrain tile (1024 px a block of 4 x 4)
 	TOWN_IN = { 5, 8 },
 	PAINT_TILE_PX = 256,
+	-- (2.1.104; the user: "i notice zephras isle flickering when zooming in and out, can we improve the overal map
+	-- loading so that its smooth?") zooming out, a painted map keeps its sharper level until the zoom is this share of
+	-- a level past the step: a zoom rocking on the step never swaps the levels back and forth
+	PAINT_HOLD = 0.35,
 	-- (2.1.98; the user: "can you make the wave ripplets on the map animated?") the swell's rings over the sharpest
 	-- painting: three phases (Tools/painted_map/build.py's WAVE_PHASES, each ring a third of its spacing nearer the
 	-- shore than the last), faded one into the next over WAVE_PERIOD seconds, each at most WAVE_ALPHA (the painting's
@@ -640,7 +644,7 @@ function Canvas:PaintLayout(places, level, data)
 				Place({ id = -200001 - mapID * 100 - l, kind = "paint", name = "painted " .. mapID .. "/" .. l, lod = l,
 					maxL = maxL, unit = tw / T.PAINT_TILE_PX, left = left, top = topY, w = min(L.cols * span * tw, fullW),
 					h = min(L.rows * span * th, fullH), list = L.tiles, sw = span * tw, sh = span * th, dir = dir,
-					fullW = fullW, fullH = fullH }, top + 1 + maxL - l)
+					fullW = fullW, fullH = fullH, sky = c.sky == true, map = mapID }, top + 1 + maxL - l)
 			end
 			-- (each painted map a band of levels of its own, in the order of their IDs: Zephras Isle's (2991) over
 			-- Kalimdor's, whose painting reaches out over the sea past the isle's coast -- its open sea drew over the
@@ -1257,7 +1261,7 @@ local function Cull(self)
 	local box = self.box
 	local live, shown = 0, 0
 	for _, p in ipairs(self.places) do
-		if p.alpha > 0 and Overlaps(p.left, p.top, p.right, p.bottom, box) then
+		if (p.alpha > 0 or p.warm) and Overlaps(p.left, p.top, p.right, p.bottom, box) then
 			if not p.tiles then
 				MakeTiles(p)
 			end
@@ -1273,9 +1277,11 @@ local function Cull(self)
 				end
 			end
 			live = live + 1
+			-- (a ground level kept warm only keeps the files it has: none fetched for it)
+			local keepOnly = p.warm and p.alpha == 0 and not p.sky
 			for _, t in ipairs(p.tiles) do
 				if Overlaps(t.wx0, t.wy0, t.wx1, t.wy1, box) then
-					if not t.shown then
+					if not t.shown and not keepOnly then
 						ShowTile(self, p, t)
 					end
 					shown = shown + 1
@@ -1339,18 +1345,50 @@ end
 -- comes nearest a canvas pixel without growing past it, or the next coarser (shown while the finer one's files come
 -- in); the towns by their zoom
 local LOG2 = log(2)
-local function PaintAlpha(p, pxPerUnit, town)
+
+-- (2.1.104) the level a painted map wants at this zoom: the one whose pixel comes nearest a canvas pixel without
+-- growing past it; zooming out, the sharper one it held until PAINT_HOLD of a level past the step
+local function PaintWant(self, p, pxPerUnit)
+	local ppx = pxPerUnit * p.unit   -- (canvas px a level-0 pixel)
+	local lv = ppx >= 1 and 0 or log(1 / ppx) / LOG2
+	local want = min(p.maxL, floor(lv))
+	local held = self.paintHeld and self.paintHeld[p.map]
+	if held and held < want and lv < held + 1 + T.PAINT_HOLD then
+		want = held
+	end
+	return want
+end
+
+local function PaintAlpha(p, pxPerUnit, town, want)
 	if p.kind == "paintsea" then
 		return 1
 	elseif p.kind == "towns" then
 		return town
 	end
-	local ppx = pxPerUnit * p.unit   -- (canvas px a level-0 pixel)
 	if p.kind == "waves" then
-		return ppx >= 1 and 1 or 0   -- (over the sharpest level only: the coarser ones wear the first phase painted in)
+		return pxPerUnit * p.unit >= 1 and 1 or 0   -- (over the sharpest level only: the coarser ones wear the first
+	end                                           -- phase painted in)
+	if p.sky then
+		-- (2.1.104) a map in the sky (Zephras Isle): its painting is see-through round its land, its clouds and
+		-- shadows half so -- one level at a time, or two would lay them twice (its others kept loaded: PaintWarm)
+		return p.lod == want and 1 or 0
 	end
-	local want = ppx >= 1 and 0 or min(p.maxL, floor(log(1 / ppx) / LOG2))
 	return (p.lod == p.maxL or p.lod == want or p.lod == want + 1) and 1 or 0
+end
+
+-- (2.1.104; the user: "zephras isle flickering when zooming in and out") a painted level not shown but kept loaded
+-- in view (its frame at alpha 0, its files set), so it comes back in the frame it is wanted, never a blank or a
+-- fade: every level of a map in the sky (a handful of files: one shown alone has nothing under it while the next
+-- comes in), and on the ground the sharper level just left (zooming back in is instant). Only files already set stay
+-- for the ground's; a map in the sky's are fetched too
+local function PaintWarm(p, want)
+	if p.kind ~= "paint" then
+		return false
+	end
+	if p.sky then
+		return true
+	end
+	return p.lod == want - 1 and p.live == true
 end
 
 -- the detail by zoom: each map's alpha, set on a change; true when one came in or went out
@@ -1383,10 +1421,29 @@ local function Detail(self, viewW)
 	local town = paintOn and Quant(Ramp(z, T.TOWN_IN[1], T.TOWN_IN[2])) or 0
 	local pxPerUnit = self.cw / max(viewW, 1e-6)
 	local flipped = false
+	local wants = self.paintWants
+	if not wants then
+		wants = {}
+		self.paintWants, self.paintHeld = wants, {}
+	end
+	wipe(wants)
 	for _, p in ipairs(self.places) do
 		local a
 		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
-			a = paintOn and PaintAlpha(p, pxPerUnit, town) or 0
+			local want
+			if p.kind == "paint" then
+				want = wants[p.map]
+				if not want then
+					want = PaintWant(self, p, pxPerUnit)
+					wants[p.map] = want
+				end
+			end
+			a = paintOn and PaintAlpha(p, pxPerUnit, town, want) or 0
+			local warm = paintOn and a == 0 and PaintWarm(p, want) or false
+			if warm ~= (p.warm or false) then
+				p.warm = warm
+				flipped = true
+			end
 		elseif paintOn and p.painted then
 			a = 0   -- (the client's art the painting stands in for)
 		elseif p.kind == "world" then
@@ -1413,6 +1470,9 @@ local function Detail(self, viewW)
 				p.frame:SetAlpha(a)                  -- alpha their loop's)
 			end
 		end
+	end
+	for map, want in pairs(wants) do
+		self.paintHeld[map] = want
 	end
 	local water, wa = self.water, paintOn and 0 or mini
 	if water and water.alpha ~= wa then
