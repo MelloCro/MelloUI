@@ -640,6 +640,12 @@ local function OverlayPlace(o, target)
 	o:ClearAllPoints()
 	o:SetSize(sw, sh)
 	o:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+	-- (2.1.104; the user: "Reminder mouseover highlight is smaller than it should be", then "the widget mouseover
+	-- highlight is still a bit off") an overlay's light, made before it had a size, lay on its bare rect: laid again
+	-- at the button's size and in the button's shape each time it is laid over one (the widget column's too)
+	if o.followLight then
+		W.HoverLight(o, b.square and "square" or "round")
+	end
 	return true
 end
 -- (0.23.0) the one way a secure overlay is laid over a button of ours: the chat view's tabs' stand-ins too
@@ -882,6 +888,7 @@ local function Attach(key, target)
 		o:SetAttribute("type1", "macro")
 		o.isMain = true
 		W.HoverLight(o, "round")   -- (it takes the mouse from the round button it lies over: the button's light, on it)
+		o.followLight = true       -- (laid again at the button's size and shape: OverlayPlace)
 		Perf.SetScript(o, "PostClick", OverlayClick)
 		Perf.SetScript(o, "OnEnter", Enter)
 		Perf.SetScript(o, "OnLeave", Leave)
@@ -901,10 +908,6 @@ local function Attach(key, target)
 		o:Hide()   -- (no measure: the button's own click routes instead)
 		return
 	end
-	-- (2.1.104; the user: "Reminder mouseover highlight is smaller than it should be", "Square shapped reminders
-	-- ... have a round glow and mouseover highlight") its light laid again now it has the button's size -- made
-	-- before it had any, it lay on the bare rect -- and in the button's own shape
-	W.HoverLight(o, target.square and "square" or "round")
 	o:Show()
 end
 
@@ -2792,6 +2795,7 @@ local function Column()
 		o:RegisterForClicks("AnyUp", "AnyDown")
 		o:SetAttribute("type1", "macro")
 		W.HoverLight(o, "round")   -- (it takes the mouse from the round button it lies over: the button's light, on it)
+		o.followLight = true       -- (laid again at the button's size and shape: OverlayPlace)
 		Perf.SetScript(o, "OnEnter", SecureEnter)
 		Perf.SetScript(o, "OnLeave", SecureLeave)
 		Perf.SetScript(o, "PostClick", SecurePostClick)

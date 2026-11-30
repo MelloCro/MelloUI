@@ -181,7 +181,7 @@ local CHANGELOG = {
 		"Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do.",
 		"Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close.",
 		"Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off.",
-		"Fixed: reminders light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again.",
+		"Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again.",
 		"Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot.",
 		"Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything.",
 	} },

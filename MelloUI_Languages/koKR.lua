@@ -1483,7 +1483,7 @@ Lang:Add("koKR", {
 	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: Trigger Glow와 사거리 밖 어둡게 하기도 그곳에서 작동합니다. 애드온 페이지에 자체 스위치가 있습니다.", -- draft
 	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "이제 다른 애드온이 MelloUI_API로 MelloUI의 행동 단축바, 유닛 프레임, 파티 프레임, 가방을 직접 찾을 수 있습니다.", -- draft
 	["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "알림: 새 추적 알림(처음에는 꺼짐)이 광물 찾기, 약초 찾기 또는 다른 추적이 꺼져 있으면 알려 줍니다.", -- draft
-	["Fixed: reminders light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "수정: 알림이 원래 크기와 모양으로 빛나고, 공격대 프레임의 마우스오버 빛이 다시 프레임에 맞습니다.", -- draft
+	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "수정: 알림, 위젯, 미니맵 아래 서비스 버튼이 원래 크기와 모양으로 빛나고, 공격대 프레임의 마우스오버 빛이 다시 프레임에 맞습니다.", -- draft
 	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "유닛 프레임: 대상의 대상을 옮기면 게임의 원래 초상화가 더 이상 예전 자리에 남지 않습니다.", -- draft
 	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "컨트롤러: /mellobug 보고서가 이제 댓글 하나에 들어갑니다. 전체 내용은 /mellobug full 에서 볼 수 있습니다.", -- draft
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft

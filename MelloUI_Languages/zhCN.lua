@@ -1483,7 +1483,7 @@ Lang:Add("zhCN", {
 	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus：它的 Trigger Glow 和超出范围变暗在那里同样有效。插件页面上有它自己的开关。", -- draft
 	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "其他插件现在可以通过 MelloUI_API 自行找到 MelloUI 的动作条、单位框体、团队框体和背包。", -- draft
 	["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "提醒：新的追踪提醒（默认关闭）会在寻找矿物、寻找草药或其他追踪未开启时提示你。", -- draft
-	["Fixed: reminders light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "修复：提醒以完整大小和自身形状高亮，团队框架的鼠标悬停光晕再次贴合框架。", -- draft
+	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "修复：提醒、小部件和小地图下方的服务按钮以完整大小和自身形状高亮，团队框架的鼠标悬停光晕再次贴合框架。", -- draft
 	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "单位框体：移动目标的目标后，游戏自带的头像不再留在原来的位置。", -- draft
 	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "手柄：/mellobug 的报告现在一条评论就能放下；/mellobug full 仍显示全部内容。", -- draft
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
