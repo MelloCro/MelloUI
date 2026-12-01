@@ -619,6 +619,8 @@ Lang:Add("ruRU", {
 	["In the split box (Shift-click a stack), the mouse wheel changes the amount; hold Shift for steps of ten."] = "В окне разделения (Shift-щелчок по стопке) колесо мыши меняет количество; с Shift — шагами по десять.", -- draft
 	["Half Button"] = "Кнопка половины", -- draft
 	["A ½ button in the split box that sets half the stack."] = "Кнопка ½ в окне разделения, задающая половину стопки.", -- draft
+	["Create Several"] = "Создать несколько", -- draft
+	["A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it."] = "Рецепт, которому не нужны реагенты, например яд с талантом наследия Reagent Economy, получает в окне профессий число и вторую кнопку «Создать». Сама игра не предлагает для него «Создать все».", -- draft
 	["Item Slots"] = "Ячейки предметов", -- draft
 	["Quality Gems"] = "Самоцветы качества", -- draft
 	["A small gem on each item in your bags and bank, in the item's quality colour."] = "Маленький самоцвет на каждом предмете в сумках и банке, цветом его качества.", -- draft
@@ -1474,6 +1476,8 @@ Lang:Add("ruRU", {
 	["How far each quest is, beside its name. Needs Route."] = "Расстояние до каждого задания рядом с названием. Нужен Route.", -- draft
 	["Quest XP"] = "Опыт за задание", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "Опыт, который каждое задание даёт на вашем уровне, рядом с его названием (значение игры; на максимальном уровне нет).", -- draft
+	["Quest Kind"] = "Тип задания", -- draft
+	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Тип задания после его названия, как его пишет журнал заданий игры: (Подземелье), (Элита), (Рейд) или (PvP).", -- draft
 	["Turn-in Line"] = "Строка сдачи", -- draft
 	["A finished quest says who takes it and where."] = "Выполненное задание показывает, кто его принимает и где.", -- draft
 	["Reset Position"] = "Сброс позиции", -- draft
@@ -1548,6 +1552,10 @@ Lang:Add("ruRU", {
 	["Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows."] = "Места, которые вы ещё не исследовали, скрыты на карте тёмным туманом, пока вы туда не придёте. Выкл.: видна вся карта.", -- draft
 	["Animated Fog"] = "Живой туман", -- draft
 	["With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out."] = "Когда «Туман войны» включён, туман на карте плывёт и рассеивается над местом, когда вы его открываете. Выкл.: он неподвижен и просто исчезает.", -- draft
+	["Map Clouds"] = "Облака на карте", -- draft
+	["With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in."] = "Когда карта отдалена до конца, над ней плывут редкие облака, а по краям лежит облачная гряда. При приближении они исчезают.", -- draft
+	["Animated Clouds"] = "Движение облаков", -- draft
+	["The clouds on the map drift slowly. Off: they stay still."] = "Облака на карте медленно плывут. Выкл.: они стоят на месте.", -- draft
 	["Animated Waves"] = "Живые волны", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "На нарисованной карте вблизи волны у берегов накатывают на берег. Выключено: волны неподвижны.", -- draft
 	["Share Boat Times"] = "Делиться расписанием кораблей", -- draft
@@ -2483,6 +2491,13 @@ Lang:Add("ruRU", {
 	["The people who help keep MelloUI going."] = "Люди, благодаря которым MelloUI продолжает развиваться.", -- draft
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
+	["Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone."] = "Карта: открытое море нарисовано по глубине: светлее у берегов и темнее вдали. Рамки вокруг каждого континента больше нет.", -- draft
+	["Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in."] = "Карта: когда она отдалена до конца, над ней плывут редкие облака, а по краям лежит облачная гряда. При приближении они исчезают.", -- draft
+	["Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room."] = "Исправлено: окно игры с сохранённым местом больше не ложится поверх второго открытого окна, например окно персонажа поверх окна обмена или примерочной.", -- draft
+	["Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for."] = "Restock: с талантом наследия Reagent Economy классовые реагенты больше не считаются и не запрашиваются.", -- draft
+	["Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button."] = "Профессии: рецепт, которому не нужны реагенты, например яд с Reagent Economy, получает число и вторую кнопку «Создать».", -- draft
+	["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name."] = "Список заданий: «Тип задания» показывает (Подземелье), (Элита), (Рейд) или (PvP) после названия задания.", -- draft
+	["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "Исправлено (Oldschool): значок уровня на индикаторе здоровья перемещается и меняет размер так, как его размещает конструктор индикаторов.", -- draft
 	["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "Индикаторы здоровья: «Таймер заклинания» показывает оставшиеся секунды у края полосы заклинания (сначала выключен, на вкладке полосы заклинаний).", -- draft
 	["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "Контроллер: ошибка Lua в любом аддоне больше не приводит к заблокированным кнопкам контроллера. Пока включён интерфейс контроллера, MelloUI не пускает ошибки в окно ошибок игры и перечисляет их в /mellobug.", -- draft
 	["Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP)."] = "Карта: журнал заданий показывает тип задания после названия, как журнал самой игры: (Подземелье), (Элитное), (Рейд) или (PvP).", -- draft
@@ -2507,11 +2522,6 @@ Lang:Add("ruRU", {
 	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Исправлено: напоминания, виджеты и кнопки услуг под миникартой подсвечиваются в полный размер и своей формой, а подсветка рамок рейда при наведении снова совпадает с рамкой.", -- draft
 	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Рамки юнитов: если цель цели перемещена, игровой портрет больше не остаётся на старом месте.", -- draft
 	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Геймпад: отчёт /mellobug теперь помещается в один комментарий; /mellobug full по-прежнему показывает всё.", -- draft
-	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: его числа урона и лечения теперь видны на панелях действий MelloUI, и на панелях геймпада тоже.", -- draft
-	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: его Trigger Glow и затемнение вне досягаемости там тоже работают. У него свой переключатель на странице аддонов.", -- draft
-	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Другие аддоны теперь сами находят панели действий, рамки юнитов и группы и сумки MelloUI через MelloUI_API.", -- draft
-	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: его прогноз заклинаний, метки DoT, щиты и прогноз лечения теперь видны на рамках юнитов и группы MelloUI.", -- draft
-	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: его метки трансмогрификации теперь видны на предметах в окне сумок и банке MelloUI.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
 	["open or close this window"] = "открыть или закрыть это окно", -- draft
@@ -3065,6 +3075,10 @@ Lang:Add("ruRU", {
 	["Both"] = "Оба", -- draft
 	["Show its own arrow too"] = "Показывать и его собственную стрелку", -- draft
 	["Its arrow stays on screen beside MelloUI's World Marker while Route follows it. Off: only the World Marker points the way."] = "Его стрелка остаётся на экране рядом с мировым маркером MelloUI, пока Route следует за ним. Выкл.: путь указывает только мировой маркер.", -- draft
+	-- Modules/Tweaks.lua
+	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Создаёт по этому рецепту столько раз, сколько указано рядом. Игра не предлагает «Создать все» для рецепта без реагентов.", -- draft
+	["How Many"] = "Сколько", -- draft
+	["From %d to %d. The mouse wheel changes it."] = "От %d до %d. Колесо мыши меняет число.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "Правая рука", -- draft
 	["%s: %s is missing"] = "%s: %s отсутствует", -- draft
@@ -3428,6 +3442,7 @@ Lang:Add("ruRU", {
 -- stale: ["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Баффы и дебаффы: при наведении на бафф или дебафф цели снова показывается его собственная подсказка, а не чужая.", -- draft
 -- stale: ["Buttons, checkboxes, tabs and scroll arrows: light clicks, a heavy one for Okay/Accept, a latch releasing for Cancel, Quit and abandoning a quest."] = "Кнопки, флажки, вкладки и стрелки прокрутки: лёгкие щелчки, тяжёлый для «ОК/Принять», отпущенная защёлка для «Отмена», «Выйти» и отказа от задания.", -- draft
 -- stale: ["Calendar, clock, help, channels"] = "Календарь, часы, помощь, каналы", -- draft
+-- stale: ["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: его метки трансмогрификации теперь видны на предметах в окне сумок и банке MelloUI.", -- draft
 -- stale: ["Cast Bar Border"] = "Рамка индикатора заклинаний", -- draft
 -- stale: ["Cast Marks (off until turned on): your latency hatched at the end of each cast, and a mark for each tick of a channel."] = "Отметки заклинаний (выключены, пока вы их не включите): ваша задержка заштрихована в конце каждого заклинания и отметка для каждого такта.", -- draft
 -- stale: ["Channel the recorded lines play on; its volume slider in the game's sound settings controls them."] = "Канал, в котором играют записанные строки; ими управляет его ползунок громкости в параметрах звука игры.", -- draft
@@ -3534,6 +3549,9 @@ Lang:Add("ruRU", {
 -- stale: ["Distance from the bottom edge of the screen."] = "Расстояние от нижнего края экрана.", -- draft
 -- stale: ["Distance from the right edge of the screen."] = "Расстояние от правого края экрана.", -- draft
 -- stale: ["Do not show tooltips for units while in combat."] = "Не показывает подсказки юнитов в бою.", -- draft
+-- stale: ["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: его Trigger Glow и затемнение вне досягаемости там тоже работают. У него свой переключатель на странице аддонов.", -- draft
+-- stale: ["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: его прогноз заклинаний, метки DoT, щиты и прогноз лечения теперь видны на рамках юнитов и группы MelloUI.", -- draft
+-- stale: ["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: его числа урона и лечения теперь видны на панелях действий MelloUI, и на панелях геймпада тоже.", -- draft
 -- stale: ["Down a column then the next column across, or across a row then the next row down."] = "Вниз по столбцу, затем следующий столбец, или вдоль ряда, затем следующий ряд вниз.", -- draft
 -- stale: ["Draw the nearby part of the route on the minimap."] = "Рисует ближайшую часть маршрута на мини-карте.", -- draft
 -- stale: ["Draw the route to the waypoint on the world map, and its destination as a flag in a gold ring. A stretch where no road is known is a paler, straight guess."] = "Рисует маршрут к путевой точке на карте мира и цель — флагом в золотом кольце. Участок без известной дороги — более бледная прямая догадка.", -- draft
@@ -3982,6 +4000,7 @@ Lang:Add("ruRU", {
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for all, icons and text untouched."] = "Параметры: описания короче и проще; «Угасание» перечисляет всё, что угасает (рамка фокуса, FPS тоже); «Тёмный режим»: одна яркость для всего, значки и текст не затронуты.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for the whole UI, icons and text untouched."] = "Настройки: короче и понятнее описания; «Затухание» перечисляет всё, что тускнеет (рамка фокуса, FPS тоже); тёмный режим: одна яркость для всего интерфейса, значки и текст не трогаются.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS); Dark Mode: one Brightness for all of MelloUI, all switches on its tab, new: Windows."] = "Параметры: описания короче и проще; «Угасание» перечисляет всё, что угасает (рамка фокуса, FPS); «Тёмный режим»: одна яркость для всего MelloUI, все переключатели на его вкладке, новое: «Окна».", -- draft
+-- stale: ["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Другие аддоны теперь сами находят панели действий, рамки юнитов и группы и сумки MelloUI через MelloUI_API.", -- draft
 -- stale: ["Out of range, too far away, too close."] = "Вне досягаемости, слишком далеко, слишком близко.", -- draft
 -- stale: ["Outbid, sold, won and expired at the auction house, in one list. Click it for the way to the nearest mailbox."] = "Перебитые ставки, продажи, выигрыши и истёкшие лоты аукционного дома в одном списке. Нажмите, чтобы увидеть путь к ближайшему почтовому ящику.", -- draft
 -- stale: ["Parchment and dark mode"] = "Пергамент и тёмный режим", -- draft
@@ -4045,6 +4064,7 @@ Lang:Add("ruRU", {
 -- stale: ["Quality of life"] = "Удобство", -- draft
 -- stale: ["Quest Moments: the item picked up animation stays longer. Its icon and count stay two seconds before it flies to your tracker."] = "Моменты заданий: анимация взятого предмета держится дольше. Значок и счёт стоят две секунды, прежде чем улететь в список заданий.", -- draft
 -- stale: ["Quest Tracker: Header Text Size"] = "Отслеживание заданий: размер заголовка", -- draft
+-- stale: ["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name. Off at first."] = "Список заданий: «Тип задания» показывает (Подземелье), (Элита), (Рейд) или (PvP) после названия задания. Сначала выключено.", -- draft
 -- stale: ["Quest Tracker: Text Size"] = "Отслеживание заданий: размер текста", -- draft
 -- stale: ["Quest Tracker: its scroll bar works with the mouse now. Drag it or click it to scroll the list."] = "Отслеживание заданий: полоса прокрутки теперь работает с мышью. Перетащите её или щёлкните по ней, чтобы прокрутить список.", -- draft
 -- stale: ["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Список заданий: предметы заданий можно использовать в бою. Список замирает до конца боя.", -- draft

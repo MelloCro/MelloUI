@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.108
+
+- Map: the open sea is drawn by its depths: lighter water over a shelf round every coast, darker the farther from land. The sea no longer ends in a box round each continent.
+- Map: zoomed all the way out, a few clouds drift over the map and a bank of cloud lies along its edges. Both leave as you zoom in. Map Clouds switches them (the Map page), Animated Clouds their drift (the Animations page).
+- Fixed: a game window with a saved place landed on top of a second open one. Mello's layout saves a place for the Character window, so it covered the trade window or the dressing room and you could not drag an item across. A saved place now gives way while it would cover another open window, and the game sets the two side by side.
+- Restock: with the Legacy talent Reagent Economy your class reagents (Flash Powder, runes, symbols, seeds, ankhs and the like) are no longer counted or asked for. Their lines in the list say not needed.
+- Professions: Create Several. A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button beside the game's Create, as the game offers no Create All for it. Its switch is on the Windows page with the professions window picked.
+- Quest Tracker: Quest Kind shows a quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP). Its switch is under Quest Tracker, Behaviour.
+- Fixed (Oldschool): a nameplate's level badge that you moved or resized in the Nameplate Designer stayed pinned to the painted frame, and only its number slid out of place. It now moves and grows as you place it.
+
 ## 2.1.107
 
 - Nameplates: Cast Timer shows the seconds left on a cast at the right end of the nameplate's cast bar. Off at first: switch it on for enemies, friendly NPCs or friendly players on their Cast bar tab.

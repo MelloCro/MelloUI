@@ -14,4 +14,14 @@
 	<AnimationGroup name="MelloUIMapFogDrift2" looping="REPEAT" virtual="true">
 		<TextureCoordTranslation parentKey="run" offsetU="-1" offsetV="1" duration="190" order="1"/>
 	</AnimationGroup>
+	<!--
+	The clouds' drift (2.1.108, MapClouds.lua): the sky's tile over the world, and the bank's along the window's edges.
+	Their offsets whole tiles, their seconds MapClouds' T.SKY_LOOP and T.BANK_LOOP: the two must agree.
+	-->
+	<AnimationGroup name="MelloUIMapCloudDrift1" looping="REPEAT" virtual="true">
+		<TextureCoordTranslation parentKey="run" offsetU="2" offsetV="1" duration="180" order="1"/>
+	</AnimationGroup>
+	<AnimationGroup name="MelloUIMapCloudDrift2" looping="REPEAT" virtual="true">
+		<TextureCoordTranslation parentKey="run" offsetU="1" offsetV="0" duration="200" order="1"/>
+	</AnimationGroup>
 </Ui>

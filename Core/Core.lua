@@ -2774,7 +2774,104 @@ do
 		end
 	end
 
-	local OnSetPoint = function(frame)
+	--------------------------------------------------------------------------------
+	-- (2.1.108; Jin on Discord, 2026-12-01: "When trading someone everytime i open character menu the trade menu or
+	-- character menu blocks the other, so for enchanting i have to move weapon to inventory then put it in trade
+	-- window", then "its not just trade menu" -- the dressing room under the character window) The game lays its
+	-- open panels side by side (UIParentPanelManager's slots: one pushed along when the next opens). A panel with a
+	-- saved place went back to it after every one of those layouts -- Mello's layout saves one for the Character
+	-- window -- and stood on its neighbour. Now a saved place gives way while it would cover another of the game's
+	-- open panels: the panel stands where the game just put it (the last SetPoint someone else gave it, Crowd.Note),
+	-- and goes back to its saved place with the next layout that leaves it room. Asked as the game moves it, and once
+	-- more a frame later (the game lays its slots one after the other: the neighbour may not stand yet). Only the
+	-- game's own panels, read through its GetUIPanel (never written, never laid out here); not in an Edit Layout
+	-- session, whose places are the player's hand.
+	--------------------------------------------------------------------------------
+	local Crowd = { SLOTS = { "left", "center", "right", "doublewide" }, MIN = 8, queued = false }
+
+	function Crowd.Note(entry, ...)
+		local n = select("#", ...)
+		local g = entry.game
+		if not g then
+			g = {}
+			entry.game = g
+		end
+		g.n = 0
+		for i = 1, n do
+			local v = select(i, ...)
+			if Secret(v) then
+				return   -- (a place it cannot be given again: none kept)
+			end
+			g[i] = v
+		end
+		g.n = n
+	end
+
+	-- the frame is one of the game's open panels now (in one of its slots)
+	function Crowd.Mine(frame)
+		local get = rawget(_G, "GetUIPanel")
+		if type(get) ~= "function" then
+			return false
+		end
+		for _, key in ipairs(Crowd.SLOTS) do
+			local ok, panel = pcall(get, key)
+			if ok and panel == frame then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- the entry's frame is one of the game's open panels and covers another of them where it stands now
+	function Crowd.On(entry)
+		local frame = entry.frame
+		if not Crowd.Mine(frame) then
+			return false
+		end
+		local get = rawget(_G, "GetUIPanel")
+		local l, b, r, t = MelloUI.Safe.ScreenRect(frame)
+		if not l then
+			return false
+		end
+		for _, key in ipairs(Crowd.SLOTS) do
+			local ok, panel = pcall(get, key)
+			if ok and type(panel) == "table" and panel ~= frame then
+				local l2, b2, r2, t2 = MelloUI.Safe.ScreenRect(panel)
+				if l2 and math.min(r, r2) - math.max(l, l2) > Crowd.MIN and math.min(t, t2) - math.max(b, b2) > Crowd.MIN then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	-- at its saved place the entry covers another panel: back where the game put it. true when it gave way
+	function Crowd.Yield(entry)
+		local g, frame = entry.game, entry.frame
+		if session or not (entry.follow and g and (g.n or 0) > 0) or Held(entry) or Locked(frame) or not Crowd.On(entry) then
+			return false
+		end
+		entry.placing = true
+		local ok = pcall(frame.ClearAllPoints, frame) and pcall(frame.SetPoint, frame, unpack(g, 1, g.n))
+		entry.placing = false
+		return ok
+	end
+
+	-- a frame after the game's layout: every shown panel at its saved place again, the ones that cover a neighbour
+	-- back at the game's (one function, queued once: no closure a layout)
+	function Crowd.Again()
+		Crowd.queued = false
+		for i = 1, #entries do
+			local entry = entries[i]
+			if entry.follow and entry.game and not (entry.moving or entry.placing) and Shown(entry)
+				and Crowd.Mine(entry.frame) then
+				Keep(entry)
+				Crowd.Yield(entry)
+			end
+		end
+	end
+
+	local OnSetPoint = function(frame, ...)
 		local entry = byFrame[frame]
 		if not entry or entry.placing or entry.scaling or entry.moving then
 			return
@@ -2784,7 +2881,18 @@ do
 			if wb then
 				wb("mover: a window put back after the game moved it")
 			end
+			if entry.follow then
+				Crowd.Note(entry, ...)
+			end
 			Keep(entry)
+			-- (a game panel: where it gives way now, and asked again a frame on, the whole layout done)
+			if entry.follow and not session and Crowd.Mine(frame) then
+				Crowd.Yield(entry)
+				if not Crowd.queued and C_Timer and C_Timer.After then
+					Crowd.queued = true
+					C_Timer.After(0, Crowd.Again)
+				end
+			end
 		end
 	end
 

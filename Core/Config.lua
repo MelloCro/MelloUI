@@ -177,6 +177,15 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.108", lines = {
+		"Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone.",
+		"Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in.",
+		"Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room.",
+		"Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for.",
+		"Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button.",
+		"Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name.",
+		"Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it.",
+	} },
 	{ version = "2.1.107", lines = {
 		"Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab).",
 		"Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug.",
@@ -209,13 +218,6 @@ local CHANGELOG = {
 		"Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot.",
 		"Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything.",
 	} },
-	{ version = "2.1.103", lines = {
-		"DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too.",
-		"DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page.",
-		"Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API.",
-		"DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames.",
-		"Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -226,11 +228,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
 	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
 	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
 	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
-	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

@@ -666,11 +666,29 @@ function Canvas:PaintLayout(places, level, data)
 			ids[#ids + 1] = mapID
 		end
 	end
-	table.sort(ids)
+	-- (2.1.108) the maps on the ground first, a map in the sky after them: the open ocean's picture lies between
+	table.sort(ids, function(a, b)
+		local sa, sb = paint[a].sky == true, paint[b].sky == true
+		if sa ~= sb then
+			return sb
+		end
+		return a < b
+	end)
 	local top, towns, waves = level, {}, {}
+	local ocean = type(paint.ocean) == "string"
 	self.paintedUI, self.paintedMaps = {}, {}
 	for _, mapID in ipairs(ids) do
 		local c, g = paint[mapID], grids[mapID]
+		if ocean and c.sky == true then
+			-- (2.1.108; the user: "can we add more detail to the open ocean area ... the cutoff where open sea is"; the
+			-- pick B of ocean_sketch, Depths) one picture of the whole world's sea over the ground's paintings
+			-- (Tools/painted_map/ocean.py): clear at the shores, where each painting's own land and shore water show; a
+			-- lighter shelf, then deeper and darker the farther from every coast. It hides the paintings' far sea,
+			-- whose faint noise ended in a box round each continent. Under a map in the sky: its sea runs on below
+			ocean, top = false, top + 1
+			Place({ id = -200050, kind = "paintocean", name = "painted ocean", left = 0, top = 0, w = self.W, h = self.H,
+				file = paint.dir .. paint.ocean }, top)
+		end
 		local x0, y0 = Finite(c.x), Finite(c.y)
 		if type(g) == "table" and type(c.levels) == "table" and #c.levels > 0 and x0 and y0 then
 			local tw, th = g.w * self.W, g.h * self.H
@@ -728,6 +746,11 @@ function Canvas:PaintLayout(places, level, data)
 			end
 			towns[#towns + 1] = town
 		end
+	end
+	if ocean and #ids > 0 then   -- (no map in the sky: over every painting)
+		top = top + 1
+		Place({ id = -200050, kind = "paintocean", name = "painted ocean", left = 0, top = 0, w = self.W, h = self.H,
+			file = paint.dir .. paint.ocean }, top)
 	end
 	for _, wave in ipairs(waves) do
 		Place(wave, top + 1)
@@ -1020,7 +1043,7 @@ end
 local function MakePaintTiles(p)
 	local tiles = {}
 	p.tiles = tiles
-	if p.kind == "paintsea" then
+	if p.kind == "paintsea" or p.kind == "paintocean" then
 		tiles[1] = Tile(p, p.file, 0, 0, 1, 1, 1, 1, "BACKGROUND", 0, p.w, p.h)
 		return
 	elseif p.kind == "waves" then
@@ -1059,7 +1082,7 @@ end
 
 -- a map's tiles: its base art, then its explored pieces (C_MapExplorationInfo), in art pixels of its own layer
 local function MakeTiles(p)
-	if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+	if p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns" or p.kind == "waves" then
 		MakePaintTiles(p)
 		return
 	elseif p.kind == "minimap" then
@@ -1815,7 +1838,7 @@ local function PaintWant(self, p, pxPerUnit)
 end
 
 local function PaintAlpha(p, pxPerUnit, town, want)
-	if p.kind == "paintsea" then
+	if p.kind == "paintsea" or p.kind == "paintocean" then
 		return 1
 	elseif p.kind == "towns" then
 		return town
@@ -1890,7 +1913,7 @@ local function Detail(self, viewW)
 	wipe(wants)
 	for _, p in ipairs(self.places) do
 		local a
-		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns" or p.kind == "waves" then
 			local want
 			if p.kind == "paint" then
 				want = wants[p.map]

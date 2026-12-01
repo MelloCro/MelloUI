@@ -90,7 +90,7 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		  desc = "The height of the cast bar on enemy nameplates. Game's: the height the game gives it." },
 		-- (2.1.107; Wolvegrimm, Discord 2026-11-24: "think we can have cast timer on target nameplate as well?") the
 		-- seconds left on a cast at the right end of the plate's cast bar (M.CastTime), off at first
-		{ type = "toggle", key = "castTimer", name = "Cast Timer", new = "2.1.107",
+		{ type = "toggle", key = "castTimer", name = "Cast Timer",
 		  desc = "The seconds left on a cast, at the right end of the cast bar on enemy nameplates." },
 		-- (2.1.70; Wolvegrimm, Discord 2026-11-22: "is there a way to have nameplate numbers be smaller? I like to have
 		-- really small plates and the numbers are taking most of it", and "actual values inside the bar and % besides
@@ -1317,7 +1317,12 @@ do
 		if not e then
 			local holder = CreateFrame("Frame", nil, cb)
 			holder:SetAllPoints(cb)
-			e = { text = holder:CreateFontString(nil, "OVERLAY", T.FONT) }
+			-- (2.1.108: by the widget set's text maker, as every text of MelloUI's -- the plate code makes no font
+			-- string of its own, the suite's onelook/nameband N2s; its face the game's own for a cast bar's text)
+			local text = MelloUI.Widgets.Text(holder, T.FONT)
+			text:SetJustifyH("RIGHT")
+			text:SetJustifyV("MIDDLE")
+			e = { text = text }
 			T.of[cb] = e
 		end
 		T.Place(e.text, cb, M.OwnCast(nil, kind) or T.GameInside())
@@ -5038,6 +5043,10 @@ do
 				end
 			end
 		end
+		if f.levelScaled then
+			f.levelScaled = nil
+			f.levelText:SetTextScale(1)   -- (its own size again; a sized badge sets it below)
+		end
 		for key, field in pairs(Stage.MOVES) do
 			local place, r = (not f.noPlaces) and M.PartPlace(key), f[field]
 			if place and r and r:IsShown() then
@@ -5048,6 +5057,11 @@ do
 					r:SetJustifyH(point:find("LEFT") and "LEFT" or (point:find("RIGHT") and "RIGHT") or "CENTER")
 				elseif (key == "level" or key == "raid" or key == "elite") and size then
 					r:SetSize(size, size)
+					-- (2.1.108) the level's number grows with its badge, as on a plate (the level frame's scale there)
+					if key == "level" and f.levelText and f.levelText.SetTextScale then
+						f.levelText:SetTextScale(size / M.GAME_PARTS.level[2])
+						f.levelScaled = true
+					end
 				elseif key == "cast" then
 					-- (2.1.53: the live plates' one path; its height Cast Bar Height's)
 					M.LayCast(r, f.castIcon, f.castText, f.bar, place, M.CastHeight(f.kind), barW)

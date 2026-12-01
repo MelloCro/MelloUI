@@ -9,6 +9,8 @@
 --     ... }: the terrain tiles with the swell's rings, each its phases w_<col>_<row>_<0..2> (the map fades them
 --     one after another); sky = true: a map in the sky, its painting see-through round its land (the
 --     world's own ocean far below) }
+--   sea: the open sea's one colour under every painting; ocean: the whole world's sea by its depths, one
+--     picture over the ground's paintings, clear at the shores (Tools/painted_map/ocean.py)
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -16,6 +18,7 @@ local _, ns = ...
 ns.MapPainted = {
 	dir = "Interface\\AddOns\\MelloUI_Map\\Media\\Painted\\",
 	sea = "sea",
+	ocean = "ocean",
 	block = 4,   -- terrain tiles a level-0 tile's side
 	[0] = { ui = 1415, folder = "E", x = 23, y = 20, levels = {
 		{ cols = 6, rows = 11, tiles = {

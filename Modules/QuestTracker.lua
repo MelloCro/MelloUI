@@ -87,6 +87,7 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		nearestTurnIn = false,   -- (2.1.50) Near.TurnIn, below
 		showDistance = true,
 		showXP = true,   -- (2.1.39: the user asked for it)
+		questKind = true,   -- (2.1.108: a quest's kind after its name; the user, shown it: "On by default")
 		turnInLine = true,
 		guideNext = 0,   -- (Guide: Next Steps: off, as before)
 		progressMotion = true,
@@ -129,6 +130,12 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		-- (2.1.39; the user, 2026-11-10: "Yes, show XP")
 		{ type = "toggle", key = "showXP", name = "Quest XP",
 		  desc = "The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)." },
+		-- (2.1.108; a player in feature-requests, 2026-11-30: "Could you add a 'Dungeon' label after quest names on the
+		-- quest tracker, matching the native in-game quest list?" -- in the map's quest log since 2.1.107; the user,
+		-- 2026-12-01, of the tracker's: "quest log kind label", then of its start: "On by default") QuestInk's Tag, in
+		-- the game's own words and brackets
+		{ type = "toggle", key = "questKind", name = "Quest Kind", new = "2.1.108",
+		  desc = "A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)." },
 		{ type = "toggle", key = "turnInLine", name = "Turn-in Line",
 		  desc = "A finished quest says who takes it and where." },
 		-- (2.1.53; the user, 2026-11-15: "the Questie Custom Quest Tracker does not Respond to Any setting in the Quest
@@ -3770,7 +3777,10 @@ local function FillBlock(block, questID, width, followedID)
 	-- (2.1.39) its XP left of the distance (Xp, above)
 	local xpRoom = Xp.Lay(block, questID, textWidth - distRoom, ink)
 	t:SetWidth(textWidth - TEXT_X - distRoom - xpRoom)
-	t:SetText(gem .. (level and string.format("[%d] %s", level, title) or title))
+	-- (2.1.108) Quest Kind: the quest's kind after its name, as the game's own log writes it ("(Dungeon)")
+	local kind = (M.db and M.db.questKind ~= false and QI and QI.Tag) and QI.Tag(questID, true) or nil
+	local name = kind and (title .. " " .. kind) or title
+	t:SetText(gem .. (level and string.format("[%d] %s", level, name) or name))
 	t:SetTextColor(DifficultyColor(level))
 	if ink then
 		QI.Ink(t, tier == 1 and "faded" or "title")

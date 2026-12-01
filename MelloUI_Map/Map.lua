@@ -182,8 +182,9 @@ M = MelloUI:RegisterModule("Map", {
 	-- (2.1.98: waves, the painted map's moving swell)
 	-- (2.1.98: boatsShare, boatsChannel -- the boats' times swapped with your party and guild, with every MelloUI player)
 	-- (2.1.107: fogMotion, the fog's drift and its blowing away)
+	-- (2.1.108: clouds, the clouds near the world's zoom; cloudMotion, their drift)
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
-		boatsShare = true, boatsChannel = true, fogMotion = true },
+		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
@@ -210,8 +211,15 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows." },
 		-- (2.1.107; the user: "animate me a fog effect over unexplored areas and animate the effect once the area has
 		-- been discovered") its one place the Animations page (Core/ConfigLayout.lua)
-		{ type = "toggle", key = "fogMotion", name = "Animated Fog", new = "2.1.107",
+		{ type = "toggle", key = "fogMotion", name = "Animated Fog",
 		  desc = "With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out." },
+		-- (2.1.108; the user, 2026-12-01: "when zoomed all the way out, make animated clauds just for the sake of detail,
+		-- and add cloud effect on the map edges, which disappear after a certain zoom level"; the picks of ocean_sketch:
+		-- "Few + Thin") MapClouds.lua; the drift's one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "clouds", name = "Map Clouds", new = "2.1.108",
+		  desc = "With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in." },
+		{ type = "toggle", key = "cloudMotion", name = "Animated Clouds", new = "2.1.108",
+		  desc = "The clouds on the map drift slowly. Off: they stay still." },
 		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
 		-- one place the Animations page (Core/ConfigLayout.lua)
 		{ type = "toggle", key = "waves", name = "Animated Waves",
@@ -1209,7 +1217,11 @@ local function Build()
 		end
 		Log.ViewChanged()   -- (the Quest List's tab: its Current zone the zone under the view)
 		AddonPins.View()    -- (other addons' OnViewChanged)
+		ns.Clouds.View()    -- (2.1.108: the clouds near the world's zoom, MapClouds.lua)
 	end
+	ns.Clouds.Init(canvas)
+	ns.Clouds.Set(M.db.clouds ~= false)
+	ns.Clouds.Motion(M.db.cloudMotion ~= false)
 	Layers.Init(canvas, pins)
 	if Trails then
 		Trails.Init(canvas)
@@ -1682,7 +1694,7 @@ local function Dump()
 	-- (2.1.98; the painting looked pale in the real client, about twice as bright as its files) each live painted
 	-- place's first shown tile, as the game draws it: its blend, colour, alpha, layer and file
 	c:EachPlace(function(p)
-		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns")) then
+		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns")) then
 			return
 		end
 		local shown = 0
@@ -1962,6 +1974,8 @@ function M:OnEnable(db)
 	Fog()   -- (a profile's)
 	FogMotion()   -- (2.1.107)
 	Waves()   -- (2.1.98)
+	ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108: the clouds near the world's zoom, and their drift)
+	ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
@@ -1981,6 +1995,10 @@ function M:OnSettingChanged(key, _, db)
 		FogMotion()
 	elseif key == "waves" then
 		Waves()
+	elseif key == "clouds" then
+		ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108)
+	elseif key == "cloudMotion" then
+		ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	elseif key == "boatsChannel" then
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	end

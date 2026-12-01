@@ -18,6 +18,7 @@ MapCanvas.lua
 MapPins.lua
 MapLayers.lua
 MapAreas.lua
+MapClouds.lua
 MapTrails.lua
 MapBoats.lua
 MapAddonPins.lua

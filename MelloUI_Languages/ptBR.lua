@@ -619,6 +619,8 @@ Lang:Add("ptBR", {
 	["In the split box (Shift-click a stack), the mouse wheel changes the amount; hold Shift for steps of ten."] = "Na caixa de dividir (Shift-clique numa pilha), a roda do mouse muda a quantidade; segure Shift para passos de dez.", -- draft
 	["Half Button"] = "Botão de metade", -- draft
 	["A ½ button in the split box that sets half the stack."] = "Um botão ½ na caixa de dividir que define metade da pilha.", -- draft
+	["Create Several"] = "Criar vários", -- draft
+	["A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it."] = "Uma receita que não precisa de reagentes, como um veneno com o talento de legado Reagent Economy, ganha uma quantidade e um segundo botão Criar na janela de profissões. O jogo não oferece Criar tudo para ela.", -- draft
 	["Item Slots"] = "Compartimentos de itens", -- draft
 	["Quality Gems"] = "Gemas de qualidade", -- draft
 	["A small gem on each item in your bags and bank, in the item's quality colour."] = "Uma pequena gema em cada item das suas bolsas e banco, na cor da qualidade do item.", -- draft
@@ -1474,6 +1476,8 @@ Lang:Add("ptBR", {
 	["How far each quest is, beside its name. Needs Route."] = "A que distância está cada missão, ao lado do nome. Precisa do Route.", -- draft
 	["Quest XP"] = "XP da missão", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "A XP que cada missão dá no seu nível, ao lado do nome (o valor do jogo; nenhum no nível máximo).", -- draft
+	["Quest Kind"] = "Tipo de missão", -- draft
+	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "O tipo de uma missão depois do nome, como o registro de missões do jogo escreve: (Masmorra), (Elite), (Raide) ou (JxJ).", -- draft
 	["Turn-in Line"] = "Linha de entrega", -- draft
 	["A finished quest says who takes it and where."] = "Uma missão concluída diz quem a recebe e onde.", -- draft
 	["Reset Position"] = "Redefinir posição", -- draft
@@ -1548,6 +1552,10 @@ Lang:Add("ptBR", {
 	["Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows."] = "Os lugares que você não explorou ficam sob uma névoa escura no mapa até você ir até lá. Desativado: o mapa inteiro aparece.", -- draft
 	["Animated Fog"] = "Névoa animada", -- draft
 	["With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out."] = "Com Névoa de guerra ativada, a névoa do mapa se move e se dissipa sobre um lugar quando você o descobre. Desativado: ela fica parada e desaparece aos poucos.", -- draft
+	["Map Clouds"] = "Nuvens do mapa", -- draft
+	["With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in."] = "Com o mapa todo afastado, algumas nuvens passam sobre ele e ficam nas bordas. Elas somem quando você aproxima.", -- draft
+	["Animated Clouds"] = "Nuvens animadas", -- draft
+	["The clouds on the map drift slowly. Off: they stay still."] = "As nuvens do mapa se movem devagar. Desligado: ficam paradas.", -- draft
 	["Animated Waves"] = "Ondas animadas", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "No mapa pintado, de perto, as ondas ao longo das costas rolam em direção à praia. Desligado: ficam paradas.", -- draft
 	["Share Boat Times"] = "Compartilhar horários dos barcos", -- draft
@@ -2483,6 +2491,13 @@ Lang:Add("ptBR", {
 	["The people who help keep MelloUI going."] = "As pessoas que mantêm o MelloUI funcionando.", -- draft
 	["Addons"] = "Addons", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Os addons com que o MelloUI funciona: o que ele faz com cada um e onde ficam as configurações.", -- draft
+	["Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone."] = "Mapa: o mar aberto é desenhado pela profundidade, mais claro perto das costas e mais escuro ao longe. O quadro em volta de cada continente sumiu.", -- draft
+	["Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in."] = "Mapa: com o mapa todo afastado, algumas nuvens passam sobre ele e ficam nas bordas. Elas somem quando você aproxima.", -- draft
+	["Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room."] = "Corrigido: uma janela do jogo com lugar salvo não cai mais em cima de uma segunda janela aberta, como a janela de personagem sobre a de negociação ou o provador.", -- draft
+	["Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for."] = "Restock: com o talento de legado Reagent Economy, os reagentes da sua classe não são mais contados nem pedidos.", -- draft
+	["Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button."] = "Profissões: uma receita que não precisa de reagentes, como um veneno com Reagent Economy, ganha uma quantidade e um segundo botão Criar.", -- draft
+	["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name."] = "Rastreador de missões: Tipo de missão mostra (Masmorra), (Elite), (Raide) ou (JxJ) depois do nome de uma missão.", -- draft
+	["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "Corrigido (Oldschool): o distintivo de nível de uma placa de nome se move e muda de tamanho como o Designer de placas o posiciona.", -- draft
 	["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "Placas de nome: o Temporizador de lançamento mostra os segundos que faltam no fim da barra de lançamento (desligado no início, na aba Barra de lançamento).", -- draft
 	["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "Controle: um erro de Lua de qualquer addon não termina mais em botões do controle bloqueados. Com a interface de controle ligada, o MelloUI mantém os erros fora da janela de erros do jogo e os lista em /mellobug.", -- draft
 	["Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP)."] = "Mapa: o registro de missões mostra o tipo de uma missão depois do nome, como o do jogo: (Masmorra), (Elite), (Raide) ou (JxJ).", -- draft
@@ -2507,11 +2522,6 @@ Lang:Add("ptBR", {
 	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Corrigido: os lembretes, os widgets e os botões de serviços sob o minimapa acendem no tamanho todo e no próprio formato, e o brilho ao passar o mouse nos quadros de raide volta a caber no quadro.", -- draft
 	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Quadros de unidade: com o alvo do alvo movido, o retrato do próprio jogo não fica mais no lugar antigo.", -- draft
 	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Controle: o relatório do /mellobug agora cabe em um só comentário; /mellobug full ainda mostra tudo.", -- draft
-	["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: seus números de dano e cura agora aparecem nas barras de ação do MelloUI, nas do controle também.", -- draft
-	["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: seu Trigger Glow e o escurecimento fora de alcance também funcionam lá. Ele tem seu próprio interruptor na página de Addons.", -- draft
-	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Outros addons agora encontram sozinhos as barras de ação, os quadros de unidade e de grupo e as bolsas do MelloUI, pelo MelloUI_API.", -- draft
-	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: sua previsão de feitiços, marcas de DoT, escudos e previsão de cura agora aparecem nos quadros de unidade e de grupo do MelloUI.", -- draft
-	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: suas marcas de transmogrificação agora aparecem nos itens da janela de bolsas e do banco do MelloUI.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
 	["open or close this window"] = "abre ou fecha esta janela", -- draft
@@ -3065,6 +3075,10 @@ Lang:Add("ptBR", {
 	["Both"] = "Ambos", -- draft
 	["Show its own arrow too"] = "Mostrar também a própria seta", -- draft
 	["Its arrow stays on screen beside MelloUI's World Marker while Route follows it. Off: only the World Marker points the way."] = "A seta dele fica na tela ao lado do Marcador do mundo do MelloUI enquanto a Route a segue. Desligado: só o Marcador do mundo mostra o caminho.", -- draft
+	-- Modules/Tweaks.lua
+	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Faz esta receita tantas vezes quanto o número ao lado disser. O jogo não oferece Criar tudo para uma receita sem reagentes.", -- draft
+	["How Many"] = "Quantos", -- draft
+	["From %d to %d. The mouse wheel changes it."] = "De %d a %d. A roda do mouse muda o número.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "Mão principal", -- draft
 	["%s: %s is missing"] = "%s: %s está faltando", -- draft
@@ -3428,6 +3442,7 @@ Lang:Add("ptBR", {
 -- stale: ["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Bônus e penalidades: passar o mouse sobre um bônus ou uma penalidade do alvo volta a mostrar a dica dele, e não a de outro.", -- draft
 -- stale: ["Buttons, checkboxes, tabs and scroll arrows: light clicks, a heavy one for Okay/Accept, a latch releasing for Cancel, Quit and abandoning a quest."] = "Botões, caixas de seleção, abas e setas de rolagem: cliques leves, um pesado para Ok/Aceitar, uma trava se soltando para Cancelar, Sair e abandonar uma missão.", -- draft
 -- stale: ["Calendar, clock, help, channels"] = "Calendário, relógio, ajuda, canais", -- draft
+-- stale: ["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: suas marcas de transmogrificação agora aparecem nos itens da janela de bolsas e do banco do MelloUI.", -- draft
 -- stale: ["Cast Bar Border"] = "Borda da barra de lançamento", -- draft
 -- stale: ["Cast Marks (off until turned on): your latency hatched at the end of each cast, and a mark for each tick of a channel."] = "Marcas de lançamento (desligadas até você ligar): sua latência hachurada no fim de cada lançamento e uma marca para cada tique de uma canalização.", -- draft
 -- stale: ["Channel the recorded lines play on; its volume slider in the game's sound settings controls them."] = "Canal em que as falas gravadas tocam; o controle de volume dele nas configurações de som do jogo as controla.", -- draft
@@ -3534,6 +3549,9 @@ Lang:Add("ptBR", {
 -- stale: ["Distance from the bottom edge of the screen."] = "Distância da borda inferior da tela.", -- draft
 -- stale: ["Distance from the right edge of the screen."] = "Distância da borda direita da tela.", -- draft
 -- stale: ["Do not show tooltips for units while in combat."] = "Não mostra dicas de unidades em combate.", -- draft
+-- stale: ["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: seu Trigger Glow e o escurecimento fora de alcance também funcionam lá. Ele tem seu próprio interruptor na página de Addons.", -- draft
+-- stale: ["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: sua previsão de feitiços, marcas de DoT, escudos e previsão de cura agora aparecem nos quadros de unidade e de grupo do MelloUI.", -- draft
+-- stale: ["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: seus números de dano e cura agora aparecem nas barras de ação do MelloUI, nas do controle também.", -- draft
 -- stale: ["Down a column then the next column across, or across a row then the next row down."] = "Para baixo numa coluna e depois a próxima coluna ao lado, ou ao longo de uma fileira e depois a próxima fileira abaixo.", -- draft
 -- stale: ["Draw the nearby part of the route on the minimap."] = "Desenha a parte próxima da rota no minimapa.", -- draft
 -- stale: ["Draw the route to the waypoint on the world map, and its destination as a flag in a gold ring. A stretch where no road is known is a paler, straight guess."] = "Desenha a rota até o ponto de referência no mapa-múndi, e o destino como uma bandeira num aro dourado. Um trecho sem estrada conhecida é uma estimativa reta e mais clara.", -- draft
@@ -3982,6 +4000,7 @@ Lang:Add("ptBR", {
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for all, icons and text untouched."] = "Opções: descrições mais curtas e simples; Esmaecer lista tudo que esmaece (Janela do foco, FPS também); Modo escuro: um só Brilho para tudo, ícones e texto intactos.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for the whole UI, icons and text untouched."] = "Opções: descrições mais curtas e claras; o Esmaecedor lista tudo que esmaece (quadro de foco, FPS também); modo escuro: um só brilho para toda a interface, ícones e texto intactos.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS); Dark Mode: one Brightness for all of MelloUI, all switches on its tab, new: Windows."] = "Opções: descrições mais curtas e simples; Esmaecer lista tudo que esmaece (Janela do foco, FPS); Modo escuro: um só Brilho para todo o MelloUI, todos os interruptores na sua aba, novo: Janelas.", -- draft
+-- stale: ["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Outros addons agora encontram sozinhos as barras de ação, os quadros de unidade e de grupo e as bolsas do MelloUI, pelo MelloUI_API.", -- draft
 -- stale: ["Out of range, too far away, too close."] = "Fora de alcance, longe demais, perto demais.", -- draft
 -- stale: ["Outbid, sold, won and expired at the auction house, in one list. Click it for the way to the nearest mailbox."] = "Lance superado, vendido, arrematado e expirado na casa de leilões, numa lista. Clique para o caminho até a caixa de correio mais próxima.", -- draft
 -- stale: ["Parchment and dark mode"] = "Pergaminho e modo escuro", -- draft
@@ -4045,6 +4064,7 @@ Lang:Add("ptBR", {
 -- stale: ["Quality of life"] = "Conveniência", -- draft
 -- stale: ["Quest Moments: the item picked up animation stays longer. Its icon and count stay two seconds before it flies to your tracker."] = "Momentos de missão: a animação de item pego fica mais tempo. O ícone e a contagem ficam dois segundos antes de voar para o seu rastreador.", -- draft
 -- stale: ["Quest Tracker: Header Text Size"] = "Rastreador de missões: tamanho do cabeçalho", -- draft
+-- stale: ["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name. Off at first."] = "Rastreador de missões: Tipo de missão mostra (Masmorra), (Elite), (Raide) ou (JxJ) depois do nome de uma missão. Desligado no início.", -- draft
 -- stale: ["Quest Tracker: Text Size"] = "Rastreador de missões: tamanho do texto", -- draft
 -- stale: ["Quest Tracker: its scroll bar works with the mouse now. Drag it or click it to scroll the list."] = "Rastreador de missões: a barra de rolagem agora funciona com o mouse. Arraste ou clique nela para rolar a lista.", -- draft
 -- stale: ["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Rastreador de missões: itens de missão podem ser usados em combate. A lista fica parada até o combate acabar.", -- draft
