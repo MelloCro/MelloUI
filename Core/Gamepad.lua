@@ -2047,10 +2047,110 @@ function G.Popup(frame, opts)
 end
 
 --------------------------------------------------------------------------------
+-- (2.1.107; the controller player's /mellobug of 2026-12-01: "GamepadMode:CreateBindingGroup(ScriptErrorsFrame), from
+-- [MelloUI/Core/QuestMoments.lua]:1186", and in two sessions "Binding sets turned MelloUI's at ScriptErrorsFrame_503")
+-- Lua errors in the Gamepad UI. The game's error handler (Blizzard_ScriptErrors, HandleLuaError) hands every error to
+-- its error window inside the failing code's own run, and the window builds its pad footer again then, shown or not
+-- (Blizzard_ScriptErrorsFrame, Update: inputLegend:Refresh): a binding set made in an addon's run, which turns the
+-- pad's shared set counter -- from then on the game refuses pad actions (SetPreferredGamepadInteractTarget,
+-- InteractUnit ...). ONE Lua error of ANY addon is enough.
+-- So while the Gamepad UI is on, MelloUI is the error handler (seterrorhandler, as the error-catching addons are):
+-- an error is kept here -- its words, its stack, how often --, the first few said in chat, all of them listed by
+-- /mellobug; the game's error window never hears of it. Out of the Gamepad UI the handler that was there is back.
+-- Nothing is done with an error-catching addon loaded (BugGrabber: it is the handler already), nor where the client
+-- refuses the call. The handler makes nothing but one entry a new error and can raise nothing itself.
+--------------------------------------------------------------------------------
+local Errors = { list = {}, byText = {}, MAX = 30, TELL = 3, told = 0, on = false, was = nil }
+G.Errors = Errors
+
+function Errors.Keep(msg)
+	if issecretvalue and issecretvalue(msg) then
+		msg = "(an error whose words the game keeps secret)"
+	end
+	msg = tostring(msg)
+	local e = Errors.byText[msg]
+	if e then
+		e.count = e.count + 1
+		return
+	end
+	if #Errors.list >= Errors.MAX then
+		Errors.byText[table.remove(Errors.list, 1).text] = nil
+	end
+	local okS, trace = pcall(rawget(_G, "debugstack"), 3)
+	if not okS or type(trace) ~= "string" or (issecretvalue and issecretvalue(trace)) then
+		trace = ""
+	end
+	e = { text = msg, stack = trace, count = 1, at = date("%H:%M:%S") }
+	Errors.list[#Errors.list + 1] = e
+	Errors.byText[msg] = e
+	if Errors.told < Errors.TELL then
+		Errors.told = Errors.told + 1
+		MelloUI:Print("A Lua error was kept out of the game's error window, which breaks the controller: %s  (/mellobug lists it)",
+			msg)
+	end
+end
+
+function Errors.Handle(msg)
+	pcall(Errors.Keep, msg)
+	return msg
+end
+
+-- MelloUI the error handler while the Gamepad UI is on, the one before it back when it goes off
+function Errors.Set(on)
+	on = (on and rawget(_G, "BugGrabber") == nil) and true or false
+	if on == Errors.on then
+		return
+	end
+	local get, set = rawget(_G, "geterrorhandler"), rawget(_G, "seterrorhandler")
+	if type(get) ~= "function" or type(set) ~= "function" then
+		return
+	end
+	if on then
+		local ok, was = pcall(get)
+		if ok and type(was) == "function" and was ~= Errors.Handle and pcall(set, Errors.Handle) then
+			Errors.was, Errors.on = was, true
+			Trail("errors: MelloUI is the error handler while the Gamepad UI is on")
+		end
+	else
+		-- (ours still the handler: the one before it back; another's since then is left alone)
+		local ok, now = pcall(get)
+		if ok and now == Errors.Handle and Errors.was then
+			pcall(set, Errors.was)
+		end
+		Errors.on, Errors.was = false, nil
+		Trail("errors: the handler before MelloUI's is back")
+	end
+end
+
+-- /mellobug's lines: the errors kept this session, the newest first (a few, each with the top of its stack)
+function Errors.Lines(max)
+	local out = {}
+	local n = #Errors.list
+	if n == 0 then
+		return out
+	end
+	out[1] = ("Lua errors kept out of the game's error window this session (%d; in the Gamepad UI its pad footer would turn the binding sets):")
+		:format(n)
+	for i = n, math.max(1, n - (max or 5) + 1), -1 do
+		local e = Errors.list[i]
+		local where = e.stack:match("([^\n]*AddOns[/\\][^\n]*)") or e.stack:match("([^\n]+)") or ""
+		out[#out + 1] = ("  %s x%d: %s"):format(e.at, e.count, e.text)
+		if where ~= "" then
+			out[#out + 1] = "    at " .. where:gsub("^%s+", ""):gsub("Interface[/\\]AddOns[/\\]", "")
+		end
+	end
+	return out
+end
+
+--------------------------------------------------------------------------------
 -- The mode and the fights
 --------------------------------------------------------------------------------
 
 local function OnEvent(_, event, new, old)
+	if event == "PLAYER_LOGIN" then
+		Errors.Set(G.On())   -- (2.1.107: a login into the Gamepad UI)
+		return
+	end
 	if event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
 		-- (2.1.55) the mode the event names (its payload: newMode, oldMode), not a second question to the game: asked
 		-- while the event runs, the game may still answer the mode it is leaving -- a switch to the Gamepad UI then
@@ -2075,6 +2175,7 @@ local function OnEvent(_, event, new, old)
 			wipe(stack)
 			Driving(false)
 		end
+		Errors.Set(on)   -- (2.1.107: the error handler with the mode)
 		MelloUI:Fire("gamepad", on)
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- (still allowed in this handler: the pad back to the fight)
@@ -2100,6 +2201,9 @@ Perf.SetScript(events, "OnEvent", OnEvent)
 events:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 events:RegisterEvent("GAME_PAD_ACTIVE_CHANGED")
 events:RegisterEvent("GAME_PAD_CONNECTED")
+events:RegisterEvent("PLAYER_LOGIN")   -- (2.1.107: the error handler, Errors.Set)
+-- (2.1.107: already in the Gamepad UI as the addons load -- a reload: the errors of the files after this one too)
+pcall(Errors.Set, G.On())
 
 --------------------------------------------------------------------------------
 -- /run MelloUI.Gamepad.Dump(print)

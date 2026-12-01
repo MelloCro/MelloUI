@@ -280,6 +280,9 @@ local function Read()
 					local e = Entry()
 					e.header, e.id, e.index = false, id, i
 					e.title, e.level = Text(info.title) or "", Finite(info.level)
+					-- (2.1.107: its kind as the game's own log writes it after the title -- "(Dungeon)" --, nil a plain one)
+					local QI = MelloUI.QuestInk
+					e.tag = QI and QI.Tag and QI.Tag(id, true) or nil
 					e.zone = head and head.title or ""
 					e.complete = Ask(Q.IsComplete, id) == true
 					S.quests = S.quests + 1
@@ -584,7 +587,10 @@ end
 local function FillRow(r, e, width)
 	r.id = e.id
 	W.Icon(r.mark, e.complete and "track_handin" or "track_todo")
-	r.title:SetText(e.level and ("[" .. e.level .. "] " .. e.title) or e.title)
+	-- (2.1.107; a player: "add a 'Dungeon' label after quest names ... matching the native in-game quest list") the
+	-- quest's kind after its name, where the game's log has one
+	local name = e.tag and (e.title .. " " .. e.tag) or e.title
+	r.title:SetText(e.level and ("[" .. e.level .. "] " .. name) or name)
 	local QI = MelloUI.QuestInk
 	if QI and QI.RowGem and QI.TierForQuest then
 		QI.RowGem(r, r.title, r.titleSize, QI.TierForQuest(e.id, e.level))
@@ -908,6 +914,11 @@ local function FillPage(id)
 	y = Place(P.title, y, 4)
 	local QI = MelloUI.QuestInk
 	local info = e.level and W.Tr(TEXT.level):format(e.level) or ""
+	-- (2.1.107) the quest's kind beside its level: "Level 42 · Dungeon"
+	local kind = QI and QI.Tag and QI.Tag(id) or nil
+	if kind then
+		info = info ~= "" and (info .. TEXT.sep .. kind) or kind
+	end
 	if e.zone ~= "" then
 		info = info ~= "" and (info .. TEXT.sep .. e.zone) or e.zone
 	end

@@ -169,7 +169,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		-- (2.1.106; the user: "give the people the option to pick and choose which buffs they want to get notified not
 		-- having ... Scrolls, elixirs oils, food") buffs typed by name -- or by the item that gives one --, watched by
 		-- Your Buffs with the class's own
-		{ type = "canvas", key = "buffNames", name = "Buffs By Name", new = "2.1.106",
+		{ type = "canvas", key = "buffNames", name = "Buffs By Name",
 		  heightAt = function()
 			return MelloUI:GetModule("Widgets").BuffNames.Height()
 		  end,

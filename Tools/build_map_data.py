@@ -9,6 +9,10 @@ only, never a picture of the game's.
                                          every piece of a zone's map (WorldMapOverlay + its tiles), the explored and
                                          the not explored alike: the map draws the ones the client calls explored
                                          full and the rest faint
+      areas[uiMapArtID] = { areaID, x, y ... }
+                                         (2.1.107) each piece's area (WorldMapOverlay.AreaID_0: the places the
+                                         game's exploration counts) and where its name goes on the art, three
+                                         numbers a piece in the pieces' order: the fog's and the area names' (MapAreas)
   MelloUI_Map/Media/Outlines/<uiMapID>.tga
                                          a zone's soft outline, a mask over its art: the union of its pieces' hit
                                          rectangles (WorldMapOverlay.HitRect*, in the art's own pixels), widened and
@@ -93,6 +97,7 @@ EDGE = 40                       # ... and faded out before the art's own edge (a
                                 # border of its picture would end there in a hard line (the neighbour's picture covers it)
 CITY_EDGE = 12                  # the city mask's soft edge (mask px)
 PIECE_TRIM = 0.15               # a piece with no hit rectangle: its picture's rectangle, this share in from each side
+AREA_IN = 8                     # (2.1.107) an area's name spot: at least this far (art px) inside its piece's picture
 TERRAIN_MAP = {1414: 1, 1415: 0}   # each continent's world map (Map.ID): the terrain its coasts are taken from
 TERRAIN_ART = ("map_m3_png", ".png"), ("map_zoom_png", ".png"), ("map_gap_raw", ".blp")   # (WoWExport: the minimap's
                                 # pictures by file ID, exported for the close zoom and for the gaps)
@@ -665,6 +670,7 @@ def build():
     for r in rows("UiMapAssignment"):
         assign[int(r["UiMapID"])].append(r)
     files, outline, pieces, zone_masks, land_of = {}, {}, {}, defaultdict(dict), {}
+    areas, art_ids = {}, {}
     for mid in sorted(maps):
         if int(maps[mid]["Type"]) != ZONE or mid not in art_of:
             continue
@@ -672,11 +678,19 @@ def build():
         ovs = sorted(overlays.get(art, []), key=lambda r: int(r["ID"]))
         if not ovs:
             continue
-        plist = []
+        plist, alist = [], []
         for o in ovs:
             tl = [f for _, _, f in sorted(otiles[int(o["ID"])])]
             if tl:
-                plist.append([int(o["TextureWidth"]), int(o["TextureHeight"]), int(o["OffsetX"]), int(o["OffsetY"])] + tl)
+                w, h, x, y = int(o["TextureWidth"]), int(o["TextureHeight"]), int(o["OffsetX"]), int(o["OffsetY"])
+                plist.append([w, h, x, y] + tl)
+                # (2.1.107) the piece's area (AreaTable: the client names it, C_Map.GetAreaInfo) and where its name
+                # goes: the middle of its hit rectangle -- the place itself, where the game's own map names it under
+                # the mouse -- kept inside its picture; a piece without one: its picture's middle
+                l, t, r, b = (int(o["HitRectLeft"]), int(o["HitRectTop"]), int(o["HitRectRight"]), int(o["HitRectBottom"]))
+                ax, ay = ((l + r) // 2, (t + b) // 2) if r > l and b > t else (x + w // 2, y + h // 2)
+                ax, ay = min(max(ax, x + AREA_IN), x + w - AREA_IN), min(max(ay, y + AREA_IN), y + h - AREA_IN)
+                alist += [int(o["AreaID_0"]), ax, ay]
         mask = zone_mask(ovs)
         if mask is None or not plist:
             continue
@@ -685,6 +699,8 @@ def build():
         bb = mask.point(lambda v: 255 if v > 128 else 0).getbbox() or mask.getbbox()
         outline[mid] = (round((bb[0] + bb[2]) / 2 / QW, 3), round((bb[1] + bb[3]) / 2 / QH, 3))
         pieces[art] = plist
+        areas[art] = alist
+        art_ids[mid] = art
         if mid in ISLES:
             land_of[mid] = isle_land(ovs)
     for cont in sorted(zone_masks):
@@ -713,6 +729,14 @@ def build():
     for art in sorted(pieces):
         out.append("\t\t[%d] = { %s }," % (art, ", ".join("{ " + ", ".join(str(v) for v in p) + " }" for p in pieces[art])))
     out += ["\t},",
+            "\t-- (2.1.107) [uiMapArtID] = { areaID, x, y ... }: a piece's area and where its name goes (art px), three",
+            "\t-- numbers a piece, in the pieces' own order",
+            "\tareas = {"]
+    for art in sorted(areas):
+        out.append("\t\t[%d] = { %s }," % (art, ", ".join(str(v) for v in areas[art])))
+    out += ["\t},",
+            "\t-- (2.1.107) [uiMapID] = uiMapArtID: a zone's art, where the client does not say (C_Map.GetMapArtID)",
+            "\tartOf = { %s }," % ", ".join("[%d] = %d" % (m, art_ids[m]) for m in sorted(art_ids)),
             "\t-- [uiMapID] = true: a continent whose painting is cut to its land (its outline mask)",
             "\tland = { %s }," % ", ".join("[%d] = true" % c for c in land),
             "\t-- (M3) [mapID] = { x, y, w, h: the minimap's tile grid on Azeroth (947, 0..1), tiles: column, row, file ... }",

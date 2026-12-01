@@ -822,7 +822,9 @@ function Anim:Group(region, looping, template)
 	return group
 end
 
-function Anim:PlayGroup(group, settle)
+-- (2.1.107) `offset`: the group started this many seconds into its run -- loops that must keep one phase across
+-- many regions (the map fog's clouds, each tile's started at the one clock's time)
+function Anim:PlayGroup(group, settle, offset)
 	if not group then
 		return false
 	end
@@ -831,7 +833,11 @@ function Anim:PlayGroup(group, settle)
 		Settle(group, settle)
 		return false
 	end
-	group:Play()
+	if offset then
+		group:Play(false, offset)
+	else
+		group:Play()
+	end
 	return true
 end
 

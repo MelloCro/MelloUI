@@ -1,0 +1,17 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!--
+	MelloUI Map - the fog's drift (2.1.107, MapCanvas.lua's fog): a cloud layer's picture run through its tile while
+	the tile lies still under the piece's mask. A TextureCoordTranslation, a kind of animation the client makes only
+	from XML (its Lua CreateAnimation hands a plain Animation for it, with no SetOffset: 1.2.4, Core/ConfigMotion.xml):
+	made on a cloud texture with MelloUI.Anim:Group(texture, "REPEAT", <name>). One group a cloud layer, its offsets
+	whole periods of the picture (a loop ends where it began) and its seconds MapCanvas' T.FOG_CLOUDS: the two must
+	agree, as every tile's loop is started at the one clock's time by those seconds. (No two hyphens in a row inside
+	this comment: XML forbids them, and the client refuses the whole file.)
+	-->
+	<AnimationGroup name="MelloUIMapFogDrift1" looping="REPEAT" virtual="true">
+		<TextureCoordTranslation parentKey="run" offsetU="2" offsetV="1" duration="140" order="1"/>
+	</AnimationGroup>
+	<AnimationGroup name="MelloUIMapFogDrift2" looping="REPEAT" virtual="true">
+		<TextureCoordTranslation parentKey="run" offsetU="-1" offsetV="1" duration="190" order="1"/>
+	</AnimationGroup>
+</Ui>

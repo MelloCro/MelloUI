@@ -177,6 +177,16 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.107", lines = {
+		"Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab).",
+		"Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug.",
+		"Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).",
+		"Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them.",
+		"Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark.",
+		"Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included.",
+		"Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again.",
+		"Fixed: an error at quest progress lines in some languages.",
+	} },
 	{ version = "2.1.106", lines = {
 		"Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing.",
 		"Every rank of it counts, an item is reminded while you carry one, and a click uses it.",
@@ -206,11 +216,6 @@ local CHANGELOG = {
 		"DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames.",
 		"Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank.",
 	} },
-	{ version = "2.1.102", lines = {
-		"Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out.",
-		"Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time.",
-		"Quest log: shift-click a reward to link it in chat, ctrl-click to try it on.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -221,11 +226,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
 	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
 	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
 	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
-	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

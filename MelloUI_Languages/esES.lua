@@ -1144,6 +1144,8 @@ Lang:Add("esES", {
 	["The whole plate's width: the health bar and the level badge's room beside it."] = "El ancho de toda la placa: la barra de salud y el hueco de la insignia de nivel a su lado.", -- draft
 	["Plate Height"] = "Alto de placa", -- draft
 	["The health bar's height."] = "La altura de la barra de salud.", -- draft
+	["Cast Timer"] = "Temporizador de lanzamiento", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on enemy nameplates."] = "Los segundos que le quedan a un lanzamiento, en el extremo derecho de la barra de lanzamiento de las placas de nombre enemigas.", -- draft
 	["Health Text Size"] = "Tamaño del texto de salud", -- draft
 	["The size of the health numbers on the nameplates. Game's: the size the game gives them, the name's."] = "El tamaño de los números de salud en las placas de nombre. Del juego: el tamaño que les da el juego, el del nombre.", -- draft
 	["Percent Beside The Bar"] = "Porcentaje junto a la barra", -- draft
@@ -1178,6 +1180,7 @@ Lang:Add("esES", {
 	["Swing Badge"] = "Insignia de golpes", -- draft
 	["Swing Badge Size"] = "Tamaño de la insignia de golpe", -- draft
 	["The size of your swing timer's weapon badge on your target's nameplate, or over the Personal Display."] = "El tamaño de la insignia del arma de tu temporizador de golpes en la placa de nombre de tu objetivo o sobre la pantalla personal.", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on these nameplates."] = "Los segundos que le quedan a un lanzamiento, en el extremo derecho de la barra de lanzamiento de estas placas de nombre.", -- draft
 	-- PlateImpact
 	["Impact Effects"] = "Efectos de impacto", -- draft
 	["Your target's nameplate reacts to the fight: hits flash, crits glow, interrupted casts shatter."] = "La placa de nombre de tu objetivo reacciona al combate: los golpes destellan, los críticos brillan, los lanzamientos interrumpidos estallan.", -- draft
@@ -1542,7 +1545,9 @@ Lang:Add("esES", {
 	["Map Coordinates"] = "Coordenadas del mapa", -- draft
 	["Your coordinates in the line under the map, and the mouse's while it is over the map."] = "Tus coordenadas en la línea bajo el mapa, y las del ratón mientras está sobre el mapa.", -- draft
 	["Fog Of War"] = "Niebla de guerra", -- draft
-	["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "Los lugares que no has explorado quedan ocultos en el mapa, como en el mapa del mundo del juego, hasta que vayas allí. Desactivado: se ven tenues.", -- draft
+	["Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows."] = "Los lugares que no has explorado quedan bajo una niebla oscura en el mapa hasta que vas allí. Desactivado: se ve todo el mapa.", -- draft
+	["Animated Fog"] = "Niebla animada", -- draft
+	["With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out."] = "Con Niebla de guerra activada, la niebla del mapa se desplaza y se disipa sobre un lugar cuando lo descubres. Desactivado: permanece quieta y se desvanece.", -- draft
 	["Animated Waves"] = "Olas animadas", -- draft
 	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "En el mapa pintado, de cerca, las olas de las costas avanzan hacia la orilla. Desactivado: se quedan quietas.", -- draft
 	["Share Boat Times"] = "Compartir horarios de barcos", -- draft
@@ -2478,6 +2483,14 @@ Lang:Add("esES", {
 	["The people who help keep MelloUI going."] = "Las personas que mantienen MelloUI en marcha.", -- draft
 	["Addons"] = "Addons", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Los addons con los que funciona MelloUI: qué hace con cada uno y dónde están sus ajustes.", -- draft
+	["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "Placas de nombre: el Temporizador de lanzamiento muestra los segundos que quedan al final de la barra de lanzamiento (desactivado al principio, en la pestaña Barra de lanzamiento).", -- draft
+	["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "Mando: un error de Lua de cualquier addon ya no acaba en botones del mando bloqueados. Con la interfaz de mando activa, MelloUI mantiene los errores fuera de la ventana de errores del juego y los lista en /mellobug.", -- draft
+	["Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP)."] = "Mapa: el registro de misiones muestra el tipo de una misión tras su nombre, como el del juego: (Mazmorra), (Élite), (Banda) o (JcJ).", -- draft
+	["Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them."] = "Mapa: Niebla de guerra funciona en el mapa pintado. Los lugares sin explorar quedan bajo una niebla oscura que se mueve y se disipa cuando los descubres.", -- draft
+	["Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark."] = "Mapa: las áreas dentro de una zona vuelven a tener nombre, más tenue donde no has estado, y nunca encima de una marca.", -- draft
+	["Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included."] = "Barras de acción: una barra de experiencia o de reputación ajustada a las barras de acción termina donde terminan los botones, marco incluido.", -- draft
+	["Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again."] = "Diseño de Mello: una nueva disposición (marcos de unidad arriba a la izquierda, beneficios y perjuicios sobre las barras, barras 3 y 4 junto a las principales) que encaja en más pantallas. El tuyo se queda hasta que lo ajustes de nuevo.", -- draft
+	["Fixed: an error at quest progress lines in some languages."] = "Corregido: un error en las líneas de progreso de misión en algunos idiomas.", -- draft
 	["Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing."] = "Recordatorios: Beneficios por nombre. Escribe un beneficio, o un objeto que dé uno, como un pergamino, un elixir o comida, y Tus beneficios te avisa cuando falta.", -- draft
 	["Every rank of it counts, an item is reminded while you carry one, and a click uses it."] = "Cuentan todos sus rangos, un objeto se recuerda mientras lleves uno, y un clic lo usa.", -- draft
 	["Weapon oils, stones and poisons can be typed there too, each with the hand it goes on: main hand, off hand or both."] = "Los aceites, piedras y venenos de arma también se pueden escribir ahí, cada uno con su mano: principal, secundaria o ambas.", -- draft
@@ -2499,9 +2512,6 @@ Lang:Add("esES", {
 	["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Otros addons ya pueden encontrar por sí mismos las barras de acción, los marcos de unidad y de grupo y las bolsas de MelloUI, con MelloUI_API.", -- draft
 	["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: su predicción de hechizos, marcas de DoT, escudos y predicción de sanación ahora aparecen en los marcos de unidad y de grupo de MelloUI.", -- draft
 	["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: sus marcas de transfiguración ahora aparecen en los objetos de la ventana de bolsas y el banco de MelloUI.", -- draft
-	["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Placas de nombre: Con tu mascota muestra la línea y los colores de amenaza en combates en solitario mientras tu mascota está fuera.", -- draft
-	["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Salir del juego con Route es más rápido: lo que caminaste se guarda y se añade a los caminos de Route la próxima vez.", -- draft
-	["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Registro de misiones: Mayús-clic en una recompensa la enlaza en el chat, Ctrl-clic te la prueba.", -- draft
 	["Report a problem"] = "Informar de un problema", -- draft
 	["Voice pack"] = "Paquete de voces", -- draft
 	["open or close this window"] = "abre o cierra esta ventana", -- draft
@@ -3489,6 +3499,7 @@ Lang:Add("esES", {
 -- stale: ["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "Mando: la opacidad del fondo deja en paz las ventanas de chat ocultas del juego con la vista de chat mínima.", -- draft
 -- stale: ["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "Mando: los botones de MelloUI en las ventanas de botín, de dividir montones y de correo del juego quedan fuera del cursor del mando.", -- draft
 -- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "Mando: la ventana de copia de MelloUI ya no le quita el teclado a la línea de chat del juego. Haz clic en el texto para seleccionarlo.", -- draft
+-- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "Mando: un error de Lua de cualquier addon ya no acaba en botones del mando bloqueados. Con la interfaz de mando activa, MelloUI mantiene los errores fuera de la ventana de errores del juego y los lista en /mellobug.", -- draft
 -- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Mando: los enlaces y nombres del chat de MelloUI ya no abren las ventanas del juego, lo que bloqueaba los botones del mando.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "Mando: la cruceta se salta el botón de cerrar y las pestañas de una ventana (B cierra, LB / RB cambian de pestaña), y un clic de ratón en el botón de MelloUI bajo el menú del juego cierra el menú.", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "Mando: el puntero amarillo del juego ya no aparece sobre las ventanas de MelloUI, y las indicaciones de botones están centradas y se leen mejor.", -- draft
@@ -3788,6 +3799,7 @@ Lang:Add("esES", {
 -- stale: ["Load all of the reskin's artwork during the loading screen, so a window opened for the first time after a reload shows its art at once instead of a moment later. Keeps about 13 MB of artwork in memory for the whole session, including for windows you never open. Off: each piece loads the first time a window needs it."] = "Carga todo el arte del aspecto durante la pantalla de carga, para que una ventana abierta por primera vez tras recargar muestre su arte al instante y no un momento después. Mantiene unos 13 MB de arte en memoria durante toda la sesión, también para ventanas que nunca abres. Desactivado: cada pieza se carga la primera vez que una ventana la necesita.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen."] = "Cargar un perfil hecho para otra pantalla ofrece Ajustar a esta pantalla.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen; Gains keeps its place on a wide screen."] = "Cargar un perfil hecho para otra pantalla ofrece Ajustar a esta pantalla; Ganancias mantiene su sitio en una pantalla ancha.", -- draft
+-- stale: ["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Salir del juego con Route es más rápido: lo que caminaste se guarda y se añade a los caminos de Route la próxima vez.", -- draft
 -- stale: ["Loot All Key: one key takes everything from the loot window (Windows > Loot windows)."] = "Tecla Despojar todo: una tecla lo toma todo de la ventana de botín (Ventanas > Ventanas de botín).", -- draft
 -- stale: ["Loot rolls in a window of their own: every pick and number, and the item flies to the winner."] = "Tiradas de botín en una ventana propia: cada elección y cada número, y el objeto vuela hacia el ganador.", -- draft
 -- stale: ["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur: mientras su brillo está activo, los destellos de recolección de Destellos de botín se apartan para él.", -- draft
@@ -3905,6 +3917,7 @@ Lang:Add("esES", {
 -- stale: ["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "Placas de nombre: los PNJ amistosos y los jugadores amistosos tienen su propia vista previa, posiciones y tamaños. Lo que ajustas en Enemigos ya no cambia las placas amistosas.", -- draft
 -- stale: ["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "Placas de nombre: Tamaño del texto de salud hace los números de salud más pequeños, y Porcentaje junto a la barra mantiene el número en la barra.", -- draft
 -- stale: ["Nameplates: Only My Debuffs for your debuffs on enemy nameplates (on by default)."] = "Placas de nombre: Solo mis perjuicios para tus perjuicios en las placas de nombre enemigas (activado por defecto).", -- draft
+-- stale: ["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Placas de nombre: Con tu mascota muestra la línea y los colores de amenaza en combates en solitario mientras tu mascota está fuera.", -- draft
 -- stale: ["Nameplates: a name hidden in the Nameplate Designer stays hidden on players shown by a short name too."] = "Placas de nombre: un nombre oculto en el diseñador de placas sigue oculto también en jugadores mostrados con nombre corto.", -- draft
 -- stale: ["Nameplates: a targeted enemy player's name no longer shows twice over itself (first name over full name)."] = "Placas de nombre: el nombre de un jugador enemigo seleccionado ya no se muestra dos veces superpuesto (nombre sobre nombre completo).", -- draft
 -- stale: ["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Placas de nombre: las placas amistosas que solo muestran el nombre ya no reciben un borde de placa al pasar el ratón.", -- draft
@@ -4000,6 +4013,7 @@ Lang:Add("esES", {
 -- stale: ["Pet, their targets, Party portraits"] = "Mascota, sus objetivos, retratos del grupo", -- draft
 -- stale: ["Pick \"%s\" first."] = "Elige «%s» primero.", -- draft
 -- stale: ["Pick an indicator above, or add one."] = "Elige un indicador de arriba o añade uno.", -- draft
+-- stale: ["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "Los lugares que no has explorado quedan ocultos en el mapa, como en el mapa del mundo del juego, hasta que vayas allí. Desactivado: se ven tenues.", -- draft
 -- stale: ["Play a sound when a rare is spotted."] = "Reproduce un sonido cuando se avista un raro.", -- draft
 -- stale: ["Play the recorded lines of the voice pack, MelloUI_VoicePack (a separate download in two parts that replaces the old pack), when it has one for the quest, greeting or page; the rest is read with text-to-speech unless Read Unvoiced Lines is off. Tick the pack in the addon list; it loads when needed."] = "Reproduce las líneas grabadas del paquete de voces, MelloUI_VoicePack (una descarga aparte en dos partes que sustituye al paquete antiguo), cuando tiene una para la misión, el saludo o la página; el resto se lee con texto a voz salvo que Leer líneas sin voz esté desactivado. Marca el paquete en la lista de addons; se carga cuando hace falta.", -- draft
 -- stale: ["Player, pet, target and focus cast bars in the kit."] = "Las barras de lanzamiento de jugador, mascota, objetivo y foco con el kit.", -- draft
@@ -4037,6 +4051,7 @@ Lang:Add("esES", {
 -- stale: ["Quest areas: smooth gold areas that follow the spawns, on both maps and the minimap; their marks pop in, lift, ring on progress and tick off."] = "Zonas de misión: suaves zonas doradas que siguen las apariciones, en ambos mapas y el minimapa; sus marcas aparecen, se elevan, suenan con cada avance y se tachan.", -- draft
 -- stale: ["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "Registro de misiones: Leer vuelve a leer una misión sin grabación, también con Leer líneas sin voz desactivado.", -- draft
 -- stale: ["Quest log: a quest found with its search opens on click again (Oldschool)."] = "Registro de misiones: una misión encontrada con su búsqueda vuelve a abrirse al hacer clic (Oldschool).", -- draft
+-- stale: ["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Registro de misiones: Mayús-clic en una recompensa la enlaza en el chat, Ctrl-clic te la prueba.", -- draft
 -- stale: ["Questie's of the same kind hidden"] = "Los de Questie del mismo tipo, ocultos", -- draft
 -- stale: ["Questie: every version of its database is read now, older and newer ones too."] = "Questie: ahora se lee cualquier versión de su base de datos, también las más antiguas y las más nuevas.", -- draft
 -- stale: ["Questing with Questie: no more hitch each time an item is picked up, a kill counts or a quest is finished."] = "Misiones con Questie: se acabaron los tirones cada vez que recoges un objeto, cuenta una muerte o terminas una misión.", -- draft

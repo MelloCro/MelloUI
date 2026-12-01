@@ -81,7 +81,8 @@ local T = {
 	-- the stack (MapPins' layer order): the places under the group, the group under the player; (2.1.65) your corpse
 	-- over the group, as the game's own map stacks it (Blizzard_WorldMap.lua: PIN_FRAME_LEVEL_CORPSE after the group's)
 	SPIRITS_AGAIN = 5,       -- (2.1.92) ... their list asked again this often while Questie's is not ready yet
-	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
+	-- (2.1.107: areas, MapAreas' names inside a zone, under every mark as the zone names are)
+	ORDER = { towns = 7, names = 8, areas = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
 		flights = 14, boats = 15, quests = 20,   -- (2.1.98: boats, MapBoats' estimated ones, over their docks)
 		gossip = 26,
 		route = 30, waypoint = 32, group = 40, corpse = 45, player = 50 },
@@ -1510,11 +1511,13 @@ end
 -- (2.1.98; the user, 2026-11-28: "many zone names dont even appear") a name of room hw, hh, down laid at its point
 -- (x, y) or the first free place round it (NAME_STEPS): first a place clear of the marks too (soft, nSoft: the map's
 -- marks shown, MapPins' markBoxes), else one clear of the other names only (a mark over it then); its box added after
--- the first n boxes; hands back the new count and the place (nil where none is free)
-local function LayName(boxes, n, x, y, hw, hh, down, soft, nSoft)
+-- the first n boxes; hands back the new count and the place (nil where none is free). (2.1.107, MapAreas) `strict`: a
+-- place clear of the marks or none -- an area's name never stands on a mark; `steps`: its own places round its point
+local function LayName(boxes, n, x, y, hw, hh, down, soft, nSoft, strict, steps)
 	local tall = 2 * hh + down
-	for pass = (soft and nSoft > 0) and 1 or 2, 2 do
-		for _, step in ipairs(T.NAME_STEPS) do
+	local first = (soft and nSoft > 0) and 1 or 2
+	for pass = first, strict and first or 2 do
+		for _, step in ipairs(steps or T.NAME_STEPS) do
 			local px, py = x + step[1] * hw, y + step[2] * tall
 			local x0, y0, x1, y1 = px - hw, py - hh, px + hw, py + hh + down
 			if Clear(boxes, n, x0, y0, x1, y1) and (pass == 2 or Clear(soft, nSoft, x0, y0, x1, y1)) then
@@ -1531,6 +1534,7 @@ local function LayName(boxes, n, x, y, hw, hh, down, soft, nSoft)
 	end
 	return n, nil, nil
 end
+Layers.LayName, Layers.Halo = LayName, Halo   -- (2.1.107: MapAreas lays and letters its names as the zones' are)
 
 -- (2.1.98, pick 4 of worldmap_sketch/density: "zone names win over minor marks") the zone names' boxes at scale k
 -- and zoom z for MapPins' Apart (Pins.nameBoxes: a minor mark gives way where a name stands): the names of the
@@ -1628,6 +1632,10 @@ function Layers.Labels()
 				HideName(label)
 			end
 		end
+	end
+	-- (2.1.107) the area names after the zones': among the same boxes, each clear of every mark too (MapAreas.lua)
+	if ns.Areas then
+		ns.Areas.Labels(c, pins, boxes, n, k, x0, y0)
 	end
 end
 

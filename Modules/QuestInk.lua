@@ -279,6 +279,48 @@ function QI.TierForQuest(questID, level)
 	return QI.Tier(level)
 end
 
+-- (2.1.107; a player in feature-requests, 2026-11-30: "Could you add a 'Dungeon' label after quest names on the quest
+-- tracker, matching the native in-game quest list?") A quest's kind as the game's own quest log names it after the
+-- title: Elite, Dungeon, PvP or Raid, in the game's own words (Blizzard_FrameXMLUtil, Camelot's
+-- QuestUtilsOverrides.GetQuestTagText: the same four tags, the same strings -- never called, its constants and
+-- strings read). nil for a plain quest, a tag the game's log has no word for, or an answer held secret.
+-- `parens`: in the game's own brackets ("(Dungeon)"), as its log writes it.
+local TAG_WORDS = { QUEST_INFO_ELITE_ID = "ELITE", QUEST_INFO_DUNGEON_ID = "CALENDAR_TYPE_DUNGEON",
+	QUEST_INFO_PVP_ID = "CALENDAR_TYPE_PVP", QUEST_INFO_RAID_ID = "RAID" }
+local tagWord   -- [the game's tag ID] = the name of its word among the game's strings (made at the first ask)
+
+function QI.Tag(questID, parens)
+	local get = C_QuestLog and C_QuestLog.GetQuestTagInfo
+	if not (questID and get) then
+		return nil
+	end
+	local ok, info = pcall(get, questID)
+	local id = ok and type(info) == "table" and info.tagID or nil
+	if id == nil or (issecretvalue and issecretvalue(id)) then
+		return nil
+	end
+	if not tagWord then
+		tagWord = {}
+		local consts = rawget(_G, "Constants")
+		local K = type(consts) == "table" and consts.QuestConsts or nil
+		for key, name in pairs(TAG_WORDS) do
+			local v = type(K) == "table" and K[key] or nil
+			if v ~= nil then
+				tagWord[v] = name
+			end
+		end
+	end
+	local word = tagWord[id] and rawget(_G, tagWord[id])
+	if type(word) ~= "string" or word == "" then
+		return nil
+	end
+	if parens then
+		local t = rawget(_G, "PARENS_TEMPLATE")
+		return type(t) == "string" and t:format(word) or ("(" .. word .. ")")
+	end
+	return word
+end
+
 function QI.Tier(level)
 	level = tonumber(level)
 	if not (level and level > 0 and GetQuestDifficultyColor) then

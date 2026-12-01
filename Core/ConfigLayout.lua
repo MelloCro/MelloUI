@@ -1050,6 +1050,8 @@ function L.Define(R, Link)
 			{ when = { key = "Auras.nameplates", value = true, line = "Only with Your Debuffs on" } })
 	end
 	R("Nameplates", "enemies:swing", "Layout", "Nameplates.swingSize")   -- (2.1.19: the user, 50 - 200 %)
+	-- (2.1.107; Wolvegrimm: "cast timer on target nameplate") Cast Timer, each kind's own on its Cast bar tab
+	R("Nameplates", "enemies:cast", "Text", "Nameplates.castTimer")
 	R("Nameplates", "enemies:cast", "Layout", "Nameplates.castHeight", { name = "Height" })   -- (2.1.53: the user)
 	R("Nameplates", "enemies:auras", "General", "CooldownText.nameplates", { gate = NP_AREA })   -- (the Bars audit: Cooldown Timers' switch here)
 	-- (2.1.83) Friendly NPCs and Friendly players: each kind's own sizes (Modules/Nameplates.lua's M.KIND_OPTS under
@@ -1065,6 +1067,7 @@ function L.Define(R, Link)
 		R("Nameplates", el .. ":healthtext", "Text", p .. "HealthTextSize", { name = "Size" })
 		R("Nameplates", el .. ":healthpct", "Text", p .. "HealthPctSize", { name = "Size" })
 		R("Nameplates", el .. ":healthpct", "Layout", p .. "HealthPercentBeside", { name = "Percent Beside The Bar" })
+		R("Nameplates", el .. ":cast", "Text", p .. "CastTimer", { name = "Cast Timer" })   -- (2.1.107)
 		R("Nameplates", el .. ":cast", "Layout", p .. "CastHeight", { name = "Height" })
 	end
 	R("Nameplates", "friendly:name", "Look", "Nameplates.allyClassNames", { name = "Class Coloured Player Names" })   -- (2.1.88)
@@ -1769,6 +1772,7 @@ function L.Define(R, Link)
 	R("Animations", "Travel", "General", "Route.markerWisp")
 	R("Animations", "Travel", "General", "Route.arriveLight")
 	R("Animations", "Travel", "General", "Map.waves")   -- (2.1.98: the painted map's waves)
+	R("Animations", "Travel", "General", "Map.fogMotion")   -- (2.1.107: the map fog's drift and its blowing away)
 
 	-- Voice Over (header: its module's switch)
 	R("VoiceOver", "Reading", "General", "VoiceOver.gossip")

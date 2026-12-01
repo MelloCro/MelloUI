@@ -14,6 +14,13 @@ design screen unchanged (proved by solving both strings: hud.solve, the fitter's
 
 Run it on every new layout the user exports. Oldschool's layout (MelloUI_Oldschool/Media/Shipped.lua) is the fitter's
 reviewed design and stays as it is.
+
+The whole way from an export to the shipped pair (2.1.107, the export of 2026-12-01):
+  1. the layout the profile export carries (UI Modifications' emText) into Media/EditModeLayout.lua's `layout`
+  2. python anchor_layout.py --write
+  3. python fold_bars.py PROFILE_TEXT --write     MelloUI's own bars' places and sizes into the bar records
+  4. python anchor_layout.py --check ; python golden.py     (only goldens/source.json is kept in the repo)
+  5. python ../bake_full.py --string SHARE_STRING --write ; python ../test_bake.py
 """
 import argparse
 import copy

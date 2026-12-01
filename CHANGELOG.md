@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.107
+
+- Nameplates: Cast Timer shows the seconds left on a cast at the right end of the nameplate's cast bar. Off at first: switch it on for enemies, friendly NPCs or friendly players on their Cast bar tab.
+- Controller: a Lua error from any addon no longer ends in blocked controller buttons. While the controller UI is on, MelloUI keeps errors out of the game's error window, says so in chat and lists them in /mellobug.
+- Controller: when buttons do get blocked, /mellobug now says for each of the last key sets the game made whether it was still the game's own, so a report names what broke them.
+- Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).
+- Map: Fog Of War works on the painted map. Places you haven't explored lie under dark, drifting fog, and the fog blows away from a place when you discover it. Animated Fog on the Animations page keeps it still.
+- Map: area names. Inside a zone the map names its areas again, the places the game's exploration counts. One you haven't explored stands dimmer, and no name sits on a mark. Area names on the map's layers page switches them.
+- Action Bars: an experience or reputation bar fitted to the action bars beside it is fitted by its frame's outer edges now, so the frame ends where the buttons end. Before, the bar alone was fitted and its frame stood out past the buttons.
+- Mello's layout: a new arrangement. The unit frames stand in the top-left corner, your buffs and debuffs right above the action bars, and action bars 3 and 4 either side of the main bars. A new setup gets it; the layout you have stays until you fit Mello's layout again.
+- Mello's layout fits more screens. Where it is drawn too wide for a screen, the layout and MelloUI's own bars now shrink together until they fit: 16:10 screens, 1920 x 1080 at larger UI scales and several smaller sizes that ended with overlapping parts before.
+- Fixed: an error at quest progress lines in languages that number the words of those lines.
+- Fixed: a saved or exported profile carried the controller bars' mark of the character it was made on.
+
 ## 2.1.106
 
 - Reminders: Buffs By Name, under Quality of Life > Reminders. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs reminds you when it is missing. Every rank counts, an item is reminded while you carry one, and a click uses it.
