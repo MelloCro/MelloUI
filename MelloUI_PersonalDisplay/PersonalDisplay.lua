@@ -5502,66 +5502,14 @@ function Track.NamesHeight()
 	return (1 + #(Track.Names() or Track.NONE)) * W.ROW_HEIGHT
 end
 
+-- (2.1.105: the box and the rows are W.SpellList's, as the Tracking reminder's)
 function Track.BuildNames(canvas)
-	local row = W.Row(canvas, 0, W.ROW_HEIGHT, TEXT.trackNameLabel, TEXT.trackNameTip, nil)
-	local box = CreateFrame("EditBox", nil, row)
-	box:SetSize(150, 20)
-	box:SetAutoFocus(false)
-	box:SetFontObject("MelloUIFont_GameFontHighlightSmall")
-	box:SetTextInsets(4, 4, 0, 0)
-	box:SetMaxLetters(64)
-	W.FlatField(box)
-	local hint = W.Text(box, "GameFontHighlightSmall", W.Tr(TEXT.trackNameHint), "text")
-	hint:SetPoint("LEFT", box, "LEFT", 4, 0)
-	local add = W.Button(row, W.Tr(TEXT.trackNameAdd), 56, nil, { height = 20 })
-	add:SetPoint("RIGHT", row, "RIGHT", -12, 0)
-	box:SetPoint("RIGHT", add, "LEFT", -4, 0)
-	local function Add()
-		if Track.AddName(box:GetText()) then
-			box:SetText("")
-			box:ClearFocus()
-			Track.LayNames(canvas)
-		end
-	end
-	box:SetScript("OnTextChanged", function(self)
-		hint:SetShown(self:GetText() == "")
-	end)
-	box:SetScript("OnEscapePressed", function(self)
-		self:ClearFocus()
-	end)
-	box:SetScript("OnEnterPressed", Add)
-	add:HookScript("OnClick", Add)
-	canvas.trackBox, canvas.trackRows = box, {}
-	Track.LayNames(canvas)
-end
-
--- the names' rows laid again (made as many as there are names, kept), the canvas's height with them
-function Track.LayNames(canvas)
-	local names = Track.Names() or Track.NONE
-	local rows = canvas.trackRows
-	for i, name in ipairs(names) do
-		local r = rows[i]
-		if not r then
-			r = W.Row(canvas, i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, W.Tr(TEXT.trackNamed), nil, { indent = ROW_ICON + 6 })
-			r.icon = W.IconBox(r, ROW_ICON, nil)
-			r.icon:SetPoint("LEFT", r, "LEFT", 12, 0)
-			r.remove = W.Button(r, W.Tr(TEXT.trackNameRemove), 70, nil, { height = 20 })
-			r.remove:SetPoint("RIGHT", r, "RIGHT", -12, 0)
-			r.remove:HookScript("OnClick", function()
-				Track.RemoveName(r.index)
-				Track.LayNames(canvas)
-			end)
-			rows[i] = r
-		end
-		r.index = i
-		r.label:SetText(name)
-		r.icon:SetIcon(SpellIcon(name))
-		r:Show()
-	end
-	for i = #names + 1, #rows do
-		rows[i]:Hide()
-	end
-	W.CanvasHeight(canvas, Track.NamesHeight())
+	W.SpellList(canvas, { label = TEXT.trackNameLabel, tip = TEXT.trackNameTip, hint = TEXT.trackNameHint,
+		add = TEXT.trackNameAdd, remove = TEXT.trackNameRemove, rowTip = TEXT.trackNamed,
+		names = function()
+			return Track.Names() or Track.NONE
+		end,
+		added = Track.AddName, removed = Track.RemoveName, icon = SpellIcon, height = Track.NamesHeight })
 end
 
 -- (0.21.0, the user 2026-10-12: "the swing timer needs to hide if im using the new ones") the game's own swing timers

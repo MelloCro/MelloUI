@@ -248,3 +248,37 @@ def m2_box(fdid):
     if data[off:off + 4] != b"MD20":
         return None
     return struct.unpack_from("<6f", data, off + 160)
+
+
+def m2_tris(fdid):
+    """(2.1.104) a model's rendered triangles in its own space ((m, 3, 3): x, y, z up), from its vertices and its first
+    skin file (m2_skin_raw, by the model's SFID), or None (no skin exported, no geometry)"""
+    path = os.path.join(EXPORT, "m2_raw", "%d.m2" % fdid)
+    if not os.path.exists(path):
+        return None
+    data = open(path, "rb").read()
+    if data[:4] != b"MD21":
+        return None
+    sfid = None
+    for tag, off, size in chunks(data):   # (a model's chunk tags stand as read, an ADT's reversed: chunks turns them)
+        if tag == b"DIFS" and size >= 4:
+            sfid = struct.unpack_from("<I", data, off)[0]
+    skin_path = os.path.join(EXPORT, "m2_skin_raw", "%d.skin" % (sfid or 0))
+    if not sfid or not os.path.exists(skin_path):
+        return None
+    md = 8
+    nvert, overt = struct.unpack_from("<II", data, md + 0x3C)
+    if not nvert:
+        return None
+    verts = np.frombuffer(data, np.uint8, nvert * 48, md + overt).reshape(nvert, 48)[:, :12].copy()
+    verts = verts.view(np.float32).reshape(nvert, 3).astype(np.float64)
+    skin = open(skin_path, "rb").read()
+    if skin[:4] != b"SKIN":
+        return None
+    nlook, olook, nidx, oidx = struct.unpack_from("<IIII", skin, 4)
+    if not nidx:
+        return None
+    look = np.frombuffer(skin, np.uint16, nlook, olook).astype(int)
+    idx = np.frombuffer(skin, np.uint16, nidx - nidx % 3, oidx).astype(int)
+    tri = look[np.clip(idx, 0, nlook - 1)]
+    return verts[np.clip(tri, 0, nvert - 1)].reshape(-1, 3, 3)

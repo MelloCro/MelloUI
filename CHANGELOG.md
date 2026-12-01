@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.1.106
+
+- Reminders: Buffs By Name, under Quality of Life > Reminders. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs reminds you when it is missing. Every rank counts, an item is reminded while you carry one, and a click uses it.
+- Reminders: a weapon's oil, sharpening stone or poison can be typed into Buffs By Name too. Pick the hand it goes on (main hand, off hand or both): Weapon Buffs then reminds you about that one on that hand, and a click puts it on the right weapon.
+- Reminders: Your Buffs no longer asks for a buff that cannot go on with one you have. Only one plain intellect, stamina, spirit, strength or agility buff stays on at a time, whether from a scroll, an elixir or a class buff such as Arcane Intellect: with one on, the others of that stat are not asked.
+- Reminders: Track By Name now says when a typed name is not a tracking your character knows.
+- Fixed: an error when your target cast a spell with Oldschool's Frame Set on.
+
+## 2.1.105
+
+- Reminders: every reminder by your portrait now sits in one place, under Quality of Life > Reminders: Your Buffs, Which Buffs, Weapon Buffs, Well Fed, Bags Almost Full, Talent Points and Tracking (they were on the Widgets tab).
+- Reminders: Track By Name adds any tracking you know by its name or spell ID for the Tracking reminder to watch.
+- Reminders: Gear Enchants, off at first. In Which Enchants, set for each gear slot the enchant it should have (any enchant, or the one you pick), and a reminder shows when an item you wear is missing it.
+- Reminders: Weapon Buffs (was Weapon Poisons & Oils) reminds you about a shaman's weapon imbues too (Rockbiter, Flametongue, Frostbrand and Windfury Weapon), as it does sharpening stones, weightstones, oils and poisons. A click casts it again.
+- Fixed: Find Treasure was missing from Which Tracking. Trackings the game lists without a spell, and known ones it leaves out of its list, show there now.
+
+## 2.1.104
+
+- Map: the painted map draws narrow roads whole: the climb from Mulgore's north-west fields is there, and roads no longer break into dashes where they thin. The trails across the plateau west of Mulgore, the roads through Deadwind Pass and down to Karazhan, Stonetalon's road down to the Barrens, the path from Hearthglen in the Western Plaguelands, Stranglethorn's jungle trails, the Shimmering Flats' racetrack, Dun Morogh's roads across the snow and Silithus' road are drawn too, like roads. Zephras Isle floats in the sky: clouds round its cliffs, the rock beneath it and its shadow on the sea far below, with its pier, floating islets and airship towers drifting beside it, no square of sea round it anymore. Zooming in and out is smoother: the map keeps the detail it just showed ready, so it no longer blinks or loads again when you zoom back, and Zephras Isle no longer flickers. Swamp water (Dustwallow Marsh, Un'Goro Crater, the Swamp of Sorrows, the Wetlands, Desolace) is drawn dark, as the game draws it, instead of pale lines that looked like roads. Up close, town walls, fences and gates now show with the buildings, such as the walls round Powderfuse Port in Riverglades, and so do the docks of the boat between Steamwheedle Port and Powderfuse Port, Forever's other new piers along the Riverglades coast, Forever's own walls, tents, walkways, watchtower and the bridge of the hex-tower town in Riverglades, and the camps and small buildings all over the map: tents, huts, ogre mounds, tauren windbreaks, windmills, farmhouses, flight master roosts, battlements, ruins, shipwrecks and the thorn walls round Razorfen, each in its own shape.
+- Map: hold Shift over a quest objective's mark for the quest's details (its level, the dungeon it is in, who takes it back and where, its place in its chain and the quest after it), as Questie's own icons do. Without Shift the tooltip says so. On MelloUI's map and on the game's.
+- Reminders: a new Tracking reminder tells you when none of your trackings is on, such as Find Minerals or Find Herbs, and turns it back on with a click. It is off at first: switch it on under Reminders > Widgets, where Which Tracking picks the ones it watches (the gathering ones at first).
+- Fixed: a reminder or widget you click to cast (a missing buff) lights up as big as its ring again when you point at it, and square reminders in the Oldschool look (New Mail and the like) glow and light up square instead of round. So do the service buttons under the minimap in the Oldschool look.
+- Fixed: in the Oldschool look the mouseover glow on a raid frame fits the frame again after the raid frames change size, instead of a smaller box at its top left.
+- Fixed: on the Oldschool configurator's parchment, the lists inside Which Buffs and the Personal Display's Tracked Spells are written in dark ink and readable, and Which Buffs' switches show whether each buff is on.
+- Fixed: with the target of target moved in Edit Layout, the game's own target of target portrait no longer stays behind at its old spot.
+- Controller: the /mellobug report is now short enough to paste into one comment: one line per blocked action and its way, each session's findings once. /mellobug full still shows everything. It also catches the moment the controller's buttons stop being the game's own, with what ran just before, so the next report can name the cause.
+
 ## 2.1.103
 
 - DoesItDiePlus: its damage and healing numbers, its Trigger Glow and its range dimming now show on MelloUI's action bars, the controller's display buttons too (before, it only reached the game's own buttons, which MelloUI's bars hide). On the Addons page, with its own switch.

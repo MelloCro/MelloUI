@@ -640,6 +640,12 @@ local function OverlayPlace(o, target)
 	o:ClearAllPoints()
 	o:SetSize(sw, sh)
 	o:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+	-- (2.1.104; the user: "Reminder mouseover highlight is smaller than it should be", then "the widget mouseover
+	-- highlight is still a bit off") an overlay's light, made before it had a size, lay on its bare rect: laid again
+	-- at the button's size and in the button's shape each time it is laid over one (the widget column's too)
+	if o.followLight then
+		W.HoverLight(o, b.square and "square" or "round")
+	end
 	return true
 end
 -- (0.23.0) the one way a secure overlay is laid over a button of ours: the chat view's tabs' stand-ins too
@@ -882,6 +888,7 @@ local function Attach(key, target)
 		o:SetAttribute("type1", "macro")
 		o.isMain = true
 		W.HoverLight(o, "round")   -- (it takes the mouse from the round button it lies over: the button's light, on it)
+		o.followLight = true       -- (laid again at the button's size and shape: OverlayPlace)
 		Perf.SetScript(o, "PostClick", OverlayClick)
 		Perf.SetScript(o, "OnEnter", Enter)
 		Perf.SetScript(o, "OnLeave", Leave)
@@ -948,7 +955,7 @@ local function Mini(i)
 	Perf.SetScript(m, "OnEnter", Enter)
 	Perf.SetScript(m, "OnLeave", Leave)
 	m:SetKit(KitOn())
-	m.glow = MelloUI.Shade:Glow(m, { region = m, size = MINI })   -- look-ok: ApplyGlow, none in the game's look (GlowMode)
+	m.glow = W.ShapeGlow(m, MelloUI.Shade:Glow(m, { region = m, size = MINI }))   -- look-ok: ApplyGlow, none in the game's look (GlowMode)
 	ApplyGlow(m.glow)
 	ui.minis[i] = m
 	AnchorMini(m, i)
@@ -1153,7 +1160,7 @@ Build = function()
 	Perf.SetScript(b, "OnLeave", Leave)
 	b:SetKit(KitOn())
 	ui.button = b
-	ui.glow = MelloUI.Shade:Glow(b, { region = b, size = SIZE })   -- look-ok: ApplyGlows, none in the game's look (GlowMode)
+	ui.glow = W.ShapeGlow(b, MelloUI.Shade:Glow(b, { region = b, size = SIZE }))   -- look-ok: ApplyGlows, none in the game's look (GlowMode)
 	Motion.Make(b)
 	-- the count: a number on a small dark disc at the button's lower right
 	-- (Look.Count)
@@ -2474,7 +2481,7 @@ local function Column()
 		row.modern = not kit   -- (1.2.0: the card's look, Mo.Surface; again as the look switches, Mo.Look)
 		ground:SetAllPoints(face.icon)
 		model:SetAllPoints(face.icon)
-		row.glow = MelloUI.Shade:Glow(face, { region = face, size = FACE, strength = GLOW_LOW })   -- look-ok: ApplyGlows (GlowMode)
+		row.glow = W.ShapeGlow(face, MelloUI.Shade:Glow(face, { region = face, size = FACE, strength = GLOW_LOW }))   -- look-ok: ApplyGlows (GlowMode)
 		-- the ring: a dark track, the gold swipe over it (Look.Ring)
 		local ring = CreateFrame("Cooldown", nil, face)
 		ring:SetFrameLevel(face:GetFrameLevel() + 2)
@@ -2788,6 +2795,7 @@ local function Column()
 		o:RegisterForClicks("AnyUp", "AnyDown")
 		o:SetAttribute("type1", "macro")
 		W.HoverLight(o, "round")   -- (it takes the mouse from the round button it lies over: the button's light, on it)
+		o.followLight = true       -- (laid again at the button's size and shape: OverlayPlace)
 		Perf.SetScript(o, "OnEnter", SecureEnter)
 		Perf.SetScript(o, "OnLeave", SecureLeave)
 		Perf.SetScript(o, "PostClick", SecurePostClick)

@@ -1647,6 +1647,20 @@ function L.Define(R, Link)
 	R("QualityOfLife", "Reminders", "General", "Reminders.remind_trainer")
 	R("QualityOfLife", "Reminders", "General", "Reminders.trainerClass")
 	R("QualityOfLife", "Reminders", "General", "Reminders.trainerProfession")
+	-- (2.1.105; the user: "move the section to be under Reminders in Quality of Life", then of Which Buffs: "should be
+	-- placed somewhere in picture 1, to have all of it under 1 category") every reminder by the portrait, the Widgets
+	-- module's (asleep with its switch while it is off): the bags, talents, buffs, weapon and tracking ones
+	-- (2.1.105, the user: "select a gear slot and set a enchant that they want to have on that slot") Gear Enchants and
+	-- Which Enchants after the weapon's
+	-- (2.1.106; the user: "pick and choose which buffs they want to get notified not having") Buffs By Name after Which
+	-- Buffs
+	for _, key in ipairs({ "bags", "bagsAt", "talents", "buffs", "groupBuffs", "buffPicks", "buffNames", "wellfed",
+		"weapon", "enchants", "enchantPicks" }) do
+		R("QualityOfLife", "Reminders", "General", "Widgets." .. key)
+	end
+	R("QualityOfLife", "Reminders", "General", "Widgets.tracking")
+	R("QualityOfLife", "Reminders", "General", "Widgets.trackPicks")
+	R("QualityOfLife", "Reminders", "General", "Widgets.trackNames")
 	R("QualityOfLife", "Reminders", "Look", "Reminders.glow")
 	R("QualityOfLife", "Reminders", "Layout", "Reminders.place")
 	R("QualityOfLife", "Reminders", "Layout", "Reminders.detached")
@@ -1668,9 +1682,9 @@ function L.Define(R, Link)
 	-- (0.16.0: the widget column's users and three more portrait reminders,
 	-- Modules/Widgets.lua; the column's lock is the Reminders module's)
 	R("QualityOfLife", "Widgets", "General", "Widgets.!enabled", { name = "Widgets" })
+	-- (2.1.105: the reminders by the portrait moved to the Reminders tab, above)
 	for _, key in ipairs({ "loot", "corpse", "timed", "summon", "resurrect", "ready", "threat", "whisper", "pet", "auction",
-		"craft", "cooldown", "questItem", "healer", "rare", "rareSound",
-		"bags", "bagsAt", "talents", "wellfed", "weapon", "buffs", "groupBuffs", "buffPicks" }) do   -- (2.1.28: Which Buffs)
+		"craft", "cooldown", "questItem", "healer", "rare", "rareSound" }) do
 		-- (0.19.4: the whisper row is raised by Chat's popup alone; 0.23.0: or the Minimal Chat View's whisper window)
 		R("QualityOfLife", "Widgets", "General", "Widgets." .. key, key == "whisper"
 			and { when = { any = { { key = "Chat.whisperPopup", value = true }, { key = "Chat.view", value = "minimal" } },

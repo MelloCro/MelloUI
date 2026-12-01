@@ -132,14 +132,11 @@ local function Narrow(bar, rep, known)
 		bar:SetWidth(math.max(w - armL - armR, 20))
 		if bar.Icon then
 			if not narrowOf[bar].icon then
-				local points = {}
-				for i = 1, bar.Icon:GetNumPoints() do
-					points[i] = { bar.Icon:GetPoint(i) }
-				end
-				narrowOf[bar].icon = points
+				-- (2.1.106: read whole or not at all -- a cast holds the icon's anchors secret, MelloUI.Safe.Points)
+				narrowOf[bar].icon = MelloUI.Safe.Points(bar.Icon)
 			end
 			-- from the game's own anchor (saved), never from the moved one
-			local pt = narrowOf[bar].icon[1]
+			local pt = narrowOf[bar].icon and narrowOf[bar].icon[1]
 			if pt and pt[1] and not Secret(pt[4]) then
 				bar.Icon:ClearAllPoints()
 				bar.Icon:SetPoint(pt[1], pt[2], pt[3], (pt[4] or 0) - armL, pt[5] or 0)
@@ -239,16 +236,17 @@ function SetBar.Lay(entry)
 	local icon = bar.Icon
 	local x0, y0, x1, y1 = strip:Icon()
 	if icon and x0 then
+		-- (2.1.106; the user's error, a target's cast: "'for' limit must be a number" -- the icon's anchor count came
+		-- back secret) its own anchors read whole or not at all (MelloUI.Safe.Points), else the ones read when the bar
+		-- was dressed. With neither the icon stays where the game has it this time: never moved without a way back
 		if not narrowOf[bar].icon then
-			local points = {}
-			for i = 1, icon:GetNumPoints() do
-				points[i] = { icon:GetPoint(i) }
-			end
-			narrowOf[bar].icon = points
+			narrowOf[bar].icon = MelloUI.Safe.Points(icon) or entry.iconPoints
 		end
-		icon:ClearAllPoints()
-		icon:SetPoint("TOPLEFT", bar, "TOPLEFT", x0, -y0)
-		icon:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", x1, -y1)
+		if narrowOf[bar].icon then
+			icon:ClearAllPoints()
+			icon:SetPoint("TOPLEFT", bar, "TOPLEFT", x0, -y0)
+			icon:SetPoint("BOTTOMRIGHT", bar, "TOPLEFT", x1, -y1)
+		end
 	end
 end
 
@@ -258,7 +256,9 @@ function SetBar.Make(bar, known)
 	Replace(bar.Border, { as = "CastBarFX" })
 	Replace(bar.Background, { as = "CastBarFX" })
 	local layer, sublevel = Kit:BracketLayers(bar)
-	local entry = { bar = bar, strip = Kit.Sets.Strip(bar, layer, sublevel), known = known }
+	-- (2.1.106: the icon's own anchors read now, before any cast holds them secret; nil when they already are)
+	local entry = { bar = bar, strip = Kit.Sets.Strip(bar, layer, sublevel), known = known,
+		iconPoints = bar.Icon and MelloUI.Safe.Points(bar.Icon) or nil }
 	SetBar.list[#SetBar.list + 1] = entry
 	local function Again()
 		if active then

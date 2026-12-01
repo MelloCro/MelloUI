@@ -1327,16 +1327,10 @@ local function PlacePvPIcons(on)
 		local saved = pvpSaved[icon]
 		if on then
 			if not saved then
-				saved = { points = {} }
-				for i = 1, icon:GetNumPoints() do
-					local ok, p, rel, rp, x, y = pcall(icon.GetPoint, icon, i)
-					if not ok or Secret(x) or Secret(y) then
-						saved = nil
-						break
-					end
-					saved.points[i] = { p, rel, rp, x, y }
-				end
-				if saved then
+				-- (2.1.106: MelloUI.Safe.Points -- the count tested too, never a loop's limit while secret)
+				local points = MelloUI.Safe.Points(icon)
+				if points then
+					saved = { points = points }
 					saved.layer, saved.sub = icon:GetDrawLayer()
 					pvpSaved[icon] = saved
 				end
@@ -2698,7 +2692,8 @@ end
 
 --------------------------------------------------------------------------------
 -- /ufdump [player|target|focus|pet|tot|party|party1] [frames|reps|names]: the
--- frame's art (regions by default). Opens the copy window. Secret-safe
+-- frame's art (regions by default); /ufdump own: MelloUI's own unit frames,
+-- what stands where (Units.Dump). Opens the copy window. Secret-safe
 -- (Kit:DumpWindow guards every read). "names" (2026-10-03, a player's party
 -- frame showed two names over each other): every line of text under the
 -- frame, six frames deep -- its frame, the text, shown / seen, its alpha, its
@@ -2793,12 +2788,25 @@ SlashCmdList.MELLOUFDUMP = function(msg)
 		MelloUI:ShowLog("ufdump heals")
 		return
 	end
+	if which == "own" then
+		-- (2.1.103; the user: "ufdump own: no such frame" -- 2.1.99's DrawnAt lines were never reachable) MelloUI's own
+		-- unit frames: what stands where, the game's holders, the events let go, and with a frame moved, every picture
+		-- drawn where the game's target of target stood (Units.Dump, Modules/UnitFramesOwn.lua and its other frames')
+		local U = MelloUI.Units
+		if U and U.Dump then
+			U.Dump(function(line) MelloUI:Print("%s", tostring(line)) end)
+		else
+			MelloUI:Print("own: MelloUI's own unit frames are not loaded")
+		end
+		MelloUI:ShowLog("ufdump own")
+		return
+	end
 	local keys = which ~= "" and { which } or { "player", "target" }
 	for _, key in ipairs(keys) do
 		local getter = FRAMES[key]
 		local frame = getter and getter()
 		if not frame then
-			MelloUI:Print("%s: no such frame (player, target, focus, pet, tot, party, party1)", key)
+			MelloUI:Print("%s: no such frame (player, target, focus, pet, tot, party, party1; or own, heals)", key)
 		else
 			local ok, w, h = pcall(frame.GetSize, frame)
 			MelloUI:Print("== %s (%s) %s x %s  %s L%d %s", key, frame:GetName() or "?", ok and not Secret(w) and string.format("%.0f", w) or "?",

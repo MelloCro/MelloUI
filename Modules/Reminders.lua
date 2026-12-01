@@ -123,7 +123,8 @@ end
 
 local M = MelloUI:RegisterModule("Reminders", {
 	title = "Reminders",
-	desc = "A round button by your portrait for errands: restock, mail, repairs and trainers. Click it for a route there.",
+	-- (2.1.105: the reminders by the portrait all on its tab -- the buffs, the weapon's, tracking, the Widgets module's)
+	desc = "A round button by your portrait: errands, buffs, weapon buffs and tracking to keep up. Click it to go there or put it back on.",
 	icon = "Interface\\Icons\\INV_Letter_15",
 	flavour = "Supplies, mail, repairs and training: a gentle nudge beside your portrait, never a nag.",
 	group = "Quests and travel", navOrder = 5,

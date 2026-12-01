@@ -731,9 +731,49 @@ function O.Tip(tip, data, Line, hints, after)
 	if QL.Party then
 		QL.Party.TipLines(tip, data.questID, t and t[3] or nil)
 	end
+	-- (2.1.104; the user: "when i mouseover a completed quest with questie, it usualy shows me more details, but if i
+	-- mouseover a objective on the map and press shift for details, it does not do that") Questie's Hold Shift on our
+	-- marks: with Shift held the quest's details (O.Details); on the map, where its tooltip is drawn again as Shift
+	-- goes down or up (MelloUI_Map/Map.lua's PinTipAgain), a line saying so
+	if row and IsShiftKeyDown() then
+		O.Details(tip, row, Line)
+	elseif row and hints then
+		Line(tip, W.Tr("Hold Shift for details."), "pinHint")
+	end
 	if hints then
 		Line(tip, W.Tr("Click to set a waypoint here."), "pinHint")
 	end
+end
+
+-- (2.1.104) a quest's details under its objective, as Questie's Shift shows them: its level (its difficulty colour), the
+-- dungeon it is done in, who takes it back and where, its place in its chain and the quest after it, your other
+-- characters' (QL.RecordLines). Short: the Quest List's own row tooltip keeps to what matters (the user, 0.25.0)
+function O.Details(tip, row, Line)
+	local W = MelloUI.Widgets
+	local level = row[QL.F_LEVEL]
+	if type(level) == "number" and level > 0 then
+		local r, g, b = QL.DifficultyColor(level)
+		tip:AddLine(W.Tr("Level %d"):format(level), r, g, b)
+	end
+	local dungeon = row[QL.F_DUNGEON]
+	local inside = type(dungeon) == "number" and dungeon ~= 0 and QL.DungeonShown(dungeon)
+	if inside then
+		Line(tip, W.Tr("Inside %s"):format(inside), "text", true)
+	end
+	local ender = row[QL.F_ENDER]
+	if type(ender) == "string" and ender ~= "" then
+		local zone = QL.EnderZoneName(row)
+		Line(tip, zone and W.Tr("Turn in to %s, %s"):format(ender, zone) or W.Tr("Turn in to %s"):format(ender), "text", true)
+	end
+	local step, total, nextRow = QL.ChainInfo(row)
+	if step and total and total > 1 then
+		Line(tip, W.Tr("Part %d of %d of its chain"):format(step, total), "text")
+		local nextTitle = nextRow and nextRow[QL.F_TITLE]
+		if nextTitle then
+			Line(tip, W.Tr("Next: %s"):format(nextTitle), "text", true)
+		end
+	end
+	QL.RecordLines(tip, row[QL.F_ID])
 end
 
 -- the mark's click: a waypoint (Route's, when it is on) at the mark

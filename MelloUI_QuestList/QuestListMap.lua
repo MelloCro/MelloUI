@@ -653,6 +653,22 @@ MarkEnter = function(self)
 	tip:SetOwner(self, "ANCHOR_RIGHT")
 	QL.MarkTip(tip, self.kind, data, true)
 	tip:Show()
+	-- (2.1.104) an objective's details with Shift held (QL.Objectives.Tip): its tooltip drawn again as Shift goes down
+	-- or up, listened for only while one is hovered (the watcher made at the first hover)
+	if self.kind == "objective" then
+		local watch = Marks.shiftWatch
+		if not watch then
+			watch = CreateFrame("Frame")
+			Perf.SetScript(watch, "OnEvent", function(_, _, key)
+				local hovered = Marks.hovered
+				if (key == "LSHIFT" or key == "RSHIFT") and hovered and GameTooltip:GetOwner() == hovered then
+					MarkEnter(hovered)
+				end
+			end)
+			Marks.shiftWatch = watch
+		end
+		watch:RegisterEvent("MODIFIER_STATE_CHANGED")
+	end
 end
 
 -- (only the mark's own tooltip; no mark: the one hovered now)
@@ -660,6 +676,9 @@ MarkLeave = function(self)
 	self = self or Marks.hovered
 	if Marks.hovered == self then
 		Marks.hovered = nil
+	end
+	if Marks.shiftWatch then
+		Marks.shiftWatch:UnregisterEvent("MODIFIER_STATE_CHANGED")
 	end
 	if self and self.kind == "objective" and QL.Objectives and QL.Objectives.Hover then
 		QL.Objectives.Hover(self, false)
