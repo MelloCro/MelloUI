@@ -615,6 +615,31 @@ function Safe.ScreenRect(region)
 	return left, bottom, right, top
 end
 
+-- (2.1.106; the user's error 2026-12-01, a target's cast with the Frame Set on: "CastBarPanel.lua:244: 'for' limit must
+-- be a number" -- the cast bar icon's GetNumPoints answered a secret number) A frame's or region's anchors, each
+-- { point, relativeTo, relativePoint, x, y } -- or nil when they cannot be read plainly: no such methods, a call raised,
+-- or the count or any value secret (a unit's bar and the regions on it answer secrets while the unit casts). For an
+-- anchor set that is saved to be put back: one read whole or not at all. No anchors: an empty list.
+function Safe.Points(region)
+	if type(region) ~= "table" or type(region.GetNumPoints) ~= "function" or type(region.GetPoint) ~= "function" then
+		return nil
+	end
+	local okN, n = pcall(region.GetNumPoints, region)
+	n = okN and Safe.Number(n) or nil
+	if not n then
+		return nil
+	end
+	local IsSecret, list = Safe.IsSecret, {}
+	for i = 1, n do
+		local ok, p, rel, rp, x, y = pcall(region.GetPoint, region, i)
+		if not ok or IsSecret(p) or IsSecret(rel) or IsSecret(rp) or IsSecret(x) or IsSecret(y) then
+			return nil
+		end
+		list[i] = { p, rel, rp, x, y }
+	end
+	return list
+end
+
 -- (0.21.0, lifted from Swing Timers' ReadWand for the Personal Display's rails too) the ranged slot's weapon a wand:
 -- its shots are Shoot, with no aim (Swing Timers run them on the melee bar, the Personal Display's seam rail without
 -- the aim's red); false when it is no wand or cannot be read (no item, a secret answer)

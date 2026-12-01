@@ -1327,16 +1327,10 @@ local function PlacePvPIcons(on)
 		local saved = pvpSaved[icon]
 		if on then
 			if not saved then
-				saved = { points = {} }
-				for i = 1, icon:GetNumPoints() do
-					local ok, p, rel, rp, x, y = pcall(icon.GetPoint, icon, i)
-					if not ok or Secret(x) or Secret(y) then
-						saved = nil
-						break
-					end
-					saved.points[i] = { p, rel, rp, x, y }
-				end
-				if saved then
+				-- (2.1.106: MelloUI.Safe.Points -- the count tested too, never a loop's limit while secret)
+				local points = MelloUI.Safe.Points(icon)
+				if points then
+					saved = { points = points }
 					saved.layer, saved.sub = icon:GetDrawLayer()
 					pvpSaved[icon] = saved
 				end

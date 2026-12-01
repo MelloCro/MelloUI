@@ -1652,8 +1652,10 @@ function L.Define(R, Link)
 	-- module's (asleep with its switch while it is off): the bags, talents, buffs, weapon and tracking ones
 	-- (2.1.105, the user: "select a gear slot and set a enchant that they want to have on that slot") Gear Enchants and
 	-- Which Enchants after the weapon's
-	for _, key in ipairs({ "bags", "bagsAt", "talents", "buffs", "groupBuffs", "buffPicks", "wellfed", "weapon", "enchants",
-		"enchantPicks" }) do
+	-- (2.1.106; the user: "pick and choose which buffs they want to get notified not having") Buffs By Name after Which
+	-- Buffs
+	for _, key in ipairs({ "bags", "bagsAt", "talents", "buffs", "groupBuffs", "buffPicks", "buffNames", "wellfed",
+		"weapon", "enchants", "enchantPicks" }) do
 		R("QualityOfLife", "Reminders", "General", "Widgets." .. key)
 	end
 	R("QualityOfLife", "Reminders", "General", "Widgets.tracking")

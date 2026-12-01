@@ -5649,9 +5649,15 @@ end
 --     spec.hint, spec.add, spec.remove the box's grey hint, the two buttons' words; spec.rowTip each spell row's line
 --                                      (English, through W.Tr)
 --     spec.names() -> { name, ... }    the spells now
---     spec.added(typed) -> true        a typed text taken (false: nothing to add -- empty, unknown, there already)
+--     spec.added(typed) -> true        a typed text taken (false: nothing to add -- empty, unknown, there already;
+--                                      2.1.106: false and a line saying why, shown in place of spec.tip until the
+--                                      box's text changes)
 --     spec.removed(i)                  the i-th taken out
---     spec.icon(name) -> texture       its picture; spec.height() -> the canvas's whole height now
+--     spec.icon(name, i) -> texture    its picture; spec.height() -> the canvas's whole height now
+--     spec.rowTipOf(name, i) -> text   (2.1.106) a row's own line in place of spec.rowTip (as shown: translated by
+--                                      the caller)
+--     spec.rowMore(row, name, i)       (2.1.106) a row laid: a control of the caller's own on it, made once and kept
+--                                      on the row (row.index its place now, row.remove its Remove button)
 --------------------------------------------------------------------------------
 do
 	local SPELL_ICON = 18
@@ -5706,9 +5712,10 @@ do
 			local names = spec.names() or NO_OPTS
 			for i, name in ipairs(names) do
 				local r = rows[i]
+				local line = spec.rowTipOf and spec.rowTipOf(name, i) or nil
 				if not r then
-					r = W.Row(canvas, top + i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, spec.rowTip and W.Tr(spec.rowTip), nil,
-						{ indent = SPELL_ICON + 6 })
+					r = W.Row(canvas, top + i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, line or (spec.rowTip and W.Tr(spec.rowTip)),
+						nil, { indent = SPELL_ICON + 6 })
 					r.icon = W.IconBox(r, SPELL_ICON, nil)
 					r.icon:SetPoint("LEFT", r, "LEFT", 12, 0)
 					r.remove = W.Button(r, W.Tr(spec.remove), 70, nil, { height = 20 })
@@ -5721,7 +5728,13 @@ do
 				end
 				r.index = i
 				r.label:SetText(name)
-				r.icon:SetIcon(spec.icon(name))
+				if line and r.hint then
+					r.hint:SetText(line)
+				end
+				r.icon:SetIcon(spec.icon(name, i))
+				if spec.rowMore then
+					spec.rowMore(r, name, i)
+				end
 				r:Show()
 			end
 			for i = #names + 1, #rows do
@@ -5730,14 +5743,22 @@ do
 			W.CanvasHeight(canvas, spec.height())
 		end
 		local function Add()
-			if spec.added(box:GetText()) then
+			local taken, why = spec.added(box:GetText())
+			if taken then
 				box:SetText("")
 				box:ClearFocus()
 				Lay()
+			elseif why and row.hint then
+				row.hint:SetText(W.Tr(why))   -- (why not, until the box's text changes)
+				row.said = true
 			end
 		end
 		box:SetScript("OnTextChanged", function(self)
 			hint:SetShown(self:GetText() == "")
+			if row.said then
+				row.said = nil
+				row.hint:SetText(W.Tr(spec.tip))
+			end
 		end)
 		box:SetScript("OnEscapePressed", function(self)
 			self:ClearFocus()

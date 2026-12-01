@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.106", lines = {
+		"Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing.",
+		"Every rank of it counts, an item is reminded while you carry one, and a click uses it.",
+		"Weapon oils, stones and poisons can be typed there too, each with the hand it goes on: main hand, off hand or both.",
+		"Your Buffs no longer asks for a buff that cannot go on with one you have: one intellect, stamina, spirit, strength or agility buff stays on at a time.",
+		"Fixed: an error when your target cast a spell with Oldschool's Frame Set on.",
+	} },
 	{ version = "2.1.105", lines = {
 		"Reminders: every reminder by your portrait now sits under Quality of Life > Reminders: buffs, weapon, Well Fed, bags, talents and tracking.",
 		"Reminders: Track By Name adds any tracking by its name or spell ID.",
@@ -204,12 +211,6 @@ local CHANGELOG = {
 		"Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time.",
 		"Quest log: shift-click a reward to link it in chat, ctrl-click to try it on.",
 	} },
-	{ version = "2.1.101", lines = {
-		"Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies.",
-		"Fight History: click anyone for their spells, and see who died, to what, and what hit them.",
-		"Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends.",
-		"Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -220,11 +221,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
 	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
 	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
 	["2.1.103"] = { "=compatibility", "=compatibility", "=compatibility", "=compatibility", "=compatibility" },
 	["2.1.102"] = { "Nameplates.threatPet", false, "=map" },
-	["2.1.101"] = { "Meter.history", "Meter.history", "QuestTracker.itemButtons", "=nameplates" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

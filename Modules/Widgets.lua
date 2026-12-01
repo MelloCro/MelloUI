@@ -166,6 +166,18 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  build = function(canvas)
 			MelloUI:GetModule("Widgets").BuffPicks.Build(canvas)
 		  end },
+		-- (2.1.106; the user: "give the people the option to pick and choose which buffs they want to get notified not
+		-- having ... Scrolls, elixirs oils, food") buffs typed by name -- or by the item that gives one --, watched by
+		-- Your Buffs with the class's own
+		{ type = "canvas", key = "buffNames", name = "Buffs By Name", new = "2.1.106",
+		  heightAt = function()
+			return MelloUI:GetModule("Widgets").BuffNames.Height()
+		  end,
+		  search = "buff buffs name spell id typed custom own add scroll elixir flask food potion consumable item rank missing well fed oil stone poison weapon main off hand dual wield",
+		  desc = "Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it. For a weapon's oil, stone or poison, pick the hand it goes on. Up to 50.",
+		  build = function(canvas)
+			MelloUI:GetModule("Widgets").BuffNames.Build(canvas)
+		  end },
 		-- (2.1.104; the user: "people need more options to track for example missing professions skills like Find
 		-- Minerals, Find Herbs etc, off by default but the option should be there")
 		{ type = "toggle", key = "tracking", name = "Tracking",
@@ -181,7 +193,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  end },
 		-- (2.1.105; the user: "we need a option for people to manually type either the name or Spell ID to track
 		-- something in the reminder") a tracking typed by its name or spell ID, watched with the picked ones
-		{ type = "canvas", key = "trackNames", name = "Track By Name", new = "2.1.105",
+		{ type = "canvas", key = "trackNames", name = "Track By Name",
 		  heightAt = function()
 			return MelloUI:GetModule("Widgets").Tracking.NamesHeight()
 		  end,
@@ -192,9 +204,9 @@ local M = MelloUI:RegisterModule("Widgets", {
 		  end },
 		-- (2.1.105; the user: "where people can select a gear slot and set a enchant that they want to have on that slot,
 		-- when its missing, it shows the reminder") off at first
-		{ type = "toggle", key = "enchants", name = "Gear Enchants", new = "2.1.105",
+		{ type = "toggle", key = "enchants", name = "Gear Enchants",
 		  desc = "An item you wear is missing the enchant you set for its slot in Which Enchants." },
-		{ type = "canvas", key = "enchantPicks", name = "Which Enchants", new = "2.1.105",
+		{ type = "canvas", key = "enchantPicks", name = "Which Enchants",
 		  heightAt = function()
 			return MelloUI:GetModule("Widgets").Gear.Height()
 		  end,
@@ -341,6 +353,7 @@ local TEXT = {
 	wellfedLabel = "Well Fed", wellfed = "Well Fed ends in %s", wellfedHint = "Eat something to keep it.",
 	weaponLabel = "Weapon", mainHand = "Main hand", offHand = "Off hand", weaponOut = "%s: %s ran out",
 	weaponLeft = "%s: %s, %s left", weaponHint = "Click: put it back on.", anEnchant = "its enchant",
+	weaponMissing = "%s: %s is missing",   -- (2.1.106: an oil typed in Buffs By Name, not on the weapon yet)
 	buffsLabel = "Your Buffs", buffOne = "%s is missing", buffTwo = "%s and %s are missing",
 	buffMany = "%d of your buffs are missing", buffsHint = "Click: cast it.", buffsDied = "Since you died.",
 	groupLabel = "Your Buffs On The Group", groupOne = "%s is without your %s", groupMany = "%d without your %s",
@@ -352,6 +365,17 @@ local TEXT = {
 	-- (2.1.105, Track By Name: W.SpellList's words, as Personal Display's)
 	trackAddLabel = "Add by name", trackAddTip = "a tracking spell you know", trackAddHint = "Spell name or ID",
 	trackAdd = "+ Add", trackRemove = "Remove", trackNamed = "by its name",
+	trackUnknown = "not a tracking you know. For a buff, use Buffs By Name.",   -- (2.1.106)
+	-- (2.1.106, Buffs By Name: the box's words, each row's line, why a typed one was not taken)
+	namedAddLabel = "Add by name", namedAddTip = "a buff, or an item you carry that gives one",
+	namedAddHint = "Buff, item or spell ID",
+	namedItem = "the buff %s, any rank, while you carry one", namedSpell = "the buff %s, any rank",
+	namedItemSlot = "the buff %s, any rank, while you carry one and no other %s buff is on",
+	namedSpellSlot = "the buff %s, any rank, while no other %s buff is on",
+	namedName = "no item of this name in your bags: watched as a buff's name",
+	namedHand = "on your weapon, while you carry one (Weapon Buffs)", bothHands = "Both hands",
+	namedHave = "That one is in the list already.", namedFull = "The list is full: %d at most.",
+	namedNoBuff = "That item puts no buff on you.", namedNoSpell = "No spell has that ID.",
 	-- (2.1.105, Gear Enchants)
 	gearLabel = "Enchants", gearNone = "%s: no enchant", gearWrong = "%s: %s missing", gearMany = "%d items miss their enchant",
 	gearHint = "Put the enchant back on, or ask an enchanter.", gearOff = "Not checked", gearAny = "Any enchant",
@@ -2391,6 +2415,107 @@ local BUFF = {
 		[1668] = { 16356 },   -- Frostbrand Weapon
 		[1669] = { 16362 },   -- Windfury Weapon
 	},
+	-- (2.1.106, Buffs By Name) what an item's use leaves on you when that is not the use's own spell: [the use's spell]
+	-- = the spell of the buff that stays -- food: the use is "Nutritious Food", the buff "Well Fed"
+	-- (Tools/weapon_enchants.py --leads, from the client's own tables; the names are the game's, read when shown)
+	LEADS = {
+		[5004] = 19705,   -- Food -> Well Fed (Pine Nut Butter)
+		[6974] = 6955,   -- Gnome Camera Connection -> Gnome Car Camera (Gnome Camera Key)
+		[7023] = 7022,   -- Goblin Camera Connection -> Goblin Car Camera (Goblin Camera Key)
+		[10256] = 19710,   -- Food -> Well Fed (Clamlette Surprise)
+		[21149] = 19705,   -- Egg Nog -> Well Fed (Egg Nog)
+		[25660] = 25661,   -- Food -> Increased Stamina (Dirge's Kickin' Chimaerok Chops)
+		[470362] = 470361,   -- Food -> Increased Spell Damage (Darkclaw Bisque)
+		[470369] = 470367,   -- Food -> Increased Healing Power (Smoked Redgill)
+		[1225769] = 1225778,   -- Food -> Well Fed (Prowler Steak)
+		[1225771] = 1225779,   -- Food -> Well Fed (Filet o' Flank)
+		[1225772] = 1225780,   -- Food -> Well Fed (Sunrise Omelette)
+		[1248377] = 1248406,   -- Nutritious Food -> Well Fed (Kaldorei Spider Kabob)
+		[1248378] = 1248420,   -- Nutritious Food -> Well Fed (Spiced Wolf Meat)
+		[1248379] = 1248421,   -- Nutritious Food -> Well Fed (Cooked Crab Claw)
+		[1248380] = 1248422,   -- Nutritious Food -> Well Fed (Roasted Boar Meat)
+		[1248381] = 1248406,   -- Nutritious Food -> Well Fed (Murloc Fin Soup)
+		[1248382] = 1248420,   -- Nutritious Food -> Well Fed (Coyote Steak)
+		[1248383] = 1248421,   -- Nutritious Food -> Well Fed (Redridge Goulash)
+		[1248384] = 1248422,   -- Nutritious Food -> Well Fed (Goretusk Liver Pie)
+		[1248386] = 1248406,   -- Nutritious Food -> Well Fed (Curiously Tasty Omelet)
+		[1248387] = 1248420,   -- Nutritious Food -> Well Fed (Seasoned Wolf Kabob)
+		[1248388] = 1248421,   -- Nutritious Food -> Well Fed (Roast Raptor)
+		[1248389] = 1248422,   -- Nutritious Food -> Well Fed (Succulent Pork Ribs)
+		[1248390] = 1248406,   -- Nutritious Food -> Well Fed (Giant Clam Scorcho)
+		[1248391] = 1248420,   -- Nutritious Food -> Well Fed (Tasty Lion Steak)
+		[1248392] = 1248421,   -- Nutritious Food -> Well Fed (Barbecued Buzzard Wing)
+		[1248393] = 1248422,   -- Nutritious Food -> Well Fed (Bear Brisket)
+		[1248394] = 1248406,   -- Nutritious Food -> Well Fed (Monster Omelet)
+		[1248395] = 1248420,   -- Nutritious Food -> Well Fed (Jungle Stew)
+		[1248396] = 1248421,   -- Nutritious Food -> Well Fed (Runn Tum Tuber Surprise)
+		[1248397] = 1248422,   -- Nutritious Food -> Well Fed (Savory Stag Sliders)
+		[1248398] = 1248406,   -- Nutritious Food -> Well Fed (Savory Turtle Stew)
+		[1248399] = 1248420,   -- Nutritious Food -> Well Fed (Flank au Poivre)
+		[1248400] = 1248421,   -- Nutritious Food -> Well Fed (Soaring Pamplona)
+		[1248401] = 1248422,   -- Nutritious Food -> Well Fed (Smoked Desert Dumplings)
+		[1248687] = 1248688,   -- Nutritious Food -> Well Fed (Westfall Stew)
+		[1249500] = 1249519,   -- Nutritious Food -> Well Fed (Brilliant Smallfish)
+		[1249501] = 1249520,   -- Nutritious Food -> Well Fed (Rainbow Fin Albacore)
+		[1249502] = 1249521,   -- Nutritious Food -> Well Fed (Loch Frenzy Delight)
+		[1249503] = 1249519,   -- Nutritious Food -> Well Fed (Slitherskin Mackerel)
+		[1249504] = 1249520,   -- Nutritious Food -> Well Fed (Smoked Sagefish)
+		[1249505] = 1249521,   -- Nutritious Food -> Well Fed (Fillet of Frenzy)
+		[1249506] = 1249519,   -- Nutritious Food -> Well Fed (Longjaw Mud Snapper)
+		[1249507] = 1249520,   -- Nutritious Food -> Well Fed (Sagefish Delight)
+		[1249508] = 1249521,   -- Nutritious Food -> Well Fed (Bristle Whisker Catfish)
+		[1249509] = 1249519,   -- Nutritious Food -> Well Fed (Mithril Head Trout)
+		[1249510] = 1249520,   -- Nutritious Food -> Well Fed (Briny Seafood Stew)
+		[1249511] = 1249521,   -- Nutritious Food -> Well Fed (Rockscale Cod)
+		[1249512] = 1249519,   -- Nutritious Food -> Well Fed (Cooked Glossy Mightfish)
+		[1249513] = 1249520,   -- Nutritious Food -> Well Fed (Spotted Yellowtail)
+		[1249514] = 1249521,   -- Nutritious Food -> Well Fed (Spinefin Halibut)
+		[1249515] = 1249519,   -- Nutritious Food -> Well Fed (Poached Sunscale Salmon)
+		[1249516] = 1249520,   -- Nutritious Food -> Well Fed (Lobster Stew)
+		[1249522] = 1249523,   -- Nutritious Food -> Well Fed (Grilled Squid)
+		[1249906] = 1249907,   -- Nutritious Drink -> Well Fed (Goldthorn Tea)
+		[1249914] = 1249926,   -- Nutritious Drink -> Well Fed (Venomous Smoothie)
+		[1249915] = 1249926,   -- Nutritious Drink -> Well Fed (Slimy Smoothie)
+		[1249916] = 1249926,   -- Nutritious Drink -> Well Fed (Mrrggl Smrrthle)
+		[1249917] = 1249926,   -- Nutritious Drink -> Well Fed (Calcified Smoothie)
+		[1249918] = 1249926,   -- Nutritious Drink -> Well Fed (Spicy Smoothie)
+		[1249919] = 1249926,   -- Nutritious Drink -> Well Fed (Wicked Smoothie)
+		[1249920] = 1249927,   -- Nutritious Drink -> Well Fed (Peace Tea)
+		[1249921] = 1249927,   -- Nutritious Drink -> Well Fed (Royal Tea)
+		[1249922] = 1249927,   -- Nutritious Drink -> Well Fed (Root Tea)
+		[1249923] = 1249927,   -- Nutritious Drink -> Well Fed (Triage Tea)
+		[1249924] = 1249927,   -- Nutritious Drink -> Well Fed (Sunny Tea)
+		[1249925] = 1249927,   -- Nutritious Drink -> Well Fed (Sage's Tea)
+		[1294006] = 1294007,   -- Nutritious Food -> Well Fed (Sweetpaw Jam)
+		[1319311] = 1319310,   -- Nutritious Food -> Well Fed (Plated Armorfish)
+	},
+	-- (2.1.106, Buffs By Name; the user: "Scroll of Intellect and Arcane Intellect cant be on together, neither does
+	-- elixir of wisdom, those 3 collide with eachother") the plain single-stat buffs a player casts or uses -- a scroll's,
+	-- an elixir's, a class's -- by the stat they raise: [stat] = { spell, ... } (0 strength, 1 agility, 2 stamina,
+	-- 3 intellect, 4 spirit). This client keeps one of a stat on at a time: one place a stat, BUFF.Named.Slot
+	-- (Tools/weapon_enchants.py --stats, from the client's own tables; the names are the game's, read when shown)
+	STATS = {
+		-- Elixir of Strength, Greater Strength, Juju Power, Lesser Strength, Permanent R.O.I.D.S., Rage of Ages,
+		-- Strength
+		[0] = { 2367, 3164, 8118, 8119, 8120, 10667, 11405, 12179, 16323, 30178, 1250984, },
+		-- Agility, Greater Agility, Guile of the Raptor, Lesser Agility, Permanent Ground Scorpok Assay,
+		-- Strike of the Scorpok
+		[1] = { 2374, 3160, 4318, 8115, 8116, 8117, 10669, 11328, 11334, 12174, 30173, },
+		-- Commanding Shout, Greater Mark of the Dawn, Lesser Mark of the Dawn, Mark of the Dawn,
+		-- Permanent Lung Juice Cocktail, Power Word: Fortitude, Prayer of Fortitude, Spirit of Boar, Stamina,
+		-- Thunderbrew
+		[2] = { 1243, 1244, 1245, 2791, 5257, 8099, 8100, 8101, 10668, 10937, 10938, 12178, 21562, 21564, 30088,
+			30089, 30090, 30164, 403215, },
+		-- Arcane Brilliance, Arcane Intellect, Elixir of Endless Intellect, Elixir of Intellect,
+		-- Elixir of Lesser Intellect, Greater Intellect, Infallible Mind, Intellect, Juju Guile, Lesser Intellect,
+		-- Permanent Cerebral Cortex Compound
+		[3] = { 1459, 1460, 1461, 3166, 8096, 8097, 8098, 10156, 10157, 10692, 11396, 12176, 16327, 23028, 30175,
+			1250988, 1250989, 1327736, },
+		-- Crystal Force, Divine Spirit, Elixir of Greater Spirit, Elixir of Lesser Spirit, Elixir of Minor Spirit,
+		-- Elixir of Spirit, Permanent Gizzard Gum, Prayer of Spirit, Serenity, Spirit, Spiritual Domination
+		[4] = { 8112, 8113, 8114, 10693, 12177, 14752, 14818, 14819, 15231, 27681, 27841, 30177, 1250974, 1250976,
+			1250978, 1250979, 1291103, },
+	},
 	-- (2.1.105) a weapon's places: a hand's stone, oil or poison (its slot) and its imbue (100 + its slot) -- Forever keeps
 	-- both on one weapon; the hands' names in Enum.WeaponSlot
 	PLACES = { 16, 17, 116, 117 },
@@ -2429,8 +2554,10 @@ for i = 1, 40 do
 end
 
 local weapon = { seen = {}, item = {}, want = {}, left = {}, name = {}, carried = {}, wanted = false, due = nil,
-	serial = 0, now = {}, nowLeft = {}, spell = {}, blind = {} }   -- (by place: BUFF.PLACES)
-local buffs = { class = nil, mine = {}, missing = {}, scratch = {}, had = {}, seen = {}, died = false, active = false }
+	serial = 0, now = {}, nowLeft = {}, spell = {}, blind = {},   -- (by place: BUFF.PLACES)
+	fresh = {} }   -- (2.1.106: a place wanted for a typed item never seen on it -- "is missing", not "ran out")
+local buffs = { class = nil, mine = {}, missing = {}, scratch = {}, had = {}, seen = {}, died = false, active = false,
+	places = {} }
 local group = { lists = {}, order = {}, count = 0, units = {}, active = false }
 
 local function Known(id)
@@ -2545,12 +2672,28 @@ local function WeaponRead()
 		end
 		if not weapon.blind[slot] then
 			weapon.want[p], weapon.left[p], weapon.name[p], weapon.carried[p], weapon.spell[p] = nil, nil, nil, nil, nil
+			weapon.fresh[p] = nil
 			local id, secs = weapon.now[p], weapon.nowLeft[p]
 			if id then
 				weapon.seen[p] = id
 			end
 			local seen = weapon.seen[p]
-			if seen and (not id or (secs and secs <= BUFF.WARN)) then
+			-- (2.1.106, Buffs By Name; the user: "select which one goes into which weapon slot") an oil, a stone or a
+			-- poison typed there for this hand, while one is carried, is the one wanted on it, whatever was last seen:
+			-- with nothing on the weapon, or in the last two minutes of one of its name. Another enchant on the
+			-- weapon is left alone until it runs out
+			local pick, typed
+			if p < 100 then
+				pick, typed = BUFF.Named.HandWant(slot, item)
+			end
+			if pick then
+				if not id or (secs and secs <= BUFF.WARN and BUFF.Named.Mine(typed, id)) then
+					weapon.want[p], weapon.name[p], weapon.carried[p] = true, ItemName(pick), pick
+					weapon.left[p] = id and secs or nil
+					weapon.fresh[p] = (not id and not (seen and BUFF.Named.Mine(typed, seen))) or nil
+					wanted = true
+				end
+			elseif seen and (not id or (secs and secs <= BUFF.WARN)) then
 				if p > 100 then
 					local spells = BUFF.SPELLS[seen]
 					local spell = spells and spells[1]
@@ -2606,7 +2749,7 @@ local function WeaponLine(p)
 	if weapon.left[p] then
 		return M.F(TEXT.weaponLeft, hand, name, Clock(math.max(0, weapon.left[p])))
 	end
-	return M.F(TEXT.weaponOut, hand, name)
+	return M.F(weapon.fresh[p] and TEXT.weaponMissing or TEXT.weaponOut, hand, name)
 end
 
 -- whether the game shows auras plainly now (out of combat, and not held
@@ -2638,6 +2781,11 @@ local function MyBuffs()
 		if known then
 			buffs.mine[#buffs.mine + 1] = b
 		end
+	end
+	-- (2.1.106) the buffs typed in Buffs By Name, after the class's own
+	local named = BUFF.Named.List()
+	for i = 1, #named do
+		buffs.mine[#buffs.mine + 1] = named[i]
 	end
 	return buffs.mine
 end
@@ -2713,16 +2861,509 @@ function Picks.Build(canvas)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.106; the user: "give the people the option to pick and choose which buffs they want to get notified not having,
+-- for example, i have a lot of Scrolls, elixirs oils, food etc ... these scrolls also have ranks, but i want them to
+-- function for all ranks if i type that in") Buffs By Name: buffs the player types, watched by Your Buffs with the
+-- class's own (db.buffNames: entries { name, spell, item }). What is typed:
+--   an item's name   one carried (its name, with or without its rank: "Scroll of Intellect" finds "Scroll of
+--                    Intellect III"), else one the game knows by that name. Its buff is its use's spell, or what that
+--                    use leaves on you (BUFF.LEADS: food's Well Fed); `item` its ID, `spell` the buff's spell
+--   a spell ID       that spell's buff (`spell`)
+--   another name     a spell the character knows (`spell`), else the buff's own name, as its tooltip shows it
+-- A buff is on while an aura of its NAME is on you (the spell's name, read from the game: every rank carries it, and
+-- a client in another language names it itself). An item's is asked only while one is carried, as Weapon Buffs does:
+-- the item typed or another rank of it (the same name but for the rank, the same buff), a click using the highest
+-- your level may use. A name typed before its item was ever carried is watched as a buff's name until the item is in
+-- the bags (Named.BagsChanged).
+-- (the user, of a refused oil: "there seems to be a limit") A weapon's stone, oil or poison typed (an item of
+-- BUFF.ITEMS: no spell, its `item`) is no buff: Weapon Buffs wants its enchant on the main hand while none was seen
+-- there (Named.WeaponWant, WeaponRead) -- one reminder for a weapon's enchant, never two.
+-- (the user: "we should set the limit to 50 entries") Named.MAX entries at most.
+-- (In a block: the file is near Lua's 200 locals)
+--------------------------------------------------------------------------------
+do
+	local Named = {
+		MAX = 50,        -- entries at most (the user's number)
+		list = {},       -- the typed buffs as Your Buffs reads them (see Named.List)
+		hands = {},      -- the typed weapon items (an oil, a stone, a poison): Weapon Buffs', not Your Buffs'
+		src = false,     -- the saved list those were made from
+		fam = {},        -- the bags now: [an item's name without its rank, lower case] = { item IDs }
+		famOK = false,   -- read since the bags last changed
+		baseOf = {},     -- [item ID] = that name (kept: an item's name does not change)
+		slotNames = {},  -- [a stat] = the names of its plain buffs (see Named.SlotOn)
+		STAT_SPELL = { [0] = 8118, [1] = 8115, [2] = 8099, [3] = 8096, [4] = 8112 },   -- (each stat's scroll buff)
+		NONE = {},
+		ICON = "Interface\\Icons\\INV_Misc_QuestionMark",
+	}
+	BUFF.Named = Named
+	M.BuffNames = Named   -- (Buffs By Name's rows; the tests)
+
+	local function Trim(s)
+		return type(s) == "string" and (s:gsub("^%s+", ""):gsub("%s+$", "")) or ""
+	end
+
+	-- a name without its rank ("Scroll of Intellect III" -> "Scroll of Intellect")
+	function Named.NoRank(name)
+		return (name:gsub("%s+[IVX]+$", ""))
+	end
+
+	-- the saved entries
+	function Named.Saved()
+		local t = M.db and M.db.buffNames
+		return type(t) == "table" and t or Named.NONE
+	end
+
+	-- the buff an item's use leaves on you: its spell (nil: the game names no use of it)
+	function Named.BuffOf(item)
+		local f = (_G.C_Item and _G.C_Item.GetItemSpell) or _G.GetItemSpell
+		local _, use = Ask(f, item)
+		use = Num(use)
+		return use and (BUFF.LEADS[use] or use) or nil
+	end
+
+	-- the bags' items by their names without rank; read again after the bags changed (an item the game cannot name yet
+	-- is read again at the next ask)
+	function Named.Bags()
+		local fam = Named.fam
+		if Named.famOK then
+			return fam
+		end
+		for _, t in pairs(fam) do
+			wipe(t)
+		end
+		local C = _G.C_Container
+		local slots = (C and C.GetContainerNumSlots) or _G.GetContainerNumSlots
+		local idAt = (C and C.GetContainerItemID) or _G.GetContainerItemID
+		local all = true
+		for bag = 0, NUM_BAGS do
+			for slot = 1, Num((Ask(slots, bag))) or 0 do
+				local id = Num((Ask(idAt, bag, slot)))
+				if id then
+					local base = Named.baseOf[id]
+					if not base then
+						local name = ItemName(id)
+						base = name and Named.NoRank(name):lower() or nil
+						Named.baseOf[id] = base
+						all = all and base ~= nil
+					end
+					if base then
+						local t = fam[base]
+						if not t then
+							t = {}
+							fam[base] = t
+						end
+						local has = false
+						for i = 1, #t do
+							has = has or t[i] == id
+						end
+						if not has then
+							t[#t + 1] = id
+						end
+					end
+				end
+			end
+		end
+		Named.famOK = all
+		return fam
+	end
+
+	-- the carried items of a typed name, whatever its rank (typed in any case: "scroll of intellect ii")
+	function Named.InBags(text)
+		local fam, low = Named.Bags(), text:lower()
+		return fam[low] or fam[(low:gsub("%s+[ivx]+$", ""))]
+	end
+
+	-- the typed buffs as Your Buffs reads them, after the class's own: { typed = true, label (as typed), aura (the
+	-- buff's name), spells = { its spell }, item, base }. The same tables until the list changes: the reminder knows a
+	-- buff by its table
+	-- (a typed weapon item -- an oil, a stone, a poison -- is not among them: Named.hands, Weapon Buffs')
+	function Named.List()
+		local src = Named.Saved()
+		if Named.src ~= src then
+			Named.src = src
+			wipe(Named.list)
+			wipe(Named.hands)
+			for i = 1, #src do
+				local e = src[i]
+				local name = type(e) == "table" and Text(e.name) or nil
+				if name and name ~= "" then
+					local spell, item = Num(e.spell), Num(e.item)
+					local aura = (spell and Spell(spell)) or name
+					local into = (item and Named.Weapon(item)) and Named.hands or Named.list
+					into[#into + 1] = { typed = true, label = name, aura = aura, auraLow = aura:lower(), spells = { spell },
+						item = item, base = Named.NoRank(name):lower(), hand = Named.Hand(e) }
+				end
+			end
+		end
+		return Named.list
+	end
+
+	-- the carried item of a typed one's name (but for the rank) that fits, the highest your level may use
+	local function Best(b, fits)
+		if not b.named then
+			-- (the item's own name, as this client spells it: the typed one until the game says)
+			local name = ItemName(b.item)
+			if name then
+				b.base, b.named = Named.NoRank(name):lower(), true
+			end
+		end
+		local t = Named.Bags()[b.base]
+		if not t then
+			return nil
+		end
+		local level = Num((Ask(_G.UnitLevel, "player"))) or 0
+		local info = (_G.C_Item and _G.C_Item.GetItemInfo) or _G.GetItemInfo
+		local best, bestAt
+		for i = 1, #t do
+			if fits(b, t[i]) then
+				local ok, _, _, _, _, min = pcall(info, t[i])
+				min = ok and Num(min) or 0
+				if min <= level and (not bestAt or min > bestAt) then
+					best, bestAt = t[i], min
+				end
+			end
+		end
+		return best
+	end
+
+	local function SameBuff(b, item)
+		local buff = Named.BuffOf(item)
+		local name = buff and Spell(buff)
+		return name ~= nil and name:lower() == b.auraLow
+	end
+
+	local function ForWeapon(_, item)
+		return Named.Weapon(item) ~= nil
+	end
+
+	-- the item a click uses for an item's buff: one of its name (but for the rank) that leaves this buff, the highest
+	-- your level may use; nil when none is carried
+	function Named.Carried(b)
+		return b.item and Best(b, SameBuff) or nil
+	end
+
+	-- (the user: "we need to make sure that people can select which one goes into which weapon slot, especially with
+	-- classes that can dual wield weapons") the hand a typed weapon item is for: "main" (at first), "off" or "both"
+	function Named.Hand(e)
+		local h = type(e) == "table" and e.hand or nil
+		return (h == "off" or h == "both") and h or "main"
+	end
+
+	-- the typed weapon item Weapon Buffs wants on that hand (16, 17; `worn` the item in it): the first one typed for it
+	-- that is carried -- the item to use (the highest of its name your level may use) and the typed one. nil: none
+	-- typed for it, none carried, or no weapon in that hand (a shield, a held item: the game's own item class; a main
+	-- hand the game cannot name yet counts as one)
+	function Named.HandWant(slot, worn)
+		Named.List()
+		if #Named.hands == 0 or not worn then
+			return nil
+		end
+		local main = slot == BUFF.HANDS[1]
+		local instant = _G.C_Item and _G.C_Item.GetItemInfoInstant
+		local ok, _, _, _, _, _, class = pcall(instant, worn)
+		class = ok and Num(class) or nil
+		if class ~= 2 and not (class == nil and main) then
+			return nil
+		end
+		for i = 1, #Named.hands do
+			local b = Named.hands[i]
+			if b.hand == "both" or b.hand == (main and "main" or "off") then
+				local item = Best(b, ForWeapon)
+				if item then
+					return item, b
+				end
+			end
+		end
+		return nil
+	end
+
+	-- an enchant on a weapon is this typed item's: its own, or a carried rank's of its name
+	function Named.Mine(b, enchant)
+		if Named.Weapon(b.item) == enchant then
+			return true
+		end
+		local t = Named.Bags()[b.base]
+		for i = 1, t and #t or 0 do
+			if Named.Weapon(t[i]) == enchant then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- a typed weapon item's hand set (its row's list)
+	function Named.SetHand(i, hand)
+		local list = {}
+		for j, o in ipairs(Named.Saved()) do
+			if j == i and type(o) == "table" then
+				o = { name = o.name, spell = o.spell, item = o.item, hand = hand ~= "main" and hand or nil }
+			end
+			list[j] = o
+		end
+		MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+	end
+
+	-- a buff's picture: its item's, else its spell's
+	function Named.Icon(e)
+		local item, spell = Num(e.item), Num(e.spell or (e.spells and e.spells[1]))
+		local byID = _G.C_Item and _G.C_Item.GetItemIconByID
+		local t = item and byID and Ask(byID, item) or nil
+		if Secret(t) or not t then
+			t = spell and SpellIcon(spell) or nil
+		end
+		return t or Named.ICON
+	end
+
+	-- the timed enchant an item puts on a weapon (Weapon Buffs' table, turned round once); nil for any other item
+	function Named.Weapon(item)
+		local map = Named.enchantOf
+		if not map then
+			map = {}
+			for enchant, list in pairs(BUFF.ITEMS) do
+				for i = 1, #list do
+					map[list[i]] = enchant
+				end
+			end
+			Named.enchantOf = map
+		end
+		return map[item]
+	end
+
+	-- (the user: "Scroll of Intellect and Arcane Intellect cant be on together, neither does elixir of wisdom, those 3
+	-- collide with eachother") The place a buff holds: a plain single-stat buff's stat (BUFF.STATS -- this client keeps
+	-- one of a stat on at a time), nil for any other buff. One of a place on is enough for every buff of that place,
+	-- the class's own too (BuffsRead); with none on, the first one asked is the one missing -- the class's before a
+	-- typed one, a typed one before those under it
+	function Named.Slot(spell)
+		local map = Named.slotOf
+		if not map then
+			map = {}
+			for stat, list in pairs(BUFF.STATS) do
+				for i = 1, #list do
+					map[list[i]] = stat
+				end
+			end
+			Named.slotOf = map
+		end
+		return spell and map[spell] or nil
+	end
+
+	-- a buff of that place on the player: true, false, or nil (a secret answer). Asked by the names of the place's
+	-- spells, read from the game once (every rank carries its name)
+	function Named.SlotOn(slot)
+		local names = Named.slotNames[slot]
+		if not names then
+			local seen = {}
+			names = {}
+			for _, id in ipairs(BUFF.STATS[slot]) do
+				local n = Spell(id)
+				if n and not seen[n] then
+					seen[n] = true
+					names[#names + 1] = n
+				end
+			end
+			Named.slotNames[slot] = names
+		end
+		local U = C_UnitAuras
+		if not (U and U.GetAuraDataBySpellName) then
+			return nil
+		end
+		for i = 1, #names do
+			local aura = Ask(U.GetAuraDataBySpellName, "player", names[i], "HELPFUL")
+			if Secret(aura) then
+				return nil
+			end
+			if type(aura) == "table" then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- a place's name as the game writes it: its stat's (the name of that stat's scroll buff: "Intellect")
+	function Named.SlotName(slot)
+		return Spell(Named.STAT_SPELL[slot], "")
+	end
+
+	-- a typed text as an entry { name, spell, item }; nil and why when it is nothing to watch
+	function Named.Resolve(typed)
+		typed = Trim(typed)
+		if typed == "" then
+			return nil
+		end
+		local Typed = MelloUI.Widgets.SpellTyped
+		if tonumber(typed) then
+			local name, id = Typed(typed)
+			if not name then
+				return nil, TEXT.namedNoSpell
+			end
+			return { name = name, spell = id }
+		end
+		-- an item: one carried of that name (whatever its rank), else one the game knows by that name (the bags read
+		-- now: with nothing typed yet no bag change was heard)
+		Named.famOK = false
+		local t = Named.InBags(typed)
+		local item = t and t[1] or nil
+		if not item then
+			local instant = _G.C_Item and _G.C_Item.GetItemInfoInstant
+			item = Num((Ask(instant, typed)))
+		end
+		if item then
+			local name = ItemName(item)
+			name = name and Named.NoRank(name) or typed
+			if Named.Weapon(item) then
+				return { name = name, item = item }   -- (an oil, a stone, a poison: Weapon Buffs', on the main hand)
+			end
+			local buff = Named.BuffOf(item)
+			if not buff then
+				return nil, TEXT.namedNoBuff
+			end
+			return { name = name, spell = buff, item = item }
+		end
+		local name, id = Typed(typed)
+		return { name = name or typed, spell = id }
+	end
+
+	-- the buff an entry watches, lower case (two entries of one buff are one)
+	local function AuraOf(e)
+		local spell = Num(e.spell)
+		return ((spell and Spell(spell)) or Text(e.name) or ""):lower()
+	end
+
+	function Named.Add(typed)
+		local e, why = Named.Resolve(typed)
+		if not e then
+			return false, why
+		end
+		local list, aura = {}, AuraOf(e)
+		for _, o in ipairs(Named.Saved()) do
+			if type(o) == "table" then
+				if AuraOf(o) == aura then
+					return false, TEXT.namedHave
+				end
+				list[#list + 1] = o
+			end
+		end
+		if #list >= Named.MAX then
+			return false, M.F(TEXT.namedFull, Named.MAX)
+		end
+		list[#list + 1] = e
+		MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+		return true
+	end
+
+	function Named.Remove(i)
+		local list = {}
+		for j, o in ipairs(Named.Saved()) do
+			if j ~= i then
+				list[#list + 1] = o
+			end
+		end
+		MelloUI:NotifySettingChanged("Widgets", "buffNames", #list > 0 and list or nil)
+	end
+
+	-- the bags changed: read again at the next ask; a name typed before its item was ever carried becomes that item's
+	-- buff once one is in the bags
+	function Named.BagsChanged()
+		Named.famOK = false
+		local saved, list = Named.Saved(), nil
+		for i = 1, #saved do
+			local o = saved[i]
+			if type(o) == "table" and not Num(o.spell) and not Num(o.item) and Text(o.name) then
+				local t = Named.InBags(o.name)
+				local item = t and t[1]
+				local hand = item and Named.Weapon(item) ~= nil
+				local buff = item and not hand and Named.BuffOf(item) or nil
+				if buff or hand then
+					if not list then
+						list = {}
+						for j = 1, #saved do
+							list[j] = saved[j]
+						end
+					end
+					list[i] = { name = o.name, spell = buff, item = item }
+				end
+			end
+		end
+		if list then
+			MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+		end
+	end
+
+	-- Buffs By Name: the box and a row per typed buff (W.SpellList, as Track By Name's), each row saying what it watches
+	function Named.Height()
+		return (1 + #Named.Saved()) * MelloUI.Widgets.ROW_HEIGHT
+	end
+
+	function Named.Names()
+		local names = {}
+		for i, o in ipairs(Named.Saved()) do
+			names[i] = type(o) == "table" and Text(o.name) or "?"
+		end
+		return names
+	end
+
+	function Named.Build(canvas)
+		local W = MelloUI.Widgets
+		local hands = { { value = "main", label = M.Tr(TEXT.mainHand) }, { value = "off", label = M.Tr(TEXT.offHand) },
+			{ value = "both", label = M.Tr(TEXT.bothHands) } }
+		W.SpellList(canvas, { label = TEXT.namedAddLabel, tip = TEXT.namedAddTip, hint = TEXT.namedAddHint,
+			add = TEXT.trackAdd, remove = TEXT.trackRemove, names = Named.Names, added = Named.Add, removed = Named.Remove,
+			-- a weapon item's row: the hand it goes on, picked from a list left of Remove
+			rowMore = function(r, _, i)
+				local o = Named.Saved()[i]
+				local item = type(o) == "table" and Num(o.item) or nil
+				local hand = item ~= nil and Named.Weapon(item) ~= nil
+				if hand and not r.hand then
+					r.hand = W.Dropdown(r, 120, function()
+						return Named.Hand(Named.Saved()[r.index])
+					end, function(v)
+						Named.SetHand(r.index, v)
+					end, hands, { default = M.Tr(TEXT.mainHand) })
+					r.hand:SetPoint("RIGHT", r.remove, "LEFT", -8, 0)
+				end
+				if r.hand then
+					r.hand:SetShown(hand)
+					if hand then
+						r.hand:Refresh()
+					end
+				end
+			end,
+			icon = function(_, i)
+				local o = Named.Saved()[i]
+				return type(o) == "table" and Named.Icon(o) or Named.ICON
+			end,
+			rowTipOf = function(_, i)
+				local o = Named.Saved()[i]
+				local spell = type(o) == "table" and Num(o.spell) or nil
+				local item = type(o) == "table" and Num(o.item) or nil
+				local aura = spell and Spell(spell) or nil
+				if item and Named.Weapon(item) then
+					return M.Tr(TEXT.namedHand)
+				elseif not aura then
+					return M.Tr(TEXT.namedName)
+				end
+				-- (a plain single-stat buff says what else takes its place)
+				local slot = Named.Slot(spell)
+				if slot then
+					return M.F(item and TEXT.namedItemSlot or TEXT.namedSpellSlot, aura, Named.SlotName(slot))
+				end
+				return M.F(item and TEXT.namedItem or TEXT.namedSpell, aura)
+			end, height = Named.Height })
+	end
+end
+
 -- one of a buff's spells on the unit: true (and which), false, or nil (not
--- known: a secret answer)
+-- known: a secret answer). (2.1.106) A typed buff (Buffs By Name) is asked by the name it watches
 local function Wears(unit, b)
 	local U = C_UnitAuras
 	if not (U and U.GetAuraDataBySpellName) then
 		return nil
 	end
-	for i = 1, #b.spells do
+	for i = 1, b.aura and 1 or #b.spells do
 		local id = b.spells[i]
-		local name = Spell(id)
+		local name = b.aura or Spell(id)
 		if name then
 			local aura = Ask(U.GetAuraDataBySpellName, unit, name, "HELPFUL")
 			if Secret(aura) then
@@ -2740,6 +3381,9 @@ end
 -- one known (any), else the one cast
 local function BuffName(b)
 	local id = b.spells[1]
+	if b.typed then
+		return b.label, id   -- (2.1.106, Buffs By Name: as it was typed)
+	end
 	if b.any then
 		id = buffs.seen[b]
 		if not id then
@@ -2761,13 +3405,32 @@ local function BuffsRead()
 		return buffs.active   -- (not seen now, a fight: the last state known stays)
 	end
 	local mine = MyBuffs()
-	local now = buffs.scratch
+	local now, places = buffs.scratch, buffs.places
 	wipe(now)
+	wipe(places)   -- ([a stat] = one of its plain buffs on, or false once one was named as missing)
 	for i = 1, #mine do
 		local b = mine[i]
 		local on, which = true, nil   -- (2.1.28: a buff left out counts as on)
-		if Picks.On(b, "buffOff") then
-			on, which = Wears("player", b)
+		local asked
+		if b.typed then
+			-- (2.1.106, Buffs By Name: an item's buff only while one is carried)
+			asked = not b.item or BUFF.Named.Carried(b) ~= nil
+		else
+			asked = Picks.On(b, "buffOff")
+		end
+		if asked then
+			-- (2.1.106; the user: "Scroll of Intellect and Arcane Intellect cant be on together, neither does elixir of
+			-- wisdom") a plain single-stat buff: one of its stat on is enough for all of them, and with none on the
+			-- first one asked is the one missing
+			local place = BUFF.Named.Slot(b.spells[1])
+			if not place then
+				on, which = Wears("player", b)
+			elseif places[place] == nil then
+				on = BUFF.Named.SlotOn(place)
+				if on ~= nil then
+					places[place] = on
+				end
+			end
 		end
 		if on == nil then
 			return buffs.active
@@ -2937,6 +3600,9 @@ local BUFFS_SPEC = {
 	end,
 	icon = function()
 		local b = buffs.missing[1]
+		if b and b.typed then
+			return BUFF.Named.Icon(b)   -- (2.1.106: a typed buff's item's picture, else its spell's)
+		end
 		local id = b and select(2, BuffName(b))
 		return (id and SpellIcon(id)) or "Interface\\Icons\\Spell_Holy_MagicalSentry"
 	end,
@@ -2952,6 +3618,15 @@ local BUFFS_SPEC = {
 	end,
 	secure = function()
 		local b = buffs.missing[1]
+		if b and b.typed then
+			-- (2.1.106, Buffs By Name: its item used, the highest rank your level may use; a spell you know cast; a
+			-- buff only named has nothing to click)
+			local item = BUFF.Named.Carried(b)
+			if item then
+				return "/use item:" .. item
+			end
+			return (b.spells[1] and Known(b.spells[1])) and ("/cast [@player] " .. b.aura) or nil
+		end
 		return b and ("/cast [@player] " .. BuffName(b)) or nil
 	end,
 	persistent = function()
@@ -3037,8 +3712,16 @@ local function BuffEvent(event, a1)
 			Refresh("weapon")
 		end
 	elseif event == "PLAYER_EQUIPMENT_CHANGED" or event == "BAG_UPDATE_DELAYED" then
+		-- (2.1.106, Buffs By Name: an item's buff is asked while one is carried, a typed oil wanted while carried)
+		local typed = event == "BAG_UPDATE_DELAYED" and #BUFF.Named.Saved() > 0
+		if typed then
+			BUFF.Named.BagsChanged()
+		end
 		if On("weapon") then
 			Refresh("weapon")
+		end
+		if typed and On("buffs") then
+			Refresh("buffs")
 		end
 	elseif event == "SPELLS_CHANGED" then
 		if On("buffs") then
@@ -3375,6 +4058,14 @@ function TRACK.BuildNames(canvas)
 		added = TRACK.AddName, removed = TRACK.RemoveName, icon = function(name)
 			local _, id = MelloUI.Widgets.SpellTyped(name)
 			return id and SpellIcon(id) or TRACK.ICON
+		end,
+		-- (2.1.106; the user typed a scroll here and saw nothing: "it does not show me that its missing") a typed name
+		-- that is no tracking this character knows says so
+		rowTipOf = function(name)
+			TRACK.Read()
+			local n, id = MelloUI.Widgets.SpellTyped(name)
+			local known = TRACK.Find(TRACK.list, id, n or name) or TRACK.Find(TRACK.typed, id, n or name)
+			return M.Tr(known and TEXT.trackNamed or TEXT.trackUnknown)
 		end, height = TRACK.NamesHeight })
 end
 
@@ -4417,7 +5108,8 @@ local EVENTS = {
 	talents = { "PLAYER_LEVEL_UP", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" },
 	wellfed = { "UNIT_AURA" },
 	weapon = { "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_REGEN_ENABLED" },
-	buffs = { "UNIT_AURA", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST" },
+	buffs = { "UNIT_AURA", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
+		"BAG_UPDATE_DELAYED" },   -- (2.1.106: the bags, for Buffs By Name's items)
 	groupBuffs = { "UNIT_AURA", "GROUP_ROSTER_UPDATE", "UNIT_CONNECTION", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" },
 	tracking = TRACK.EVENTS,
 	enchants = GEAR.EVENTS,
@@ -5025,8 +5717,11 @@ function M:OnSettingChanged(key, value, db)
 		end
 	elseif key == "bagsAt" then
 		Refresh("bags", true)
-	elseif key == "buffOff" then   -- (2.1.28: Which Buffs)
+	elseif key == "buffOff" or key == "buffNames" then   -- (2.1.28: Which Buffs; 2.1.106: Buffs By Name)
 		Refresh("buffs", true)
+		if key == "buffNames" then
+			Refresh("weapon", true)   -- (a typed oil, stone or poison is Weapon Buffs')
+		end
 	elseif key == "groupBuffOff" then
 		Refresh("groupBuffs", true)
 	elseif key == "trackPick" or key == "trackNames" then   -- (2.1.104: Which Tracking; 2.1.105: Track By Name)

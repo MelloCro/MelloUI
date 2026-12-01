@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.106
+
+- Reminders: Buffs By Name, under Quality of Life > Reminders. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs reminds you when it is missing. Every rank counts, an item is reminded while you carry one, and a click uses it.
+- Reminders: a weapon's oil, sharpening stone or poison can be typed into Buffs By Name too. Pick the hand it goes on (main hand, off hand or both): Weapon Buffs then reminds you about that one on that hand, and a click puts it on the right weapon.
+- Reminders: Your Buffs no longer asks for a buff that cannot go on with one you have. Only one plain intellect, stamina, spirit, strength or agility buff stays on at a time, whether from a scroll, an elixir or a class buff such as Arcane Intellect: with one on, the others of that stat are not asked.
+- Reminders: Track By Name now says when a typed name is not a tracking your character knows.
+- Fixed: an error when your target cast a spell with Oldschool's Frame Set on.
+
 ## 2.1.105
 
 - Reminders: every reminder by your portrait now sits in one place, under Quality of Life > Reminders: Your Buffs, Which Buffs, Weapon Buffs, Well Fed, Bags Almost Full, Talent Points and Tracking (they were on the Widgets tab).
