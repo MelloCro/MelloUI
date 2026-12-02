@@ -1405,6 +1405,8 @@ Lang:Add("deDE", {
 	["Forget"] = "Vergessen",
 	["Bank by Kind"] = "Bank nach Art",
 	["Your bank sorted by the same kinds as your bags. Off: the game's grid."] = "Deine Bank nach denselben Arten sortiert wie deine Taschen. Aus: das Raster des Spiels.",
+	["Deposit By Kind"] = "Einlagern nach Art", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds."] = "Zwei Buttons in der Bank und der Gildenbank. Einlagern bewegt jeden Stapel der angehakten Arten aus deinen Taschen hinein, Entnehmen bewegt seine eigenen angehakten Arten heraus. Der Pfeil neben einem Button wählt seine Arten aus.", -- draft
 	["Recent Lasts"] = "„Neu“ hält",
 	["How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes."] = "Wie lange neue Gegenstände unter Neu bleiben: bis du die Taschen schließt, bis du auf sie zeigst oder 5 Minuten.",
 	["Until The Bags Close"] = "Bis die Taschen schließen",
@@ -2523,12 +2525,6 @@ Lang:Add("deDE", {
 	["Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot."] = "Erinnerungen: Ausrüstungsverzauberungen (zuerst aus) sagt dir, wenn einem getragenen Gegenstand die Verzauberung fehlt, die du für seinen Platz festgelegt hast.", -- draft
 	["Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons."] = "Waffenbuffs: auch die Waffenverzauberungen eines Schamanen, neben Wetzsteinen, Gewichtssteinen, Ölen und Giften.", -- draft
 	["Fixed: Find Treasure was missing from Which Tracking."] = "Behoben: Schatzsuche fehlte bei Welches Aufspüren.", -- draft
-	["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "Karte: Halte Umschalt über einem Questziel für seine Details, Stufe, Abgabe und Questreihe, wie bei Questies Symbolen.", -- draft
-	["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "Karte: Zephras' Insel schwebt in den Wolken, flüssigeres Zoomen, mehr Straßen und Pfade, Sumpfwasser dunkel wie im Spiel, Mauern, Zelte, Hütten und Ruinen aus der Nähe.", -- draft
-	["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "Erinnerungen: Eine neue Erinnerung Aufspüren (zuerst aus) sagt dir, wenn Mineraliensuche, Kräutersuche oder dein anderes Aufspüren aus ist.", -- draft
-	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Behoben: Erinnerungen, Widgets und die Dienst-Knöpfe unter der Minikarte leuchten in voller Größe und in ihrer eigenen Form auf, und das Leuchten über Schlachtzugsfenstern passt wieder zum Fenster.", -- draft
-	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Einheitenfenster: Ist das Ziel des Ziels verschoben, bleibt das Porträt des Spiels nicht mehr an seiner alten Stelle stehen.", -- draft
-	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Controller: Der Bericht von /mellobug passt jetzt in einen Kommentar; /mellobug full zeigt weiterhin alles.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",
 	["open or close this window"] = "dieses Fenster öffnen oder schließen",
@@ -3242,24 +3238,6 @@ Lang:Add("deDE", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Stellt dieses Rezept so oft her, wie die Zahl daneben sagt. Das Spiel bietet für ein Rezept ohne Reagenzien kein Alle herstellen an.", -- draft
 	["How Many"] = "Wie viele", -- draft
-	["Deposit By Kind"] = "Einlagern nach Art", -- draft
-	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Zwei Buttons in der Bank und der Gildenbank. Einlagern bewegt jeden Stapel der angehakten Arten aus deinen Taschen hinein, Entnehmen bewegt seine eigenen angehakten Arten heraus. Rechtsklicke einen Button, um seine Arten auszuwählen.", -- draft
-	["Deposit"] = "Einlagern", -- draft
-	["Take Out"] = "Entnehmen", -- draft
-	["Deposit Items"] = "Gegenstände einlagern", -- draft
-	["Take Out Items"] = "Gegenstände entnehmen", -- draft
-	["Deposit moves these kinds"] = "Einlagern bewegt diese Arten", -- draft
-	["Take Out moves these kinds"] = "Entnehmen bewegt diese Arten", -- draft
-	["Moves every stack of the ticked kinds from your bags into this bank."] = "Bewegt jeden Stapel der angehakten Arten aus deinen Taschen in diese Bank.", -- draft
-	["Moves every stack of the ticked kinds from this bank into your bags."] = "Bewegt jeden Stapel der angehakten Arten aus dieser Bank in deine Taschen.", -- draft
-	["Right-click: pick the kinds."] = "Rechtsklick: Arten auswählen.", -- draft
-	["Other Kinds"] = "Andere Arten", -- draft
-	["Other Trade Goods"] = "Andere Handwerkswaren", -- draft
-	["No kind is ticked. Right-click the button to pick the kinds."] = "Keine Art ist angehakt. Rechtsklicke den Button, um die Arten auszuwählen.", -- draft
-	["Nothing of the ticked kinds to move."] = "Nichts von den angehakten Arten zu bewegen.", -- draft
-	["Deposited %d stacks."] = "%d Stapel eingelagert.", -- draft
-	["Took out %d stacks."] = "%d Stapel entnommen.", -- draft
-	["%d stacks stayed: no room."] = "%d Stapel blieben: kein Platz.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "Von %d bis %d. Das Mausrad ändert die Zahl.", -- draft
 	-- Modules/Services.lua
 	["%d,%d km"] = "%d,%d km", -- draft
@@ -3601,6 +3579,24 @@ Lang:Add("deDE", {
 	["Junk"] = "Plunder",
 	["Empty"] = "Leer",
 	["Bag window: no two items in one row to move -- put some in your bags first."] = "Taschenfenster: Keine zwei Gegenstände in einer Reihe zum Verschieben -- leg erst welche in deine Taschen.",
+	["Meat"] = "Fleisch",
+	["Deposit"] = "Einlagern", -- draft
+	["Take Out"] = "Entnehmen", -- draft
+	["Deposit Items"] = "Einlagern", -- draft
+	["Take Out Items"] = "Entnehmen", -- draft
+	["Deposit moves these kinds"] = "Einlagern bewegt diese Arten", -- draft
+	["Take Out moves these kinds"] = "Entnehmen bewegt diese Arten", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Bewegt jeden Stapel der angehakten Arten aus deinen Taschen in diese Bank.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Bewegt jeden Stapel der angehakten Arten aus dieser Bank in deine Taschen.", -- draft
+	["Right-click: pick the kinds."] = "Rechtsklick: Arten auswählen.", -- draft
+	["Other Kinds"] = "Andere Arten", -- draft
+	["Other Trade Goods"] = "Andere Handwerkswaren", -- draft
+	["No kind is ticked. Click the arrow next to the button to pick the kinds."] = "Keine Art ist angehakt. Klicke auf den Pfeil neben dem Button, um die Arten auszuwählen.", -- draft
+	["Click to pick the kinds."] = "Klicken, um die Arten auszuwählen.", -- draft
+	["Nothing of the ticked kinds to move."] = "Nichts von den angehakten Arten zu bewegen.", -- draft
+	["Deposited %d stacks."] = "%d Stapel eingelagert.", -- draft
+	["Took out %d stacks."] = "%d Stapel entnommen.", -- draft
+	["%d stacks stayed: no room."] = "%d Stapel blieben: kein Platz.", -- draft
 	-- Modules/QuestTracker.lua
 	["Stop Voice-Over"] = "Vertonung stoppen", -- draft
 	["Play Voice-Over"] = "Vertonung abspielen", -- draft
@@ -4046,7 +4042,6 @@ Lang:Add("deDE", {
 	["bullets"] = "Kugeln",
 	["Class reagents"] = "Klassenreagenzien",
 	["reagents"] = "Reagenzien",
-	["Meat"] = "Fleisch",
 	["Fish"] = "Fisch",
 	["Cheese"] = "Käse",
 	["Bread"] = "Brot",
@@ -4435,6 +4430,7 @@ Lang:Add("deDE", {
 -- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "Controller: MelloUIs Kopierfenster nimmt der Chatzeile des Spiels die Tastatur nicht mehr weg. Klicke auf den Text, um ihn zu markieren.", -- draft
 -- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "Controller: Ein Lua-Fehler eines Addons führt nicht mehr zu blockierten Controller-Tasten. Solange die Controller-Oberfläche an ist, hält MelloUI Fehler vom Fehlerfenster des Spiels fern und listet sie in /mellobug.", -- draft
 -- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Controller: Links und Namen in MelloUIs Chat öffnen nicht mehr die Fenster des Spiels, was die Tasten des Controllers blockierte.", -- draft
+-- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Controller: Der Bericht von /mellobug passt jetzt in einen Kommentar; /mellobug full zeigt weiterhin alles.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "Controller: Das Steuerkreuz überspringt den Schließen-Knopf und die Reiter eines Fensters (B schließt, LB / RB wechseln die Reiter), und ein Mausklick auf den MelloUI-Knopf unter dem Spielmenü schließt das Menü.", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "Controller: Der gelbe Zeiger des Spiels erscheint nicht mehr über MelloUIs Fenstern, und die Tastenhinweise sind mittig und besser lesbar.", -- draft
 -- stale: ["Cooldown Timers: Numbers In Fights can hide the game's countdown in fights, and Sweep Darkness makes the sweep darker."] = "Abklingzeit-Timer: Zahlen im Kampf kann den Countdown des Spiels im Kampf ausblenden, und Dunkelheit des Schattens macht den Schatten dunkler.", -- draft
@@ -4571,6 +4567,7 @@ Lang:Add("deDE", {
 -- stale: ["Fixed: on Oldschool's frames the power bar keeps a small gap under the health bar, and the target's lines up with it."] = "Behoben: Auf Oldschools Rahmen hält die Ressourcenleiste einen kleinen Abstand unter der Gesundheitsleiste, und die des Ziels schließt bündig mit ihr ab.", -- draft
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "Behoben: Gruppen-, Schlachtzugs- und andere Einheitenfenster zeigen für tote Spieler und Geister jetzt leere Gesundheits- und Energieleisten.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "Behoben: Die Markierungen der Questgeber auf MelloUIs Karte erscheinen nicht mehr als verzerrte gelbe Flecken.", -- draft
+-- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Behoben: Erinnerungen, Widgets und die Dienst-Knöpfe unter der Minikarte leuchten in voller Größe und in ihrer eigenen Form auf, und das Leuchten über Schlachtzugsfenstern passt wieder zum Fenster.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "Behoben: Die Reiter für Rucksack und Reagenzientasche neben dem Taschenfenster zeigen wieder ihre Symbole.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "Behoben: Die Einstellung Namen wirkt jetzt in der minimalen Chatansicht und im Flüsterfenster.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "Behoben: die Weltmarkierung bei einem Leitfaden-Schritt direkt neben dir; die Klassenquests der Questliste; Gegenstandsqualität und wiederholte Bosse in Dungeon-Info.", -- draft
@@ -4767,6 +4764,7 @@ Lang:Add("deDE", {
 -- stale: ["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "Karte: Nur die verfolgten Quests und Nur die verfolgte Quest ändern die offene Karte sofort.", -- draft
 -- stale: ["Map: Painted map on the map's layers page brings back the game's map art."] = "Karte: „Gemalte Karte“ auf der Ebenenseite der Karte bringt die Kartengrafik des Spiels zurück.", -- draft
 -- stale: ["Map: Questie's flight master icons stay hidden while the map's Flight masters layer shows MelloUI's own."] = "Karte: Questies Flugmeister-Symbole bleiben verborgen, solange die Ebene Flugmeister der Karte MelloUIs eigene zeigt.",
+-- stale: ["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "Karte: Zephras' Insel schwebt in den Wolken, flüssigeres Zoomen, mehr Straßen und Pfade, Sumpfwasser dunkel wie im Spiel, Mauern, Zelte, Hütten und Ruinen aus der Nähe.", -- draft
 -- stale: ["Map: a Fog Of War option keeps the places you haven't explored hidden on the map, as on the game's own world map, until you walk there."] = "Karte: Die Option Nebel des Krieges hält Orte, die du noch nicht erkundet hast, auf der Karte verborgen wie auf der Weltkarte des Spiels, bis du dort hingehst.",
 -- stale: ["Map: a Map Coordinates option shows your coordinates in the line under the map, and the mouse's while it is over the map."] = "Karte: Die Option Kartenkoordinaten zeigt deine Koordinaten in der Zeile unter der Karte und die der Maus, solange sie über der Karte ist.",
 -- stale: ["Map: a Rares switch in Map Layers for the rares of HandyNotes plugins."] = "Karte: ein Schalter „Seltene Gegner“ in den Kartenebenen für die seltenen Gegner von HandyNotes-Plugins.", -- draft
@@ -4779,6 +4777,7 @@ Lang:Add("deDE", {
 -- stale: ["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Karte: Jeder Eingang eines Dungeons wird gezeigt, etwa Uldamans Seiteneingang.", -- draft
 -- stale: ["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Karte: weniger Markierungen beim Herauszoomen, keine übereinandergestapelten Markierungen mehr, die Dienste einer Stadt in einer gesammelt.", -- draft
 -- stale: ["Map: flight masters no longer show twice with HandyNotes: WoW Forever."] = "Karte: Flugmeister erscheinen mit HandyNotes: WoW Forever nicht mehr doppelt.", -- draft
+-- stale: ["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "Karte: Halte Umschalt über einem Questziel für seine Details, Stufe, Abgabe und Questreihe, wie bei Questies Symbolen.", -- draft
 -- stale: ["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "Karte: In einem Schlachtfeld zeigen seine Basen, Türme und Lager, wer sie hält, wie auf der Karte des Spiels.", -- draft
 -- stale: ["Map: inside a battleground, the map shows you, your group and the battleground's flags."] = "Karte: In einem Schlachtfeld zeigt die Karte dich, deine Gruppe und die Flaggen des Schlachtfelds.", -- draft
 -- stale: ["Map: on a battleground's map, hover a group member's dot to see their name."] = "Karte: Auf der Karte eines Schlachtfelds zeigt der Mauszeiger über dem Punkt eines Gruppenmitglieds dessen Namen.", -- draft
@@ -4880,6 +4879,7 @@ Lang:Add("deDE", {
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "Neu: Schwächungen getrennt auf der Seite Stärkungen: Deine Schwächungen bekommen ihren eigenen Platz und eigene Reihen.", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "Neu: ein Schalter für die Aktionsleisten auf der Seite Leisten.", -- draft
 -- stale: ["No Edit Mode change"] = "Keine Änderung am Bearbeitungsmodus", -- draft
+-- stale: ["No kind is ticked. Right-click the button to pick the kinds."] = "Keine Art ist angehakt. Rechtsklicke den Button, um die Arten auszuwählen.", -- draft
 -- stale: ["No longer used: the swing timers have a round rim and a flat bar and wear no frame, so this changes nothing."] = "Nicht mehr benutzt: Die Swing-Timer haben einen runden Rand und einen flachen Balken und tragen keinen Rahmen, also ändert dies nichts.", -- draft
 -- stale: ["No names here yet. They show up with each MelloUI update."] = "Noch keine Namen hier. Sie erscheinen mit jedem MelloUI-Update.", -- draft
 -- stale: ["No reskin, features on"] = "Kein Skin, Funktionen an", -- draft
@@ -5028,6 +5028,7 @@ Lang:Add("deDE", {
 -- stale: ["Remind you when your gear is wearing out. Broken gear goes to the top of the list."] = "Erinnert dich, wenn deine Ausrüstung verschleißt. Kaputte Ausrüstung steht oben auf der Liste.", -- draft
 -- stale: ["Reminders & Widgets"] = "Erinnerungen & Widgets", -- draft
 -- stale: ["Reminders: Which Buffs (Widgets tab): switch single buffs off, each with its own switch for you and one for the group, so you are only reminded about the ones you want."] = "Erinnerungen: Welche Stärkungszauber (Reiter Widgets): Schalte einzelne Stärkungszauber aus, jeder mit eigenem Schalter für dich und für die Gruppe, damit du nur an die erinnert wirst, die du willst.", -- draft
+-- stale: ["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "Erinnerungen: Eine neue Erinnerung Aufspüren (zuerst aus) sagt dir, wenn Mineraliensuche, Kräutersuche oder dein anderes Aufspüren aus ist.", -- draft
 -- stale: ["Remove the gold and bronze colours so the art becomes grey before it is darkened."] = "Entfernt die Gold- und Bronzetöne, damit die Grafik grau wird, bevor sie abgedunkelt wird.", -- draft
 -- stale: ["Repair all equipped and carried items when a merchant that can repair is opened."] = "Repariert alle angelegten und mitgeführten Gegenstände, wenn ein Händler geöffnet wird, der reparieren kann.", -- draft
 -- stale: ["Repair your gear and sell junk automatically at a merchant."] = "Repariert deine Ausrüstung und verkauft Plunder automatisch bei einem Händler.", -- draft
@@ -5369,6 +5370,7 @@ Lang:Add("deDE", {
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "Tooltip: eine Rahmen-Auswahl für den dunklen Hintergrund: Dunkel, der des Spiels, keiner oder ein SharedMedia-Rahmen. SharedMedia-Hintergründe gehen für Tooltips, den Chat und Gruppen- und Schlachtzugsfenster.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "Tooltips färben Gilden, Fraktionen, Stufen und Questziele. Die Makro-Sicherung ist weg: Das Spiel behält deine Einstellungen.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "Tooltips: Mit Questie und Polestar stehen die Questziele einer Kreatur nicht mehr doppelt da. Questies Zeilen gelten, und MelloUIs eigene Gegenstandszeile tritt auch für Questie zurück.", -- draft
+-- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Zwei Buttons in der Bank und der Gildenbank. Einlagern bewegt jeden Stapel der angehakten Arten aus deinen Taschen hinein, Entnehmen bewegt seine eigenen angehakten Arten heraus. Rechtsklicke einen Button, um seine Arten auszuwählen.", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "Gib einen Stärkungszauber ein oder einen Gegenstand, der einen gibt, etwa eine Schriftrolle, ein Elixier oder Essen. Deine Stärkungszauber achtet dann auch darauf. Jeder Rang zählt. An einen Gegenstand wirst du erinnert, solange du einen dabeihast, und ein Klick benutzt ihn.", -- draft
 -- stale: ["Type a name for the imported profile first, then click Import as."] = "Gib zuerst einen Namen für das importierte Profil ein und klicke dann auf „Importieren als“.",
 -- stale: ["UI Shade now covers the Personal Display, with its own switch and the Shade Strength slider."] = "Der UI-Schatten umfasst jetzt die persönliche Anzeige, mit eigenem Schalter und dem Regler für die Schattenstärke.", -- draft
@@ -5378,6 +5380,7 @@ Lang:Add("deDE", {
 -- stale: ["Unit Frame Tweaks"] = "Einheitenfenster-Anpassungen", -- draft
 -- stale: ["Unit Frames, Nameplates and Action Bars: each switch now turns off everything MelloUI shows there, the rest keeps working."] = "Einheitenfenster, Namensplaketten und Aktionsleisten: Jeder Schalter schaltet jetzt alles ab, was MelloUI dort zeigt, der Rest funktioniert weiter.", -- draft
 -- stale: ["Unit Frames: XP Gain -- the stretch of the experience bar you just gained lights up as a light runs along it."] = "Einheitenfenster: Erfahrungsgewinn -- das eben gewonnene Stück der Erfahrungsleiste leuchtet auf, während ein Licht es entlangläuft.", -- draft
+-- stale: ["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Einheitenfenster: Ist das Ziel des Ziels verschoben, bleibt das Porträt des Spiels nicht mehr an seiner alten Stelle stehen.", -- draft
 -- stale: ["Unit frames: PvP badge, Status glow and Combat glow are shown and hidden with their Show switch in the Parts list."] = "Einheitenrahmen: PvP-Abzeichen, Statusleuchten und Kampfleuchten werden mit ihrem Schalter „Zeigen“ in der Teileliste ein- und ausgeblendet.", -- draft
 -- stale: ["Use No reskin"] = "„Kein Skin“ nutzen", -- draft
 -- stale: ["Weapon Buffs watches that one."] = "Darauf achtet schon Waffenbuffs.", -- draft

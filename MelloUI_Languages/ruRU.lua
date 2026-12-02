@@ -1403,6 +1403,8 @@ Lang:Add("ruRU", {
 	["Forget"] = "Забыть", -- draft
 	["Bank by Kind"] = "Банк по видам", -- draft
 	["Your bank sorted by the same kinds as your bags. Off: the game's grid."] = "Банк по тем же видам, что и сумки. Выкл.: сетка игры.", -- draft
+	["Deposit By Kind"] = "Вклад по видам", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Стрелка рядом с кнопкой выбирает её виды.", -- draft
 	["Recent Lasts"] = "Срок «Недавнего»", -- draft
 	["How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes."] = "Сколько новые предметы остаются в «Недавних»: до закрытия сумок, пока не наведёте, или 5 минут.", -- draft
 	["Until The Bags Close"] = "Пока сумки не закрыты", -- draft
@@ -2516,12 +2518,6 @@ Lang:Add("ruRU", {
 	["Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot."] = "Напоминания: «Чары снаряжения» (сначала выключено) сообщают, когда на надетом предмете нет чар, заданных для его ячейки.", -- draft
 	["Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons."] = "Усиления оружия: теперь и чары оружия шамана, наряду с точильными камнями, грузиками, маслами и ядами.", -- draft
 	["Fixed: Find Treasure was missing from Which Tracking."] = "Исправлено: в «Какое выслеживание» не было Поиска сокровищ.", -- draft
-	["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "Карта: удерживайте Shift над целью задания, чтобы увидеть подробности, уровень, кому сдать и цепочку, как у значков Questie.", -- draft
-	["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "Карта: остров Зефрас парит в облаках, плавное масштабирование, больше дорог и троп, болотная вода тёмная, как в игре, стены, шатры, хижины и руины вблизи.", -- draft
-	["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "Напоминания: новое напоминание «Выслеживание» (сначала выключено) сообщает, когда Поиск минералов, Поиск трав или другое выслеживание выключено.", -- draft
-	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Исправлено: напоминания, виджеты и кнопки услуг под миникартой подсвечиваются в полный размер и своей формой, а подсветка рамок рейда при наведении снова совпадает с рамкой.", -- draft
-	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Рамки юнитов: если цель цели перемещена, игровой портрет больше не остаётся на старом месте.", -- draft
-	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Геймпад: отчёт /mellobug теперь помещается в один комментарий; /mellobug full по-прежнему показывает всё.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
 	["open or close this window"] = "открыть или закрыть это окно", -- draft
@@ -3078,24 +3074,6 @@ Lang:Add("ruRU", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Создаёт по этому рецепту столько раз, сколько указано рядом. Игра не предлагает «Создать все» для рецепта без реагентов.", -- draft
 	["How Many"] = "Сколько", -- draft
-	["Deposit By Kind"] = "Вклад по видам", -- draft
-	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Щёлкните кнопку правой кнопкой, чтобы выбрать её виды.", -- draft
-	["Deposit"] = "Положить", -- draft
-	["Take Out"] = "Забрать", -- draft
-	["Deposit Items"] = "Положить предметы", -- draft
-	["Take Out Items"] = "Забрать предметы", -- draft
-	["Deposit moves these kinds"] = "«Положить» переносит эти виды", -- draft
-	["Take Out moves these kinds"] = "«Забрать» переносит эти виды", -- draft
-	["Moves every stack of the ticked kinds from your bags into this bank."] = "Переносит все стопки отмеченных видов из сумок в этот банк.", -- draft
-	["Moves every stack of the ticked kinds from this bank into your bags."] = "Переносит все стопки отмеченных видов из этого банка в сумки.", -- draft
-	["Right-click: pick the kinds."] = "ПКМ: выбрать виды.", -- draft
-	["Other Kinds"] = "Другие виды", -- draft
-	["Other Trade Goods"] = "Другие хозяйственные товары", -- draft
-	["No kind is ticked. Right-click the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните кнопку правой кнопкой, чтобы выбрать виды.", -- draft
-	["Nothing of the ticked kinds to move."] = "Нет предметов отмеченных видов для переноса.", -- draft
-	["Deposited %d stacks."] = "Положено стопок: %d.", -- draft
-	["Took out %d stacks."] = "Забрано стопок: %d.", -- draft
-	["%d stacks stayed: no room."] = "Осталось стопок: %d, нет места.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "От %d до %d. Колесо мыши меняет число.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "Правая рука", -- draft
@@ -3171,6 +3149,23 @@ Lang:Add("ruRU", {
 	["Every sound Custom Sounds plays, yours to change: MelloUI's sound, the game's own, none, or any sound from SharedMedia, your own files included. A pick plays in every skin. Add your own files with the guide:"] = "Любой звук, который играют «Свои звуки», можно сменить: звук MelloUI, звук игры, тишина или любой звук из SharedMedia, включая ваши файлы. Выбор звучит в любом облике. Свои файлы добавьте по руководству:", -- draft
 	-- Modules/BagWindow.lua
 	["The bag window's options: its kinds and its layout (Windows > Bags)."] = "Настройки окна сумок: его типы и раскладка (Окна > Сумки).", -- draft
+	["Deposit"] = "Положить", -- draft
+	["Take Out"] = "Забрать", -- draft
+	["Deposit Items"] = "Положить предметы", -- draft
+	["Take Out Items"] = "Забрать предметы", -- draft
+	["Deposit moves these kinds"] = "«Положить» переносит эти виды", -- draft
+	["Take Out moves these kinds"] = "«Забрать» переносит эти виды", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Переносит все стопки отмеченных видов из сумок в этот банк.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Переносит все стопки отмеченных видов из этого банка в сумки.", -- draft
+	["Right-click: pick the kinds."] = "ПКМ: выбрать виды.", -- draft
+	["Other Kinds"] = "Другие виды", -- draft
+	["Other Trade Goods"] = "Другие хозяйственные товары", -- draft
+	["No kind is ticked. Click the arrow next to the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните стрелку рядом с кнопкой, чтобы выбрать виды.", -- draft
+	["Click to pick the kinds."] = "Щёлкните, чтобы выбрать виды.", -- draft
+	["Nothing of the ticked kinds to move."] = "Нет предметов отмеченных видов для переноса.", -- draft
+	["Deposited %d stacks."] = "Положено стопок: %d.", -- draft
+	["Took out %d stacks."] = "Забрано стопок: %d.", -- draft
+	["%d stacks stayed: no room."] = "Осталось стопок: %d, нет места.", -- draft
 	-- Modules/QuestTracker.lua
 	["Stop Voice-Over"] = "Озвучка: стоп", -- draft
 	["Play Voice-Over"] = "Озвучка: играть", -- draft
@@ -3534,6 +3529,7 @@ Lang:Add("ruRU", {
 -- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "Контроллер: окно копирования MelloUI больше не забирает клавиатуру у строки чата игры. Щёлкните по тексту, чтобы выделить его.", -- draft
 -- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "Контроллер: ошибка Lua в любом аддоне больше не приводит к заблокированным кнопкам контроллера. Пока включён интерфейс контроллера, MelloUI не пускает ошибки в окно ошибок игры и перечисляет их в /mellobug.", -- draft
 -- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Контроллер: ссылки и имена в чате MelloUI больше не открывают окна игры, из-за чего блокировались кнопки контроллера.", -- draft
+-- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Геймпад: отчёт /mellobug теперь помещается в один комментарий; /mellobug full по-прежнему показывает всё.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "Контроллер: крестовина пропускает кнопку закрытия и вкладки окна (B закрывает, LB / RB переключают вкладки), а щелчок мышью по кнопке MelloUI под игровым меню закрывает меню.", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "Контроллер: жёлтый указатель игры больше не показывается поверх окон MelloUI, а подсказки кнопок выровнены по центру и читаются лучше.", -- draft
 -- stale: ["Cooldown Timers: Numbers In Fights can hide the game's countdown in fights, and Sweep Darkness makes the sweep darker."] = "Таймеры восстановления: «Цифры в бою» могут скрыть отсчёт игры в бою, а «Темнота заливки» делает заливку темнее.", -- draft
@@ -3667,6 +3663,7 @@ Lang:Add("ruRU", {
 -- stale: ["Fixed: on Oldschool's frames the power bar keeps a small gap under the health bar, and the target's lines up with it."] = "Исправлено: на рамках Oldschool полоса ресурса держит небольшой зазор под полосой здоровья, а у цели она выровнена по ней.", -- draft
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "Исправлено: рамки группы, рейда и другие рамки теперь показывают пустые полосы здоровья и ресурса у мёртвых игроков и духов.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "Исправлено: метки квестодателей на карте MelloUI больше не выглядят растянутыми жёлтыми пятнами.", -- draft
+-- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Исправлено: напоминания, виджеты и кнопки услуг под миникартой подсвечиваются в полный размер и своей формой, а подсветка рамок рейда при наведении снова совпадает с рамкой.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "Исправлено: вкладки рюкзака и сумки для реагентов рядом с окном сумок снова показывают свои значки.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "Исправлено: настройка «Имена» теперь работает в минимальном виде чата и в окне шёпота.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "Исправлено: мировой маркер на шаге гида рядом с вами; классовые задания в списке заданий; качество предметов и повторяющиеся боссы в «Сведениях о подземельях».", -- draft
@@ -3859,6 +3856,7 @@ Lang:Add("ruRU", {
 -- stale: ["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "Карта: «Только отслеживаемые задания» и «Только выбранное задание» сразу меняют открытую карту.", -- draft
 -- stale: ["Map: Painted map on the map's layers page brings back the game's map art."] = "Карта: «Нарисованная карта» на странице слоёв карты возвращает рисунок карты из игры.", -- draft
 -- stale: ["Map: Questie's flight master icons stay hidden while the map's Flight masters layer shows MelloUI's own."] = "Карта: значки распорядителей полётов Questie скрыты, пока слой карты «Распорядители полётов» показывает собственные значки MelloUI.", -- draft
+-- stale: ["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "Карта: остров Зефрас парит в облаках, плавное масштабирование, больше дорог и троп, болотная вода тёмная, как в игре, стены, шатры, хижины и руины вблизи.", -- draft
 -- stale: ["Map: a Fog Of War option keeps the places you haven't explored hidden on the map, as on the game's own world map, until you walk there."] = "Карта: параметр «Туман войны» скрывает на карте неисследованные места, как на карте мира в игре, пока вы туда не дойдёте.", -- draft
 -- stale: ["Map: a Map Coordinates option shows your coordinates in the line under the map, and the mouse's while it is over the map."] = "Карта: параметр «Координаты на карте» показывает ваши координаты в строке под картой и координаты курсора, пока он над картой.", -- draft
 -- stale: ["Map: a Rares switch in Map Layers for the rares of HandyNotes plugins."] = "Карта: переключатель «Редкие» в слоях карты для редких существ из плагинов HandyNotes.", -- draft
@@ -3871,6 +3869,7 @@ Lang:Add("ruRU", {
 -- stale: ["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Карта: показываются все входы подземелья, например боковой вход в Ульдаман.", -- draft
 -- stale: ["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Карта: меньше меток при отдалении, метки больше не громоздятся друг на друга, услуги города собраны в одну.", -- draft
 -- stale: ["Map: flight masters no longer show twice with HandyNotes: WoW Forever."] = "Карта: распорядители полётов больше не показываются дважды с HandyNotes: WoW Forever.", -- draft
+-- stale: ["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "Карта: удерживайте Shift над целью задания, чтобы увидеть подробности, уровень, кому сдать и цепочку, как у значков Questie.", -- draft
 -- stale: ["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "Карта: на поле боя его базы, башни и лагеря показывают, кто ими владеет, как на карте самой игры.", -- draft
 -- stale: ["Map: inside a battleground, the map shows you, your group and the battleground's flags."] = "Карта: на поле боя карта показывает вас, вашу группу и флаги поля боя.", -- draft
 -- stale: ["Map: on a battleground's map, hover a group member's dot to see their name."] = "Карта: на карте поля боя наведите курсор на точку участника группы, чтобы увидеть его имя.", -- draft
@@ -3972,6 +3971,7 @@ Lang:Add("ruRU", {
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "Новое: «Отдельные отрицательные эффекты» на странице положительных эффектов: у ваших отрицательных эффектов своё место и ряды.", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "Новое: переключатель панелей действий на странице «Панели».", -- draft
 -- stale: ["No Edit Mode change"] = "Без изменений в режиме редактирования", -- draft
+-- stale: ["No kind is ticked. Right-click the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните кнопку правой кнопкой, чтобы выбрать виды.", -- draft
 -- stale: ["No longer used: the swing timers have a round rim and a flat bar and wear no frame, so this changes nothing."] = "Больше не используется: у таймеров удара круглая окантовка и плоская полоса без рамки, так что это ничего не меняет.", -- draft
 -- stale: ["No names here yet. They show up with each MelloUI update."] = "Здесь пока нет имён. Они появляются с каждым обновлением MelloUI.", -- draft
 -- stale: ["No reskin, features on"] = "Без облика, функции включены", -- draft
@@ -4118,6 +4118,7 @@ Lang:Add("ruRU", {
 -- stale: ["Remind you when your gear is wearing out. Broken gear goes to the top of the list."] = "Напоминает, когда снаряжение изнашивается. Сломанное снаряжение идёт в начало списка.", -- draft
 -- stale: ["Reminders & Widgets"] = "Напоминания и виджеты", -- draft
 -- stale: ["Reminders: Which Buffs (Widgets tab): switch single buffs off, each with its own switch for you and one for the group, so you are only reminded about the ones you want."] = "Напоминания: «Какие эффекты» (вкладка «Виджеты»): отключайте эффекты по одному, у каждого свой переключатель для вас и для группы, чтобы напоминания были только о нужных.", -- draft
+-- stale: ["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "Напоминания: новое напоминание «Выслеживание» (сначала выключено) сообщает, когда Поиск минералов, Поиск трав или другое выслеживание выключено.", -- draft
 -- stale: ["Remove the gold and bronze colours so the art becomes grey before it is darkened."] = "Убирает золотые и бронзовые цвета, чтобы оформление стало серым перед затемнением.", -- draft
 -- stale: ["Repair all equipped and carried items when a merchant that can repair is opened."] = "Чинит все надетые и носимые предметы, когда открывается торговец, умеющий чинить.", -- draft
 -- stale: ["Repair your gear and sell junk automatically at a merchant."] = "Автоматически чинит снаряжение и продаёт хлам у торговца.", -- draft
@@ -4450,6 +4451,7 @@ Lang:Add("ruRU", {
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "Подсказка: выбор рамки для тёмного фона: тёмная, игровая, без рамки или рамка SharedMedia. Фоны SharedMedia работают для подсказок, чата и рамок группы и рейда.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "Подсказки окрашивают гильдии, фракции, уровни и цели заданий. Резервной копии макросов больше нет: игра сама хранит ваши настройки.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "Подсказки: с Questie и Polestar цели задания у существа больше не показываются дважды. Остаются строки Questie, а собственная строка MelloUI на предмете тоже уступает Questie.", -- draft
+-- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Щёлкните кнопку правой кнопкой, чтобы выбрать её виды.", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "Введите положительный эффект или предмет, который его даёт, например свиток, эликсир или еду, и «Ваши положительные эффекты» будет следить и за ним. Учитывается любой ранг. О предмете напоминает, пока он есть в сумках, а щелчок использует его.", -- draft
 -- stale: ["Type a name for the imported profile first, then click Import as."] = "Сначала введите имя для импортируемого профиля, затем нажмите «Импортировать как».", -- draft
 -- stale: ["UI Shade now covers the Personal Display, with its own switch and the Shade Strength slider."] = "Тень интерфейса теперь охватывает личный дисплей, с отдельным переключателем и ползунком силы тени.", -- draft
@@ -4459,6 +4461,7 @@ Lang:Add("ruRU", {
 -- stale: ["Unit Frame Tweaks"] = "Доработки рамок", -- draft
 -- stale: ["Unit Frames, Nameplates and Action Bars: each switch now turns off everything MelloUI shows there, the rest keeps working."] = "Рамки юнитов, индикаторы здоровья и панели действий: каждый переключатель теперь отключает всё, что MelloUI там показывает, остальное продолжает работать.", -- draft
 -- stale: ["Unit Frames: XP Gain -- the stretch of the experience bar you just gained lights up as a light runs along it."] = "Рамки: «Получение опыта» — только что полученный отрезок индикатора опыта загорается, пока по нему пробегает свет.", -- draft
+-- stale: ["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Рамки юнитов: если цель цели перемещена, игровой портрет больше не остаётся на старом месте.", -- draft
 -- stale: ["Unit frames: PvP badge, Status glow and Combat glow are shown and hidden with their Show switch in the Parts list."] = "Рамки юнитов: значок PvP, свечение состояния и свечение боя показываются и скрываются переключателем «Показывать» в списке частей.", -- draft
 -- stale: ["Use No reskin"] = "Использовать «Без облика»", -- draft
 -- stale: ["Weapon Buffs watches that one."] = "За этим уже следит «Усиления оружия».", -- draft

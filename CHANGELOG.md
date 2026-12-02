@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.110
+
+- Bank: Deposit and Take Out each have a small arrow next to them. A click on it opens that button's list of kinds, so the list no longer hides behind a right-click. The right-click still works.
+- Fixed (guild bank): Deposit Items and Take Out Items stood on the start of the tab's Remaining Daily Withdrawals line. They are at the top left of the guild bank now, level with the search box.
+
 ## 2.1.109
 
 - Fixed (Offhand): with Offhand on two screens, a game window that had a saved place in MelloUI jumped between two places for as long as it was open, or opened partly off the screen. The game's own windows now stand where Offhand puts them while it spans two screens. The places MelloUI saved for them are kept for when Offhand is off.

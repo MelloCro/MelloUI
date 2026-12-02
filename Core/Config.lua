@@ -177,6 +177,10 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.110", lines = {
+		"Bank: Deposit and Take Out have a small arrow next to them that opens their list of kinds. Right-click still works.",
+		"Fixed (guild bank): Deposit Items and Take Out Items no longer cover the Remaining Daily Withdrawals line. They are at the top left now.",
+	} },
 	{ version = "2.1.109", lines = {
 		"Fixed (Offhand): game windows no longer jump between two places or open partly off the screen. With Offhand on two screens they stand where Offhand puts them.",
 		"Bank: Deposit and Take Out buttons in the bank and the guild bank move whole kinds at once (Cloth, Leather, Herb and the rest). Right-click a button to pick its kinds.",
@@ -208,13 +212,6 @@ local CHANGELOG = {
 		"Your Buffs no longer asks for a buff that cannot go on with one you have: one intellect, stamina, spirit, strength or agility buff stays on at a time.",
 		"Fixed: an error when your target cast a spell with Oldschool's Frame Set on.",
 	} },
-	{ version = "2.1.105", lines = {
-		"Reminders: every reminder by your portrait now sits under Quality of Life > Reminders: buffs, weapon, Well Fed, bags, talents and tracking.",
-		"Reminders: Track By Name adds any tracking by its name or spell ID.",
-		"Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot.",
-		"Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons.",
-		"Fixed: Find Treasure was missing from Which Tracking.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -225,11 +222,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.110"] = { "BagWindow.bulkMove", false },
 	["2.1.109"] = { false, "BagWindow.bulkMove", false },
 	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
 	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
-	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

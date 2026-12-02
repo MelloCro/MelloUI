@@ -1403,6 +1403,8 @@ Lang:Add("zhCN", {
 	["Forget"] = "忘记", -- draft
 	["Bank by Kind"] = "银行分类", -- draft
 	["Your bank sorted by the same kinds as your bags. Off: the game's grid."] = "银行按与背包相同的类别排序。关闭：游戏的网格。", -- draft
+	["Deposit By Kind"] = "按种类存入", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds."] = "银行和公会银行里的两个按钮。存入会把已勾选种类的每一组物品从背包移入，取出会把它自己勾选的种类移出。按钮旁的箭头用来选择它的种类。", -- draft
 	["Recent Lasts"] = "“最近”保留时长", -- draft
 	["How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes."] = "新物品在“最近”中停留多久：直到关闭背包、直到你指向它们，或 5 分钟。", -- draft
 	["Until The Bags Close"] = "直到关闭背包", -- draft
@@ -2516,12 +2518,6 @@ Lang:Add("zhCN", {
 	["Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot."] = "提醒：装备附魔（默认关闭）会在你穿戴的物品缺少你为该部位设定的附魔时提示。", -- draft
 	["Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons."] = "武器增益：除磨刀石、平衡石、油和毒药外，也提醒萨满的武器强化。", -- draft
 	["Fixed: Find Treasure was missing from Which Tracking."] = "修复：选择追踪中缺少寻找财宝。", -- draft
-	["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "地图：在任务目标上按住 Shift 可查看详情、等级、交付对象和系列任务，与 Questie 图标相同。", -- draft
-	["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "地图：泽弗拉斯岛漂浮在云中，缩放更流畅，更多道路和小径，沼泽水像游戏中一样深色，近看时有城墙、帐篷、小屋和废墟。", -- draft
-	["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "提醒：新的追踪提醒（默认关闭）会在寻找矿物、寻找草药或其他追踪未开启时提示你。", -- draft
-	["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "修复：提醒、小部件和小地图下方的服务按钮以完整大小和自身形状高亮，团队框架的鼠标悬停光晕再次贴合框架。", -- draft
-	["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "单位框体：移动目标的目标后，游戏自带的头像不再留在原来的位置。", -- draft
-	["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "手柄：/mellobug 的报告现在一条评论就能放下；/mellobug full 仍显示全部内容。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
 	["open or close this window"] = "打开或关闭此窗口", -- draft
@@ -3078,24 +3074,6 @@ Lang:Add("zhCN", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "按旁边的数字制作这个配方相应的次数。游戏不为无需材料的配方提供全部制作。", -- draft
 	["How Many"] = "数量", -- draft
-	["Deposit By Kind"] = "按种类存入", -- draft
-	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "银行和公会银行里的两个按钮。存入会把已勾选种类的每一组物品从背包移入，取出会把它自己勾选的种类移出。右键点击按钮来选择种类。", -- draft
-	["Deposit"] = "存入", -- draft
-	["Take Out"] = "取出", -- draft
-	["Deposit Items"] = "存入物品", -- draft
-	["Take Out Items"] = "取出物品", -- draft
-	["Deposit moves these kinds"] = "存入会移动这些种类", -- draft
-	["Take Out moves these kinds"] = "取出会移动这些种类", -- draft
-	["Moves every stack of the ticked kinds from your bags into this bank."] = "把已勾选种类的每一组物品从背包移入此银行。", -- draft
-	["Moves every stack of the ticked kinds from this bank into your bags."] = "把已勾选种类的每一组物品从此银行移入背包。", -- draft
-	["Right-click: pick the kinds."] = "右键点击：选择种类。", -- draft
-	["Other Kinds"] = "其他种类", -- draft
-	["Other Trade Goods"] = "其他商品", -- draft
-	["No kind is ticked. Right-click the button to pick the kinds."] = "没有勾选任何种类。右键点击按钮来选择种类。", -- draft
-	["Nothing of the ticked kinds to move."] = "没有可移动的已勾选种类物品。", -- draft
-	["Deposited %d stacks."] = "已存入 %d 组。", -- draft
-	["Took out %d stacks."] = "已取出 %d 组。", -- draft
-	["%d stacks stayed: no room."] = "%d 组留下：没有空间。", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "从 %d 到 %d。鼠标滚轮可以更改。", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "主手", -- draft
@@ -3171,6 +3149,23 @@ Lang:Add("zhCN", {
 	["Every sound Custom Sounds plays, yours to change: MelloUI's sound, the game's own, none, or any sound from SharedMedia, your own files included. A pick plays in every skin. Add your own files with the guide:"] = "自定义音效播放的每个音效都可以更改：MelloUI 的音效、游戏原声、无，或 SharedMedia 中的任何音效，包括你自己的文件。所选音效在所有外观风格中都会播放。按照指南添加你自己的文件：", -- draft
 	-- Modules/BagWindow.lua
 	["The bag window's options: its kinds and its layout (Windows > Bags)."] = "背包窗口的选项：它的类别和布局（窗口 > 背包）。", -- draft
+	["Deposit"] = "存入", -- draft
+	["Take Out"] = "取出", -- draft
+	["Deposit Items"] = "存入物品", -- draft
+	["Take Out Items"] = "取出物品", -- draft
+	["Deposit moves these kinds"] = "存入会移动这些种类", -- draft
+	["Take Out moves these kinds"] = "取出会移动这些种类", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "把已勾选种类的每一组物品从背包移入此银行。", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "把已勾选种类的每一组物品从此银行移入背包。", -- draft
+	["Right-click: pick the kinds."] = "右键点击：选择种类。", -- draft
+	["Other Kinds"] = "其他种类", -- draft
+	["Other Trade Goods"] = "其他商品", -- draft
+	["No kind is ticked. Click the arrow next to the button to pick the kinds."] = "没有勾选任何种类。点击按钮旁的箭头来选择种类。", -- draft
+	["Click to pick the kinds."] = "点击选择种类。", -- draft
+	["Nothing of the ticked kinds to move."] = "没有可移动的已勾选种类物品。", -- draft
+	["Deposited %d stacks."] = "已存入 %d 组。", -- draft
+	["Took out %d stacks."] = "已取出 %d 组。", -- draft
+	["%d stacks stayed: no room."] = "%d 组留下：没有空间。", -- draft
 	-- Modules/QuestTracker.lua
 	["Stop Voice-Over"] = "停止配音", -- draft
 	["Play Voice-Over"] = "播放配音", -- draft
@@ -3534,6 +3529,7 @@ Lang:Add("zhCN", {
 -- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "手柄：MelloUI 的复制窗口不再从游戏的聊天输入行抢走键盘。点击其中的文本即可选中。", -- draft
 -- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "手柄：任何插件的 Lua 错误都不会再导致手柄按键被阻止。手柄界面开启时，MelloUI 会把错误挡在游戏的错误窗口之外，并在 /mellobug 中列出。", -- draft
 -- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "手柄：MelloUI 聊天中的链接和名字不再打开游戏自带的窗口，此前这会导致手柄按键被阻止。", -- draft
+-- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "手柄：/mellobug 的报告现在一条评论就能放下；/mellobug full 仍显示全部内容。", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "手柄：方向键会跳过窗口的关闭按钮和标签页（B 关闭，LB / RB 切换标签页），用鼠标点击游戏菜单下方的 MelloUI 按钮会关闭菜单。", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "手柄：游戏的黄色指针不再显示在 MelloUI 窗口之上，按键提示已居中且更易辨认。", -- draft
 -- stale: ["Cooldown Timers: Numbers In Fights can hide the game's countdown in fights, and Sweep Darkness makes the sweep darker."] = "冷却计时：战斗中显示数字可在战斗中隐藏游戏的倒计时，扫过暗度可让扫过更暗。", -- draft
@@ -3667,6 +3663,7 @@ Lang:Add("zhCN", {
 -- stale: ["Fixed: on Oldschool's frames the power bar keeps a small gap under the health bar, and the target's lines up with it."] = "修复：Oldschool 框体上的能量条与生命条之间留出小间隙，目标的能量条也与生命条对齐。", -- draft
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "修复：小队、团队及其他单位框体现在会将死亡玩家和灵魂的生命条与能量条显示为空。", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "修复：MelloUI 地图上的任务发布者标记不再显示为拉伸的黄色色块。", -- draft
+-- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "修复：提醒、小部件和小地图下方的服务按钮以完整大小和自身形状高亮，团队框架的鼠标悬停光晕再次贴合框架。", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "修复：背包窗口旁的行囊和材料包标签页重新显示图标。", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "修复：名称设置现在对精简聊天视图和密语窗口生效。", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "修复：引导步骤就在身边时的世界标记；任务列表中的职业任务；地下城信息的物品品质和重复首领。", -- draft
@@ -3859,6 +3856,7 @@ Lang:Add("zhCN", {
 -- stale: ["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "地图：“仅追踪的任务”和“仅聚焦的任务”会立即改变已打开的地图。", -- draft
 -- stale: ["Map: Painted map on the map's layers page brings back the game's map art."] = "地图：地图图层页上的“手绘地图”可切换回游戏自带的地图美术。", -- draft
 -- stale: ["Map: Questie's flight master icons stay hidden while the map's Flight masters layer shows MelloUI's own."] = "地图：当地图的“飞行管理员”图层显示 MelloUI 自己的图标时，Questie 的飞行管理员图标会保持隐藏。", -- draft
+-- stale: ["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "地图：泽弗拉斯岛漂浮在云中，缩放更流畅，更多道路和小径，沼泽水像游戏中一样深色，近看时有城墙、帐篷、小屋和废墟。", -- draft
 -- stale: ["Map: a Fog Of War option keeps the places you haven't explored hidden on the map, as on the game's own world map, until you walk there."] = "地图：新增“战争迷雾”选项，你尚未探索的地方会在地图上保持隐藏，就像游戏自带的世界地图一样，直到你走到那里。", -- draft
 -- stale: ["Map: a Map Coordinates option shows your coordinates in the line under the map, and the mouse's while it is over the map."] = "地图：新增“地图坐标”选项，在地图下方的一行显示你的坐标，鼠标在地图上时还显示鼠标所在位置的坐标。", -- draft
 -- stale: ["Map: a Rares switch in Map Layers for the rares of HandyNotes plugins."] = "地图：地图图层中新增“稀有”开关，用于 HandyNotes 插件的稀有怪。", -- draft
@@ -3871,6 +3869,7 @@ Lang:Add("zhCN", {
 -- stale: ["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "地图：地下城的每个入口都会显示，比如奥达曼的侧门。", -- draft
 -- stale: ["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "地图：缩小时标记更少，标记不再堆叠，城镇的服务合并为一个。", -- draft
 -- stale: ["Map: flight masters no longer show twice with HandyNotes: WoW Forever."] = "地图：使用 HandyNotes: WoW Forever 时，飞行管理员不再重复显示。", -- draft
+-- stale: ["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "地图：在任务目标上按住 Shift 可查看详情、等级、交付对象和系列任务，与 Questie 图标相同。", -- draft
 -- stale: ["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "地图：在战场中，据点、哨塔和营地会显示由哪一方控制，与游戏自带的地图一样。", -- draft
 -- stale: ["Map: inside a battleground, the map shows you, your group and the battleground's flags."] = "地图：在战场中，地图会显示你、你的队伍和战场的旗帜。", -- draft
 -- stale: ["Map: on a battleground's map, hover a group member's dot to see their name."] = "地图：在战场地图上，将鼠标悬停在队伍成员的圆点上即可看到其名字。", -- draft
@@ -3972,6 +3971,7 @@ Lang:Add("zhCN", {
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "新增：增益页面的“分离减益效果”：你的减益效果拥有自己的位置和行。", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "新增：动作条页面上的动作条开关。", -- draft
 -- stale: ["No Edit Mode change"] = "编辑模式不变", -- draft
+-- stale: ["No kind is ticked. Right-click the button to pick the kinds."] = "没有勾选任何种类。右键点击按钮来选择种类。", -- draft
 -- stale: ["No longer used: the swing timers have a round rim and a flat bar and wear no frame, so this changes nothing."] = "不再使用：挥击计时条是圆形边缘加扁平条，没有边框，所以这一项不会改变任何东西。", -- draft
 -- stale: ["No names here yet. They show up with each MelloUI update."] = "这里还没有名字。它们会随每次 MelloUI 更新出现。", -- draft
 -- stale: ["No reskin, features on"] = "不换肤，开启功能", -- draft
@@ -4118,6 +4118,7 @@ Lang:Add("zhCN", {
 -- stale: ["Remind you when your gear is wearing out. Broken gear goes to the top of the list."] = "装备快磨损时提醒你。损坏的装备排在列表最前面。", -- draft
 -- stale: ["Reminders & Widgets"] = "提醒和小部件", -- draft
 -- stale: ["Reminders: Which Buffs (Widgets tab): switch single buffs off, each with its own switch for you and one for the group, so you are only reminded about the ones you want."] = "提醒：哪些增益（小部件页）：可以单独关闭某个增益，每个都有针对你自己和针对队伍的开关，只提醒你想要的。", -- draft
+-- stale: ["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "提醒：新的追踪提醒（默认关闭）会在寻找矿物、寻找草药或其他追踪未开启时提示你。", -- draft
 -- stale: ["Remove the gold and bronze colours so the art becomes grey before it is darkened."] = "去掉金色和青铜色，让美术在调暗前先变成灰色。", -- draft
 -- stale: ["Repair all equipped and carried items when a merchant that can repair is opened."] = "打开可修理的商人时修理所有已装备和携带的物品。", -- draft
 -- stale: ["Repair your gear and sell junk automatically at a merchant."] = "在商人处自动修理装备并出售垃圾。", -- draft
@@ -4450,6 +4451,7 @@ Lang:Add("zhCN", {
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "鼠标提示：暗色背景新增边框选项：暗色、游戏自带、无，或 SharedMedia 边框。SharedMedia 背景可用于鼠标提示、聊天框以及小队和团队框体。", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "鼠标提示为公会、阵营、等级和任务目标着色。宏备份已移除：游戏会保存你的设置。", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "鼠标提示：同时使用 Questie 和 Polestar 时，生物的任务目标不再显示两遍。以 Questie 的文字为准，MelloUI 自己的物品行也会让给 Questie。", -- draft
+-- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "银行和公会银行里的两个按钮。存入会把已勾选种类的每一组物品从背包移入，取出会把它自己勾选的种类移出。右键点击按钮来选择种类。", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "输入一个增益，或能提供增益的物品，例如卷轴、药剂或食物，让“你的增益效果”一并监视。任何等级都算。物品只在你带着时提醒，点击即可使用。", -- draft
 -- stale: ["Type a name for the imported profile first, then click Import as."] = "先为导入的配置输入一个名字，然后点击“导入为”。", -- draft
 -- stale: ["UI Shade now covers the Personal Display, with its own switch and the Shade Strength slider."] = "界面阴影现在覆盖个人显示，有自己的开关和阴影强度滑块。", -- draft
@@ -4459,6 +4461,7 @@ Lang:Add("zhCN", {
 -- stale: ["Unit Frame Tweaks"] = "单位框体调整", -- draft
 -- stale: ["Unit Frames, Nameplates and Action Bars: each switch now turns off everything MelloUI shows there, the rest keeps working."] = "单位框体、姓名板和动作条：每个开关现在都会关闭 MelloUI 在那里显示的一切，其余功能继续工作。", -- draft
 -- stale: ["Unit Frames: XP Gain -- the stretch of the experience bar you just gained lights up as a light runs along it."] = "单位框体：获得经验——经验条上刚获得的那一段在一道光划过时亮起。", -- draft
+-- stale: ["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "单位框体：移动目标的目标后，游戏自带的头像不再留在原来的位置。", -- draft
 -- stale: ["Unit frames: PvP badge, Status glow and Combat glow are shown and hidden with their Show switch in the Parts list."] = "单位框体：PvP 徽章、状态光效和战斗光效通过部件列表中的“显示”开关来显示或隐藏。", -- draft
 -- stale: ["Use No reskin"] = "使用“不换肤”", -- draft
 -- stale: ["Weapon Buffs watches that one."] = "这个由“武器增益”负责。", -- draft
