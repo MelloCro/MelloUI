@@ -1084,10 +1084,18 @@ function G.SlotBack(b)
 	b.ItemSlotBackground = tex
 end
 
+-- (2.1.113; a controller player's /mellobug on 2.1.111, 2026-12-02: "The game's pad code run from MelloUI's own ...
+-- SmartNavigation:RefreshButtonGroups(BankFrame), from [MelloUI/Modules/BagWindow.lua]:1122", :1492 and :1741, then
+-- "forbidden SetPreferredGamepadInteractTarget()") Bank By Kind lays its kinds INSIDE the game's bank window, and the
+-- game's pad navigation hooks CreateFrame itself: a frame made with a parent inside an open game window makes it
+-- list that window's buttons again, inside MelloUI's run -- what it writes then is MelloUI's, and a later close of a
+-- game window is forbidden. Every frame of the kinds' layout is made by MelloUI.Safe.CreateFrame (made with no
+-- parent, given it after: nothing of the game's runs): a kind's holder, a slot, a heading, a group's head, a +
+-- slot, the bank's content. In the bag window itself (no game window above it) it is the plain call
 local function Holder(bag)
 	local h = S.holders[bag]
 	if not h then
-		h = CreateFrame("Frame", nil, S.content)
+		h = MelloUI.Safe.CreateFrame("Frame", nil, S.content)
 		h:SetID(bag)
 		h:SetAllPoints(S.content)
 		S.holders[bag] = h
@@ -1119,7 +1127,7 @@ local function SlotButton(bag, slot)
 		-- (2.1.49) named: the pad's A and X are bound to a slot's own click by its name (the game allows a use or a
 		-- sale only from the player's click: The pad, below)
 		M.slotNames = (M.slotNames or 0) + 1
-		b = CreateFrame("ItemButton", "MelloUIBagSlot" .. M.slotNames, Holder(bag), "ContainerFrameItemButtonTemplate")
+		b = MelloUI.Safe.CreateFrame("ItemButton", "MelloUIBagSlot" .. M.slotNames, Holder(bag), "ContainerFrameItemButtonTemplate")
 		if bug then
 			pcall(bug.Made, b, secure)
 		end
@@ -1489,7 +1497,7 @@ local function Heading(key, name)
 		end
 		return h
 	end
-	h = CreateFrame("Button", nil, S.content)
+	h = MelloUI.Safe.CreateFrame("Button", nil, S.content)
 	h:SetHeight(G.HEAD)
 	h.key, h.name = key, name
 	h.text = h:CreateFontString(nil, "OVERLAY")
@@ -1558,7 +1566,7 @@ local function GroupHead(name)
 	if h then
 		return h
 	end
-	h = CreateFrame("Button", nil, S.content)
+	h = MelloUI.Safe.CreateFrame("Button", nil, S.content)
 	h:SetHeight(G.GROUP_H)
 	h.name = name
 	h.caret = h:CreateTexture(nil, "OVERLAY")
@@ -1738,7 +1746,7 @@ end, "script")
 local function LayPlus(i, key, x, y)
 	local b = S.pluses[i]
 	if not b then
-		b = CreateFrame("Button", nil, S.content)
+		b = MelloUI.Safe.CreateFrame("Button", nil, S.content)
 		b:RegisterForClicks("LeftButtonUp")
 		b.fill = W.Solid(b, "BACKGROUND", "innerPanel", 0.9)
 		b.fill:SetAllPoints(b)
@@ -3544,7 +3552,7 @@ function M:BankLayout()
 		return
 	end
 	if not BANK.content then
-		local c = CreateFrame("Frame", nil, panel)
+		local c = MelloUI.Safe.CreateFrame("Frame", nil, panel)
 		c:SetPoint("TOPLEFT", panel, "TOPLEFT", BANK_X, BANK_Y)
 		c:SetFrameLevel(panel:GetFrameLevel() + 5)
 		BANK.content = c

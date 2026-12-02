@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.113
+
+- Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards, like a merchant or loot window whose buttons the game refused.
+
 ## 2.1.112
 
 - Fixed: the target's and the focus's portrait was missing since 2.1.109, in the Modern and the Oldschool look.

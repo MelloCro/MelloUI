@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.113", lines = {
+		"Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards.",
+	} },
 	{ version = "2.1.112", lines = {
 		"Fixed: the target's and the focus's portrait was missing since 2.1.109, in Modern and Oldschool.",
 		"Unit Frames: the mirrored target and focus frames of 2.1.109 are off for now. Both are back on their 2.1.108 layout.",
@@ -197,15 +200,6 @@ local CHANGELOG = {
 		"Bank: Deposit and Take Out buttons in the bank and the guild bank move whole kinds at once (Cloth, Leather, Herb and the rest). Right-click a button to pick its kinds.",
 		"Unit Frames: the target and focus frames are the exact mirror of the player frame in the Modern and Oldschool looks.",
 	} },
-	{ version = "2.1.108", lines = {
-		"Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone.",
-		"Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in.",
-		"Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room.",
-		"Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for.",
-		"Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button.",
-		"Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name.",
-		"Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -216,11 +210,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.113"] = { false },
 	["2.1.112"] = { false, false },
 	["2.1.111"] = { false, false, false, false, false },
 	["2.1.110"] = { "BagWindow.bulkMove", false },
 	["2.1.109"] = { false, "BagWindow.bulkMove", false },
-	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
