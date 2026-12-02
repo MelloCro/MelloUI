@@ -136,7 +136,7 @@ M = MelloUI:RegisterModule("BagWindow", {
 		  desc = "Your bank sorted by the same kinds as your bags. Off: the game's grid." },
 		-- (2.1.109; Wolvegrimm on Discord: "Deposit all reagents except Leather, or Herbs ... Same for withdrawal" --
 		-- the user's pick B of deposit_kinds_sketch, the buttons in the bank windows alone)
-		{ type = "toggle", key = "bulkMove", name = "Deposit By Kind", new = "2.1.109",
+		{ type = "toggle", key = "bulkMove", name = "Deposit By Kind",
 		  search = "deposit take out withdraw reagents materials bank guild bank kinds all cloth leather herbs",
 		  desc = "Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds." },
 		{ type = "dropdown", key = "recentFor", name = "Recent Lasts", values = RECENT_FOR,
