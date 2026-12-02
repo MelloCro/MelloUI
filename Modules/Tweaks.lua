@@ -204,7 +204,7 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		  desc = "A ½ button in the split box that sets half the stack." },
 		-- (2.1.108; Jin on Discord: "cannot do Create All for poisons, have to manually click create every time"; the
 		-- user: "Yes, build it"; Windows > Professions > Behaviour) M.Craft, below
-		{ type = "toggle", key = "craftSeveral", name = "Create Several", new = "2.1.108",
+		{ type = "toggle", key = "craftSeveral", name = "Create Several",
 		  search = "create all poisons reagent economy craft repeat count",
 		  desc = "A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it." },
 		-- (one look, D3: moved from Backpack Kit, the same rows on Windows >

@@ -216,9 +216,9 @@ M = MelloUI:RegisterModule("Map", {
 		-- (2.1.108; the user, 2026-12-01: "when zoomed all the way out, make animated clauds just for the sake of detail,
 		-- and add cloud effect on the map edges, which disappear after a certain zoom level"; the picks of ocean_sketch:
 		-- "Few + Thin") MapClouds.lua; the drift's one place the Animations page (Core/ConfigLayout.lua)
-		{ type = "toggle", key = "clouds", name = "Map Clouds", new = "2.1.108",
+		{ type = "toggle", key = "clouds", name = "Map Clouds",
 		  desc = "With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in." },
-		{ type = "toggle", key = "cloudMotion", name = "Animated Clouds", new = "2.1.108",
+		{ type = "toggle", key = "cloudMotion", name = "Animated Clouds",
 		  desc = "The clouds on the map drift slowly. Off: they stay still." },
 		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
 		-- one place the Animations page (Core/ConfigLayout.lua)

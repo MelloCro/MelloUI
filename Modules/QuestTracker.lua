@@ -134,7 +134,7 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		-- quest tracker, matching the native in-game quest list?" -- in the map's quest log since 2.1.107; the user,
 		-- 2026-12-01, of the tracker's: "quest log kind label", then of its start: "On by default") QuestInk's Tag, in
 		-- the game's own words and brackets
-		{ type = "toggle", key = "questKind", name = "Quest Kind", new = "2.1.108",
+		{ type = "toggle", key = "questKind", name = "Quest Kind",
 		  desc = "A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)." },
 		{ type = "toggle", key = "turnInLine", name = "Turn-in Line",
 		  desc = "A finished quest says who takes it and where." },
