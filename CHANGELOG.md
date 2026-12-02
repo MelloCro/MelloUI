@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.112
+
+- Fixed: the target's and the focus's portrait was missing since 2.1.109, in the Modern and the Oldschool look.
+- Unit Frames: the mirrored target and focus frames of 2.1.109 are switched off for now. Both frames are back on their 2.1.108 layout; the mirrored one returns once it shows the portrait in the game.
+
 ## 2.1.111
 
 - Fixed (controller): after you picked the map on the Start wheel and closed it with B, a stick could do nothing until you let go of it once, and the next wheel ignored its first push. MelloUI's map no longer keeps the stick's return to its middle from the game.

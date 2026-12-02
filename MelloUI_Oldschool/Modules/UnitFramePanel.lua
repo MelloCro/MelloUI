@@ -1651,9 +1651,11 @@ function SetSkin.TargetLike(frame, container, main, contextual, picture)
 	-- (2.1.109: a frame of ours the player's twin -- the player's painting mirrored, Kit.Sets; its portrait and its
 	-- health bar's box where the player's stand, Unit Frames' Frames.Twin. The game's own frame keeps the target's
 	-- painting, fitted to the game's layout)
+	-- (2.1.112: only while Unit Frames wants the twin at all -- M:TwinWanted, its Frames.TWIN_WANTED: off since the target's
+	-- portrait was gone with it in the game; then the target's own painting on the game's layout, as up to 2.1.108)
 	local own = SetSkin.Own(frame)
 	local e = SetSkin.Lay({ frame = frame, region = picture, shape = "target", own = own,
-		twin = (own and UF and UF.LayTwins) and "player" or nil,
+		twin = (own and UF and UF.LayTwins and UF.TwinWanted and UF:TwinWanted()) and "player" or nil,
 		bars = { { hc and hc.HealthBar, hc and hc.HealthBarMask, "health" }, { mana, mana and mana.ManaBarMask, "power" } },
 		texts = { main.Name, main.LevelText } })
 	if active and e and e.twin then

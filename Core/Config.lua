@@ -177,6 +177,10 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.112", lines = {
+		"Fixed: the target's and the focus's portrait was missing since 2.1.109, in Modern and Oldschool.",
+		"Unit Frames: the mirrored target and focus frames of 2.1.109 are off for now. Both are back on their 2.1.108 layout.",
+	} },
 	{ version = "2.1.111", lines = {
 		"Fixed (controller): after closing the map with B a stick no longer has to be let go once before it works, and the Start wheel answers the first push.",
 		"Controller, map: the crosshair answers at once, with no dead zone of MelloUI's on top of the game's.",
@@ -202,16 +206,6 @@ local CHANGELOG = {
 		"Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name.",
 		"Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it.",
 	} },
-	{ version = "2.1.107", lines = {
-		"Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab).",
-		"Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug.",
-		"Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).",
-		"Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them.",
-		"Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark.",
-		"Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included.",
-		"Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again.",
-		"Fixed: an error at quest progress lines in some languages.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -222,11 +216,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.112"] = { false, false },
 	["2.1.111"] = { false, false, false, false, false },
 	["2.1.110"] = { "BagWindow.bulkMove", false },
 	["2.1.109"] = { false, "BagWindow.bulkMove", false },
 	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
-	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
