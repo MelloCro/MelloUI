@@ -280,6 +280,9 @@ local function Read()
 					local e = Entry()
 					e.header, e.id, e.index = false, id, i
 					e.title, e.level = Text(info.title) or "", Finite(info.level)
+					-- (2.1.107: its kind as the game's own log writes it after the title -- "(Dungeon)" --, nil a plain one)
+					local QI = MelloUI.QuestInk
+					e.tag = QI and QI.Tag and QI.Tag(id, true) or nil
 					e.zone = head and head.title or ""
 					e.complete = Ask(Q.IsComplete, id) == true
 					S.quests = S.quests + 1
@@ -584,7 +587,10 @@ end
 local function FillRow(r, e, width)
 	r.id = e.id
 	W.Icon(r.mark, e.complete and "track_handin" or "track_todo")
-	r.title:SetText(e.level and ("[" .. e.level .. "] " .. e.title) or e.title)
+	-- (2.1.107; a player: "add a 'Dungeon' label after quest names ... matching the native in-game quest list") the
+	-- quest's kind after its name, where the game's log has one
+	local name = e.tag and (e.title .. " " .. e.tag) or e.title
+	r.title:SetText(e.level and ("[" .. e.level .. "] " .. name) or name)
 	local QI = MelloUI.QuestInk
 	if QI and QI.RowGem and QI.TierForQuest then
 		QI.RowGem(r, r.title, r.titleSize, QI.TierForQuest(e.id, e.level))
@@ -904,10 +910,19 @@ local function FillPage(id)
 	end
 	local P = S.pageParts
 	local y = P.top
+	local back = S.backButton
+	if back then
+		back:SetWidth(T.FOLD + 8 + ceil(Finite(back.text:GetStringWidth()) or 0))   -- (its words in this language)
+	end
 	P.title:SetText(e.title)
 	y = Place(P.title, y, 4)
 	local QI = MelloUI.QuestInk
 	local info = e.level and W.Tr(TEXT.level):format(e.level) or ""
+	-- (2.1.107) the quest's kind beside its level: "Level 42 · Dungeon"
+	local kind = QI and QI.Tag and QI.Tag(id) or nil
+	if kind then
+		info = info ~= "" and (info .. TEXT.sep .. kind) or kind
+	end
 	if e.zone ~= "" then
 		info = info ~= "" and (info .. TEXT.sep .. e.zone) or e.zone
 	end
@@ -1429,6 +1444,12 @@ function Log.Init(win)
 	back.text:SetPoint("LEFT", back.arrow, "RIGHT", 8, 0)
 	Perf.SetScript(back, "OnClick", BackClick)
 	Perf.SetScript(back.arrow, "OnClick", BackClick)
+	-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: back on a quest's Back button "the selection
+	-- highlight becomes significantly larger than the button itself") ONE stop for the pad: the row. Its arrow was a
+	-- second stop under it -- the gold frame round the arrow at first (the A coin on the arrow itself: no free place
+	-- beside it), round the whole row once the focus came back -- and the row was 160 wide whatever its words: now as
+	-- wide as its arrow and words (FillPage)
+	back.arrow.melloPadSkip = true
 	local P = {}
 	P.title = W.Text(page, "GameFontNormalLarge", nil, "selectedTrim")
 	P.info = W.Text(page, "GameFontHighlight", nil, "text")

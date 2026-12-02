@@ -1,5 +1,51 @@
 # Changelog
 
+## 2.1.111
+
+- Fixed (controller): after you picked the map on the Start wheel and closed it with B, a stick could do nothing until you let go of it once, and the next wheel ignored its first push. MelloUI's map no longer keeps the stick's return to its middle from the game.
+- Controller, map: the crosshair answers at once. MelloUI's own dead zone and curve are gone, so it moves the way the game's own map cursor does, at the faster speed.
+- Fixed (controller, map): the crosshair's lines flickered while it moved.
+- Fixed (controller, map): icons, tooltips and quest areas flickered while the unseen mouse pointer lay over the map. The crosshair is the pointer until you move the mouse.
+- Fixed (controller, map): gray bars stood beside the map when it was narrower than the game's map window, as with the quest log folded.
+- Fixed (controller, quest log): after scrolling with the right stick the selection could jump to a button beside the quest log, and LB / RB could move onto the tabs.
+- Fixed (controller, quest log): on a quest's page Down from Back goes to the quest's buttons, and Back has one highlight, as wide as its words.
+- Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.
+
+## 2.1.110
+
+- Bank: Deposit and Take Out each have a small arrow next to them. A click on it opens that button's list of kinds, so the list no longer hides behind a right-click. The right-click still works.
+- Fixed (guild bank): Deposit Items and Take Out Items stood on the start of the tab's Remaining Daily Withdrawals line. They are at the top left of the guild bank now, level with the search box.
+
+## 2.1.109
+
+- Fixed (Offhand): with Offhand on two screens, a game window that had a saved place in MelloUI jumped between two places for as long as it was open, or opened partly off the screen. The game's own windows now stand where Offhand puts them while it spans two screens. The places MelloUI saved for them are kept for when Offhand is off.
+- Bank: Deposit By Kind. The bank and the guild bank get two buttons. Deposit moves every stack of the kinds you ticked from your bags into the bank, Take Out moves its own ticked kinds back out. Right-click a button to pick its kinds: reagents, each type of trade goods (Cloth, Leather, Herb and the rest), gems and recipes, and the bag window's other kinds one step in. Deposit starts with the crafting materials ticked, Take Out with none. Its switch is on the Windows page with the bank picked.
+- Unit Frames: the target and focus frames are now the exact mirror of the player frame in the Modern and Oldschool looks: the same frame from the other side, with the portrait, the bars and the name in the same places. Before, they followed the game's own target layout, which sits a little higher and is slightly smaller than the player's. The Default look keeps the game's own frames.
+
+## 2.1.108
+
+- Map: the open sea is drawn by its depths: lighter water over a shelf round every coast, darker the farther from land. The sea no longer ends in a box round each continent.
+- Map: zoomed all the way out, a few clouds drift over the map and a bank of cloud lies along its edges. Both leave as you zoom in. Map Clouds switches them (the Map page), Animated Clouds their drift (the Animations page).
+- Fixed: a game window with a saved place landed on top of a second open one. Mello's layout saves a place for the Character window, so it covered the trade window or the dressing room and you could not drag an item across. A saved place now gives way while it would cover another open window, and the game sets the two side by side.
+- Restock: with the Legacy talent Reagent Economy your class reagents (Flash Powder, runes, symbols, seeds, ankhs and the like) are no longer counted or asked for. Their lines in the list say not needed.
+- Professions: Create Several. A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button beside the game's Create, as the game offers no Create All for it. Its switch is on the Windows page with the professions window picked.
+- Quest Tracker: Quest Kind shows a quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP). Its switch is under Quest Tracker, Behaviour.
+- Fixed (Oldschool): a nameplate's level badge that you moved or resized in the Nameplate Designer stayed pinned to the painted frame, and only its number slid out of place. It now moves and grows as you place it.
+
+## 2.1.107
+
+- Nameplates: Cast Timer shows the seconds left on a cast at the right end of the nameplate's cast bar. Off at first: switch it on for enemies, friendly NPCs or friendly players on their Cast bar tab.
+- Controller: a Lua error from any addon no longer ends in blocked controller buttons. While the controller UI is on, MelloUI keeps errors out of the game's error window, says so in chat and lists them in /mellobug.
+- Controller: when buttons do get blocked, /mellobug now says for each of the last key sets the game made whether it was still the game's own, so a report names what broke them.
+- Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).
+- Map: Fog Of War works on the painted map. Places you haven't explored lie under dark, drifting fog, and the fog blows away from a place when you discover it. Animated Fog on the Animations page keeps it still.
+- Map: area names. Inside a zone the map names its areas again, the places the game's exploration counts. One you haven't explored stands dimmer, and no name sits on a mark. Area names on the map's layers page switches them.
+- Action Bars: an experience or reputation bar fitted to the action bars beside it is fitted by its frame's outer edges now, so the frame ends where the buttons end. Before, the bar alone was fitted and its frame stood out past the buttons.
+- Mello's layout: a new arrangement. The unit frames stand in the top-left corner, your buffs and debuffs right above the action bars, and action bars 3 and 4 either side of the main bars. A new setup gets it; the layout you have stays until you fit Mello's layout again.
+- Mello's layout fits more screens. Where it is drawn too wide for a screen, the layout and MelloUI's own bars now shrink together until they fit: 16:10 screens, 1920 x 1080 at larger UI scales and several smaller sizes that ended with overlapping parts before.
+- Fixed: an error at quest progress lines in languages that number the words of those lines.
+- Fixed: a saved or exported profile carried the controller bars' mark of the character it was made on.
+
 ## 2.1.106
 
 - Reminders: Buffs By Name, under Quality of Life > Reminders. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs reminds you when it is missing. Every rank counts, an item is reminded while you carry one, and a click uses it.

@@ -106,6 +106,7 @@ local Q = {
 	scanQueued = false,
 	patterns = {},              -- [the game's message name] = its format string as a pattern
 	unnamed = {},               -- [the game's message name] = a format with no name: its words before the count
+	order = {},                 -- (2.1.107) [the game's message name] = a format with numbered arguments: [capture] = argument
 	why = {}, whyN = 0,         -- the last quest lines handed to the game: records in a ring, how many so far
 	-- (2.1.54) its own place and size in Edit Layout: its key in MelloUI's one position store, its plate (UI units:
 	-- the count's line and the quest's crest under it)
@@ -1155,7 +1156,13 @@ Q.KINDS = KINDS
 -- (the kill's first: "%s: %d/%d" would read "... slain" as a name)
 local COUNTS = { "ERR_QUEST_ADD_KILL_SII", "ERR_QUEST_ADD_ITEM_SII", "ERR_QUEST_ADD_PLAYER_KILL_SII" }
 
--- the game's format string as a pattern: %s a name, %d a number (its magic characters kept as they are)
+-- the game's format string as a pattern: %s a name, %d a number (its magic characters kept as they are).
+-- (2.1.107; the controller player's report of 2026-12-01: "GamepadMode:CreateBindingGroup(ScriptErrorsFrame), from
+-- [MelloUI/Core/QuestMoments.lua]:1186" -- an error raised in this line's match made the game's error window build
+-- its pad footer in MelloUI's run, which turns every pad binding set after it) A format with numbered arguments
+-- ("%1$s: %2$d/%3$d", as some languages word these lines) is read by each one's number (Q.order: [capture] = its
+-- argument; before, "%1" stood in the pattern as a back reference: an error at every such line). Every "%" left is
+-- a plain one, and a pattern the engine will not take is no pattern: its lines are left to the game.
 local function Pattern(name)
 	local p = Q.patterns[name]
 	if p ~= nil then
@@ -1166,26 +1173,62 @@ local function Pattern(name)
 		Q.patterns[name] = false
 		return false
 	end
-	if not fmt:find("%s", 1, true) then
+	-- (the specifiers marked with bytes no text holds -- \1 a name, \2 a number, \3 a doubled percent --, the rest made
+	-- plain, then the marks made captures)
+	local order, n, numbered, named = {}, 0, false, false
+	local marked = fmt:gsub("%%%%", "\3"):gsub("%%(%d*)%$?([sd])", function(index, kind)
+		n = n + 1
+		order[n] = tonumber(index) or n
+		numbered = numbered or index ~= ""
+		named = named or kind == "s"
+		return kind == "s" and "\1" or "\2"
+	end)
+	if not named then
 		-- ("Players slain: %d/%d") the objective's name is the words before the count
-		Q.unnamed[name] = fmt:match("^(.-)[:%s]*%%d") or fmt
+		Q.unnamed[name] = (marked:match("^(.-)[:%s]*\2") or fmt):gsub("\3", "%%")
 	end
-	p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
-	p = "^" .. p:gsub("%%s", "(.-)"):gsub("%%d", "(%%d+)") .. "$"
-	Q.patterns[name] = p
+	p = marked:gsub("([%(%)%.%+%-%*%?%[%]%^%$%%])", "%%%1")
+	p = "^" .. p:gsub("\1", "(.-)"):gsub("\2", "(%%d+)"):gsub("\3", "%%%%") .. "$"
+	if not pcall(string.find, "", p) then
+		Q.patterns[name] = false
+		return false
+	end
+	Q.patterns[name], Q.order[name] = p, numbered and order or nil
 	return p
 end
 Q.Pattern = Pattern
 
--- a line read by one of the game's formats: its name, the count it has and the count needed (nil where it says none)
+-- a line read by one of the game's formats: its name, the count it has and the count needed (nil where it says none).
+-- (2.1.107) Never an error out of it: a match the engine refuses is a line not read, its format not tried again
 local function Read(name, text)
 	local p = Pattern(name)
 	if not p then
 		return nil
 	end
-	local a, b, c = text:match(p)
+	local ok, a, b, c = pcall(string.match, text, p)
+	if not ok then
+		Q.patterns[name] = false
+		return nil
+	end
 	if not a then
 		return nil
+	end
+	local order = Q.order[name]
+	if order then
+		-- (numbered arguments: each capture to its argument's place)
+		local x, y, z = a, b, c
+		a, b, c = nil, nil, nil
+		for i = 1, 3 do
+			local v = (i == 1 and x) or (i == 2 and y) or z
+			local k = order[i]
+			if k == 1 then
+				a = v
+			elseif k == 2 then
+				b = v
+			elseif k == 3 then
+				c = v
+			end
+		end
 	end
 	local unnamed = Q.unnamed[name]
 	if unnamed then

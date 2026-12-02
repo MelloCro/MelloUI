@@ -128,7 +128,9 @@ local M = MelloUI:RegisterModule("OwnBars", {
 		WIDTH_OPTS[2],
 	},
 	-- (the game's Orientation and Direction taken once, the first time ours stood in: this machine's step)
-	keep = { "bagTaken", "seedsDropped" },
+	-- (2.1.107) padCopied, the pad bars' "this character's actions were copied" marks (Modules/OwnPadBars.lua, a key
+	-- a character): each player's own, never a profile's -- the user's export of 2026-12-01 carried their character's
+	keep = { "bagTaken", "seedsDropped", "padCopied" },
 })
 OB.module = M
 

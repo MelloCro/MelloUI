@@ -1135,6 +1135,8 @@ def write_lua():
         "--     ... }: the terrain tiles with the swell's rings, each its phases w_<col>_<row>_<0..2> (the map fades them",
         "--     one after another); sky = true: a map in the sky, its painting see-through round its land (the",
         "--     world's own ocean far below) }",
+        "--   sea: the open sea's one colour under every painting; ocean: the whole world's sea by its depths, one",
+        "--     picture over the ground's paintings, clear at the shores (Tools/painted_map/ocean.py)",
         "--------------------------------------------------------------------------------",
         "",
         "local _, ns = ...",
@@ -1144,6 +1146,8 @@ def write_lua():
         '\tsea = "sea",',
         "\tblock = %d,   -- terrain tiles a level-0 tile's side" % BT,
     ]
+    if os.path.exists(os.path.join(SHIP_ROOT, "ocean.tga")):
+        lines.insert(len(lines) - 1, '\tocean = "ocean",')
     for name in ("ek", "kalimdor", "zephras"):
         p = os.path.join(OUTPUT_ROOT, "painted_map", name, "meta.json")
         if not os.path.exists(p):

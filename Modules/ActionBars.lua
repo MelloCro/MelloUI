@@ -39,6 +39,9 @@
 --                            look): { drawer = "<registered id>",
 --                            Look(group) -> its look for the drawer,
 --                            Holder(f, root) (a holder made or kept),
+--                            StatusReach(container) -> l, r (2.1.107: how far
+--                            its frame art reaches past a status bar's own
+--                            edges, the container's units; nil: none),
 --                            Before() (ahead of each layout's measure),
 --                            After() (behind its drawing) }
 --   M.Layout(), M.Schedule() every backdrop laid out now / a moment later
@@ -505,9 +508,14 @@ local function MemberRect(e, root, into)
 		if not l then
 			return nil
 		end
+		-- (2.1.107; the user: "the exp/rep bar have artwork around it, the edge of the artwork should match the width
+		-- of the action bars") a status bar is as wide as its frame art: the art's reach past the container either
+		-- side is in its rect, so the fit and the backdrop both take the bar WITH its frame's ends (third result:
+		-- how much of the width is that art)
+		local al, ar = M.StatusReach(root)
 		local rect = into or {}
-		rect[1], rect[2], rect[3], rect[4] = l, b, r, t
-		return rect
+		rect[1], rect[2], rect[3], rect[4] = l - al, b, r + ar, t
+		return rect, nil, al + ar
 	elseif e.group == "bars" then
 		return ButtonsRect(root, into)
 	end
@@ -543,12 +551,13 @@ local function Members()
 		local root = OwnG(e.frame)
 		if type(root) == "table" and root.GetObjectType and OnScreen(root) then
 			local m = members[n + 1]
-			local rect, size = MemberRect(e, root, m and m.rect)
+			local rect, size, art = MemberRect(e, root, m and m.rect)
 			if rect then
 				n = n + 1
 				m = m or {}
 				members[n] = m
 				m.e, m.root, m.rect = e, root, rect
+				m.art = art or 0   -- (2.1.107: a status bar's frame art in its width, screen px)
 				m.size = size and size > 0 and size or nil
 				m.on = db ~= nil and db[e.key] == true
 			end
@@ -578,7 +587,15 @@ local function FitFor(m, group, list)
 		end
 	end
 	local fit = fits[m.root]
-	local natural = (m.rect[3] - m.rect[1]) / (fit and fit.k or 1)
+	-- (2.1.107; the user, 2026-12-01: "the exp/rep bar have artwork around it, the edge of the artwork should match
+	-- the width of the action bars to fit perfectly") what is fitted is the bar WITH its frame's ends: its rect holds
+	-- the art's reach either side (MemberRect; m.art how much of it), so the art's edges meet the buttons' -- before,
+	-- the bar alone met them and its frame stood out past them. The limits stay the bar's own, as they always
+	-- were: which setups are fitted does not change, only how wide. (The scale keeps the bar's anchor in place: a
+	-- bar anchored by its middle, as the game's and MelloUI's own stand, has the art's two ends on the buttons')
+	local have = fit and fit.k or 1
+	local whole = (m.rect[3] - m.rect[1]) / have
+	local natural = whole - (m.art or 0) / have
 	if not l or natural <= 0 then
 		return 1
 	end
@@ -586,6 +603,7 @@ local function FitFor(m, group, list)
 	if k < FIT_MIN or k > FIT_MAX then
 		return 1
 	end
+	k = (r - l) / whole
 	return math.floor(k * 1000 + 0.5) / 1000
 end
 
@@ -1497,6 +1515,53 @@ function Status.Frame(c, shown)
 	Status.Show(game, parts, shown)
 end
 
+-- (2.1.107) how far the frame's ends reach past a container's own left and right edge, in the container's units:
+-- the span's reach past the bar (Status.Frame's own arithmetic) less the bar's inset in its container. nil: this
+-- look draws no frame on it now
+function Status.Reach(c)
+	if not Status.On() then
+		return nil
+	end
+	local F = Status.FRAME
+	local bar = Status.BarOf(c) or c
+	local h = Num(bar:GetHeight()) or 14
+	local x = F.edge * ((h - 2 * F.over) / (F.h - 2 * F.edgeY)) - F.over
+	local cl, cr, bl, br = Num(c:GetLeft()), Num(c:GetRight()), Num(bar:GetLeft()), Num(bar:GetRight())
+	-- (the bar lies inside its container: its place counts only while it reads so -- a bar not laid yet answers no
+	-- place of its own, and then the bar is taken as the container's whole width)
+	local inL, inR = 0, 0
+	if cl and cr and bl and br and bl >= cl and br <= cr and br > bl then
+		inL, inR = bl - cl, cr - br
+	end
+	return math.max(0, x - inL), math.max(0, x - inR)
+end
+
+-- (2.1.107) how far a status container's frame art reaches past its left and its right edge, in screen px as it
+-- stands now: the look that draws it answers -- the skin's dressing (its bracket's arms, StatusReach), else MelloUI
+-- Frames' own status look; 0, 0 where neither draws one (the Default skin's game art lies on the container itself).
+-- For a status bar's rect among the action bars (MemberRect: the fit to the bars beside it, the backdrop round them)
+function M.StatusReach(c)
+	local l, r
+	if dressing and dressing.StatusReach then
+		local ok, a, b = pcall(dressing.StatusReach, c)
+		if ok then
+			l, r = Num(a), Num(b)
+		end
+	end
+	if not (l and r) then
+		local ok, a, b = pcall(Status.Reach, c)
+		if ok then
+			l, r = Num(a), Num(b)
+		end
+	end
+	if not (l and r) then
+		return 0, 0
+	end
+	local okS, scale = pcall(c.GetEffectiveScale, c)
+	scale = okS and Num(scale) or 1
+	return math.max(0, l * scale), math.max(0, r * scale)
+end
+
 -- a bar's track over its background, and the light on its fill's edge
 function Status.Bar(bar, shown)
 	local sb = type(bar) == "table" and rawget(bar, "StatusBar")
@@ -1726,8 +1791,9 @@ function M.DumpBackdrops()
 		end
 	end
 	for container, fit in pairs(fits) do
+		local _, default = pcall(container.IsInDefaultPosition, container)   -- (2.1.107: an answer of nothing is "nil")
 		MelloUI:Print("fit %s: x%.3f on %.3f, default place %s", container:GetName() or "?", fit.k, fit.base,
-			tostring(select(2, pcall(container.IsInDefaultPosition, container))))
+			tostring(default))
 	end
 end
 

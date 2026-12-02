@@ -169,6 +169,8 @@ local T = {
 -- keep their order as before, and come first
 Pins.RANK = { places = 9.9, entrances = 9.8, transports = 9.7, flights = 9.6, towns = 9.5, addons_town = 9.4,
 	spirits = 9.3, cavemouths = 9.2 }
+-- (2.1.107) the layers whose pins are no marks to keep an area's name off (pins.pinBoxes): an objective's effects
+Pins.NO_BOX = { objective_fx = true }
 Pins.T = T
 
 local function CellOf(wx, wy)
@@ -191,6 +193,9 @@ function Pins.New(canvas)
 		-- (2.1.0) the pins kept apart: the layers that take part (the highest first), the zoom and the cull box they were
 		-- worked out at, a pin of them set or gone since; the names' boxes shown now
 		apartLayers = {}, apart = { k = nil, cuts = nil, dirty = true }, labelBoxes = {}, nLabels = 0, markBoxes = {}, nMarks = 0,
+		-- (2.1.107) every shown pin's box, while the area names ask for them (wantBoxes, MapAreas: a name never stands
+		-- on a mark -- quest objectives, other addons' icons and all, not the ranked marks alone)
+		pinBoxes = {}, nPins = 0, wantBoxes = false,
 	}, Pins)
 	made[self] = true
 	return self
@@ -1367,6 +1372,7 @@ function Pins:Lay()
 	local stamp = self.stamp + 1
 	self.stamp = stamp
 	local n, nl, nm = 0, 0, 0
+	local all, na = self.wantBoxes and self.pinBoxes, 0
 	local gen = self.apartGen
 	local cap = Pins.Cap(c.z)
 	for _, pin in ipairs(self.near) do
@@ -1431,6 +1437,11 @@ function Pins:Lay()
 				local sw = PinW(pin.spec, 2 * s) / 2
 				nm = PutBox(self.markBoxes, nm, x - sw, y - s, x + sw, y + s)
 			end
+			if all and not Pins.NO_BOX[layer.name] then
+				local s = PinPx(pin.spec) / 2
+				local sw = PinW(pin.spec, 2 * s) / 2
+				na = PutBox(all, na, x - sw, y - s, x + sw, y + s)
+			end
 			local mo = pin.moment
 			if mo then
 				pin.moment = nil
@@ -1462,7 +1473,7 @@ function Pins:Lay()
 		prev[i] = nil
 	end
 	self.count = n
-	self.nLabels, self.nMarks = nl, nm
+	self.nLabels, self.nMarks, self.nPins = nl, nm, na
 end
 
 -- the pin under a canvas point: the topmost (its layer's order, then the last laid) with a tip or a click

@@ -1688,7 +1688,52 @@ function BUG.Factory(method, group)
 		way = okW and way or nil, clean = F.clean, cleanAt = F.cleanAt, seen = F.seen or 0,
 		made = BUG.MadeSince(F.made, F.cleanTop, BUG.WhatName(group)),   -- (2.1.104)
 	}
+	-- (2.1.107) whose each of those sets is right now, where its footer reads: the run that turned the counter named
+	for _, m in ipairs(F.first.made or {}) do
+		local okO, owner, setName = pcall(BUG.SetOwner, m.name)
+		if okO and owner then
+			m.owner, m.now = owner, setName
+		end
+	end
 	F.made = nil
+end
+
+-- (2.1.107; the controller player's three reports of 2026-12-01: in the sessions no Lua error had turned, the last
+-- sets made before the first turned one were the vendor's footer's and one the backpack's footer made at a bag item's
+-- click -- and the report could not say which was made in a run not the game's. A set is asked whose it is only when
+-- the game activates, deactivates or drops it, and the footer of a window that does not show never activates its own:
+-- the backpack's, held under the bag window, is asked at the NEXT click.) Whose a kept set's footer's set is at the
+-- moment the first turned one is found: a set named "<Frame>Footer" is <Frame>.gamepadFooter's `bindings` (the game's
+-- PromptedBindingFooterMixin:RefreshBindingGroup) -- read, never written. A footer made anew since reads its newer
+-- set, so that set's own name is given with it. -> "the game's own" | "<addon>'s", the set's name; nil when no such
+-- footer or set reads
+function BUG.SetOwner(name)
+	if type(name) ~= "string" or Secret(name) then
+		return nil
+	end
+	local base = (name:gsub("_%d+$", "")):match("^(.-)Footer$")
+	local frame = base and base ~= "" and rawget(_G, base) or nil
+	if type(frame) ~= "table" then
+		return nil
+	end
+	local okF, footer = pcall(function() return frame.gamepadFooter end)
+	if not (okF and type(footer) == "table") then
+		return nil
+	end
+	local okS, set = pcall(function() return footer.bindings end)
+	if not (okS and type(set) == "table") then
+		return nil
+	end
+	local check = rawget(_G, "issecurevariable")
+	-- (the footer's own field first: written in the run that made the set; then the set's name, written in its making)
+	local ok, secure, by = pcall(check or error, footer, "bindings")
+	if ok and secure ~= false then
+		ok, secure, by = pcall(check or error, set, "name")
+	end
+	if not ok then
+		return nil
+	end
+	return secure == false and (tostring(by) .. "'s") or "the game's own", BUG.WhatName(set)
 end
 
 -- (2.1.104) the kept sets made after the last of the game's own (`clean`: the highest number seen at the end of a clean
@@ -1734,7 +1779,9 @@ function BUG.FactoryLines()
 	if first.made then
 		out[#out + 1] = format("The sets made after the last of the game's own (%d), each with its way:", #first.made)
 		for _, m in ipairs(first.made) do
-			out[#out + 1] = format("  %s, %s s in%s", tostring(m.name), tostring(m.at or "?"), m.combat and ", in combat" or "")
+			-- (2.1.107: and whose that footer's set was when the first turned one was found)
+			out[#out + 1] = format("  %s, %s s in%s%s", tostring(m.name), tostring(m.at or "?"), m.combat and ", in combat" or "",
+				m.owner and format("; its footer's set then %s (%s)", tostring(m.owner), tostring(m.now or "?")) or "")
 			for _, line in ipairs(m.way or {}) do
 				out[#out + 1] = "    " .. line
 			end
@@ -2655,6 +2702,18 @@ function BUG.Report(full)
 	if type(others) == "table" and #others > 0 then
 		add("")
 		add("Other addons: %s", table.concat(others, ", "))
+	end
+	-- (2.1.107) the Lua errors MelloUI kept out of the game's error window in the Gamepad UI (Core/Gamepad.lua,
+	-- Errors): each with its words and where it was raised -- an error there turns the pad's binding sets
+	local pad = rawget(MelloUI, "Gamepad")
+	local okE, kept = pcall(function()
+		return pad and pad.Errors and pad.Errors.Lines(5) or nil
+	end)
+	if okE and type(kept) == "table" and #kept > 0 then
+		add("")
+		for _, line in ipairs(kept) do
+			add("%s", line)
+		end
 	end
 	-- now: this session's pad findings, when the newest block did not already tell them
 	local okR, writes = pcall(BUG.WriteLines)

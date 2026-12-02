@@ -137,6 +137,9 @@ local SWITCHES = {
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
 	{ key = "group", label = "Your party and raid", layers = { "group" }, group = 4, icon = "chan_party" },
 	{ key = "names", label = "Zone names", layers = { "names" }, group = 4, icon = "page_screentext" },
+	-- (2.1.107; the user: "the map needs to have certain area names that are required for exploration achievement,
+	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
+	{ key = "areas", label = "Area names", layers = { "areas" }, group = 4, icon = "obj_explore" },
 	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
 	  icon = "svc_addons" },
 	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
@@ -178,8 +181,10 @@ M = MelloUI:RegisterModule("Map", {
 	-- (2.1.39: iconScale, the title row's slider; 2.1.41: coords, the footer's coordinates; 2.1.42: fog, Fog Of War)
 	-- (2.1.98: waves, the painted map's moving swell)
 	-- (2.1.98: boatsShare, boatsChannel -- the boats' times swapped with your party and guild, with every MelloUI player)
+	-- (2.1.107: fogMotion, the fog's drift and its blowing away)
+	-- (2.1.108: clouds, the clouds near the world's zoom; cloudMotion, their drift)
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
-		boatsShare = true, boatsChannel = true },
+		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
@@ -200,8 +205,21 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "Your coordinates in the line under the map, and the mouse's while it is over the map." },
 		-- (2.1.42; CurseForge: "Any way to enable the 'Fog of War' on the Map", "We need fog of war!"; the user's picks
 		-- of fog_sketch: on C, hidden as on the game's map; off A, as before; off by default) MapCanvas.lua's Canvas.fog
+		-- (2.1.107; the user: "the current map fog of war does not work anymore since the map has changed"; the picks of
+		-- mapfog_sketch, "C and 1") on the painted map the places not explored lie under the Night fog (MapCanvas' fog)
 		{ type = "toggle", key = "fog", name = "Fog Of War",
-		  desc = "Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly." },
+		  desc = "Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows." },
+		-- (2.1.107; the user: "animate me a fog effect over unexplored areas and animate the effect once the area has
+		-- been discovered") its one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "fogMotion", name = "Animated Fog",
+		  desc = "With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out." },
+		-- (2.1.108; the user, 2026-12-01: "when zoomed all the way out, make animated clauds just for the sake of detail,
+		-- and add cloud effect on the map edges, which disappear after a certain zoom level"; the picks of ocean_sketch:
+		-- "Few + Thin") MapClouds.lua; the drift's one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "clouds", name = "Map Clouds",
+		  desc = "With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in." },
+		{ type = "toggle", key = "cloudMotion", name = "Animated Clouds",
+		  desc = "The clouds on the map drift slowly. Off: they stay still." },
 		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
 		-- one place the Animations page (Core/ConfigLayout.lua)
 		{ type = "toggle", key = "waves", name = "Animated Waves",
@@ -385,23 +403,31 @@ end
 local function Hover()
 	local c = win.canvas
 	local x, y = c:Cursor()
+	-- (2.1.111) while the pad's crosshair is the map's pointer the pin lit is the one under IT (MapGamepad's
+	-- Pad.Leads: the mouse pointer lies unseen wherever it was left, and its look here undid the crosshair's)
+	local Pad = ns.Pad
+	local led = Pad and Pad.Leads and Pad.Leads(x, y) or false
 	win.mouseX, win.mouseY = nil, nil
 	if not x then
 		ShowName(nil)
-		Dungeon.UnitTip(c.frame, false)
-		PinTip(nil)
+		if not led then
+			Dungeon.UnitTip(c.frame, false)
+			PinTip(nil)
+		end
 		ShowCoords()
 		return
 	end
-	-- (2.1.89) a battleground's map: the group members under the pointer by name (Dungeon.UnitTip) where no pin's
-	-- own tooltip stands -- a pin's comes first, theirs put away before it shows
-	local pin = not win.drag.on and win.pins:At(x, y) or nil
-	if pin then
-		Dungeon.UnitTip(c.frame, false)
-	end
-	PinTip(pin)
-	if not pin then
-		Dungeon.UnitTip(c.frame, not win.drag.on)
+	if not led then
+		-- (2.1.89) a battleground's map: the group members under the pointer by name (Dungeon.UnitTip) where no pin's
+		-- own tooltip stands -- a pin's comes first, theirs put away before it shows
+		local pin = not win.drag.on and win.pins:At(x, y) or nil
+		if pin then
+			Dungeon.UnitTip(c.frame, false)
+		end
+		PinTip(pin)
+		if not pin then
+			Dungeon.UnitTip(c.frame, not win.drag.on)
+		end
 	end
 	local path = c:Path(x, y, win.path)
 	local p = path[#path]
@@ -1035,7 +1061,7 @@ local function Shown()
 	local t0 = debugprofilestop()
 	c:Layout()
 	if win.explorationDirty then
-		c:Explored()
+		c:Explored(Layers.PlayerPoint())   -- (2.1.107: the fog found since blows away from where you stand)
 		win.explorationDirty = nil
 	end
 	Refit(true)   -- (on the player)
@@ -1120,7 +1146,7 @@ local function Frame_OnEvent(_, event, key)
 		end
 	elseif event == "MAP_EXPLORATION_UPDATED" and win.canvas then
 		if win.frame:IsShown() then
-			win.canvas:Explored()
+			win.canvas:Explored(Layers.PlayerPoint())
 		else
 			-- Keep the cached pieces while closed; any number of discoveries needs just one refresh on opening.
 			win.explorationDirty = true
@@ -1171,6 +1197,7 @@ local function Build()
 	-- the canvas over the body, the name under the cursor on the line below it (on the panel: dark ground)
 	Canvas.fog = M.db.fog and true or false   -- (2.1.42: Fog Of War, before the first places are laid)
 	Canvas.waves = M.db.waves ~= false   -- (2.1.98: the painted map's waves, before its places are laid)
+	Canvas.fogMotion = M.db.fogMotion ~= false   -- (2.1.107: the fog's drift and its blowing away)
 	local canvas = Canvas.New(body)
 	local cf = canvas.frame
 	cf:SetPoint("TOPLEFT", body, "TOPLEFT", T.IN, -T.IN)
@@ -1198,7 +1225,11 @@ local function Build()
 		end
 		Log.ViewChanged()   -- (the Quest List's tab: its Current zone the zone under the view)
 		AddonPins.View()    -- (other addons' OnViewChanged)
+		ns.Clouds.View()    -- (2.1.108: the clouds near the world's zoom, MapClouds.lua)
 	end
+	ns.Clouds.Init(canvas)
+	ns.Clouds.Set(M.db.clouds ~= false)
+	ns.Clouds.Motion(M.db.cloudMotion ~= false)
 	Layers.Init(canvas, pins)
 	if Trails then
 		Trails.Init(canvas)
@@ -1209,6 +1240,7 @@ local function Build()
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
 	pins:Layer("names", Layers.T.ORDER.names)   -- (made here: its switch applies before the first names are laid)
+	pins:Layer("areas", Layers.T.ORDER.areas)   -- (2.1.107: the area names', MapAreas.lua; as the zone names')
 	-- the quest log's column beside the map, the rail between them (2.1.0): out or folded as it was left
 	win.module = M
 	win.Unfold = Unfold
@@ -1670,7 +1702,7 @@ local function Dump()
 	-- (2.1.98; the painting looked pale in the real client, about twice as bright as its files) each live painted
 	-- place's first shown tile, as the game draws it: its blend, colour, alpha, layer and file
 	c:EachPlace(function(p)
-		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns")) then
+		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns")) then
 			return
 		end
 		local shown = 0
@@ -1927,6 +1959,18 @@ local function Fog()
 	end
 end
 
+-- (2.1.107) the fog's motion as the setting has it: its clouds drifting or still, a found place blown away or faded
+local function FogMotion()
+	local on = not (M.db and M.db.fogMotion == false)
+	if Canvas.fogMotion == on then
+		return
+	end
+	Canvas.fogMotion = on
+	if win.canvas then
+		win.canvas:FogMotion()
+	end
+end
+
 function M:OnEnable(db)
 	self.db = db or self.db
 	if win.frame then
@@ -1936,7 +1980,10 @@ function M:OnEnable(db)
 	TakeHeader(true)
 	Dungeon.Listen(true)   -- (2.1.0: the bosses down this run, for a dungeon's plan)
 	Fog()   -- (a profile's)
+	FogMotion()   -- (2.1.107)
 	Waves()   -- (2.1.98)
+	ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108: the clouds near the world's zoom, and their drift)
+	ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
@@ -1952,8 +1999,14 @@ function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
 	if key == "fog" then
 		Fog()
+	elseif key == "fogMotion" then
+		FogMotion()
 	elseif key == "waves" then
 		Waves()
+	elseif key == "clouds" then
+		ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108)
+	elseif key == "cloudMotion" then
+		ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	elseif key == "boatsChannel" then
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	end

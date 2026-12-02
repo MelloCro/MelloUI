@@ -65,6 +65,7 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		plateSize = false, plateWidth = 166, plateHeight = 12,
 		-- (2.1.53) the cast bar's own height, 0: the game's
 		castHeight = 0,
+		castTimer = false,   -- (2.1.107: the seconds left on a cast, off at first)
 		-- (2.1.70) the game's health numbers on the plates: their size, 0 the game's; the percent beside the bar
 		healthTextSize = 0, healthPercentBeside = false,
 		-- (2.1.72) the percent's own size (0: the number's) and the names' (0: the game's)
@@ -87,6 +88,10 @@ local M = MelloUI:RegisterModule("Nameplates", {
 		{ type = "slider", key = "castHeight", name = "Cast Bar Height", min = 0, max = 30, step = 1,
 		  format = function(v) v = math.floor(v + 0.5) return v == 0 and "Game's" or string.format("%d px", v) end,
 		  desc = "The height of the cast bar on enemy nameplates. Game's: the height the game gives it." },
+		-- (2.1.107; Wolvegrimm, Discord 2026-11-24: "think we can have cast timer on target nameplate as well?") the
+		-- seconds left on a cast at the right end of the plate's cast bar (M.CastTime), off at first
+		{ type = "toggle", key = "castTimer", name = "Cast Timer",
+		  desc = "The seconds left on a cast, at the right end of the cast bar on enemy nameplates." },
 		-- (2.1.70; Wolvegrimm, Discord 2026-11-22: "is there a way to have nameplate numbers be smaller? I like to have
 		-- really small plates and the numbers are taking most of it", and "actual values inside the bar and % besides
 		-- it") the game's own health numbers on every plate (M.LayHealthText)
@@ -338,7 +343,7 @@ M.nameHidden = setmetatable({}, { __mode = "k" })   -- [a plate's name] = true w
 M.KINDS = { "enemy", "npc", "ally" }
 M.KIND_PREFIX = { npc = "npc", ally = "ally" }
 M.KIND_OPTS = { "plateSize", "plateWidth", "plateHeight", "castHeight", "healthTextSize", "healthPercentBeside",
-	"healthPctSize", "nameSize" }
+	"healthPctSize", "nameSize", "castTimer" }   -- (2.1.107: Cast Timer)
 M.kind = "enemy"
 M.kindOf = setmetatable({}, { __mode = "k" })   -- [unit frame] = its kind as last read plain
 
@@ -431,6 +436,7 @@ do
 	local DESC = {
 		plateSize = "These plates take the width and height set here instead of the game's.",
 		castHeight = "The height of the cast bar on these nameplates. Game's: the height the game gives it.",
+		castTimer = "The seconds left on a cast, at the right end of the cast bar on these nameplates.",
 	}
 	local base = {}
 	for _, o in ipairs(M.options) do
@@ -1162,6 +1168,234 @@ function M.FullListen(on)
 	if not want then
 		for uf in pairs(F.laid) do
 			M.FullOff(uf)
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.107; Wolvegrimm, Discord 2026-11-24: "think we can have cast timer on target nameplate as well?") Cast Timer:
+-- the seconds left on a cast at the right end of a plate's cast bar, each kind's own switch (castTimer; off at first).
+-- A text of MelloUI's own on a frame of its own on the game's cast bar (seen and unseen with it; nothing of the game's
+-- written). The time is the cast's duration object (UnitCastingDuration / UnitChannelDuration), asked as the cast
+-- starts, is pushed back or its plate comes; what it has left is written into the text as the game hands it out -- a
+-- secret number where casts are secret: never read, compared or counted with, SetFormattedText takes it. One clock
+-- for all the plates casting, ten times a second, only while one is; the cast events are heard only while a switch
+-- is on. A client that will not hand the time out: the text stays empty, said once in the log.
+--------------------------------------------------------------------------------
+M.CastTime = {
+	EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_DELAYED",
+		"UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
+		"UNIT_SPELLCAST_CHANNEL_STOP" },
+	STARTS = { UNIT_SPELLCAST_START = true, UNIT_SPELLCAST_CHANNEL_START = true, UNIT_SPELLCAST_DELAYED = true,
+		UNIT_SPELLCAST_CHANNEL_UPDATE = true },
+	HEARS = {}, NONE = {},
+	STEP = 0.1,     -- s between two writes
+	GIVE_UP = 5,    -- writes refused in a row with none ever taken: this client does not hand the time out
+	INSET = 3,      -- the text's distance from the bar's right end
+	FONT = "SystemFont_NamePlateCastBar",   -- (the game's own for the cast bar's text)
+	of = setmetatable({}, { __mode = "k" }),   -- [the game's cast bar] = { text, dur }
+	active = {},                               -- [unit] = its cast bar's entry while it casts
+	listening = false, clock = nil, since = 0, fails = 0, worked = false, refused = false,
+}
+do
+	local T = M.CastTime
+	for _, e in ipairs(T.EVENTS) do
+		T.HEARS[e] = true
+	end
+
+	-- a kind's switch is on
+	function T.On()
+		local db = M.db
+		if not (M.isEnabled and db) then
+			return false
+		end
+		for _, kind in ipairs(M.KINDS) do
+			if M.Opt("castTimer", kind, db) == true then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- what is left of the cast written (one function for every text, called protected: nothing made a tick)
+	function T.Write(e)
+		e.text:SetFormattedText("%.1f", e.dur:GetRemainingDuration())
+	end
+
+	function T.Stop(unit)
+		if type(unit) ~= "string" or Secret(unit) then
+			return
+		end
+		local e = T.active[unit]
+		if e then
+			T.active[unit] = nil
+			e.dur = nil
+			e.text:SetText("")
+		end
+	end
+
+	-- a write the game refused: that text empty; with none ever taken, after a few the timer is given up (said once)
+	function T.Failed(unit, err)
+		T.Stop(unit)
+		T.fails = T.fails + 1
+		if not T.worked and T.fails >= T.GIVE_UP and not T.refused then
+			T.refused = true
+			MelloUI:Notice("Nameplates: the cast timer cannot read a cast's time on this client: %s", tostring(err))
+		end
+	end
+
+	-- the clock: every text written again, a text no longer seen let go; asleep with nothing casting
+	function T.Tick(_, elapsed)
+		T.since = T.since + (Num(elapsed) or 0)
+		if T.since < T.STEP then
+			return
+		end
+		T.since = 0
+		local any = false
+		for unit, e in pairs(T.active) do
+			local seen = e.text:IsVisible()
+			if not Secret(seen) and seen == false then
+				T.Stop(unit)
+			else
+				local ok, err = pcall(T.Write, e)
+				if ok then
+					T.worked, any = true, true
+				else
+					T.Failed(unit, err)
+				end
+			end
+		end
+		if not any then
+			T.clock:Hide()
+		end
+	end
+
+	-- the game's cast bar of a nameplate unit, and its unit frame (nil: no plate of that unit, a forbidden one)
+	function T.Bar(unit)
+		if type(unit) ~= "string" or Secret(unit) or not unit:find("^nameplate") then
+			return nil
+		end
+		local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, unit)
+		if not ok or type(plate) ~= "table" or (plate.IsForbidden and plate:IsForbidden()) then
+			return nil
+		end
+		local uf = plate.UnitFrame
+		local container = type(uf) == "table" and uf.CastBarsContainer or nil
+		local cb = type(container) == "table" and container.castBar or nil
+		if type(cb) ~= "table" then
+			return nil
+		end
+		return cb, uf
+	end
+
+	-- the game's own layout keeps the spell's name inside the bar: its classic bar, or its "name inside" option
+	function T.GameInside()
+		local opts = rawget(_G, "NamePlateSetupOptions")
+		local classic = type(opts) == "table" and opts.useClassicCastBar
+		local inside = type(opts) == "table" and opts.spellNameInsideCastBar
+		return (not Secret(classic) and classic == true) or (not Secret(inside) and inside == true)
+	end
+
+	-- the text where the spell's name is: inside the bar at its right end (MelloUI's layout, M.LayCast, and the
+	-- game's with the name inside), else under the bar's right end, on the name's row -- the game's thin bar runs on
+	-- under the level badge, which would stand over a text inside it. ONE path for the live plates and the preview's
+	-- sample
+	function T.Place(text, bar, inside)
+		text:ClearAllPoints()
+		if inside then
+			text:SetPoint("RIGHT", bar, "RIGHT", -T.INSET, 0)
+		else
+			-- (the name's row: the game's icon stands under the bar, its name beside it at the icon's middle)
+			text:SetPoint("RIGHT", bar, "BOTTOMRIGHT", -T.INSET, -SetupOption("castIconHeight", 10) / 2)
+		end
+	end
+
+	-- a cast bar's text: made the first time a cast is timed on it, on a frame of ours over the bar; placed as each
+	-- cast starts (the kind's layout may have changed)
+	function T.Entry(cb, kind)
+		local e = T.of[cb]
+		if not e then
+			local holder = CreateFrame("Frame", nil, cb)
+			holder:SetAllPoints(cb)
+			-- (2.1.108: by the widget set's text maker, as every text of MelloUI's -- the plate code makes no font
+			-- string of its own, the suite's onelook/nameband N2s; its face the game's own for a cast bar's text)
+			local text = MelloUI.Widgets.Text(holder, T.FONT)
+			text:SetJustifyH("RIGHT")
+			text:SetJustifyV("MIDDLE")
+			e = { text = text }
+			T.of[cb] = e
+		end
+		T.Place(e.text, cb, M.OwnCast(nil, kind) or T.GameInside())
+		return e
+	end
+
+	-- a unit's cast timed from now: its plate's kind wants it and the game names a cast or a channel of it
+	function T.Start(unit)
+		if T.refused then
+			return
+		end
+		local cb, uf = T.Bar(unit)
+		local kind = cb and M.KindOf(uf)
+		if not cb or M.Opt("castTimer", kind) ~= true then
+			T.Stop(unit)
+			return
+		end
+		local ok, dur = pcall(rawget(_G, "UnitCastingDuration"), unit)
+		if not ok or (not Secret(dur) and dur == nil) then
+			ok, dur = pcall(rawget(_G, "UnitChannelDuration"), unit)
+		end
+		if not ok or (not Secret(dur) and dur == nil) then
+			T.Stop(unit)
+			return
+		end
+		local e = T.Entry(cb, kind)
+		e.dur = dur
+		T.active[unit] = e
+		local okW, err = pcall(T.Write, e)
+		if not okW then
+			T.Failed(unit, err)
+			return
+		end
+		T.worked = true
+		if not T.clock then
+			T.clock = CreateFrame("Frame")
+			Perf.SetScript(T.clock, "OnUpdate", T.Tick)
+		end
+		T.since = 0
+		T.clock:Show()
+	end
+
+	-- the cast events heard while a switch is on (`on` false: the module going off); the plates casting now timed,
+	-- or every text let go
+	function T.Listen(on)
+		local frame = Plate.frame
+		local want = on ~= false and T.On()
+		if frame and want ~= T.listening then
+			T.listening = want
+			for _, event in ipairs(T.EVENTS) do
+				if want then
+					pcall(frame.RegisterEvent, frame, event)
+				else
+					frame:UnregisterEvent(event)
+				end
+			end
+		end
+		if not want then
+			for unit in pairs(T.active) do
+				T.Stop(unit)
+			end
+			return
+		end
+		-- (a switch turned: the ones timed now asked again, each by its kind's switch; the plates shown too)
+		for unit in pairs(T.active) do
+			T.Start(unit)
+		end
+		local ok, list = pcall(C_NamePlate.GetNamePlates)
+		for _, plate in ipairs(ok and type(list) == "table" and list or T.NONE) do
+			local unit = type(plate) == "table" and plate.namePlateUnitToken
+			if type(unit) == "string" and not Secret(unit) and not T.active[unit] then
+				T.Start(unit)
+			end
 		end
 	end
 end
@@ -3793,6 +4027,16 @@ local eventFrame = CreateFrame("Frame")
 -- (the plate names' UNIT_NAME_UPDATE is registered on it while wanted: Plate.Listen)
 Plate.frame = eventFrame
 Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
+	-- (2.1.107) Cast Timer: a plate's cast timed from its start (a pushback too) to its end (heard only while a switch
+	-- is on)
+	if M.CastTime.HEARS[event] then
+		if M.CastTime.STARTS[event] then
+			M.CastTime.Start(unit)
+		else
+			M.CastTime.Stop(unit)
+		end
+		return
+	end
 	-- (2.1.83) Hide At Full Health: the unit's bar seen or unseen as its health is now (heard only while a switch is on)
 	if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
 		local uf = not Secret(unit) and type(unit) == "string" and M.FULL.units[unit] or nil
@@ -3839,10 +4083,15 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit, power)
 		if MelloUI.FrameHover then
 			MelloUI.FrameHover.Plate(plate, unit)
 		end
+		-- (2.1.107, Cast Timer: a plate that comes in the middle of its unit's cast)
+		if M.CastTime.listening then
+			M.CastTime.Start(unit)
+		end
 		-- (the plate names: the one core plate-add path, after the game's driver
 		-- and its post-hooks; last, so nothing above waits on it)
 		Plate.Added(plate)
 	elseif event == "NAME_PLATE_UNIT_REMOVED" then
+		M.CastTime.Stop(unit)   -- (2.1.107: the frame goes to another unit)
 		if MelloUI.FrameHover then
 			MelloUI.FrameHover.PlateGone(unit)
 		end
@@ -4011,6 +4260,7 @@ function M:OnEnable(db)
 	eventFrame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 	eventFrame:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 	M.FullListen()   -- (2.1.83: Hide At Full Health's two events while a switch is on)
+	M.CastTime.Listen()   -- (2.1.107: Cast Timer's cast events while a switch is on)
 	-- (retail's Forever look: the plates' level badges, M.ForeverArt)
 	if M.ForeverArt.Can() then
 		eventFrame:RegisterEvent("UNIT_LEVEL")
@@ -4047,6 +4297,7 @@ function M:OnDisable()
 	-- (the names first: an error below must never leave a name hidden)
 	Plate.Stop()
 	M.FullListen(false)   -- (2.1.83: every bar Hide At Full Health holds seen again)
+	M.CastTime.Listen(false)   -- (2.1.107: every cast timer let go)
 	eventFrame:UnregisterEvent("NAME_PLATE_UNIT_ADDED")
 	eventFrame:UnregisterEvent("NAME_PLATE_UNIT_REMOVED")
 	eventFrame:UnregisterEvent("UNIT_LEVEL")
@@ -4100,6 +4351,10 @@ function M:OnSettingChanged(key, value, db)
 	if bkey == "hideFull" then
 		M.FullListen()
 		M.LayShown(true)   -- (every shown plate's bar as its kind's switch says now)
+		return
+	end
+	if bkey == "castTimer" then
+		M.CastTime.Listen()   -- (2.1.107: the cast events as the switches say now, the plates casting timed or let go)
 		return
 	end
 	if bkey == "healthTextSize" or bkey == "healthPercentBeside" or bkey == "healthPctSize" or bkey == "nameSize" then
@@ -4191,6 +4446,7 @@ do
 		-- (2.1.24, stage 2) the enemy's buffs, its cast (the spell, how far along), the parts' sizes as the game makes them
 		BUFFS = { "Interface\\Icons\\Ability_Warrior_BattleShout", "Interface\\Icons\\Spell_Frost_FrostArmor02" },
 		CAST_ICON = "Interface\\Icons\\Spell_Shadow_ShadowBolt", CAST_NAME = "Shadow Bolt", CAST_FILL = 0.6,
+		CAST_TIME = "1.2",   -- (2.1.107: Cast Timer's sample, the seconds left of a 3 s cast at CAST_FILL)
 		RAID = 22, BUFF = 18, BUFF_GAP = 5,
 		ELITE = 20, ELITE_ATLAS = "nameplates-icon-elite-gold",   -- (2.1.29: the game's ClassificationFrame, its elite icon)
 		SWING_FILL = 0.6,   -- (2.1.20: how far its ring is filled -- SwingBadge.SampleFill)
@@ -4384,6 +4640,9 @@ do
 		f.castIcon:SetTexture(who and who.castIcon or Stage.CAST_ICON)
 		f.castText = Stage.Text(f.cast, "SystemFont_NamePlateCastBar")
 		f.castText:SetText(W.Tr(who and who.castName or Stage.CAST_NAME))
+		-- (2.1.107) Cast Timer's sample: the seconds left, at the bar's right end as on the live plates (M.CastTime)
+		f.castTime = Stage.Text(f.cast, M.CastTime.FONT)
+		f.castTime:SetText(Stage.CAST_TIME)
 		-- (2.1.53) the game's cast bar container, for the game's own layout (M.GameCast); laid each paint
 		f.castBox = CreateFrame("Frame", nil, f.bar)
 		f.castBox:EnableMouse(false)
@@ -4726,6 +4985,9 @@ do
 			f.castBox:SetHeight(M.GameCastRoom())
 			M.GameCast(f.cast, f.castIcon, f.castText, f.castBox, nil)
 		end
+		-- (2.1.107) Cast Timer's sample while this kind's switch is on, placed as the live plates' (M.CastTime.Place)
+		M.CastTime.Place(f.castTime, f.cast, (ours and M.OwnCast(db, kind)) or M.CastTime.GameInside())
+		f.castTime:SetShown(M.Opt("castTimer", kind, db) == true)
 		-- the quest icon (the option on), left of the bar (of the raid marker's room, as the live plates')
 		local quest = enemy and ours and db.questIcon ~= false
 		local qs = Num(db.questIconSize) or 22
@@ -4782,6 +5044,10 @@ do
 				end
 			end
 		end
+		if f.levelScaled then
+			f.levelScaled = nil
+			f.levelText:SetTextScale(1)   -- (its own size again; a sized badge sets it below)
+		end
 		for key, field in pairs(Stage.MOVES) do
 			local place, r = (not f.noPlaces) and M.PartPlace(key), f[field]
 			if place and r and r:IsShown() then
@@ -4792,6 +5058,11 @@ do
 					r:SetJustifyH(point:find("LEFT") and "LEFT" or (point:find("RIGHT") and "RIGHT") or "CENTER")
 				elseif (key == "level" or key == "raid" or key == "elite") and size then
 					r:SetSize(size, size)
+					-- (2.1.108) the level's number grows with its badge, as on a plate (the level frame's scale there)
+					if key == "level" and f.levelText and f.levelText.SetTextScale then
+						f.levelText:SetTextScale(size / M.GAME_PARTS.level[2])
+						f.levelScaled = true
+					end
 				elseif key == "cast" then
 					-- (2.1.53: the live plates' one path; its height Cast Bar Height's)
 					M.LayCast(r, f.castIcon, f.castText, f.bar, place, M.CastHeight(f.kind), barW)

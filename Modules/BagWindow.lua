@@ -108,7 +108,7 @@ M = MelloUI:RegisterModule("BagWindow", {
 	keep = { "seen", "seenN" },   -- (1.2.4, pr-01's G1) the player's own record of the items seen: never in a profile
 	defaults = { recentFor = "close", columns = 10, itemSize = 37, foldEmpty = true, sortBy = "quality", bank = true,
 		lootFlight = true, itemsGlide = true, moneyRoll = true, fullWarning = true, specialBags = true,
-		reagentWithBags = false, currencies = true },
+		reagentWithBags = false, currencies = true, bulkMove = true },
 	options = {
 		-- (0.20.4; the user, 2026-10-11: "the categories have a priority, whats shown on top ... most people have their
 		-- hearthstone on top", look A of bag_kinds_sketch: the kinds in the player's order, lines and groups among them,
@@ -134,6 +134,11 @@ M = MelloUI:RegisterModule("BagWindow", {
 		{ type = "toggle", key = "bank", name = "Bank by Kind",
 		  search = "bank kinds sorted categories banker",
 		  desc = "Your bank sorted by the same kinds as your bags. Off: the game's grid." },
+		-- (2.1.109; Wolvegrimm on Discord: "Deposit all reagents except Leather, or Herbs ... Same for withdrawal" --
+		-- the user's pick B of deposit_kinds_sketch, the buttons in the bank windows alone)
+		{ type = "toggle", key = "bulkMove", name = "Deposit By Kind",
+		  search = "deposit take out withdraw reagents materials bank guild bank kinds all cloth leather herbs",
+		  desc = "Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds." },
 		{ type = "dropdown", key = "recentFor", name = "Recent Lasts", values = RECENT_FOR,
 		  desc = "How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes." },
 		{ type = "slider", key = "columns", name = "Columns", min = 8, max = 16, step = 1,
@@ -5075,18 +5080,539 @@ M.Plays = {
 	end,
 }
 
+--------------------------------------------------------------------------------
+-- Deposit and Take Out by kind (2.1.109; Wolvegrimm on Discord, 2026-11-25: "Deposit all reagents except Leather, or
+-- Herbs, or First-Aid, etc. Same for withdrawal"; the user's pick B of BuildData/output/deposit_kinds_sketch, 2026-12-02,
+-- with "make sure that the button appears only in the bank or guild bank, not in character inventory and fits the look
+-- of all 3 themes"). Two buttons in the game's bank window, and two in its guild bank window: Deposit moves every
+-- stack of the ticked kinds from your bags in, Take Out moves every stack of its own ticked kinds out. A right-click
+-- on a button opens its list of kinds with ticks (the game's menu), kept in the module's settings (moveDeposit,
+-- moveTake: [kind] = true / false).
+--
+-- The kinds are the bag window's own (M.KindOf: the built-in ones, the player's own, an item placed by hand), every
+-- kind counted whether or not the Kinds list shows it, and Trade Goods always by its types (Cloth, Leather, Herb ...),
+-- which is what the request leaves out one by one. Never the Hearthstone, never Recent or Empty.
+--
+-- The buttons are the game's own button template, as the bank's Purchase button is (the user, 2026-12-02, of the three
+-- looks' pictures: "Match the pourchuse button"), so each look has them as it has that one: the game's red plate in
+-- Modern and under the Default skin, the painted red plate in Oldschool, whose bank panels dress them with the
+-- window's own (MelloUI.BankMoveButtons, the bus's 'bankbuttons'). Made the first time a bank shows; nothing in the
+-- bag window. Against each stands a small arrow button of the same template that opens its list with one click (the
+-- user, 2026-12-02: "why not put the selection buttons what to deposit and take out right next to them", then A of
+-- the sketch, an arrow on each button); the right-click on the button itself stays. Items move by the call the game's own right-click makes (C_Container.UseContainerItem with the bank
+-- open; AutoStoreGuildBankItem out of a guild bank), a few stacks a step in the bank and one a step in a guild bank,
+-- stopped when the target has no room, the window closes or a fight starts.
+--------------------------------------------------------------------------------
+-- (in a function of its own: this file's main chunk holds the 200 locals Lua allows, not one more)
+M.Bulk = (function()
+local Bulk = { W = 84, H = 21, BATCH = 4, DELAY = 0.25, GUILD_DELAY = 0.6, GUILD_SLOTS = 98,
+	-- a button's arrow: its width, how far it reaches into its button's end (the two plates read as one), the game's
+	-- own small arrow on it; the room between an arrow and the next button
+	ARROW = 22, JOIN = -3, PAIR = 8, ARROW_ART = "Interface\\Buttons\\Arrow-Down-Up", ARROW_SIZE = 14, ARROW_Y = -3,
+	BOTH = { "deposit", "take" }, LIST_Y = 4,   -- (an arrow's list: that far above it)
+	SHUT = 0.5,   -- (a click that long after an arrow's list shut is the click that shut it)
+	-- a guild bank's row: from its first column's left edge, at its search box's height
+	GUILD_X = 18, GUILD_Y = -36,
+	queue = {}, n = 0, at = 0, made = {}, NONE = {},
+	-- Trade Goods' types in the list's order (the client's subclass numbers; its own names) and its gems (class 3)
+	TRADE = { 5, 6, 7, 9, 10, 12, 8, 4, 1, 3, 2, 11 },
+	-- (a type the client has no name for keeps its row, by this name)
+	TRADE_NAME = { [5] = "Cloth", [6] = "Leather", [7] = "Metal & Stone", [9] = "Herb", [10] = "Elemental",
+		[12] = "Enchanting", [8] = "Meat", [4] = "Jewelcrafting", [1] = "Parts", [3] = "Devices", [2] = "Explosives",
+		[11] = "Other" },
+	-- what Deposit moves until the player ticks otherwise: the crafting materials
+	FIRST = { reagent = true },
+	TEXT = {
+		deposit = "Deposit", take = "Take Out", depositItems = "Deposit Items", takeItems = "Take Out Items",
+		depositTitle = "Deposit moves these kinds", takeTitle = "Take Out moves these kinds",
+		depositTip = "Moves every stack of the ticked kinds from your bags into this bank.",
+		takeTip = "Moves every stack of the ticked kinds from this bank into your bags.",
+		pick = "Right-click: pick the kinds.", more = "Other Kinds", otherTrade = "Other Trade Goods",
+		none = "No kind is ticked. Click the arrow next to the button to pick the kinds.",
+		arrowTip = "Click to pick the kinds.",
+		nothing = "Nothing of the ticked kinds to move.",
+		deposited = "Deposited %d stacks.", taken = "Took out %d stacks.",
+		left = "%d stacks stayed: no room.",
+	},
+}
+for _, sub in ipairs(Bulk.TRADE) do
+	Bulk.FIRST["trade:7:" .. sub] = true
+end
+Bulk.FIRST["trade:3"] = true
+Bulk.isTrade = {}
+for _, sub in ipairs(Bulk.TRADE) do
+	Bulk.isTrade[sub] = true
+end
+
+function Bulk.On()
+	return M.isEnabled and M.db ~= nil and M.db.bulkMove ~= false
+end
+
+-- whether a button's list has a kind ticked: the saved ticks, else Deposit's first set (Take Out starts with none)
+function Bulk.Ticked(which, key)
+	local t = M.db and M.db[which == "take" and "moveTake" or "moveDeposit"]
+	if type(t) ~= "table" then
+		return which ~= "take" and Bulk.FIRST[key] == true
+	end
+	return t[key] == true
+end
+
+-- an item's kind for the lists: the bag window's kind (every kind on), Trade Goods by its type
+function Bulk.KeyOf(itemID, quality, isQuest, name, placed, own)
+	local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
+	classID, subclassID = Num(classID) or 15, Num(subclassID) or 0
+	local kind = M.KindOf(quality or 1, classID, isQuest, false, nil, itemID, placed, subclassID, name or "", own)
+	if kind == "tradegoods" then
+		if classID == TRADE_GOODS then
+			return "trade:7:" .. (Bulk.isTrade[subclassID] and subclassID or 11)
+		end
+		return "trade:3"
+	end
+	return kind
+end
+
+-- the list's rows, made as a list opens: { key, name } each, { line = true } between the materials and the rest
+function Bulk.Kinds()
+	local rows = {}
+	local C = C_Item
+	rows[#rows + 1] = { key = "reagent", name = W.Tr(KindName("reagent")) }
+	for _, sub in ipairs(Bulk.TRADE) do
+		local name = C and C.GetItemSubClassInfo and C.GetItemSubClassInfo(TRADE_GOODS, sub)
+		-- (the type the client calls Other by a name of its own: the bag window has a kind Other too)
+		if sub == 11 then
+			name = W.Tr(Bulk.TEXT.otherTrade)
+		end
+		rows[#rows + 1] = { key = "trade:7:" .. sub,
+			name = (type(name) == "string" and name ~= "") and name or W.Tr(Bulk.TRADE_NAME[sub]) }
+	end
+	local gems = C and C.GetItemClassInfo and C.GetItemClassInfo(3)
+	rows[#rows + 1] = { key = "trade:3", name = (type(gems) == "string" and gems ~= "") and gems or W.Tr("Gem") }
+	rows[#rows + 1] = { key = "recipe", name = W.Tr(KindName("recipe")) }
+	rows[#rows + 1] = { line = true }
+	for _, k in ipairs(KINDS) do
+		local key = k.key
+		if not (key == "recent" or key == "hearth" or key == "empty" or key == "reagent" or key == "tradegoods"
+			or key == "recipe") then
+			rows[#rows + 1] = { key = key, name = W.Tr(KindName(key)) }
+		end
+	end
+	for key in pairs(M.db and type(M.db.ownKinds) == "table" and M.db.ownKinds or Bulk.NONE) do
+		rows[#rows + 1] = { key = key, name = KindName(key) }
+	end
+	return rows
+end
+
+-- a tick turned: a fresh table saved (the saved one is never changed in place)
+function Bulk.Turn(which, key)
+	local field = which == "take" and "moveTake" or "moveDeposit"
+	local saved = M.db and M.db[field]
+	local now = {}
+	if type(saved) == "table" then
+		for k, v in pairs(saved) do
+			if v == true then
+				now[k] = true
+			end
+		end
+	elseif which ~= "take" then
+		for k in pairs(Bulk.FIRST) do
+			now[k] = true
+		end
+	end
+	now[key] = (not now[key]) or nil
+	MelloUI:NotifySettingChanged("BagWindow", field, now)
+end
+
+Bulk.IsTicked = function(data)
+	return Bulk.Ticked(data[1], data[2])
+end
+Bulk.SetTicked = function(data)
+	Bulk.Turn(data[1], data[2])
+	local R = rawget(_G, "MenuResponse")
+	return R and R.Refresh or nil
+end
+
+-- a button's list: at the mouse (a right-click on the button), or standing on its arrow (`above`: the arrow's click)
+function Bulk.Menu(owner, which, above)
+	local MU = rawget(_G, "MenuUtil")
+	if not (type(MU) == "table" and MU.CreateContextMenu) or MelloUI.Safe.GamepadUI() then
+		return
+	end
+	local function List(_, root)
+		root:CreateTitle(W.Tr(which == "take" and Bulk.TEXT.takeTitle or Bulk.TEXT.depositTitle))
+		-- (the materials in the list itself, the bag window's other kinds one step in: the list stays short)
+		local into = root
+		for _, row in ipairs(Bulk.Kinds()) do
+			if row.line then
+				root:CreateDivider()
+				into = root:CreateButton(W.Tr(Bulk.TEXT.more))
+			else
+				into:CreateCheckbox(row.name, Bulk.IsTicked, Bulk.SetTicked, { which, row.key })
+			end
+		end
+	end
+	-- (the game's own menu, opened by its manager at a place of ours; without one of its parts: at the mouse)
+	local M_, MV, AU = rawget(_G, "Menu"), rawget(_G, "MenuVariants"), rawget(_G, "AnchorUtil")
+	if above and type(M_) == "table" and M_.GetManager and M_.PopulateDescription and type(MV) == "table"
+		and MV.GetDefaultContextMenuMixin and MU.CreateRootMenuDescription and type(AU) == "table" and AU.CreateAnchor then
+		local desc = MU.CreateRootMenuDescription(MV.GetDefaultContextMenuMixin())
+		M_.PopulateDescription(List, owner, desc)
+		local menu = M_.GetManager():OpenMenu(owner, desc, AU.CreateAnchor("BOTTOMLEFT", owner, "TOPLEFT", 0, Bulk.LIST_Y))
+		-- (when it shut and whose it was: the arrow's own click shuts it, and must not open it again)
+		if type(menu) == "table" and menu.SetClosedCallback then
+			menu:SetClosedCallback(function()
+				if Bulk.listBy == owner then
+					Bulk.listBy = nil
+				end
+				Bulk.shutBy, Bulk.shutAt = owner, GetTime()
+			end)
+			Bulk.listBy = owner
+		end
+		return
+	end
+	MU.CreateContextMenu(owner, List)
+end
+
+-- the bank a place's buttons work on is open
+function Bulk.Open(place)
+	local f = rawget(_G, place == "guild" and "GuildBankFrame" or "BankFrame")
+	if not (type(f) == "table" and f:IsShown()) then
+		return false
+	end
+	return place ~= "guild" or rawget(f, "mode") == "bank"
+end
+
+-- an item ID out of a link
+function Bulk.LinkID(link)
+	return type(link) == "string" and Num(tonumber(link:match("item:(%d+)"))) or nil
+end
+
+-- the stacks of the ticked kinds, queued as (a, b, itemID) triples: a bag and its slot, or a guild bank's tab and
+-- slot; how many
+function Bulk.Collect(place, which)
+	local q, n = Bulk.queue, 0
+	local placed = M.db and type(M.db.placed) == "table" and M.db.placed or nil
+	local own = Rules()
+	local C = C_Container
+	if place == "guild" and which == "take" then
+		local tabOf, linkOf, infoOf = rawget(_G, "GetCurrentGuildBankTab"), rawget(_G, "GetGuildBankItemLink"),
+			rawget(_G, "GetGuildBankItemInfo")
+		local tab = tabOf and Num(tabOf())
+		for slot = 1, (tab and linkOf) and Bulk.GUILD_SLOTS or 0 do
+			local link = linkOf(tab, slot)
+			local id = Bulk.LinkID(link)
+			local locked = infoOf and select(3, infoOf(tab, slot)) or false
+			if id and not locked then
+				local quality = C_Item.GetItemQualityByID and Num(C_Item.GetItemQualityByID(id)) or 1
+				if Bulk.Ticked(which, Bulk.KeyOf(id, quality, false, link:match("%[(.-)%]"), placed, own)) then
+					q[n + 1], q[n + 2], q[n + 3] = tab, slot, id
+					n = n + 3
+				end
+			end
+		end
+	else
+		for _, bag in ipairs(which == "take" and BankContainers() or HeldBags(true)) do
+			for slot = 1, Num(C.GetContainerNumSlots(bag)) or 0 do
+				local info = C.GetContainerItemInfo(bag, slot)
+				local id = info and Num(info.itemID)
+				if id and not info.isLocked then
+					local name = type(info.hyperlink) == "string" and info.hyperlink:match("%[(.-)%]") or ""
+					if Bulk.Ticked(which, Bulk.KeyOf(id, Num(info.quality) or 1, Quest(bag, slot), name, placed, own)) then
+						q[n + 1], q[n + 2], q[n + 3] = bag, slot, id
+						n = n + 3
+					end
+				end
+			end
+		end
+	end
+	for i = #q, n + 1, -1 do
+		q[i] = nil
+	end
+	return n / 3
+end
+
+-- free slots where the stacks go (a guild bank's are not counted: its own rule says no)
+function Bulk.Room(place, which)
+	if place == "guild" and which ~= "take" then
+		return 1
+	end
+	local free = 0
+	local C = C_Container
+	for _, bag in ipairs(which == "take" and HeldBags(true) or BankContainers()) do
+		free = free + (Num(C.GetContainerNumFreeSlots(bag)) or 0)
+	end
+	return free
+end
+
+function Bulk.Finish()
+	local run = Bulk.run
+	if not run then
+		return
+	end
+	Bulk.run = nil
+	-- what is still there of the ticked kinds, read again: the rest went
+	local left = Bulk.Open(run.place) and Bulk.Collect(run.place, run.which) or 0
+	local moved = math.max(0, run.total - left)
+	local T = Bulk.TEXT
+	local text = W.Tr(run.which == "take" and T.taken or T.deposited):format(moved)
+	if left > 0 then
+		text = text .. " " .. W.Tr(T.left):format(left)
+	end
+	MelloUI:Announce(text)
+	Bulk.Enable()
+end
+
+Bulk.Next = Shared("Deposit / Take Out: the next stacks", function()
+	local run = Bulk.run
+	if not run then
+		return
+	end
+	if not Bulk.Open(run.place) or InCombatLockdown() or Bulk.Room(run.place, run.which) <= 0 then
+		Bulk.Finish()
+		return
+	end
+	local q, C = Bulk.queue, C_Container
+	local guild = run.place == "guild"
+	local did = 0
+	while Bulk.at < Bulk.n and did < (guild and 1 or Bulk.BATCH) do
+		local i = Bulk.at * 3
+		Bulk.at = Bulk.at + 1
+		local a, b, id = q[i + 1], q[i + 2], q[i + 3]
+		if guild and run.which == "take" then
+			local linkOf, store = rawget(_G, "GetGuildBankItemLink"), rawget(_G, "AutoStoreGuildBankItem")
+			if store and Bulk.LinkID(linkOf(a, b)) == id then
+				store(a, b)
+				did = did + 1
+			end
+		else
+			local info = C.GetContainerItemInfo(a, b)
+			if info and Num(info.itemID) == id and not info.isLocked then
+				C.UseContainerItem(a, b)
+				did = did + 1
+			end
+		end
+	end
+	if Bulk.at < Bulk.n then
+		C_Timer.After(guild and Bulk.GUILD_DELAY or Bulk.DELAY, Bulk.Next)
+	else
+		C_Timer.After(0.6, Bulk.Finish)   -- (the server's answer to the last ones)
+	end
+end)
+
+-- a button's click: the left one moves, the right one opens its list
+Bulk.Click = Shared("OnClick on Deposit / Take Out", function(b, mouse)
+	local which, place = b.bulkWhich, b.bulkPlace
+	if mouse == "RightButton" then
+		Bulk.Menu(b, which)
+		return
+	end
+	if Bulk.run or InCombatLockdown() or not Bulk.Open(place) then
+		return
+	end
+	local any = false
+	for _, row in ipairs(Bulk.Kinds()) do
+		if row.key and Bulk.Ticked(which, row.key) then
+			any = true
+			break
+		end
+	end
+	if not any then
+		MelloUI:Announce(W.Tr(Bulk.TEXT.none))
+		return
+	end
+	local n = Bulk.Collect(place, which)
+	if n == 0 then
+		MelloUI:Announce(W.Tr(Bulk.TEXT.nothing))
+		return
+	end
+	Bulk.n, Bulk.at = n, 0
+	Bulk.run = { place = place, which = which, total = n }
+	Bulk.Enable()
+	Bulk.Next()
+end, "script")
+
+Bulk.Enter = Shared("OnEnter on Deposit / Take Out", function(b)
+	local T = Bulk.TEXT
+	W.ShowTooltip(b, b:GetText(), W.Tr(b.bulkWhich == "take" and T.takeTip or T.depositTip) .. "\n" .. W.Tr(T.pick))
+end, "script")
+
+-- a button's arrow: its list, with either mouse button; a click with its list open shuts it (the game shut it as the
+-- mouse went down: this click only does not open it again)
+Bulk.ArrowClick = Shared("OnClick on the arrow of Deposit / Take Out", function(a)
+	W.TipLeave(a)   -- (its tooltip would lie on the list)
+	if Bulk.listBy == a then   -- (still open: nothing shut it as the mouse went down)
+		local menus = rawget(_G, "Menu")
+		if type(menus) == "table" and menus.GetManager then
+			menus.GetManager():CloseMenus()
+		end
+		Bulk.shutBy = nil
+		return
+	end
+	if Bulk.shutBy == a and GetTime() - (Bulk.shutAt or 0) < Bulk.SHUT then
+		Bulk.shutBy = nil
+		return
+	end
+	Bulk.Menu(a, a.bulkKinds, true)
+end, "script")
+Bulk.ArrowEnter = Shared("OnEnter on the arrow of Deposit / Take Out", function(a)
+	local T = Bulk.TEXT
+	W.ShowTooltip(a, W.Tr(a.bulkKinds == "take" and T.takeTitle or T.depositTitle), W.Tr(T.arrowTip))
+end, "script")
+
+-- the buttons off while a move runs
+function Bulk.Enable()
+	local free = Bulk.run == nil
+	for _, set in pairs(Bulk.made) do
+		for _, which in ipairs(Bulk.BOTH) do
+			set[which]:SetEnabled(free)
+			local a = set[which .. "Kinds"]
+			a:SetEnabled(free)
+			a.arrow:SetDesaturated(not free)
+		end
+	end
+end
+
+-- a place's two buttons, each with its arrow, made the first time its bank shows: at the bank's lower left corner, in
+-- a guild bank at its upper left, on the row of its search box (their names say Items there: that window's own
+-- Deposit and Withdraw move money). Not on the row of those money buttons, where 2.1.109 had them: the game writes a
+-- tab's "Remaining Daily Withdrawals" line there, in the row's middle and as wide as the tab's name makes it, and the
+-- buttons stood on its start.
+function Bulk.Make(place)
+	local set = Bulk.made[place]
+	local host = rawget(_G, place == "guild" and "GuildBankFrame" or "BankFrame")
+	if set or type(host) ~= "table" then
+		return set
+	end
+	local T = Bulk.TEXT
+	local guild = place == "guild"
+	local holder = MelloUI.Safe.CreateFrame("Frame", nil, host)
+	holder:SetFrameLevel(host:GetFrameLevel() + 20)
+	set = { holder = holder }
+	local w = guild and Bulk.W + 30 or Bulk.W
+	holder:SetSize(2 * w, Bulk.H)
+	if guild then
+		holder:SetPoint("TOPLEFT", host, "TOPLEFT", Bulk.GUILD_X, Bulk.GUILD_Y)
+	else
+		holder:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 22, 8)
+	end
+	for _, which in ipairs(Bulk.BOTH) do
+		local label = guild and (which == "take" and T.takeItems or T.depositItems) or (which == "take" and T.take or T.deposit)
+		local b = MelloUI.Safe.CreateFrame("Button", nil, holder, "UIPanelButtonTemplate")
+		b:SetSize(w, Bulk.H)
+		b:SetText(W.Tr(label))
+		W.FitButton(b)   -- (a longer label in another language: wider)
+		Perf.SetScript(b, "OnClick", Bulk.Click)
+		b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		if which == "deposit" then
+			b:SetPoint("LEFT", holder, "LEFT", 0, 0)
+		else
+			b:SetPoint("LEFT", set.depositKinds, "RIGHT", Bulk.PAIR, 0)
+		end
+		b.bulkWhich, b.bulkPlace = which, place
+		Perf.HookScript(b, "OnEnter", Bulk.Enter)
+		Perf.HookScript(b, "OnLeave", W.TipLeave)
+		if MelloUI.Safe.PadIgnore then
+			MelloUI.Safe.PadIgnore(b)
+		end
+		set[which] = b
+		-- its arrow, against its end
+		local a = MelloUI.Safe.CreateFrame("Button", nil, holder, "UIPanelButtonTemplate")
+		a:SetSize(Bulk.ARROW, Bulk.H)
+		a:SetPoint("LEFT", b, "RIGHT", Bulk.JOIN, 0)
+		a.arrow = a:CreateTexture(nil, "OVERLAY")
+		a.arrow:SetTexture(Bulk.ARROW_ART)
+		a.arrow:SetSize(Bulk.ARROW_SIZE, Bulk.ARROW_SIZE)
+		a.arrow:SetPoint("CENTER", a, "CENTER", 0, Bulk.ARROW_Y)
+		a.bulkKinds = which
+		Perf.SetScript(a, "OnClick", Bulk.ArrowClick)
+		a:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		Perf.HookScript(a, "OnEnter", Bulk.ArrowEnter)
+		Perf.HookScript(a, "OnLeave", W.TipLeave)
+		if MelloUI.Safe.PadIgnore then
+			MelloUI.Safe.PadIgnore(a)
+		end
+		set[which .. "Kinds"] = a
+	end
+	-- (the row's width as its buttons came out: a longer label in another language made its button wider)
+	holder:SetWidth(set.deposit:GetWidth() + set.take:GetWidth() + 2 * (Bulk.ARROW + Bulk.JOIN) + Bulk.PAIR)
+	Bulk.made[place] = set
+	-- (the window shown, hidden or, a guild bank, turned to its log: followed from now on)
+	Perf.HookScript(host, "OnShow", Bulk.Event)
+	Perf.HookScript(host, "OnHide", Bulk.Event)
+	if guild and type(host.Update) == "function" then
+		hooksecurefunc(host, "Update", Bulk.Event)
+	end
+	MelloUI:Fire("bankbuttons", place)   -- (the painted skin's bank panel: its red plate on them)
+	return set
+end
+
+-- a place's two buttons and their arrows once made ("bank" | "guild"), for the painted skin's bank panels
+function MelloUI.BankMoveButtons(place)
+	local set = Bulk.made[place]
+	if set then
+		return set.deposit, set.take, set.depositKinds, set.takeKinds
+	end
+	return nil
+end
+
+-- each place's buttons as wanted now (a bank shown, the switch, the module)
+function Bulk.Lay()
+	for _, place in ipairs({ "bank", "guild" }) do
+		local f = rawget(_G, place == "guild" and "GuildBankFrame" or "BankFrame")
+		local on = Bulk.On() and type(f) == "table" and f:IsShown()
+		local set = Bulk.made[place] or (on and Bulk.Make(place)) or nil
+		if set then
+			set.holder:SetShown(on and Bulk.Open(place) and true or false)
+		end
+	end
+	Bulk.Enable()
+end
+
+Bulk.Later = Shared("a bank opened: Deposit / Take Out once its window shows", function()
+	Bulk.Lay()
+end)
+Bulk.Event = Shared("a bank opened or closed (Deposit / Take Out)", function(_, event)
+	Bulk.Lay()
+	-- (the game shows its window on the same event: once more after it)
+	if event == "BANKFRAME_OPENED" or event == "GUILDBANKFRAME_OPENED" then
+		C_Timer.After(0, Bulk.Later)
+	end
+end, "script")
+
+-- the two banks' events, while the module and the switch are on (a frame made the first time)
+function Bulk.Listen()
+	local on = Bulk.On()
+	if on and not Bulk.frame then
+		Bulk.frame = MelloUI.Safe.CreateFrame("Frame")
+		Perf.SetScript(Bulk.frame, "OnEvent", Bulk.Event)
+	end
+	if Bulk.frame then
+		for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do
+			if on then
+				pcall(Bulk.frame.RegisterEvent, Bulk.frame, e)
+			else
+				pcall(Bulk.frame.UnregisterEvent, Bulk.frame, e)
+			end
+		end
+	end
+	Bulk.Lay()
+end
+return Bulk   -- (M.Bulk: the module's start and switches, the tests)
+end)()
+
 function M:OnEnable(db)
 	self.db = db
 	Migrate(db)
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
+	M.Bulk.Listen()
 end
 
 function M:OnDisable()
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
+	M.Bulk.Listen()
 end
 
 -- a setting changed: laid out again while the window shows (else at its next open)
@@ -5100,6 +5626,14 @@ function M:OnSettingChanged(key, value, db)
 	end
 	if key == "bank" then
 		M.BankSwitched()
+	end
+	-- (2.1.109: Deposit By Kind's switch; its lists' ticks are read as a button is clicked)
+	if key == "bulkMove" then
+		M.Bulk.Listen()
+		return
+	end
+	if key == "moveDeposit" or key == "moveTake" then
+		return
 	end
 	if key == "lootFlight" then
 		Fly.Listen()

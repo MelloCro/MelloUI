@@ -137,6 +137,13 @@ NIL_DEFAULTS |= {"UIModifications.editLayout"}
 # (1.2.4, el-11: the screen the places were made on, "WxH" UI units -- no default: a profile without it is laid out as
 # made for the screen it is loaded on, Core/LayoutFit.lua's F0s)
 NIL_DEFAULTS |= {"UIModifications.placesFor"}
+# (2.1.107, the user's Full of 2026-12-01: settings with no default of their own -- Own Bars' per-bar ones (one not set
+# is the game's layout's, Modules/OwnActionBars.lua), the designers' part tables (Nameplates, Unit Frames), your buff
+# rows' Anchor (read over the two older switches), the map's layer switches and Route's guide pin)
+NIL_DEFAULTS |= {"OwnBars.bar%d%s" % (n, s) for n in range(1, 9)
+                 for s in ("Orientation", "Rows", "Icons", "IconSize", "Padding", "Visible", "ShowButtons")}
+NIL_DEFAULTS |= {"Nameplates.parts", "Nameplates.allyParts", "Nameplates.npcParts", "UnitFrames.parts",
+                 "Auras.playerAnchor", "Map.layers", "Route.guidePin"}
 ANCHORS = {"TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"}
 
 
@@ -394,15 +401,29 @@ def main():
     names = sorted(pos)
     moved = moved_places(snap)
     # (1.2.4: the Edit Mode frames' places and Edit Layout's copies are kept, the check below)
-    check(sorted(n for n in names if n not in moved and n not in F.EDIT_MODE_FRAMES and not n.startswith("EditMode."))
-          == sorted(WINDOWS12 + OWN_PLACES), "the 12 window places and MelloUI's own elements' (0.17.0): %s" % names)
+    # (2.1.107, the user's Full of 2026-12-01: many more of MelloUI's own elements have a place -- which ones is the
+    # maker's arrangement, not this test's to name. What holds: the 12 windows are there, the elements of 0.17.0 and
+    # 1.0 still are, and every other place that is not the layout's is one of MelloUI's own, never a frame of the
+    # game's -- LayoutFit.IsGameKey; its own bars' places stand in for layout records, LayoutFit.OwnBarRec)
+    is_game = lua.eval("function(k) return MelloUI.LayoutFit.IsGameKey(k) and true or false end")
+    own_bar = lua.eval("function(k) return MelloUI.LayoutFit.OwnBarRec(k) ~= nil end")
+    rest = [n for n in names if n not in moved and n not in F.EDIT_MODE_FRAMES and not n.startswith("EditMode.")
+            and not own_bar(n)]
+    check(all(n in rest for n in WINDOWS12 + OWN_PLACES)
+          and not [n for n in rest if n not in WINDOWS12 and is_game(n)],
+          "the 12 window places and MelloUI's own elements' (0.17.0), no other frame of the game's: %s" % names)
     # (1.2.4, the user 2026-10-28: "MelloUI Configurator Export is always being Prioritized over the Game Edit Mode
     # Export": the four Edit Mode frames' places and Edit Layout's copies are the snapshot's own, never taken out)
+    # (2.1.107) but for a copy that puts its record just where the shipped layout has it: left out -- the layout carries
+    # the place, fitted to each screen; a pinned record no rule of the fitter moves (LayoutFit:SameAsLayout)
     snap_pos = (snap.get("UIModifications") or {}).get("positions") or {}
-    kept = [n for n in snap_pos if n in F.EDIT_MODE_FRAMES or str(n).startswith("EditMode.")]
-    check(all(pos.get(n) == snap_pos[n] for n in kept)
+    left = set(report["fit"].get("copiesLeftOut") or [])
+    kept = [n for n in snap_pos if (n in F.EDIT_MODE_FRAMES or str(n).startswith("EditMode.")) and n not in left]
+    check(all(pos.get(n) == snap_pos[n] for n in kept) and not [n for n in left if n in pos]
+          and all(str(n).startswith("EditMode.") and n in snap_pos for n in left)
           and not [n for n in pos if (n in F.EDIT_MODE_FRAMES or n.startswith("EditMode.")) and n not in snap_pos],
-          "the Edit Mode frames' places and Edit Layout's copies are the snapshot's own, as they are: %s" % sorted(kept))
+          "the Edit Mode frames' places and Edit Layout's copies are the snapshot's own, as they are -- but the %d "
+          "copies the layout itself carries, left out: %s" % (len(left), sorted(kept)))
     check(not [n for n in pos if n in F.STALE_PLACES], "no stale place")
     for n, want in moved.items():
         got = pos.get(n)
@@ -461,7 +482,9 @@ def main():
     back = dict(places["windows"], **(places.get("own") or {}))
     same = sorted(back) == sorted(pos) and all(back[n] == pos[n] for n in pos)
     check(same, "fitted at the design size, the 12 window places come back unchanged (the moved two as they are)")
-    check(sorted(places.get("own") or {}) == sorted(n for n in pos if n in F.EDIT_MODE_FRAMES or n.startswith("EditMode.")),
+    # (2.1.107: and MelloUI's own bars' places, which stand in for the layout's bar records)
+    check(sorted(places.get("own") or {}) == sorted(n for n in pos if n in F.EDIT_MODE_FRAMES or n.startswith("EditMode.")
+                                                   or own_bar(n)),
           "the Edit Mode frames' places come back as MelloUI's own (places.own): %s" % sorted(places.get("own") or {}))
     # (after 0.18.0 the Quest List is a page of the map's quest log: the fit has no width of its own for it)
     # (1.0: the tracker's sizes the bake's fit gave, the Full's own -- the user's, its width the minimap column's)
@@ -480,10 +503,13 @@ def main():
     # the Full's layout and settings fitted on the fitter tests' 18 screens: these PASS (the user's layout of
     # 2026-10-20; the old one also failed 1366x768 and 1024x768, the new one's tall bottom stack 1600x900 and 1280x1024)
     import fit as FP   # (the prototype's screen list and UI scale: fitting/fit.py SCREENS, ui_parent)
-    want_fail = {"1366x768", "1600x900", "1280x1024", "1024x768", "1024x768@0.80"}
-    # (1.2.4, the user's string of 2026-10-28: on 1680x1050 the queue eye under the minimap meets the debuff rows -- the
-    # string's own settings, with MelloUI's places winning or not)
-    want_fail |= {"1680x1050"}
+    # (2.1.107, the user's layout and Full of 2026-12-01: the unit frames top left, the buffs and debuffs above the
+    # bars, action bars 3 and 4 either side of the main bars. Fitted as the game fits it -- the places read with the
+    # screen they were made on, UIModifications.placesFor, as LayoutFit:Inputs reads it -- every 16:9, 16:10 and wider
+    # screen passes, the narrower of them with the layout and MelloUI's own places scaled; the 5:4 and 4:3 ones do
+    # not: a window's place leaves the screen there. The layouts before failed 1366x768, 1600x900 and 1680x1050 too.)
+    want_fail = {"1280x1024", "1024x768", "1024x768@0.80"}
+    inputs = dict(inputs, placesFor=emap["UIModifications.placesFor"][1:])
     got_fail = set()
     for sid, sw, sh, sc, _ in FP.SCREENS:
         uw, uh, _ = FP.ui_parent(sw, sh, sc)
@@ -497,6 +523,7 @@ def main():
     print("== the Full rules of test_options.py")
     check(len(text) <= 40000, "%d characters (at most 40,000)" % len(text))   # (1.0, 2026-10-20: the macro backup that held 6,000 is gone; the user's own Full is about 19,000)
     check(not any(k in emap for k in F.FULL_DROP), "no FULL_DROP key")
+    check(not any(k in emap for k in F.FULL_OWN), "no key of a player's own picks (FULL_OWN)")
     # (1.2.4, fr-02: a table setting's kept-but-unread legacy entries -- the party's own gparty@<spec> spell groups)
     legacy = []
     for spec, pattern in F.FULL_DROP_IN.items():

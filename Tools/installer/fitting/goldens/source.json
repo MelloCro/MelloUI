@@ -7,11 +7,11 @@
    "systemIndex": 1,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": -224.7,
-    "offsetY": 120.7
+    "offsetX": -0.2,
+    "offsetY": 30.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -29,7 +29,7 @@
     },
     {
      "setting": 3,
-     "value": 3
+     "value": 5
     },
     {
      "setting": 4,
@@ -54,11 +54,11 @@
    "systemIndex": 2,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMRIGHT",
+    "point": "BOTTOM",
     "relativeTo": "MainActionBar",
-    "relativePoint": "TOPRIGHT",
-    "offsetX": 0.0,
-    "offsetY": 4.0
+    "relativePoint": "TOP",
+    "offsetX": 0.4,
+    "offsetY": 0.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -76,7 +76,7 @@
     },
     {
      "setting": 3,
-     "value": 3
+     "value": 5
     },
     {
      "setting": 4,
@@ -97,11 +97,11 @@
    "systemIndex": 3,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
-    "relativePoint": "BOTTOM",
-    "offsetX": -281.0,
-    "offsetY": 196.0
+    "relativePoint": "BOTTOMRIGHT",
+    "offsetX": -626.8,
+    "offsetY": 5.8
    },
    "anchorInfo2": null,
    "settings": [
@@ -111,7 +111,7 @@
     },
     {
      "setting": 1,
-     "value": 1
+     "value": 3
     },
     {
      "setting": 2,
@@ -119,7 +119,7 @@
     },
     {
      "setting": 3,
-     "value": 5
+     "value": 3
     },
     {
      "setting": 4,
@@ -127,7 +127,7 @@
     },
     {
      "setting": 5,
-     "value": 3
+     "value": 0
     },
     {
      "setting": 9,
@@ -140,11 +140,11 @@
    "systemIndex": 4,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOMLEFT",
     "relativeTo": "UIParent",
-    "relativePoint": "BOTTOM",
-    "offsetX": -281.0,
-    "offsetY": 245.0
+    "relativePoint": "BOTTOMLEFT",
+    "offsetX": 626.6,
+    "offsetY": 5.8
    },
    "anchorInfo2": null,
    "settings": [
@@ -154,7 +154,7 @@
     },
     {
      "setting": 1,
-     "value": 1
+     "value": 3
     },
     {
      "setting": 2,
@@ -162,7 +162,7 @@
     },
     {
      "setting": 3,
-     "value": 5
+     "value": 3
     },
     {
      "setting": 4,
@@ -170,7 +170,7 @@
     },
     {
      "setting": 5,
-     "value": 3
+     "value": 0
     },
     {
      "setting": 9,
@@ -186,8 +186,8 @@
     "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -18.0,
-    "offsetY": 74.0
+    "offsetX": -0.1,
+    "offsetY": 34.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -201,7 +201,7 @@
     },
     {
      "setting": 2,
-     "value": 6
+     "value": 11
     },
     {
      "setting": 3,
@@ -213,7 +213,7 @@
     },
     {
      "setting": 5,
-     "value": 2
+     "value": 0
     },
     {
      "setting": 9,
@@ -226,11 +226,11 @@
    "systemIndex": 6,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -467.6,
-    "offsetY": 150.0
+    "offsetX": -0.1,
+    "offsetY": 69.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -244,7 +244,7 @@
     },
     {
      "setting": 2,
-     "value": 12
+     "value": 11
     },
     {
      "setting": 3,
@@ -256,7 +256,7 @@
     },
     {
      "setting": 5,
-     "value": 3
+     "value": 0
     },
     {
      "setting": 9,
@@ -269,11 +269,11 @@
    "systemIndex": 7,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -467.6,
-    "offsetY": 190.0
+    "offsetX": -0.1,
+    "offsetY": 104.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -287,7 +287,7 @@
     },
     {
      "setting": 2,
-     "value": 12
+     "value": 11
     },
     {
      "setting": 3,
@@ -299,7 +299,7 @@
     },
     {
      "setting": 5,
-     "value": 3
+     "value": 0
     },
     {
      "setting": 9,
@@ -312,11 +312,11 @@
    "systemIndex": 8,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -467.6,
-    "offsetY": 230.0
+    "offsetX": -0.1,
+    "offsetY": 139.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -330,7 +330,7 @@
     },
     {
      "setting": 2,
-     "value": 12
+     "value": 11
     },
     {
      "setting": 3,
@@ -342,7 +342,7 @@
     },
     {
      "setting": 5,
-     "value": 3
+     "value": 0
     },
     {
      "setting": 9,
@@ -355,11 +355,11 @@
    "systemIndex": 11,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": -24.2,
-    "offsetY": 193.2
+    "offsetX": -0.3,
+    "offsetY": 120.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -389,8 +389,8 @@
     "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": 0.0,
-    "offsetY": 155.5
+    "offsetX": -0.2,
+    "offsetY": 120.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -421,11 +421,11 @@
    "systemIndex": 13,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": 144.7,
-    "offsetY": 228.5
+    "offsetX": -249.8,
+    "offsetY": 120.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -452,11 +452,11 @@
    "systemIndex": null,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": -124.4,
-    "offsetY": 299.9
+    "offsetX": 3.2,
+    "offsetY": 349.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -510,11 +510,11 @@
    "systemIndex": 1,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "TOPLEFT",
     "relativeTo": "UIParent",
-    "relativePoint": "BOTTOM",
-    "offsetX": -468.1,
-    "offsetY": 209.1
+    "relativePoint": "TOPLEFT",
+    "offsetX": 0.0,
+    "offsetY": 0.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -533,11 +533,11 @@
    "systemIndex": 2,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
-    "relativeTo": "UIParent",
-    "relativePoint": "BOTTOM",
-    "offsetX": 236.5,
-    "offsetY": 209.1
+    "point": "LEFT",
+    "relativeTo": "PlayerFrame",
+    "relativePoint": "RIGHT",
+    "offsetX": 23.0,
+    "offsetY": 0.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -556,11 +556,11 @@
    "systemIndex": 3,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
-    "relativeTo": "UIParent",
-    "relativePoint": "BOTTOMLEFT",
-    "offsetX": 538.9,
-    "offsetY": 25.2
+    "point": "TOPLEFT",
+    "relativeTo": "PetFrame",
+    "relativePoint": "TOPRIGHT",
+    "offsetX": 0.0,
+    "offsetY": 0.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -793,13 +793,13 @@
   {
    "system": 3,
    "systemIndex": 8,
-   "isInDefaultPosition": true,
+   "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "CENTER",
-    "relativeTo": "UIParent",
-    "relativePoint": "CENTER",
+    "point": "TOPLEFT",
+    "relativeTo": "PlayerFrame",
+    "relativePoint": "BOTTOMLEFT",
     "offsetX": 0.0,
-    "offsetY": 0.0
+    "offsetY": -0.2
    },
    "anchorInfo2": null,
    "settings": [
@@ -831,7 +831,7 @@
     "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -733.4,
+    "offsetX": -723.7,
     "offsetY": 160.0
    },
    "anchorInfo2": null,
@@ -842,11 +842,11 @@
    "systemIndex": 1,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPRIGHT",
-    "relativeTo": "MinimapCluster",
-    "relativePoint": "TOPLEFT",
-    "offsetX": 11.0,
-    "offsetY": -31.0
+    "point": "BOTTOM",
+    "relativeTo": "UIParent",
+    "relativePoint": "BOTTOM",
+    "offsetX": -240.8,
+    "offsetY": 138.3
    },
    "anchorInfo2": null,
    "settings": [
@@ -881,11 +881,11 @@
    "systemIndex": 2,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "TOPRIGHT",
-    "relativeTo": "BuffFrame",
-    "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -15.0,
-    "offsetY": -4.0
+    "point": "BOTTOM",
+    "relativeTo": "UIParent",
+    "relativePoint": "BOTTOM",
+    "offsetX": 302.5,
+    "offsetY": 138.3
    },
    "anchorInfo2": null,
    "settings": [
@@ -1044,11 +1044,11 @@
    "systemIndex": null,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMRIGHT",
+    "point": "RIGHT",
     "relativeTo": "UIParent",
-    "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -110.0,
-    "offsetY": 145.0
+    "relativePoint": "RIGHT",
+    "offsetX": -332.5,
+    "offsetY": 0.8
    },
    "anchorInfo2": null,
    "settings": []
@@ -1061,8 +1061,8 @@
     "point": "TOPRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "RIGHT",
-    "offsetX": -8.8,
-    "offsetY": 327.1
+    "offsetX": -0.1,
+    "offsetY": 326.8
    },
    "anchorInfo2": null,
    "settings": [
@@ -1085,11 +1085,11 @@
    "systemIndex": null,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -437.1,
-    "offsetY": 88.0
+    "offsetX": -14.1,
+    "offsetY": 14.1
    },
    "anchorInfo2": null,
    "settings": [
@@ -1112,11 +1112,11 @@
    "systemIndex": null,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOMRIGHT",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOMRIGHT",
-    "offsetX": -446.6,
-    "offsetY": 117.9
+    "offsetX": -371.2,
+    "offsetY": 0.0
    },
    "anchorInfo2": null,
    "settings": [
@@ -1139,11 +1139,11 @@
    "systemIndex": 1,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": -298.0,
-    "offsetY": 88.0
+    "offsetX": 0.2,
+    "offsetY": 5.9
    },
    "anchorInfo2": null,
    "settings": [
@@ -1162,7 +1162,7 @@
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
     "offsetX": -298.0,
-    "offsetY": 442.1
+    "offsetY": 490.4
    },
    "anchorInfo2": null,
    "settings": [
@@ -1485,7 +1485,7 @@
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
     "offsetX": 0.0,
-    "offsetY": 402.0
+    "offsetY": 450.3
    },
    "anchorInfo2": null,
    "settings": [
@@ -1805,11 +1805,11 @@
    "systemIndex": null,
    "isInDefaultPosition": false,
    "anchorInfo": {
-    "point": "BOTTOMLEFT",
+    "point": "BOTTOM",
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
-    "offsetX": -114.7,
-    "offsetY": 235.6
+    "offsetX": 0.0,
+    "offsetY": 150.0
    },
    "anchorInfo2": null,
    "settings": []
@@ -1899,7 +1899,7 @@
     "relativeTo": "UIParent",
     "relativePoint": "BOTTOM",
     "offsetX": 0.0,
-    "offsetY": 259.5
+    "offsetY": 307.8
    },
    "anchorInfo2": null,
    "settings": [

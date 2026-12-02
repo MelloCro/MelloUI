@@ -26,6 +26,21 @@
 -- The UI scale is only read (UIParent's size), never changed: the game's own
 -- scale is bugged on this client (user, 2026-09-25).
 --
+-- (2.1.107; the user's layout of 2026-12-01, "New Updated EditMode Export for
+-- the default MelloUI look", then "Yes" to teaching the fitter that layout)
+-- The arrangement a layout is drawn in is read from its own records
+-- (FramesFlank, AurasOwn). That layout has the unit frames in the top-left
+-- corner, the buff and debuff bars held to the bottom centre above the bars
+-- and action bars 3 and 4 either side of the main bars: the rules of the
+-- mirrored frames (F0b, F3, F11) and of the aura column (F6) stand back
+-- there, the aura bars are modelled at the game's real size where their own
+-- point holds them (AuraFrames, FreeRows) and the external defensives find a
+-- place of their own (F6Own). A record MelloUI's own place pins is laid at
+-- its frame's scale (GameScale: a place is kept in the frame's own units),
+-- and a scaled layout scales those places with it (ScaledInfo's `keep`, F0s'
+-- pinK, F1s), so MelloUI's own bars come in with the layout on a narrower
+-- screen. The layouts before it fit exactly as they did (inst/fit's goldens).
+--
 -- Pure: every size comes from the layout's own settings plus the kit's
 -- constant footprints and the window sizes below. No live frame is measured
 -- (they are sized for the player's current layout, not the fitted one), no
@@ -337,6 +352,9 @@ local NEST = {
 	{ "Bar panel backdrop", "Action Bar 4" }, { "Bar panel backdrop", "Stance tab (kit plate)" },
 	{ "Bar panel backdrop", "End cap left (painted)" }, { "Bar panel backdrop", "End cap right (painted)" },
 	{ "Bar panel backdrop", "Pet bar tab" }, { "Bar panel backdrop", "Totem bar tab (Wrath-style shaman)" },
+	-- (2.1.107) the experience bar is the bar panel's own (the painted panel's bracket, the backdrops' "XP" member:
+	-- fitted to the buttons' width, flush under them -- the user's layout of 2026-12-01 has it a unit inside the plate)
+	{ "Bar panel backdrop", "XP bar" },
 	{ "Minimap (kit frame + zone plate)", "Queue eye" }, { "Target frame", "Target auras (MelloUI row)" },
 	{ "Minimap (kit frame + zone plate)", "Services panel (MelloUI)" },   -- one column (a bar offset may lay the bar on the frame's rim)
 	{ "Player frame", "Pet frame" }, { "XP bar", "Second tracked bar" }, { "Chat panel", "Chat tabs" },
@@ -393,15 +411,19 @@ local PIECE = {
 	boss = { "Boss frames", "3:5" }, party = { "Party frames", "3:3" }, raid = { "Raid frames (8 groups of 5)", "3:4" },
 	focus = { "Focus frame", "3:2" }, extra = { "Extra ability", "5:-1" }, doll = { "Durability doll", "16:-1" },
 	tooltip = { "Tooltip fallback corner", "11:-1" },
+	-- (2.1.107) with the aura bars on their own (LayoutFit.AurasOwn) the external defensives are a piece of their own,
+	-- placed last (LayoutFit.F6Own); in the old column they are the column's (unit "auras": no piece has this unit)
+	exdef = { "External defensives", "6:2" },
 }
 local LATER = {
-	boss = { party = true, raid = true, focus = true, extra = true, doll = true, tooltip = true },
-	party = { raid = true, focus = true, extra = true, doll = true, tooltip = true },
-	raid = { focus = true, extra = true, doll = true, tooltip = true },
-	focus = { extra = true, doll = true, tooltip = true },
-	extra = { doll = true, tooltip = true },
-	doll = { tooltip = true },
-	tooltip = {},
+	boss = { party = true, raid = true, focus = true, extra = true, doll = true, tooltip = true, exdef = true },
+	party = { raid = true, focus = true, extra = true, doll = true, tooltip = true, exdef = true },
+	raid = { focus = true, extra = true, doll = true, tooltip = true, exdef = true },
+	focus = { extra = true, doll = true, tooltip = true, exdef = true },
+	extra = { doll = true, tooltip = true, exdef = true },
+	doll = { tooltip = true, exdef = true },
+	tooltip = { exdef = true },
+	exdef = {},
 }
 
 -- (0.22.0; a player's report, 2026-10-14: the installer said "too small" on a 1920 x 1080 screen at UI scale 0.70, and
@@ -413,11 +435,11 @@ local LATER = {
 LayoutFit.RETRY = {
 	-- the boss frames keep clear of the party and raid frames as designed: those then keep their places
 	{ name = "the boss frames clear of the group frames",
-	  later = { boss = { focus = true, extra = true, doll = true, tooltip = true } } },
+	  later = { boss = { focus = true, extra = true, doll = true, tooltip = true, exdef = true } } },
 	-- and the extra ability's free spot may be in the centre third (it shows now and then, and the game's own place
 	-- for it is centred above the bars)
 	{ name = "the boss frames clear of the group frames, the extra ability's spot in the centre too",
-	  later = { boss = { focus = true, extra = true, doll = true, tooltip = true } }, centre = { extra = true } },
+	  later = { boss = { focus = true, extra = true, doll = true, tooltip = true, exdef = true } }, centre = { extra = true } },
 }
 
 -- Frames Edit Mode places that Edit Layout's movers (Core/EditLayoutWindows.lua) can also keep a place for
@@ -578,6 +600,19 @@ local Column = {
 	DESIGN = { kit = true, shape = "square", border = "panel", merge = true, bar = true, groups = true, barOffset = -22,
 		roundIcons = false, match = true, mapW = 268, mapH = 198 },
 	DESIGN_AURAS = { rows = true, attached = true, size = 38, perRow = 12 },
+	-- (2.1.107; the user's layout of 2026-12-01, "New Updated EditMode Export for the default MelloUI look": the
+	-- buff and debuff bars held to the screen's bottom centre, right above the bars) The design's rows where the
+	-- layout's buff bar stands on its own (LayoutFit.AurasOwn): free, on the game's bars' places, flowing as the
+	-- shipped profile of that day has them -- the buffs rightwards from their bar's bottom left, the debuffs
+	-- leftwards from theirs' bottom right, new rows upwards
+	OWN_AURAS = { rows = true, attached = false, size = 29, perRow = 12, spacing = 6, grow = "right", newRows = "up",
+		debuff = { size = 30, perRow = 12, spacing = 6, grow = "left", newRows = "up" } },
+	-- and that design's experience bar, at the width the shipped profile gives MelloUI's own (Experience Bar Width,
+	-- 540: the game's layout cannot say it -- its Size starts at 50 %, 596 wide, which reaches the side bars at 16:9)
+	OWN_BARS = { ["15:0"] = { width = 540 } },
+	-- your rows' flow where the inputs say nothing: Auras' own defaults (Modules/Auras.lua)
+	ROWS_FLOW = { spacing = 6, grow = "left", newRows = "down",
+		debuff = { size = 30, perRow = 12, spacing = 6, grow = "left", newRows = "down" } },
 	ROW_NAMES = { "Buffs", "Debuffs" },
 	-- the pieces that stand under your buff rows, top first: their name, key
 	-- and why they step down (Column.F6Rows)
@@ -605,6 +640,9 @@ local U_BR_CENTRE = { br = true, core = true, frames = true }
 local U_CHAT = { chat = true }
 local U_MAIN = { core = true, frames = true, chat = true, br = true, tracker = true, minimap = true, meter = true }
 local U_COLUMN = { auras = true, minimap = true }
+-- (2.1.107) the bottom centre where the unit frames do not flank the bars (LayoutFit.FramesFlank: the user's layout
+-- of 2026-12-01 has them in the top-left corner): the bars' own pieces alone (f.uCore, f.uBrCore: Reset)
+Column.U_CORE, Column.U_BR_CORE = { core = true }, { br = true, core = true }
 
 --------------------------------------------------------------------------------
 -- Small helpers
@@ -808,12 +846,18 @@ end
 local function Move(f, key, rule, why, point, relPoint, x, y)
 	local s = f.rec[key]
 	local a = s.anchorInfo
-	local bp, brp, bx, by = a.point, a.relativePoint, a.offsetX, a.offsetY
+	local bp, brp, bx, by, bto = a.point, a.relativePoint, a.offsetX, a.offsetY, a.relativeTo
 	if point then
 		a.point = point
 	end
 	if relPoint then
 		a.relativePoint = relPoint
+	end
+	-- (2.1.107) a place named by a point of the screen: the piece hangs on the screen from here on (the user's layout
+	-- of 2026-12-01 hangs the focus frame on the pet frame and the external defensives on the debuff bar; every
+	-- layout before it held these pieces to the screen already)
+	if point and relPoint and bto ~= "UIParent" then
+		a.relativeTo = "UIParent"
 	end
 	if x ~= nil then
 		a.offsetX = Round1(x) + 0.0   -- (+0.0: never a -0.0 the prototype would not write)
@@ -822,10 +866,10 @@ local function Move(f, key, rule, why, point, relPoint, x, y)
 		a.offsetY = Round1(y) + 0.0
 	end
 	Bump(f)
-	if a.point ~= bp or a.relativePoint ~= brp or a.offsetX ~= bx or a.offsetY ~= by then
+	if a.point ~= bp or a.relativePoint ~= brp or a.offsetX ~= bx or a.offsetY ~= by or a.relativeTo ~= bto then
 		s.isInDefaultPosition = false
 		Log(f, rule, key, format("%s %s->%s %s (%.1f, %.1f) [was %s->%s %s (%.1f, %.1f)]", SystemLabel(f.meta[s]),
-			a.point, a.relativePoint, tostring(a.relativeTo), a.offsetX, a.offsetY, bp, brp, tostring(a.relativeTo), bx, by), why)
+			a.point, a.relativePoint, tostring(a.relativeTo), a.offsetX, a.offsetY, bp, brp, tostring(bto), bx, by), why)
 	end
 end
 
@@ -932,7 +976,8 @@ local function NewState(info, job)
 	local f = { info = copy, job = job, meta = {}, rec = {}, sv = {}, byFrame = {}, version = 1, solved = 0, built = 0,
 		R = {}, rPool = {}, FR = {}, frPool = { UIParent = {} }, order = {}, nOrder = 0, inPend = {}, stamp = 0, pendA = {}, pendB = {},
 		E = {}, nE = 0, N = {}, pool = {}, inh = {}, log = {}, eye = {}, notes = {}, flags = {},
-		snapA = {}, snapP = {}, bestScore = {}, curScore = {}, pinFs = {} }
+		snapA = {}, snapP = {}, bestScore = {}, curScore = {}, pinFs = {},
+		flank = true, aurasOwn = false, uCore = U_CORE_FRAMES, uBrCore = U_BR_CENTRE, auraFr = {} }   -- (2.1.107: Reset sets them)
 	f.systems = f.info.systems
 	Step(f)
 	for i = 1, #f.systems do
@@ -1073,6 +1118,16 @@ local function MelloFrom(inputs)
 	local border = Str(c.border, D.border)
 	local size, perRow = Num(a.size), Num(a.perRow)
 	perRow = perRow and floor(perRow)
+	-- (2.1.107) your rows' flow standing free -- Buff Layout's Spacing, Grow and New Rows -- and the debuffs' own
+	-- block's; a field not given is Auras' own default
+	local function Flow(v, def)
+		local sz, per, gap = Num(v.size), Num(v.perRow), Num(v.spacing)
+		return { size = (sz and sz > 0) and sz or def.size, perRow = (per and per >= 1) and floor(per) or def.perRow,
+			spacing = (gap and gap >= 0) and gap or def.spacing, grow = Str(v.grow, def.grow) == "right" and "right" or "left",
+			newRows = Str(v.newRows, def.newRows) == "up" and "up" or "down" }
+	end
+	local flow = Flow(a, Column.ROWS_FLOW)
+	local debuff = Flow(type(a.debuff) == "table" and a.debuff or EMPTY, Column.ROWS_FLOW.debuff)
 	-- (the Minimap Kit's Width and Height in its sliders' range)
 	local function MapSide(v)
 		v = Num(v) or Column.MAP
@@ -1090,7 +1145,8 @@ local function MelloFrom(inputs)
 		-- rows' Icons Per Row and Icon Size; else they stay as they are)
 		auras = { rows = Bool(a.rows, DA.rows), attached = Bool(a.attached, DA.attached),
 			size = (size and size > 0) and size or DA.size, perRow = (perRow and perRow > 0) and perRow or DA.perRow,
-			fit = Bool(a.fitRows, false) },
+			fit = Bool(a.fitRows, false),
+			spacing = flow.spacing, grow = flow.grow, newRows = flow.newRows, debuff = debuff },
 		positions = positions,
 		placesFor = (madeW and madeH and madeW > 0 and madeH > 0) and { w = madeW, h = madeH } or nil,
 		-- (2.1.0, el-15) the bake's: own elements' places in an old form take the side form on this screen too (F0s)
@@ -1265,6 +1321,67 @@ local function SizeOf(f, s, m)
 	return nil
 end
 
+-- (2.1.107) The scale the game gives a record's frame for its size setting (Blizzard_EditMode's
+-- EditModeSystemTemplates.lua: SetScale for these systems' Size; the unit frames' FrameSize, the focus frame at its
+-- smaller size by a scale of its own; the action bars scale their buttons, the aura bars their icons, the micro menu
+-- its buttons' row inside the container -- those frames stay at 1). SizeOf's sizes hold it already. A place in
+-- MelloUI's store is kept in the frame's own units (Core's Measure) and laid at the frame's scale -- the place's own,
+-- else this one -- so a pinned record's offsets count times it (Solve, F0s). The user's two exports of 2026-12-01
+-- showed it: the cast bar at 120 %, the layout's 349.2 up and the store's 291; the smaller focus frame, the
+-- layout's 120 / -100 and the store's 160 / -133.3. (Fields of LayoutFit: this file is at Lua's 200 locals.)
+LayoutFit.SCALED = { Minimap = "Size", CastBar = "BarSize", Bags = "Size", DurabilityFrame = "Size", TimerBars = "Size",
+	VehicleSeatIndicator = "Size", ArchaeologyBar = "Size", GroupFinder = "Size", LossOfControl = "Size", SwingTimer = "Scale" }
+function LayoutFit.GameScale(f, s, m)
+	local name = m.name
+	if name == "UnitFrame" then
+		local k = Setting(f, s, "FrameSize") ~= nil and Disp(f, s, "FrameSize") / 100 or 1
+		if m.idx == 3 and not On(Setting(f, s, "UseLargerFrame")) then
+			k = k * 0.75
+		end
+		return k
+	end
+	local key = LayoutFit.SCALED[name]
+	return key and (Disp(f, s, key) or 100) / 100 or 1
+end
+
+-- (2.1.107; the user's layout of 2026-12-01: the unit frames in the top-left corner, the buff and debuff bars above
+-- the bars) The arrangement a layout is drawn in, read from its own records (the rules move pieces, they never hang
+-- one elsewhere):
+--   FramesFlank  the player and target frames are held to the screen's bottom centre, either side of the bars --
+--                the layouts up to 2.1.106. They are then part of the bottom centre (its top, its slide, the chat's
+--                room beside it) and come in or step out as a mirrored pair (F0b, F3, F11). Elsewhere they are
+--                pieces like any other: none of those rules moves them.
+--   AurasOwn     the buff bar is held to the screen, not hung on the minimap -- up to 2.1.106 it led the aura column
+--                beside the minimap (F6: fewer a row, out of the centre third, down beside the tracker). On its own
+--                each aura bar is modelled at the game's real size, where its own point holds it, and none of the
+--                column's rules runs (F6Own).
+function LayoutFit.FramesFlank(f)
+	local p, t = f.rec["3:0"].anchorInfo, f.rec["3:1"].anchorInfo
+	return p.relativeTo == "UIParent" and p.relativePoint == "BOTTOM" and t.relativeTo == "UIParent" and t.relativePoint == "BOTTOM"
+end
+function LayoutFit.AurasOwn(f)
+	return f.rec["6:0"].anchorInfo.relativeTo == "UIParent"
+end
+
+-- (2.1.107) the record a place in MelloUI's store pins (F0Store's pins, by the same three kinds): one of the four Edit
+-- Mode frames', one of Edit Layout's copies ("EditMode.<system>.<index>", the game's systemIndex, 0 for none), one of
+-- MelloUI's own bars' (LayoutFit.OwnBarRec); nil for any other place
+function LayoutFit.PinRec(f, key)
+	if type(key) ~= "string" then
+		return nil
+	end
+	for i = 1, #EDIT_MODE_FRAMES do
+		if EDIT_MODE_FRAMES[i] == key then
+			local s = f.byFrame[key]
+			return s and f.meta[s].key or nil
+		end
+	end
+	local sys, idx = key:match("^EditMode%.(%-?%d+)%.(%-?%d+)$")
+	idx = tonumber(idx)
+	local rec = (sys and idx) and (sys .. ":" .. (idx == 0 and -1 or idx - 1)) or LayoutFit.OwnBarRec(key)
+	return (rec and f.rec[rec]) and rec or nil
+end
+
 -- The state at the approved layout for a screen and a set of MelloUI's
 -- settings. A tracker sized by the game's tracker takes its size from 12:-1
 -- (startW / startH: what the places keep as 0 when the fit leaves it).
@@ -1277,6 +1394,10 @@ local function Reset(f, W, H, inputs)
 	Truncate(f.flags, 0)
 	f.W, f.H = W, H
 	f.bandWhy, f.bandNote = nil, nil
+	-- (2.1.107) the layout's arrangement, and the bottom centre's units with it
+	f.flank, f.aurasOwn = LayoutFit.FramesFlank(f), LayoutFit.AurasOwn(f)
+	f.uCore = f.flank and U_CORE_FRAMES or Column.U_CORE
+	f.uBrCore = f.flank and U_BR_CENTRE or Column.U_BR_CORE
 	local t = f.mello.tracker
 	if t.gameW or t.gameH then
 		local s = f.rec["12:-1"]
@@ -1347,7 +1468,7 @@ local function Solve(f)
 				local rel, point, relPoint, ox, oy = FR[a.relativeTo], a.point, a.relativePoint, a.offsetX, a.offsetY
 				local z
 				if p then
-					local own = m.name == "Minimap" and (Disp(f, s, "Size") or 100) / 100 or 1
+					local own = LayoutFit.GameScale(f, s, m)
 					local ps = Num(p.scale)
 					local fs = (ps and ps > 0) and ps or own
 					z = fs / own
@@ -1684,6 +1805,77 @@ function Column.Rows(f)
 	return l, top, r, top + nb * pitch, top + (nb + nd) * pitch
 end
 
+-- (2.1.107) The aura bars standing on their own (LayoutFit.AurasOwn): the game's three frames at their real size,
+-- each where its own point holds it. The game sizes a bar for every icon it can hold, shown or not
+-- (Blizzard_BuffFrame's AuraFrameMixin:UpdateSize): a line of its Icon Limit icons, 30 + padding each -- the buff
+-- bar's collapse arrow, 15, beside it --, and as many lines, 40 + padding each, as its 32 buffs / 16 debuffs need,
+-- times the Icon Size. So a bar held by its bottom stands that far up from it. (SizeOf's one line is the old
+-- column's, whose bars hang by their top right: its records' rects stay as they were.) A bar hung on another -- the
+-- external defensives on the debuff bar's bottom right -- follows that one's real rect; one MelloUI's own place
+-- pins stands where the place puts it. Into f.auraFr[i] = { l, t, r, b }, i as AURA_KEYS.
+function LayoutFit.AuraFrames(f)
+	local out, R = f.auraFr, f.R
+	for i = 1, #AURA_KEYS do
+		local key = AURA_KEYS[i]
+		local s = f.rec[key]
+		local a = s.anchorInfo
+		local k = (Disp(f, s, "IconSize") or 100) / 100
+		local pad = Disp(f, s, "IconPadding") or 5
+		local per = (i == 1 and (Setting(f, s, "IconLimitBuffFrame") or 11)) or (i == 2 and (Setting(f, s, "IconLimitDebuffFrame") or 8)) or 5
+		local most = (i == 1 and 32) or (i == 2 and 16) or 5
+		local w = (per * (30 + pad) + (i == 1 and 15 or 0)) * k
+		local h = ceil(most / per) * (40 + pad) * k
+		local t = out[i]
+		if not t then
+			t = {}
+			out[i] = t
+		end
+		local pin = f.pins and f.pins[key]
+		local p = pin and f.mello.positions[pin]
+		local on = (not p) and ((a.relativeTo == "BuffFrame" and 1) or (a.relativeTo == "DebuffFrame" and 2)) or nil
+		local r = R[key]
+		if on and on < i then
+			local o = out[on]
+			t[1], t[2], t[3], t[4] = AnchorRect(o[1], o[2], o[3], o[4], a.point, a.relativePoint, a.offsetX, a.offsetY, w, h)
+		elseif r then
+			-- its solved rect (one line's) grown about the point that holds it
+			local point = p and (p.point or "BOTTOMLEFT") or a.point
+			local z = p and f.pinFs[key] or 1
+			w, h = w * z, h * z
+			local ax, ay = AXX[point] or 0, AXY[point] or 0
+			local l, top = r[1] + ax * (r[3] - r[1] - w), r[2] + ay * (r[4] - r[2] - h)
+			t[1], t[2], t[3], t[4] = l, top, l + w, top + h
+		else
+			t[1], t[2], t[3], t[4] = 0, 0, w, h
+		end
+	end
+	return out
+end
+
+-- (2.1.107) Your rows standing free (Modules/Auras.lua's GamePlace, and Apart.Place for the debuffs' own block):
+-- their flow's corner on the same corner of the game's bar `fr` -- the bottom corner with New Rows upwards, the
+-- left one growing rightwards --, a line (size + spacing) x perRow long, the lines size + spacing + 10 apart (the
+-- time by each icon), `most` icons at worst (32 buffs, 16 debuffs). `flow`: { size, perRow, spacing, grow, newRows }.
+function LayoutFit.FreeRows(fr, flow, most)
+	local line = (flow.size + flow.spacing) * flow.perRow
+	local tall = ceil(most / flow.perRow) * (flow.size + flow.spacing + 10)
+	local l = flow.grow == "right" and fr[1] or fr[3] - line
+	local t = flow.newRows == "up" and fr[4] - tall or fr[2]
+	return l, t, l + line, t + tall
+end
+
+-- (2.1.107) An aura bar's unit: held to the screen's bottom centre (itself, or the bar it hangs on) it is the bottom
+-- centre's -- it slides with it (CentreGroup) and counts in its top --, else the aura column's, as before
+function LayoutFit.AuraUnit(f, key, depth)
+	local s = f.rec[key]
+	local a = s.anchorInfo
+	local on = (a.relativeTo == "BuffFrame" and "6:0") or (a.relativeTo == "DebuffFrame" and "6:1") or nil
+	if on and on ~= key and (depth or 0) < 2 then
+		return LayoutFit.AuraUnit(f, on, (depth or 0) + 1)
+	end
+	return (a.relativeTo == "UIParent" and a.relativePoint == "BOTTOM" and not s.isInDefaultPosition) and "core" or "auras"
+end
+
 -- pct % of an icon size, whole, not below Auras' Icon Size slider's least (20)
 function Column.RowIcon(size, pct)
 	return max(20, floor(size * pct / 100 + 0.5))
@@ -1808,6 +2000,13 @@ local function Elements(f)
 				local rp = rec["0:4"] and rec["0:4"].anchorInfo.relativePoint or ""
 				unit = rp:sub(-5) == "RIGHT" and "br" or "bars"
 			end
+			-- (2.1.107) the tray's rows held to the screen's bottom right themselves (the user's layout of 2026-12-01:
+			-- bars 6 to 8 stacked on bar 5 there) are the corner's too: the tracker stops above them, the bottom centre
+			-- keeps clear of them. (Only where the unit frames do not flank the bars: the layouts before keep their units.)
+			if not f.flank and unit == "bars" and rel == "UIParent" and s.anchorInfo.relativePoint == "BOTTOMRIGHT"
+				and (k == "0:5" or k == "0:6" or k == "0:7") then
+				unit = "br"
+			end
 			AddR(f, nm, BarCat(f, s), unit, k, R[k])
 		end
 	end
@@ -1845,7 +2044,12 @@ local function Elements(f)
 	Add(f, "Target auras (MelloUI row)", "T", "frames", "3:1", tg[1] + 142 * kt, tg[4] - 20 * kt, tg[1] + 236 * kt, tg[4] - 6 * kt)
 	local kp = (pl[3] - pl[1]) / 232
 	local pcx, ptop = (pl[1] + pl[3]) / 2 + 30 * kp, pl[4] - 25 * kp
-	Add(f, "Pet frame", "P", "frames", "3:7", pcx - 60 * kp, ptop, pcx + 60 * kp, ptop + 49 * kp)
+	if R["3:7"] and not rec["3:7"].isInDefaultPosition then
+		-- (2.1.107) the pet frame at a place of its own in the layout (the user's of 2026-12-01: under the player frame)
+		AddR(f, "Pet frame", "P", "frames", "3:7", R["3:7"])
+	else
+		Add(f, "Pet frame", "P", "frames", "3:7", pcx - 60 * kp, ptop, pcx + 60 * kp, ptop + 49 * kp)
+	end
 	AddR(f, "Focus frame", "S", "focus", "3:2", R["3:2"])
 	AddR(f, "Extra ability", "S", "extra", "5:-1", R["5:-1"])
 	-- top right: the minimap column (layout E), auras, tracker, boss
@@ -1873,15 +2077,32 @@ local function Elements(f)
 	local dB = dT + ceil(16 / perd) * (40 + pad) * k
 	local ea = rec["6:2"].anchorInfo
 	local eR, eT = dR + ea.offsetX, dB - ea.offsetY
+	-- (2.1.107) the bars standing on their own: the game's frames at their real size and place (LayoutFit.AuraFrames)
+	local own = f.aurasOwn and LayoutFit.AuraFrames(f) or nil
 	if Column.Attached(f) then
 		local rl, rt, rr, rb, rd = Column.Rows(f)
 		Add(f, "Buffs", "A", "auras", "6:0", rl, rt, rr, rb)
 		Add(f, "Debuffs", "S", "auras", "6:1", rl, rb, rr, rd)
+	elseif own then
+		-- your rows free on the game's bars' corners (the game's bars hidden then), else the game's bars themselves
+		local au = mello.auras
+		local ub, ud = LayoutFit.AuraUnit(f, "6:0"), LayoutFit.AuraUnit(f, "6:1")
+		if au.rows then
+			Add(f, "Buffs", "A", ub, "6:0", LayoutFit.FreeRows(own[1], au, 32))
+			Add(f, "Debuffs", "S", ud, "6:1", LayoutFit.FreeRows(own[2], au.debuff, 16))
+		else
+			Add(f, "Buffs", "A", ub, "6:0", own[1][1], own[1][2], own[1][3], own[1][4])
+			Add(f, "Debuffs", "S", ud, "6:1", own[2][1], own[2][2], own[2][3], own[2][4])
+		end
 	else
 		Add(f, "Buffs", "A", "auras", "6:0", bR - per * (30 + pad) * k - 15, bT, bR, bB)
 		Add(f, "Debuffs", "S", "auras", "6:1", dR - perd * (30 + pad) * k, dT, dR, dB)
 	end
-	Add(f, "External defensives", "S", "auras", "6:2", eR - 5 * (30 + pad) * k, eT, eR, eT + (40 + pad) * k)
+	if own then
+		Add(f, "External defensives", "S", "exdef", "6:2", own[3][1], own[3][2], own[3][3], own[3][4])
+	else
+		Add(f, "External defensives", "S", "auras", "6:2", eR - 5 * (30 + pad) * k, eT, eR, eT + (40 + pad) * k)
+	end
 	Add(f, "Quest Tracker (MelloUI)", "A", "tracker", "12:-1", TrackerRect(f))
 	local ba = rec["3:5"].anchorInfo
 	if ba.relativeTo == "UIParent" then
@@ -2050,7 +2271,7 @@ local function CentreTop(f, later)
 	local top = huge
 	for i = 1, f.nE do
 		local e = f.E[i]
-		if U_CORE_FRAMES[e.unit] and PERSISTENT[e.cat] and not (later and later[e.unit]) then
+		if f.uCore[e.unit] and PERSISTENT[e.cat] and not (later and later[e.unit]) then
 			top = min(top, e.t)
 		end
 	end
@@ -2152,7 +2373,7 @@ do
 			local s = f.rec[rec]
 			local m = f.meta[s]
 			local w, h = SizeOf(f, s, m)
-			local own = m.name == "Minimap" and (Disp(f, s, "Size") or 100) / 100 or 1
+			local own = LayoutFit.GameScale(f, s, m)
 			if w and h then
 				return w / own, h / own, (ps and ps > 0) and ps or own, true
 			end
@@ -2212,7 +2433,12 @@ do
 		-- profile carries no old-form TOPLEFT places any more") made for this screen, with inputs.sideForm (the bake):
 		-- only MelloUI's own elements, each in the side form at the same spot (Axis with this screen on both sides)
 		local same = not made or (abs(made.w - W) < EPS and abs(made.h - H) < EPS)
-		if same and not f.mello.sideForm then
+		-- (2.1.107) under a scaled layout (LayoutFit.ScaledInfo, f.pinK) MelloUI's own places of its records scale with
+		-- it: each such frame is k times its size here (s1), still as far from the side of the screen it stands in --
+		-- one held from that side keeps its offset in its own units, so the offset scales too; an old-form one keeps
+		-- its distance from the side -- and the place takes the scale
+		local pinK = f.mello.own and f.pinK or nil
+		if same and not f.mello.sideForm and not pinK then
 			return
 		end
 		if same then
@@ -2265,8 +2491,15 @@ do
 				local w, h, s0, known = Frame(f, key, p, W0, H0, rec)
 				local _, _, s1 = Frame(f, key, p, W, H, rec)
 				local own = not (rec or WINDOWS[key])
-				if own or not same then
+				local scaled = (pinK and rec) and true or false
+				if scaled then
+					s1 = floor(s0 * pinK * 100 + 0.5) / 100
+				end
+				if own or not same or scaled then
 					Place("positions." .. key, p, point, relPoint, w, h, s0, s1, known, own)
+				end
+				if scaled then
+					p.scale = s1
 				end
 			end
 		end
@@ -2468,7 +2701,7 @@ local function F0bBars(f)
 		-- steps out, GAP clear of the panel's backdrop
 		Elements(f)
 		local back, pl = f.N["Bar panel backdrop"], f.N["Player frame"]
-		if Yov(back.t, back.b, pl.t, pl.b, 0) and pl.r > back.l - GAP then
+		if f.flank and Yov(back.t, back.b, pl.t, pl.b, 0) and pl.r > back.l - GAP then
 			local d = ceil((pl.r - (back.l - GAP)) * 10) / 10
 			local why = format("the unit frames step %.1f out, clear of the taller panel", d)
 			Shift(f, "3:0", "F0b bars", why, -d, 0)
@@ -2520,6 +2753,9 @@ local function ApplyCompact(f, level)
 	if tt and tt[1] < bL - EPS then
 		Shift(f, "25:-1", "F11 compact", "totem tab stays inside the bars' left edge", ceil((bL - tt[1]) * 10) / 10, 0)
 	end
+	if not f.flank then
+		return   -- (2.1.107: the unit frames stand elsewhere -- only their size is the compact step's)
+	end
 	Solve(f)
 	local pw = R["3:0"][3] - R["3:0"][1]
 	local fw = R["3:2"][3] - R["3:2"][1]
@@ -2536,7 +2772,7 @@ local function BottomObstacles(f, dmax)
 	local out = {}
 	for i = 1, f.nE do
 		local e = f.E[i]
-		if PERSISTENT[e.cat] and U_CORE_FRAMES[e.unit] then
+		if PERSISTENT[e.cat] and f.uCore[e.unit] then
 			local l, r = e.l, e.r
 			if e.unit == "frames" then
 				local sgn = (l + r) / 2 < f.W / 2 and 1 or -1
@@ -2554,6 +2790,9 @@ end
 -- that shows with the frame now and then (the possess bar beside the target
 -- frame, in the user's layout of 2026-10-20) GAP away too
 local function FramesDmax(f)
+	if not f.flank then
+		return 0   -- (2.1.107: the frames do not flank the bars -- nothing of theirs comes in)
+	end
 	local N = f.N
 	local pl, tg, pet = N["Player frame"], N["Target frame"], N["Pet frame"]
 	local dl, dr = 1e9, 1e9
@@ -2582,14 +2821,14 @@ local function RightRoom(f)
 	local cmax = -huge
 	for i = 1, n do
 		local c = E[i]
-		if PERSISTENT[c.cat] and U_CORE_FRAMES[c.unit] then
+		if PERSISTENT[c.cat] and f.uCore[c.unit] then
 			cmax = max(cmax, c.r)
 		end
 	end
 	local room = f.W - GAP - cmax
 	for i = 1, n do
 		local c = E[i]
-		if PERSISTENT[c.cat] and U_CORE_FRAMES[c.unit] then
+		if PERSISTENT[c.cat] and f.uCore[c.unit] then
 			for j = 1, n do
 				local b = E[j]
 				if PERSISTENT[b.cat] and U_RIGHT[b.unit] and Yov(c.t, c.b, b.t, b.b, GAP) and b.l >= c.r - EPS then
@@ -2699,6 +2938,9 @@ end
 -- clear the chat and the bottom-right corner, never past their room; focus
 -- and extra ability move with them.
 local function F3Frames(f)
+	if not f.flank then
+		return   -- (2.1.107: no mirrored pair beside the bars)
+	end
 	Elements(f)
 	local dmax = FramesDmax(f)
 	local pl, tg = f.N["Player frame"], f.N["Target frame"]
@@ -2738,7 +2980,7 @@ local function F4Slide(f)
 	local room = huge
 	for i = 1, n do
 		local c = E[i]
-		if PERSISTENT[c.cat] and U_CORE_FRAMES[c.unit] then
+		if PERSISTENT[c.cat] and f.uCore[c.unit] then
 			room = min(room, c.l)
 			for j = 1, n do
 				local b = E[j]
@@ -2754,7 +2996,7 @@ local function F4Slide(f)
 	room = room - GAP
 	for i = 1, n do
 		local c = E[i]
-		if PERSISTENT[c.cat] and U_CORE_FRAMES[c.unit] then
+		if PERSISTENT[c.cat] and f.uCore[c.unit] then
 			for j = 1, n do
 				local l = E[j]
 				if PERSISTENT[l.cat] and U_LEFT[l.unit] and Yov(c.t, c.b, l.t, l.b, 0) then
@@ -2905,7 +3147,7 @@ local function F5Tracker(f, withCentre, keep)
 	Elements(f)
 	local tl, tt, tr = TrackerRect(f)
 	local floorY = f.H - GAP
-	local units = withCentre and U_BR_CENTRE or U_BR
+	local units = withCentre and f.uBrCore or U_BR
 	for i = 1, f.nE do
 		local e = f.E[i]
 		if PERSISTENT[e.cat] and units[e.unit] and Xov(e.l, e.r, tl, tr, 0) and e.t > tt then
@@ -3204,6 +3446,9 @@ local function F6Auras(f)
 	if Column.Attached(f) then
 		Column.F6Rows(f)
 		return
+	end
+	if f.aurasOwn then
+		return   -- (2.1.107: the bars on their own stand as the design placed them -- none of the column's rules is theirs)
 	end
 	-- the game's buff bar hangs on the minimap cluster's top left: a bigger
 	-- minimap's painted frame (the round ring, a square border) reaches past
@@ -3563,6 +3808,23 @@ local function F8Corner(f)
 	}, "F8 tooltip")
 end
 
+-- F6 with the aura bars on their own (2.1.107, LayoutFit.AurasOwn): the buff and debuff bars stand where the layout
+-- has them. The external defensives still hang on the debuff bar by the offsets an older layout gave them, so they
+-- come along wherever that bar goes (in the user's layout of 2026-12-01: onto the bars' right end). Placed last, as
+-- the pieces that show now and then are (Pick): where the layout has them when that is free, else above the debuffs,
+-- 4 clear of their rows, else under them, else the nearest free spot.
+function LayoutFit.F6Own(f)
+	Elements(f)
+	local x, d, fr = f.N["External defensives"], f.N.Debuffs, f.auraFr[2]
+	local top, bottom = min(d.t, fr[2]), max(d.b, fr[4])
+	local up, down = ceil((x.b - (top - 4)) * 10) / 10, -ceil((bottom + 4 - x.t) * 10) / 10
+	Pick(f, "exdef", {
+		{ "where the layout has them, hung on the debuff bar", Nop },
+		{ "above the debuffs", function() Shift(f, "6:2", "F6 exdef", "", 0, up) end },
+		{ "under the debuffs", function() Shift(f, "6:2", "F6 exdef", "", 0, down) end },
+	}, "F6 exdef")
+end
+
 -- F10. The pop-ups the game centres stay where they are; one is pulled back
 -- only when it would leave the screen
 local function F10Popups(f)
@@ -3879,14 +4141,40 @@ end
 -- settings it was drawn with (never the player's: an overlap their settings
 -- make is the fit's to solve or report; nor layout E's, new since: the fit
 -- makes room for those): kept as designed, not the fitter's to change
+-- (2.1.107) The design's settings for the layout in hand: where its aura bars stand on their own (the user's layout of
+-- 2026-12-01), your rows as the shipped profile has them there (Column.OWN_AURAS) in place of the rows by the column
+-- the layouts before it were drawn with, and its experience bar's width (Column.OWN_BARS); else `inputs` as they are
+Column.ownOf = setmetatable({}, { __mode = "k" })
+function Column.DesignFor(f, inputs)
+	if not LayoutFit.AurasOwn(f) then
+		return inputs
+	end
+	local own = Column.ownOf[inputs]
+	if not own then
+		own = {}
+		for k, v in pairs(inputs) do
+			own[k] = v
+		end
+		own.auras = Column.OWN_AURAS
+		own.ownBars = own.ownBars or Column.OWN_BARS
+		Column.ownOf[inputs] = own
+	end
+	return own
+end
+
 local function Inherit(f)
-	Reset(f, DESIGN_W, DESIGN_H, Column.APPROVED_INPUTS)
+	Reset(f, DESIGN_W, DESIGN_H, Column.DesignFor(f, Column.APPROVED_INPUTS))
 	Step(f)
 	for _, c in ipairs(Conflicts(f, nil, nil, false)) do
-		local a, b = c.a.name, c.b.name
-		f.inh[a] = f.inh[a] or {}
-		f.inh[b] = f.inh[b] or {}
-		f.inh[a][b], f.inh[b][a] = true, true
+		-- (2.1.107) but for the external defensives with the aura bars on their own (unit "exdef"): they hang on the
+		-- debuff bar by an older layout's offsets and came along with it -- where they landed (in the user's layout of
+		-- 2026-12-01: on the bars' right end) is nobody's design; F6Own places them
+		if c.a.unit ~= "exdef" and c.b.unit ~= "exdef" then
+			local a, b = c.a.name, c.b.name
+			f.inh[a] = f.inh[a] or {}
+			f.inh[b] = f.inh[b] or {}
+			f.inh[a][b], f.inh[b][a] = true, true
+		end
 	end
 end
 
@@ -3906,6 +4194,14 @@ local function Rules(f, W, H, inputs, retry)
 		Step(f)
 		ApplyCompact(f, level)
 		Step(f)
+		-- F1s (2.1.107). A scaled layout (f.pinK) whose pieces stand at the screen's edges -- the user's layout of
+		-- 2026-12-01 has the tray, the micro menu and the bag bar flush in the bottom right corner -- brings their
+		-- offsets in by k while a size on the game's steps, or a dressing of a fixed size, stays: the piece then
+		-- reaches past the edge by the difference. Pulled back by what is over, as F1Own does MelloUI's own places.
+		-- (Where the unit frames do not flank the bars: the layouts before had nothing at the edges.)
+		if f.pinK and not f.flank then
+			LayoutFit.PullOn(f, "F1 scaled", "on the screen: its size did not scale by as much as its place", 0.1)
+		end
 		F0bBars(f)
 		Column.F5m(f)
 		F5Tracker(f, false, TRACKER_MIN)
@@ -3933,6 +4229,9 @@ local function Rules(f, W, H, inputs, retry)
 	F9Groups(f)
 	F7FocusExtra(f)
 	F8Corner(f)
+	if f.aurasOwn then
+		LayoutFit.F6Own(f)
+	end
 	F10Popups(f)
 	F12Windows(f)
 	local rep, together = CheckAll(f)
@@ -3959,12 +4258,13 @@ local function FailCause(info, W, H, inh, job)
 		return "size"
 	end
 	g.inh = inh
-	local _, _, _, pass = Rules(g, W, H, DESIGN_INPUTS)
+	local design = Column.DesignFor(g, DESIGN_INPUTS)
+	local _, _, _, pass = Rules(g, W, H, design)
 	for _, retry in ipairs(LayoutFit.RETRY) do
 		if pass then
 			break
 		end
-		pass = select(4, Rules(g, W, H, DESIGN_INPUTS, retry))
+		pass = select(4, Rules(g, W, H, design, retry))
 	end
 	return pass and "settings" or "size"
 end
@@ -4014,7 +4314,27 @@ do
 		return (type(v) == "number" and not Secret(v)) and (floor(v * k * 10 + 0.5) / 10 + 0.0) or v
 	end
 
-	function LayoutFit.ScaledInfo(info, k)
+	-- (2.1.107) MelloUI's own places of the layout's records -- its own bars' (LayoutFit.OwnBarRec), the four Edit
+	-- Mode frames', Edit Layout's copies -- pin their record: a scaled layout did not reach them, and the user's
+	-- layout of 2026-12-01 has action bars 3 and 4 either side of the main bars, held from the screen's sides, so on
+	-- a narrower screen they met the main bars. They scale with the layout now: each such place's scale times k (a
+	-- place is kept in the frame's own units, so its offsets and its size follow: Reset, f.pinK), handed back in
+	-- places.own; the records they pin keep their own size settings (`keep`, [record] = truthy: scaled as well, a
+	-- size would count twice).
+	--   OwnBarPins(inputs) -> whether MelloUI's own bars stand at places of their own
+	function LayoutFit.OwnBarPins(inputs)
+		if not (type(inputs) == "table" and inputs.ownPlaces == true and type(inputs.positions) == "table") then
+			return false
+		end
+		for key, p in pairs(inputs.positions) do
+			if type(p) == "table" and LayoutFit.OwnBarRec(key) then
+				return true
+			end
+		end
+		return false
+	end
+
+	function LayoutFit.ScaledInfo(info, k, keep)
 		local c = CopyInfo(info)
 		for _, sys in ipairs(type(c.systems) == "table" and c.systems or EMPTY) do
 			for _, key in ipairs({ "anchorInfo", "anchorInfo2" }) do
@@ -4031,7 +4351,11 @@ do
 					byId[e.setting] = e
 				end
 			end
-			for _, sname in ipairs(defs and SIZE[name] or EMPTY) do
+			-- (2.1.107: a record one of MelloUI's own bars stands in for keeps its sizes -- that bar's place scales)
+			local idx = sys.systemIndex
+			local held = keep and not Secret(sys.system) and not Secret(idx)
+				and keep[tostring(sys.system) .. ":" .. tostring(type(idx) == "number" and idx - 1 or -1)]
+			for _, sname in ipairs((defs and not held) and SIZE[name] or EMPTY) do
 				local def = defs[sname]
 				local e = def and byId[def.id]
 				if e then
@@ -4051,11 +4375,25 @@ do
 		return c
 	end
 
-	function LayoutFit:ScaleSteps(W, H)
+	-- (2.1.107) `inputs`: with MelloUI's own bars at places made for a wider screen than this one (OwnBarPins;
+	-- inputs.placesFor, else the design screen), smaller may help even with all the room the layout itself needs --
+	-- the bars' places need their screen's width --, so the steps run from 95 % there
+	-- (`wide`: the layout itself has bars held from the screen's sides beside the main bars -- one whose unit frames do
+	-- not flank them, LayoutFit.FramesFlank -- so it needs more than REF_W as drawn too)
+	function LayoutFit:ScaleSteps(W, H, inputs, wide)
 		local k0 = min(1, H / DESIGN_H, W / LayoutFit.REF_W)
 		local steps = {}
 		if k0 >= 1 then
-			return steps   -- (all the room the layout needs: a FAIL there is the settings', smaller would not help)
+			local made = type(inputs) == "table" and inputs.placesFor
+			local w0
+			if type(made) == "string" and not Secret(made) then
+				w0 = tonumber((made:match("^(%d+%.?%d*)x%d+%.?%d*$")))
+			elseif type(made) == "table" then
+				w0 = Num(made.w)
+			end
+			if not ((wide or LayoutFit.OwnBarPins(inputs)) and W < ((w0 and w0 > 0) and w0 or DESIGN_W) - 0.5) then
+				return steps   -- (all the room the layout needs: a FAIL there is the settings', smaller would not help)
+			end
 		end
 		local k = min(0.95, ceil(k0 * 20 - 1e-6) / 20)
 		while k >= LayoutFit.SCALE_MIN - 1e-6 do
@@ -4063,6 +4401,39 @@ do
 			k = floor((k - 0.05) * 100 + 0.5) / 100
 		end
 		return steps
+	end
+end
+
+-- What is off the screen pulled onto it at its edge, `gap` in, one piece at a time (a piece anchored to another moves
+-- with it; at most twice a record, never one MelloUI's own place pins): the adapted layout's last step, and (2.1.107)
+-- F1s, below.
+function LayoutFit.PullOn(f, rule, why, gap)
+	local W, H = f.W, f.H
+	local pulled = {}
+	for _ = 1, 24 do
+		Elements(f)
+		local key, l, t, r, b
+		for i = 1, f.nOrder do
+			local k = f.order[i]
+			local rc = f.R[k]
+			if not key and (pulled[k] or 0) < 2 and Off(rc[1], rc[2], rc[3], rc[4], W, H) and not (f.pins and f.pins[k]) then
+				key, l, t, r, b = k, rc[1], rc[2], rc[3], rc[4]
+			end
+		end
+		for i = 1, key and 0 or f.nE do
+			local e = f.E[i]
+			if not key and e.key and f.rec[e.key] and (pulled[e.key] or 0) < 2 and Off(e.l, e.t, e.r, e.b, W, H)
+				and not (f.pins and f.pins[e.key]) then
+				key, l, t, r, b = e.key, e.l, e.t, e.r, e.b
+			end
+		end
+		if not key or r - l > W or b - t > H then
+			break
+		end
+		local dx = (l < 0 and -l + gap or 0) - (r > W and r - W + gap or 0)
+		local dy = (t < 0 and -t + gap or 0) - (b > H and b - H + gap or 0)
+		pulled[key] = (pulled[key] or 0) + 1
+		Shift(f, key, rule, why, dx, -dy)
 	end
 end
 
@@ -4108,10 +4479,13 @@ local function Core(info, W, H, inputs, opts, job)
 				+ #(g.flags or EMPTY)
 		end
 		local best = { f = f, tried = tried, k = nil, score = Score(rep, f) }
-		for _, k in ipairs(LayoutFit:ScaleSteps(W, H)) do
-			local g = NewState(LayoutFit.ScaledInfo(info, k), job)
+		-- (2.1.107) MelloUI's own places of the layout's records scale with it (g.pinK: Reset), their records' sizes kept
+		local pinned = f.pins
+		for _, k in ipairs(LayoutFit:ScaleSteps(W, H, inputs, not f.flank)) do
+			local g = NewState(LayoutFit.ScaledInfo(info, k, pinned), job)
 			if g then
 				Inherit(g)
+				g.pinK = k
 				local rep2, together2, verdict2, pass2, tried2 = Rules(g, W, H, inputs)
 				for _, retry in ipairs(pass2 and EMPTY or LayoutFit.RETRY) do
 					local rep3, together3, verdict3, pass3, tried3 = Rules(g, W, H, inputs, retry)
@@ -4140,32 +4514,7 @@ local function Core(info, W, H, inputs, opts, job)
 			end
 			-- what is still off the screen pulled onto it at its edge, one piece at a time (a piece anchored to another
 			-- moves with it): an overlap can be moved in Edit Layout, a piece cut by the edge is not seen at all
-			local pulled = {}
-			for _ = 1, 24 do
-				Elements(f)
-				local key, l, t, r, b
-				for i = 1, f.nOrder do
-					local k = f.order[i]
-					local rc = f.R[k]
-					if not key and (pulled[k] or 0) < 2 and Off(rc[1], rc[2], rc[3], rc[4], W, H) and not (f.pins and f.pins[k]) then
-						key, l, t, r, b = k, rc[1], rc[2], rc[3], rc[4]
-					end
-				end
-				for i = 1, key and 0 or f.nE do
-					local e = f.E[i]
-					if not key and e.key and f.rec[e.key] and (pulled[e.key] or 0) < 2 and Off(e.l, e.t, e.r, e.b, W, H)
-						and not (f.pins and f.pins[e.key]) then
-						key, l, t, r, b = e.key, e.l, e.t, e.r, e.b
-					end
-				end
-				if not key or r - l > W or b - t > H then
-					break
-				end
-				local dx = (l < 0 and -l + GAP or 0) - (r > W and r - W + GAP or 0)
-				local dy = (t < 0 and -t + GAP or 0) - (b > H and b - H + GAP or 0)
-				pulled[key] = (pulled[key] or 0) + 1
-				Shift(f, key, "adapted", "pulled onto the screen", dx, -dy)
-			end
+			LayoutFit.PullOn(f, "adapted", "pulled onto the screen", GAP)
 			rep, together = CheckAll(f)
 			verdict, pass = Verdict(f, rep)
 			adapted = not pass or nil
@@ -4270,6 +4619,63 @@ function LayoutFit:Fit(info, W, H, inputs, opts)
 	return fitted, places, report
 end
 
+-- (2.1.107) For the bake (Tools/installer/bake_full.py), a tool's question: which of the store's places of layout
+-- records -- Edit Layout's EditMode.* copies -- put their record just where `info` itself has it on a W x H screen
+-- (each record solved with its place and without, the rects within a fifth of a unit). Such a copy says nothing
+-- the layout does not, but it pins its record: no rule and no scaled layout moves a pinned piece, so a shipped
+-- profile full of them (the user's export of 2026-12-01: twenty-three) fits no other screen. -> same { key, ... },
+-- other { { key, why }, ... } (a copy that differs from the layout, or one this model has no size for: both stay).
+function LayoutFit:SameAsLayout(info, W, H, inputs)
+	Tables()
+	local f = NewState(info, nil)
+	local same, other = {}, {}
+	if not f then
+		return same, other
+	end
+	Reset(f, W, H, type(inputs) == "table" and inputs or EMPTY)
+	F0Store(f)
+	Solve(f)
+	local keys, with = {}, {}
+	for rec, key in pairs(f.pins or EMPTY) do
+		if type(key) == "string" and find(key, "^EditMode%.") then
+			keys[#keys + 1] = key
+			local r = f.R[rec]
+			with[key] = { rec, r and r[1], r and r[2], r and r[3], r and r[4] }
+		end
+	end
+	sort(keys, ByteLess)
+	-- (the copies alone let go: a record hung on one the four Edit Mode frames' or the bars' own places pin stays so)
+	for _, key in ipairs(keys) do
+		f.pins[with[key][1]] = nil
+	end
+	Bump(f)
+	Solve(f)
+	for _, key in ipairs(keys) do
+		local w = with[key]
+		local r = f.R[w[1]]
+		if not (w[2] and r) then
+			-- (no size in this model -- the boss frames, the cooldown viewers: the place against the record's own
+			-- anchor, the same points from the screen and the same offsets at the frame's scale)
+			local s, p = f.rec[w[1]], f.mello.positions[key]
+			local a = s.anchorInfo
+			local ps = Num(p.scale)
+			local fs = (ps and ps > 0) and ps or LayoutFit.GameScale(f, s, f.meta[s])
+			if a.relativeTo == "UIParent" and (p.point or "BOTTOMLEFT") == a.point and (p.relPoint or "CENTER") == a.relativePoint
+				and abs((Num(p.x) or 0) * fs - a.offsetX) <= 0.2 and abs((Num(p.y) or 0) * fs - a.offsetY) <= 0.2 then
+				same[#same + 1] = key
+			else
+				other[#other + 1] = { key, "no size in the fitter's model, and its place is not the layout's own anchor" }
+			end
+		elseif abs(w[2] - r[1]) > 0.2 or abs(w[3] - r[2]) > 0.2 or abs(w[4] - r[3]) > 0.2 or abs(w[5] - r[4]) > 0.2 then
+			other[#other + 1] = { key, format("its place puts it at %.1f, %.1f - %.1f, %.1f, the layout at %.1f, %.1f - %.1f, %.1f",
+				w[2], w[3], w[4], w[5], r[1], r[2], r[3], r[4]) }
+		else
+			same[#same + 1] = key
+		end
+	end
+	return same, other
+end
+
 --------------------------------------------------------------------------------
 -- The runner: the fit a frame's share at a time, on Kit:NextFrame
 --------------------------------------------------------------------------------
@@ -4326,6 +4732,10 @@ local function KeyOf(info, W, H, inputs, opts, job)
 	end
 	local made = m.placesFor
 	parts[#parts + 1] = made and format("for %sx%s", tostring(made.w), tostring(made.h)) or "for this"
+	-- (2.1.107) your rows' flow standing free, and the debuffs' own block's
+	local d = a.debuff
+	parts[#parts + 1] = format("%s|%s|%s|%s|%s|%s|%s|%s", tostring(a.spacing), a.grow, a.newRows, tostring(d.size), tostring(d.perRow),
+		tostring(d.spacing), d.grow, d.newRows)
 	return concat(parts, ";")
 end
 
@@ -4513,7 +4923,12 @@ function LayoutFit:Inputs(read)
 			match = (read("QuestTracker") and read("QuestTracker", "matchMinimap") ~= false) and true or false,
 			mapW = tonumber(read("MinimapPanel", "width")), mapH = tonumber(read("MinimapPanel", "height")) },
 		auras = { rows = (read("Auras") and read("Auras", "player") ~= false) and true or false, attached = read("Auras", "playerColumn") ~= false,
-			size = tonumber(read("Auras", "playerSize")), perRow = tonumber(read("Auras", "playerPerRow")) },
+			size = tonumber(read("Auras", "playerSize")), perRow = tonumber(read("Auras", "playerPerRow")),
+			-- (2.1.107) their flow standing free, and the debuffs' own block's (a key not set: Auras' default, MelloFrom)
+			spacing = tonumber(read("Auras", "playerSpacing")), grow = read("Auras", "playerGrow"), newRows = read("Auras", "playerNewRows"),
+			debuff = { size = tonumber(read("Auras", "debuffSize")), perRow = tonumber(read("Auras", "debuffPerRow")),
+				spacing = tonumber(read("Auras", "debuffSpacing")), grow = read("Auras", "debuffGrow"),
+				newRows = read("Auras", "debuffNewRows") } },
 		tracker = { pos = type(pos) == "table" and { x = pos.x, y = pos.y } or nil, width = tonumber(read("QuestTracker", "width")),
 			maxHeight = tonumber(read("QuestTracker", "maxHeight")), scale = tonumber(read("QuestTracker", "scale")) },
 		-- (el-11) the screen the profile's places were made on, when it says (F0s)

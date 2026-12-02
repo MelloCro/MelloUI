@@ -429,8 +429,16 @@ function Sets.LayUnit(e)
 		return
 	end
 	local set = e.on and Sets.Data()
-	local u = set and set.unit[e.shape]
+	-- (2.1.109; the user, 2026-12-01: the target and player frames "are not pixel perfect") a twin (e.twin: a shape)
+	-- wears that shape's painting the other way round -- the target's and the focus's frame of ours the player's -- so
+	-- the two frames are mirror images: its own shape's painting, fitted to the game's layout of that shape, stood about
+	-- a unit higher and was a little smaller. `own`: its own shape's numbers (the scale: the game's target picture is
+	-- 194 wide), `u`: the worn shape's
+	local own = set and set.unit[e.shape]
+	local shape = (own and e.twin and set.unit[e.twin]) and e.twin or e.shape
+	local u = set and set.unit[shape]
 	if not u then
+		e.worn, e.mirrored = nil, nil
 		if e.holder then
 			e.holder:Hide()
 			e.shade:Hide()
@@ -448,8 +456,9 @@ function Sets.LayUnit(e)
 	-- (from the game picture's middle -- an art swap of another size keeps it: the minus mob's -- at its scale: the
 	-- painting's numbers are for a picture u.rw x u.rh, a party member's pet's is half that)
 	local rw = SizeOf(e.region)
-	local k = rw and rw / u.rw or 1
-	local flip = e.flip and e.flip() or false
+	local k = rw and rw / own.rw or 1
+	local flip = (e.flip and e.flip() or false) ~= (shape ~= e.shape)
+	e.worn, e.mirrored = shape, flip   -- (Sets.Rank, Sets.PlateOf, Sets.TwinOf)
 	local W, cx0, cy0 = u.rw, u.rw / 2, u.rh / 2
 	local function At(tex, point, x, y)
 		tex:SetPoint(point, e.region, "CENTER", (x - cx0) * k, -(y - cy0) * k)
@@ -466,7 +475,7 @@ function Sets.LayUnit(e)
 	-- (2.1.61: whole, or in parts with a row more under the power hole -- CutOf, LayPicture)
 	local cut = CutOf(e, u, flip)
 	e.cut = cut
-	LayPicture(e, "art", Sets.File(set, e.shape), u, flip, Put, cut)
+	LayPicture(e, "art", Sets.File(set, shape), u, flip, Put, cut)
 	local pad = Sets.GROUND_PAD
 	for i, b in ipairs(e.bars) do
 		local hole, ground = u[b[3]], e.grounds[i]
@@ -480,7 +489,7 @@ function Sets.LayUnit(e)
 	-- (the painting's own rail between its two holes once more, under the power hole: between it and the new row)
 	if cut then
 		local hp, pw = u.health, u.power
-		local file = Sets.File(set, e.shape)
+		local file = Sets.File(set, shape)
 		if not e.sep then
 			e.sep = e.holder:CreateTexture(nil, Sets.PICTURE[1], nil, Sets.PICTURE[2])
 			if Kit.RegisterTexture then
@@ -507,23 +516,29 @@ function Sets.LayUnit(e)
 	-- (2.1.58) the glow, as the shade; the ring's copy on its square (its share of the picture)
 	local g = u.glow
 	if g then
-		LayPicture(e, "glow", Sets.File(set, e.shape .. "_glow"), g, flip, Put, cut)
+		LayPicture(e, "glow", Sets.File(set, shape .. "_glow"), g, flip, Put, cut)
 	end
 	do
 		local x0, y0 = (cx - outer - u.x) / u.w, (cy - outer - u.y) / u.h
 		local x1, y1 = (cx + outer - u.x) / u.w, (cy + outer - u.y) / u.h
 		x0, y0, x1, y1 = math.max(0, x0), math.max(0, y0), math.min(1, x1), math.min(1, y1)
-		e.ringArt:SetTexture(Sets.File(set, e.shape))
+		e.ringArt:SetTexture(Sets.File(set, shape))
 		if flip then
-			e.ringArt:SetTexCoord(u.u * (1 - x0), u.u * (1 - x1), u.v * y0, u.v * y1)
+			-- (2.1.109: the ring's own square of the file read the other way round -- it read the file's far end,
+			-- a piece of the plate over the ring)
+			e.ringArt:SetTexCoord(u.u * x1, u.u * x0, u.v * y0, u.v * y1)
 		else
 			e.ringArt:SetTexCoord(u.u * x0, u.u * x1, u.v * y0, u.v * y1)
 		end
 		Put(e.ringArt, u.x + x0 * u.w, u.y + y0 * u.h, (x1 - x0) * u.w, (y1 - y0) * u.h)
 	end
 	local s = u.shade
-	e.shade:SetTexture(Sets.File(set, e.shape .. "_shade"))
-	e.shade:SetTexCoord(0, s.u, 0, s.v)
+	e.shade:SetTexture(Sets.File(set, shape .. "_shade"))
+	if shape ~= e.shape then   -- (a twin's shade: the worn shape's, turned with its painting)
+		e.shade:SetTexCoord(s.u, 0, 0, s.v)
+	else
+		e.shade:SetTexCoord(0, s.u, 0, s.v)
+	end
 	Put(e.shade, s.x, s.y, s.w, s.h)
 	local alpha = ShadeAlpha()
 	e.shadeOn = alpha ~= nil
@@ -787,12 +802,12 @@ end
 -- the picture, its plate's rim and outer edge (shares of it, mirrored with the frame), or nil
 function Sets.PlateOf(frame)
 	local e = frame and Sets.byFrame[frame]
-	local u = e and e.laid and e.laid.unit[e.shape]
+	local u = e and e.laid and e.laid.unit[e.worn or e.shape]
 	local plate = u and u.plate
 	if not plate then
 		return nil
 	end
-	if e.flip and e.flip() then
+	if e.mirrored then
 		plate = { 1 - plate[3], plate[2], 1 - plate[1], plate[4] }
 	end
 	return e.art, plate, plate
@@ -873,6 +888,13 @@ function Sets.LevelOf(rep)
 	return (b and b.on and b.tex:IsShown()) and b.tex or nil
 end
 
+-- (2.1.109) whether a frame wears another shape's painting mirrored now (a twin: Unit Frames lays its other parts to
+-- match, its Frames.Twin)
+function Sets.TwinOf(frame)
+	local e = frame and Sets.byFrame[frame]
+	return (e and e.on and e.laid and e.worn ~= nil and e.worn ~= e.shape) and true or false
+end
+
 function Sets.Unit(e)
 	if type(e) ~= "table" or not (e.frame and e.region and e.shape and e.bars) then
 		return nil
@@ -928,7 +950,7 @@ function Sets.Rank(e, kind)
 	e.rankKind = kind
 	local set = e.laid
 	local r = kind and set and set.rank and set.rank[kind]
-	local u = set and set.unit[e.shape]
+	local u = set and set.unit[e.worn or e.shape]
 	if not (r and u and e.shape == "target" and e.put) then
 		if e.rank then
 			e.rank:Hide()
@@ -950,7 +972,10 @@ function Sets.Rank(e, kind)
 	local file = Sets.File(set, "rank_" .. kind)
 	e.rank:SetTexture(file)
 	e.rank:SetTexCoord(0, r.u, 0, r.v)
-	e.put(e.rank, cx - r.cx * k, cy - r.cy * k, r.w * k, r.h * k)
+	-- (2.1.109: a twin's ring is the mirrored player's and e.put mirrors a box -- the ornament, drawn for a ring at the
+	-- frame's right, keeps its own way round: its box laid so its opening comes on the ring)
+	local left = (e.worn ~= e.shape) and (cx - (r.w - r.cx) * k) or (cx - r.cx * k)
+	e.put(e.rank, left, cy - r.cy * k, r.w * k, r.h * k)
 	e.rank:Show()
 	-- the ring's copy: the ranked ring's square (its ornament past it is the rank's own)
 	local x0, y0 = (r.cx - r.outer) / r.w, (r.cy - r.outer) / r.h

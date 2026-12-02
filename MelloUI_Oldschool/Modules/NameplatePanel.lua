@@ -417,6 +417,21 @@ local bracketRepOf = setmetatable({}, { __mode = "k" })   -- [unit frame] = its 
 NpSet = { of = setmetatable({}, { __mode = "k" }), LENGTH = 1000 }   -- [unit frame] = { strip, hb, rep, laid }
 local levelOrbOf   -- [unit frame] = its level orb's rep (made below, with the level circle)
 
+-- (2.1.108; Lively on Discord, 2026-12-01: "was just editing the nameplates of enemies and noticed the level badge cant
+-- be moved. I can resize it which works and moves it out of the border. when I went to move the number back in it
+-- doesn't actually do anything") The Nameplate Designer gave this plate's level badge a place of its own (its kind's:
+-- Modules/Nameplates.lua's PartPlace): the level frame is the Nameplates module's to lay then -- its place and its
+-- size, the frame's scale -- so its parts stay on their template places inside it and move and grow with it, as the
+-- designer's sample shows. Hung on the kit's art (the painting's socket, the bracket's gem) they stood still when the
+-- frame moved, and the frame's scale pushed them off the art.
+function NpSet.LevelPlaced(uf)
+	local np = MelloUI:GetModule("Nameplates")
+	if not (np and type(np.PartPlace) == "function" and type(np.KindOf) == "function") then
+		return false
+	end
+	return np.PartPlace("level", np.KindOf(uf)) ~= nil
+end
+
 function NpSet.Data()
 	return active and Kit.Sets and Kit.Sets.Data() or nil
 end
@@ -525,9 +540,10 @@ function NpSet.Lay(uf)
 		okS, shown = pcall(sel.IsShown, sel)
 	end
 	e.strip:GlowState(e.target, (okS and not Secret(shown) and shown) and "target" or nil)
-	-- (the level into the painting's socket now: the level circle may have been hung before the painting was laid)
+	-- (the level into the painting's socket now: the level circle may have been hung before the painting was laid;
+	-- 2.1.108: never a badge the designer placed)
 	local lf = uf.PlayerLevelDiffFrame
-	if e.laid and lf and lf.playerLevelDiffIcon then
+	if e.laid and lf and lf.playerLevelDiffIcon and not NpSet.LevelPlaced(uf) then
 		NpSet.Level(uf, lf.playerLevelDiffIcon, lf.playerLevelDiffText, lf.selectedBorder)
 	end
 	return e.laid
@@ -691,6 +707,16 @@ local function HangLevel(uf, on)
 		return
 	end
 	local text, ring = lf.playerLevelDiffText, lf.selectedBorder
+	if on and NpSet.LevelPlaced(uf) then
+		-- (2.1.108) a badge with a place of its own: its parts on the template's places inside the level frame (below),
+		-- which the Nameplates module lays. The kit's orb is the badge there -- but for the frame set's painting, whose
+		-- socket is the badge: the number alone moves then, as the designer's sample shows it
+		local orb, e = levelOrbOf[uf], NpSet.of[uf]
+		if orb and orb.tex then
+			orb.tex:SetAlpha((e and e.laid) and 0 or 1)
+		end
+		on = false
+	end
 	if on and NpSet.Level(uf, icon, text, ring) then
 		return
 	end
@@ -735,6 +761,8 @@ local function HangLevel(uf, on)
 		ring:SetPoint("BOTTOMRIGHT", lf, "BOTTOMRIGHT", 3, -4)
 	end
 end
+
+NpSet.Hang = HangLevel   -- (2.1.108: the settings' listener, made before this function, and the tests)
 
 local orbScaleOf = setmetatable({}, { __mode = "k" })   -- [unit frame] = its level orb's scale
 levelOrbOf = setmetatable({}, { __mode = "k" })   -- [unit frame] = its level orb's rep (declared with NpSet, above)
@@ -1501,6 +1529,15 @@ local function Build()
 	skin = { reps = {}, followers = {}, plates = {} }
 	-- (taken with the first dressing, once)
 	MelloUI:On("shade", OnShade, "Nameplate Kit shade")
+	-- (2.1.108) the Nameplate Designer placed a part, or took its place back (a kind's "parts"): each dressed plate's
+	-- level hung again -- on the kit's art, or left to its own place (HangLevel)
+	MelloUI:On("setting", function(module, key)
+		if active and module == "Nameplates" and type(key) == "string" and key:lower():sub(-5) == "parts" then
+			for uf in pairs(levelOrbOf) do
+				NpSet.Hang(uf, true)
+			end
+		end
+	end, "Nameplate Kit: the level badge's own place")
 	SkinAll()
 	if NamePlateDriverFrame then
 		hooksecurefunc(NamePlateDriverFrame, "OnNamePlateAdded", function(driver, unit)

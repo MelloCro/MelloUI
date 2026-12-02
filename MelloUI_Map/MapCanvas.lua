@@ -161,6 +161,27 @@ local T = {
 	-- own rings' mix); still (the first phase alone) under Reduce Motion or with Map's Animated Waves off
 	WAVE_PERIOD = 4.5,
 	WAVE_ALPHA = 0.45,
+	-- (2.1.107; the user: "the current map fog of war does not work anymore since the map has changed, can you
+	-- animate me a fog effect over unexplored areas and animate the effect once the area has been discovered"; the
+	-- picks of mapfog_sketch, "C and 1": C Night, 1 Blows away) the fog over the painted map: its pictures
+	-- (Tools/map_fog_art.py: night, cloud, hole), its ground's strength, its cloud layers -- each { the picture's
+	-- period in world units, the periods it drifts each way a loop, the loop's seconds, its strength } (the sketch's
+	-- two layers at their paces) -- and the discovery: FOG_BLOW seconds a piece, FOG_BLOW_WAIT after it shows,
+	-- FOG_BLOW_NEXT between two found together; a found piece not in view within FOG_PENDING seconds goes without it;
+	-- FOG_FADE the plain fade with Animated Fog off; FOG_CLEAR the hole picture's clear share (map_fog_art's HOLE_CLEAR)
+	FOG = "Interface\\AddOns\\MelloUI_Map\\Media\\Fog\\",
+	FOG_ALPHA = 0.88,
+	FOG_CLOUDS = { { 78, 2, 1, 140, 0.34 }, { 123, -1, 1, 190, 0.24 } },
+	FOG_DRIFT = "MelloUIMapFogDrift",   -- (MapFog.xml's groups, <this><layer>: their offsets and seconds the layers')
+	-- (the clouds from this zoom on: farther out a continent's worth of pieces is in view, each a speck -- the dark
+	-- ground alone there, a third of the textures and no loops)
+	FOG_CLOUDS_FROM = 3,
+	FOG_BLOW = 1.1,
+	FOG_BLOW_WAIT = 0.35,
+	FOG_BLOW_NEXT = 0.25,
+	FOG_PENDING = 10,
+	FOG_FADE = 0.5,
+	FOG_CLEAR = 0.3,
 }
 Canvas.T = T
 
@@ -284,7 +305,8 @@ local function NewPlace(self, id, kind, x0, x1, y0, y1)
 	local data = ns.MapData
 	p.label = data and data.outline and data.outline[id] or nil   -- (a zone with an outline: where its name goes)
 	local okA, art = pcall(C_Map.GetMapArtID, id)
-	p.artID = okA and Finite(art) or nil
+	-- (2.1.107: the data's own where the client does not say -- the pieces, the fog and the area names go by it)
+	p.artID = okA and Finite(art) or (data and data.artOf and data.artOf[id]) or nil
 	p.right, p.bottom = p.left + p.w, p.top + p.h
 	p.area = p.w * p.h
 	return p
@@ -371,6 +393,8 @@ function Canvas:Layout()
 	self:MiniLayout(places, above)
 	-- (after M4) the caves over the minimap's ground
 	self:CaveLayout(places, above + 1)
+	-- (2.1.107) the fog over all of the ground: the painting, the minimap's ground and the caves
+	self:FogLayout(places, above + 2)
 	-- a continent's land: the box round its zones (its art reaches far out to sea: the Eastern Kingdoms' spans 0.37
 	-- to 1.16 of the world's width), what a glide into it frames
 	for _, p in ipairs(places) do
@@ -411,6 +435,25 @@ function Canvas:Layout()
 	self.bounds = { 0, 0, self.W, self.H }
 	self.places, self.byID, self.isles = places, byID, isles
 	self.stats.layoutMs = debugprofilestop() - t0
+end
+
+-- (2.1.107) the fog's places: one a zone that has pieces (MapData.pieces), on the zone's own rectangle, its tiles the
+-- pieces not explored (Canvas.MakeFog); appended to the places (never in byID), its frame made the first time it
+-- comes into view (CaveFrame)
+function Canvas:FogLayout(places, level)
+	local data = ns.MapData
+	local all = data and data.pieces
+	if type(all) ~= "table" then
+		return
+	end
+	for i = 1, #places do
+		local z = places[i]
+		if z.kind == "zone" and z.artID and all[z.artID] then
+			places[#places + 1] = { id = -300000 - z.id, kind = "fog", name = "fog " .. z.id, zone = z, left = z.left,
+				top = z.top, w = z.w, h = z.h, right = z.right, bottom = z.bottom, area = z.area, alpha = 0, live = false,
+				level = level }
+		end
+	end
 end
 
 -- (2026-10-21, the user: "extend the zones to the coast, chatgpt for the inland ones") the land between zones no
@@ -623,11 +666,29 @@ function Canvas:PaintLayout(places, level, data)
 			ids[#ids + 1] = mapID
 		end
 	end
-	table.sort(ids)
+	-- (2.1.108) the maps on the ground first, a map in the sky after them: the open ocean's picture lies between
+	table.sort(ids, function(a, b)
+		local sa, sb = paint[a].sky == true, paint[b].sky == true
+		if sa ~= sb then
+			return sb
+		end
+		return a < b
+	end)
 	local top, towns, waves = level, {}, {}
+	local ocean = type(paint.ocean) == "string"
 	self.paintedUI, self.paintedMaps = {}, {}
 	for _, mapID in ipairs(ids) do
 		local c, g = paint[mapID], grids[mapID]
+		if ocean and c.sky == true then
+			-- (2.1.108; the user: "can we add more detail to the open ocean area ... the cutoff where open sea is"; the
+			-- pick B of ocean_sketch, Depths) one picture of the whole world's sea over the ground's paintings
+			-- (Tools/painted_map/ocean.py): clear at the shores, where each painting's own land and shore water show; a
+			-- lighter shelf, then deeper and darker the farther from every coast. It hides the paintings' far sea,
+			-- whose faint noise ended in a box round each continent. Under a map in the sky: its sea runs on below
+			ocean, top = false, top + 1
+			Place({ id = -200050, kind = "paintocean", name = "painted ocean", left = 0, top = 0, w = self.W, h = self.H,
+				file = paint.dir .. paint.ocean }, top)
+		end
 		local x0, y0 = Finite(c.x), Finite(c.y)
 		if type(g) == "table" and type(c.levels) == "table" and #c.levels > 0 and x0 and y0 then
 			local tw, th = g.w * self.W, g.h * self.H
@@ -685,6 +746,11 @@ function Canvas:PaintLayout(places, level, data)
 			end
 			towns[#towns + 1] = town
 		end
+	end
+	if ocean and #ids > 0 then   -- (no map in the sky: over every painting)
+		top = top + 1
+		Place({ id = -200050, kind = "paintocean", name = "painted ocean", left = 0, top = 0, w = self.W, h = self.H,
+			file = paint.dir .. paint.ocean }, top)
 	end
 	for _, wave in ipairs(waves) do
 		Place(wave, top + 1)
@@ -977,7 +1043,7 @@ end
 local function MakePaintTiles(p)
 	local tiles = {}
 	p.tiles = tiles
-	if p.kind == "paintsea" then
+	if p.kind == "paintsea" or p.kind == "paintocean" then
 		tiles[1] = Tile(p, p.file, 0, 0, 1, 1, 1, 1, "BACKGROUND", 0, p.w, p.h)
 		return
 	elseif p.kind == "waves" then
@@ -1016,7 +1082,7 @@ end
 
 -- a map's tiles: its base art, then its explored pieces (C_MapExplorationInfo), in art pixels of its own layer
 local function MakeTiles(p)
-	if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+	if p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns" or p.kind == "waves" then
 		MakePaintTiles(p)
 		return
 	elseif p.kind == "minimap" then
@@ -1027,6 +1093,9 @@ local function MakeTiles(p)
 		return
 	elseif p.kind == "drawn" then
 		MakeDrawnTiles(p)
+		return
+	elseif p.kind == "fog" then
+		Canvas.MakeFog(p)
 		return
 	end
 	local tiles = {}
@@ -1156,6 +1225,10 @@ local function Load(self, t)
 end
 
 local function ShowTile(self, p, t)
+	if t.fog then
+		Canvas.ShowFog(self, p, t)   -- (2.1.107: a fog tile is its ground and its clouds under the piece's shape)
+		return
+	end
 	local tex = t.tex
 	if not tex then
 		tex = p.frame:CreateTexture(nil, t.layer, nil, t.sub)
@@ -1216,6 +1289,10 @@ local function ShowTile(self, p, t)
 end
 
 local function HideTile(t)
+	if t.fog then
+		Canvas.HideFog(t)
+		return
+	end
 	local tex = t.tex
 	if tex then
 		tex:Hide()
@@ -1236,6 +1313,402 @@ local function HideTile(t)
 		end
 	end
 	t.shown = false
+end
+
+--------------------------------------------------------------------------------
+-- The fog (2.1.107; the user: "the current map fog of war does not work anymore since the map has changed, can you
+-- animate me a fog effect over unexplored areas and animate the effect once the area has been discovered"; their
+-- picks of mapfog_sketch: "C and 1"). With Fog Of War on and the painted map in place of a zone's art, every piece
+-- of the zone not explored yet (MapData.pieces less the client's explored ones) lies under the Night fog: a dark
+-- ground and two cloud layers, each cut to the piece's own shape -- the client's picture of the piece is their mask,
+-- never drawn itself. The clouds are laid by the world's coordinates (one cloud across tiles, pieces and zones) and
+-- drift by a texture-coordinate loop the engine runs (MapFog.xml), every tile's started at the one clock's time;
+-- still under Reduce Motion or with Map's Animated Fog off (Canvas.fogMotion false). They come in from
+-- T.FOG_CLOUDS_FROM on, made after the tile's file is set (a few tiles a frame). A piece found (Canvas:Explored) blows away
+-- where it shows: a clearing grows from where you stand (the hole picture, a second mask, its edge full so it stays
+-- full past it) while what is left thins, FOG_BLOW seconds; with Animated Fog off it fades; under Reduce Motion it
+-- is gone at once (Anim's rule). A fog place is a place like any other: culled, its files a few a frame.
+--------------------------------------------------------------------------------
+
+-- the pieces of a zone's map the client calls explored, by their place ("w:h:x:y"): read once an exploration
+-- (Canvas.explored counts them), for the zone's fog and its area names (MapAreas)
+Canvas.explored = 0
+function Canvas.Seen(z)
+	local seen = z.seen
+	if seen and z.seenAt == Canvas.explored then
+		return seen
+	end
+	seen = seen or {}
+	z.seen, z.seenAt = seen, Canvas.explored
+	wipe(seen)
+	local api = rawget(_G, "C_MapExplorationInfo")
+	local ok, pieces = false, nil
+	if api and api.GetExploredMapTextures then
+		ok, pieces = pcall(api.GetExploredMapTextures, z.id)
+	end
+	for _, e in ipairs(ok and type(pieces) == "table" and pieces or EMPTY) do
+		local ew, eh = Finite(e.textureWidth), Finite(e.textureHeight)
+		local ox, oy = Finite(e.offsetX), Finite(e.offsetY)
+		if ew and eh and ox and oy then
+			seen[ew .. ":" .. eh .. ":" .. ox .. ":" .. oy] = true
+		end
+	end
+	return seen
+end
+
+-- a piece's key in Canvas.Seen's set (MapData.pieces' row)
+function Canvas.PieceKey(q)
+	return q[1] .. ":" .. q[2] .. ":" .. q[3] .. ":" .. q[4]
+end
+
+-- a fog place's tiles: the zone's pieces not explored, each tile knowing its piece (p.fogged: the pieces under fog)
+function Canvas.MakeFog(p)
+	local tiles, z = {}, p.zone
+	p.tiles, p.fogged = tiles, {}
+	local layers = select(2, pcall(C_Map.GetMapArtLayers, z.id))
+	local L = type(layers) == "table" and layers[1]
+	local lw, lh = L and Finite(L.layerWidth), L and Finite(L.layerHeight)
+	local tw, th = L and Finite(L.tileWidth), L and Finite(L.tileHeight)
+	if not (lw and lh and tw and th) or lw <= 0 or lh <= 0 or tw <= 0 or th <= 0 then
+		return
+	end
+	p.tileW, p.tileH, p.sx, p.sy = tw, th, p.w / lw, p.h / lh
+	local data = ns.MapData
+	local seen = Canvas.Seen(z)
+	for i, q in ipairs(data and data.pieces and data.pieces[z.artID] or EMPTY) do
+		if not seen[Canvas.PieceKey(q)] then
+			local first = #tiles + 1
+			AddPiece(p, q[1], q[2], q[3], q[4], q, 4, 0, T.FOG_ALPHA)
+			for j = first, #tiles do
+				tiles[j].fog, tiles[j].piece = true, i
+			end
+			p.fogged[i] = true
+		end
+	end
+end
+
+-- a tile's clouds drifting, from the one clock's time (every tile's loop the same phase: one cloud across them);
+-- stopped with Animated Fog off
+local function FogDrift(t)
+	local drifts = t.drifts
+	for i, ct in ipairs(t.clouds) do
+		local c = T.FOG_CLOUDS[i]
+		local g = drifts[i]
+		if g == nil then
+			-- (the layer's own group of MapFog.xml: the kind is made only from XML; a client not restarted since the
+			-- file came hands a plain group, none of its parts -- the clouds lie still then, never an error)
+			local group = Anim:Group(ct, "REPEAT", T.FOG_DRIFT .. i)
+			g = group.run and group or false
+			drifts[i] = g
+		end
+		if g then
+			if Canvas.fogMotion == false then
+				Anim:StopGroup(g)
+			else
+				Anim:PlayGroup(g, nil, GetTime() % c[4])
+			end
+		end
+	end
+end
+
+function Canvas.ShowFog(self, p, t)
+	local tex = t.tex
+	local f = p.frame
+	if not tex then
+		-- (the zone's soft outline over every tile, as over the zone's own art: a piece's picture is cut square where
+		-- it meets the next zone, and would lie over it)
+		local outline = p.mask
+		if not outline then
+			outline = f:CreateMaskTexture()
+			outline:SetTexture(T.OUTLINES .. (p.zone.label and p.zone.id or "city"), "CLAMPTOBLACKADDITIVE",
+				"CLAMPTOBLACKADDITIVE")
+			outline:SetAllPoints(f)
+			p.mask = outline
+		end
+		-- its shape: the piece's own picture as a mask, the size of the whole file (the tile shows its part of it)
+		local mask = f:CreateMaskTexture()
+		mask:SetSize(t.w / t.u, t.h / t.v)
+		mask:SetPoint("TOPLEFT", f, "TOPLEFT", t.x, -t.y)
+		t.fogMask = mask
+		tex = f:CreateTexture(nil, "ARTWORK", nil, 0)
+		tex:SetTexture(T.FOG .. "night")
+		tex:SetSize(t.w, t.h)
+		tex:SetAlpha(0)
+		tex:AddMaskTexture(mask)
+		pcall(tex.AddMaskTexture, tex, outline)   -- (a second mask refused: the piece's own shape alone, no error)
+		t.tex = tex
+		t.clouds, t.drifts, t.place = {}, {}, p
+		self.stats.made = self.stats.made + 1
+	end
+	tex:SetPoint("TOPLEFT", f, "TOPLEFT", t.x, -t.y)
+	tex:Show()
+	t.shown = true
+	if not t.set then
+		Load(self, t)
+	else
+		Canvas.FogClouds(self, t)
+	end
+end
+
+-- a shown tile's clouds as the zoom has them (self.fogClouds: from T.FOG_CLOUDS_FROM on): made the first time
+-- (after the tile's file is set: a few tiles a frame, the loader's pace), faded in, drifting; out below that zoom
+function Canvas.FogClouds(self, t)
+	local on = self.fogClouds and t.shown
+	local clouds, f = t.clouds, t.place.frame
+	if on and #clouds == 0 then
+		for i, c in ipairs(T.FOG_CLOUDS) do
+			local ct = f:CreateTexture(nil, "ARTWORK", nil, i)
+			ct:SetTexture(T.FOG .. "cloud", "REPEAT", "REPEAT")
+			ct:SetTexCoord(t.wx0 / c[1], t.wx1 / c[1], t.wy0 / c[1], t.wy1 / c[1])
+			ct:SetSize(t.w, t.h)
+			ct:SetAlpha(0)
+			ct:AddMaskTexture(t.fogMask)
+			pcall(ct.AddMaskTexture, ct, t.place.mask)
+			clouds[i] = ct
+			Anim:To(ct, "alpha", c[5], T.FADE)
+		end
+	end
+	for i, ct in ipairs(clouds) do
+		if on then
+			ct:SetPoint("TOPLEFT", f, "TOPLEFT", t.x, -t.y)
+			ct:Show()
+		else
+			ct:Hide()
+			ct:ClearAllPoints()
+			if t.drifts[i] then
+				Anim:StopGroup(t.drifts[i])
+			end
+		end
+	end
+	t.cloudsOn = self.fogClouds
+	if on then
+		FogDrift(t)
+	end
+end
+
+function Canvas.HideFog(t)
+	local tex = t.tex
+	if tex then
+		tex:Hide()
+		tex:ClearAllPoints()
+		for i, ct in ipairs(t.clouds) do
+			ct:Hide()
+			ct:ClearAllPoints()
+			if t.drifts[i] then
+				Anim:StopGroup(t.drifts[i])
+			end
+		end
+	end
+	t.shown = false
+end
+
+-- a fog tile's file set (the loader): the piece's picture into its mask; then its ground faded in, its clouds made
+function Canvas.SetFog(self, t)
+	t.fogMask:SetTexture(t.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "TRILINEAR")
+	t.set = true
+	Anim:To(t.tex, "alpha", t.alpha or 1, T.FADE)
+	Canvas.FogClouds(self, t)
+end
+
+-- Animated Fog switched (Map.lua): the shown tiles' clouds drifting or still
+function Canvas:FogMotion()
+	for _, p in ipairs(self.places or EMPTY) do
+		if p.kind == "fog" and p.tiles then
+			for _, t in ipairs(p.tiles) do
+				if t.shown and t.set then
+					FogDrift(t)
+				end
+			end
+		end
+	end
+end
+
+-- a tile out of its place's list and off the screen for good (its piece found)
+local function FogDrop(p, t)
+	if t.tex then
+		Anim:Stop(t.tex, "alpha")
+		for _, ct in ipairs(t.clouds) do
+			Anim:Stop(ct, "alpha")
+		end
+		Canvas.HideFog(t)
+	end
+	t.shown, t.gone = false, true
+	local tiles = p.tiles
+	for i = #tiles, 1, -1 do
+		if tiles[i] == t then
+			table.remove(tiles, i)
+			break
+		end
+	end
+end
+
+local fogOf = setmetatable({}, { __mode = "k" })   -- a fog place by its frame (the blow's steps find it here)
+
+-- one blow done: its tiles gone, its clearing kept for the next
+local function FogBlown(self, p, b)
+	for _, t in ipairs(b.tiles) do
+		if b.hole and t.tex then
+			t.tex:RemoveMaskTexture(b.hole)
+			for _, ct in ipairs(t.clouds) do
+				ct:RemoveMaskTexture(b.hole)
+			end
+		end
+		FogDrop(p, t)
+	end
+	if b.hole then
+		b.hole:ClearAllPoints()
+		local spare = self.fogHoles
+		spare[#spare + 1] = b.hole
+	end
+end
+
+-- the blows of a place, each by its own time: the clearing grown, what is left thinned (plain: thinned alone)
+local function FogBlowStep(frame)
+	local p = fogOf[frame]
+	local list = p and p.blows
+	if not list then
+		return
+	end
+	local now = GetTime()
+	for _, b in ipairs(list) do
+		local e = (now - b.at) / b.secs
+		if e > 0 and not b.done then
+			e = min(e, 1)
+			local left = b.hole and (1 - e * e) or (1 - e)
+			if b.hole then
+				local s = (1 - (1 - e) ^ 3) * b.size
+				b.hole:SetSize(max(s, 0.001), max(s, 0.001))
+			end
+			for _, t in ipairs(b.tiles) do
+				t.tex:SetAlpha(T.FOG_ALPHA * left)
+				for i, ct in ipairs(t.clouds) do
+					ct:SetAlpha(T.FOG_CLOUDS[i][5] * left)
+				end
+			end
+		end
+	end
+end
+
+local function FogBlowDone(frame)
+	local p = fogOf[frame]
+	local list = p and p.blows
+	if not list then
+		return
+	end
+	p.blows = nil
+	for _, b in ipairs(list) do
+		FogBlown(p.canvas, p, b)
+	end
+end
+
+-- the pieces found (p.pending[piece] = when) that show now: each blown away in its turn; the ones long found and
+-- never in view since, gone without it. Asked after a cull of the place
+function Canvas.FogKick(self, p)
+	local now = GetTime()
+	local list, last = p.blows, 0
+	for _, b in ipairs(list or EMPTY) do
+		last = max(last, b.at + b.secs)
+	end
+	local plain = Canvas.fogMotion == false
+	local started = false
+	for piece, at in pairs(p.pending) do
+		local late = now - at > T.FOG_PENDING
+		local shown, tiles = false, nil
+		for _, t in ipairs(late and EMPTY or p.tiles) do
+			if t.piece == piece and t.shown and t.set then
+				shown = true
+				break
+			end
+		end
+		if shown or late then
+			p.pending[piece] = nil
+			-- (the tiles not on the screen yet go at once: nothing of them to blow away)
+			for i = #p.tiles, 1, -1 do
+				local t = p.tiles[i]
+				if t.piece == piece then
+					if shown and t.shown and t.set then
+						tiles = tiles or {}
+						tiles[#tiles + 1] = t
+					else
+						FogDrop(p, t)
+					end
+				end
+			end
+		end
+		if tiles then
+			local b = { tiles = tiles, secs = plain and T.FOG_FADE or T.FOG_BLOW }
+			b.at = max(now + T.FOG_BLOW_WAIT, last - b.secs + T.FOG_BLOW_NEXT)
+			last = b.at + b.secs
+			-- the clearing's middle: where you stand, kept inside the piece's tiles; no place of yours: their middle
+			local x0, y0, x1, y1 = tiles[1].x, tiles[1].y, tiles[1].x + tiles[1].w, tiles[1].y + tiles[1].h
+			for _, t in ipairs(tiles) do
+				t.blown = true
+				Anim:Stop(t.tex, "alpha")
+				for _, ct in ipairs(t.clouds) do
+					Anim:Stop(ct, "alpha")
+				end
+				x0, y0, x1, y1 = min(x0, t.x), min(y0, t.y), max(x1, t.x + t.w), max(y1, t.y + t.h)
+			end
+			local you = self.you
+			local ox = you and you[1] and min(max(you[1] - p.left, x0), x1) or (x0 + x1) / 2
+			local oy = you and you[2] and min(max(you[2] - p.top, y0), y1) or (y0 + y1) / 2
+			if not plain then
+				local spare = self.fogHoles
+				local hole = spare[#spare]
+				if hole then
+					spare[#spare] = nil
+				else
+					hole = self.root:CreateMaskTexture()
+					hole:SetTexture(T.FOG .. "hole", "CLAMP", "CLAMP")
+				end
+				hole:ClearAllPoints()
+				hole:SetPoint("CENTER", p.frame, "TOPLEFT", ox, -oy)
+				hole:SetSize(0.001, 0.001)
+				local ok = true
+				for _, t in ipairs(tiles) do
+					ok = ok and pcall(t.tex.AddMaskTexture, t.tex, hole)
+					for _, ct in ipairs(t.clouds) do
+						ok = ok and pcall(ct.AddMaskTexture, ct, hole)
+					end
+				end
+				-- (the clearing's full size: its clear middle past the piece's farthest corner)
+				local far = max(ox - x0, x1 - ox, 0) ^ 2 + max(oy - y0, y1 - oy, 0) ^ 2
+				b.hole, b.size = hole, 2 * (far ^ 0.5) / T.FOG_CLEAR
+				b.masked = ok
+			end
+			list = list or {}
+			list[#list + 1] = b
+			started = true
+		end
+	end
+	if not next(p.pending) then
+		p.pending = nil
+	end
+	if started then
+		p.blows, p.canvas = list, self
+		fogOf[p.frame] = p
+		Anim:Drive(p.frame, FogBlowStep, max(last - now, 0.01), "linear", FogBlowDone)
+	end
+end
+
+-- the fog after an exploration: a place whose tiles are made marks the pieces found since (p.pending) -- blown away
+-- when they next show (FogKick)
+function Canvas.FogExplored(self, p)
+	local data = ns.MapData
+	local pieces = data and data.pieces and data.pieces[p.zone.artID]
+	if not (pieces and p.fogged) then
+		return
+	end
+	local seen = Canvas.Seen(p.zone)
+	local now = GetTime()
+	for i in pairs(p.fogged) do
+		local q = pieces[i]
+		if q and seen[Canvas.PieceKey(q)] then
+			p.fogged[i] = nil
+			p.pending = p.pending or {}
+			p.pending[i] = now
+		end
+	end
 end
 
 local function Overlaps(ax0, ay0, ax1, ay1, b)
@@ -1283,11 +1756,16 @@ local function Cull(self)
 				if Overlaps(t.wx0, t.wy0, t.wx1, t.wy1, box) then
 					if not t.shown and not keepOnly then
 						ShowTile(self, p, t)
+					elseif t.fog and t.set and not t.blown and t.cloudsOn ~= self.fogClouds then
+						Canvas.FogClouds(self, t)   -- (2.1.107: its clouds in or out as the zoom crossed their line)
 					end
 					shown = shown + 1
 				elseif t.shown then
 					HideTile(t)
 				end
+			end
+			if p.pending then
+				Canvas.FogKick(self, p)   -- (2.1.107: its pieces found since, blown away now that they show)
 			end
 		else
 			HidePlace(p)
@@ -1360,7 +1838,7 @@ local function PaintWant(self, p, pxPerUnit)
 end
 
 local function PaintAlpha(p, pxPerUnit, town, want)
-	if p.kind == "paintsea" then
+	if p.kind == "paintsea" or p.kind == "paintocean" then
 		return 1
 	elseif p.kind == "towns" then
 		return town
@@ -1421,6 +1899,12 @@ local function Detail(self, viewW)
 	local town = paintOn and Quant(Ramp(z, T.TOWN_IN[1], T.TOWN_IN[2])) or 0
 	local pxPerUnit = self.cw / max(viewW, 1e-6)
 	local flipped = false
+	-- (2.1.107) the fog's clouds from their zoom on: the tiles in view take them on or off at the cut
+	local clouds = z >= T.FOG_CLOUDS_FROM
+	if clouds ~= self.fogClouds then
+		self.fogClouds = clouds
+		flipped = Canvas.fog and paintOn or flipped
+	end
 	local wants = self.paintWants
 	if not wants then
 		wants = {}
@@ -1429,7 +1913,7 @@ local function Detail(self, viewW)
 	wipe(wants)
 	for _, p in ipairs(self.places) do
 		local a
-		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "towns" or p.kind == "waves" then
+		if p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns" or p.kind == "waves" then
 			local want
 			if p.kind == "paint" then
 				want = wants[p.map]
@@ -1444,6 +1928,9 @@ local function Detail(self, viewW)
 				p.warm = warm
 				flipped = true
 			end
+		elseif p.kind == "fog" then
+			-- (2.1.107) the fog where the painting stands in for the zone's art, in as the zones' own art came in
+			a = (Canvas.fog and paintOn and p.zone.painted) and (p.zone.isle and world or zone) or 0
 		elseif paintOn and p.painted then
 			a = 0   -- (the client's art the painting stands in for)
 		elseif p.kind == "world" then
@@ -1935,11 +2422,19 @@ function Canvas:Release()
 	self.box[5] = nil
 end
 
--- the explored pieces read again (MAP_EXPLORATION_UPDATED): the maps whose tiles are made drop their pieces
-function Canvas:Explored()
+-- the explored pieces read again (MAP_EXPLORATION_UPDATED): the maps whose tiles are made drop their pieces;
+-- (2.1.107) a fog place marks the pieces found since, blown away from (wx, wy), where you stand (a world point, or nil)
+function Canvas:Explored(wx, wy)
+	Canvas.explored = Canvas.explored + 1
+	local you = self.you
+	you[1], you[2] = Finite(wx), Finite(wy)
 	for _, p in ipairs(self.places or {}) do
 		local tiles = p.tiles
-		if tiles and p.baseCount then
+		if p.kind == "fog" then
+			if tiles then
+				Canvas.FogExplored(self, p)
+			end
+		elseif tiles and p.baseCount then
 			for i = #tiles, p.baseCount + 1, -1 do
 				local t = tiles[i]
 				if t.tex then
@@ -1970,9 +2465,13 @@ local function Loader_OnUpdate(loader)
 		local t = q[i]
 		t.queued = false
 		if t.shown and not t.set then
-			t.tex:SetTexture(t.file, t.wrap, t.wrap, "TRILINEAR")
-			t.set = true
-			Anim:To(t.tex, "alpha", t.alpha or 1, T.FADE)
+			if t.fog then
+				Canvas.SetFog(self, t)   -- (2.1.107: its file is its mask's)
+			else
+				t.tex:SetTexture(t.file, t.wrap, t.wrap, "TRILINEAR")
+				t.set = true
+				Anim:To(t.tex, "alpha", t.alpha or 1, T.FADE)
+			end
 			done = done + 1
 			self.stats.files = self.stats.files + 1
 		end
@@ -2008,7 +2507,7 @@ function Canvas.New(parent)
 	local self = setmetatable({
 		frame = frame, root = root, sea = sea, loader = loader, queue = {}, box = {}, g = {}, path = {}, rects = {}, cuts = 0, focusPath = {},
 		anchor = { wx = 0, wy = 0, x = 0, y = 0 }, chase = nil, chasing = false,
-		cx = nil, cy = nil, z = 1, W = 1002, H = 668,
+		cx = nil, cy = nil, z = 1, W = 1002, H = 668, you = {}, fogHoles = {},
 		stats = { made = 0, files = 0, views = 0, culls = 0, live = 0, shown = 0, lastMs = 0, maxMs = 0,
 			moveFrames = 0, moveSum = 0, moveMax = 0, layoutMs = 0 },
 	}, Canvas)
