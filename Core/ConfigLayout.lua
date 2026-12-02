@@ -782,6 +782,7 @@ function L.Define(R, Link)
 	-- (0.21.1, the user: "modification to bank aswell" -- the bank by kind, inside the game's bank window: its switch on
 	-- the Bank pick, beside the bank's look; the kinds are the bags' Kinds list)
 	R("Windows", "Windows", "General", { BankPanel = "BagWindow.bank" }, { free = true })
+	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true })   -- (2.1.109: Deposit By Kind)
 	R("Windows", "Windows", "Look", { from = "windows" }, { name = "Painted Skin" })
 	-- (0.19.4, the options audit: under the whole window's parchment the character window's body is its own stone)
 	R("Windows", "Windows", "Look", { CharacterPanel = "CharacterPanel.windowBackground", BackpackPanel = "BackpackPanel.windowBackground", BankPanel = "BackpackPanel.windowBackground" }, { name = "Window Background", picture = true,

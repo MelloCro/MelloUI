@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.109
+
+- Fixed (Offhand): with Offhand on two screens, a game window that had a saved place in MelloUI jumped between two places for as long as it was open, or opened partly off the screen. The game's own windows now stand where Offhand puts them while it spans two screens. The places MelloUI saved for them are kept for when Offhand is off.
+- Bank: Deposit By Kind. The bank and the guild bank get two buttons. Deposit moves every stack of the kinds you ticked from your bags into the bank, Take Out moves its own ticked kinds back out. Right-click a button to pick its kinds: reagents, each type of trade goods (Cloth, Leather, Herb and the rest), gems and recipes, and the bag window's other kinds one step in. Deposit starts with the crafting materials ticked, Take Out with none. Its switch is on the Windows page with the bank picked.
+- Unit Frames: the target and focus frames are now the exact mirror of the player frame in the Modern and Oldschool looks: the same frame from the other side, with the portrait, the bars and the name in the same places. Before, they followed the game's own target layout, which sits a little higher and is slightly smaller than the player's. The Default look keeps the game's own frames.
+
 ## 2.1.108
 
 - Map: the open sea is drawn by its depths: lighter water over a shelf round every coast, darker the farther from land. The sea no longer ends in a box round each continent.

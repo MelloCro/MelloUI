@@ -2760,20 +2760,88 @@ Copy.FRAMES = {
 			mask = { "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana-Mask", -27, 4 } } },
 }
 
--- a bar's fill in the game's mask (the mask's atlas at its size, `h` taller where the game sets it)
-function Copy.Mask(bar, m)
-	local mask = bar:CreateMaskTexture()
+-- (2.1.109; the user, 2026-12-01: "the target and player unitframes are not pixel perfect in the modern look") the
+-- target's copy as the player's twin, while Unit Frames lays the real target and focus frames so (its Frames.BARS.twin,
+-- M:PreviewTwin): the player's numbers above from the frame's other side, the portrait's mask turned. Its parts' places
+-- alone (Copy.Shape); its pictures are Unit Frames' (M:PreviewFrames)
+Copy.TWIN = {
+	portrait = { size = 60, point = { "TOPRIGHT", -24, -19 }, mask = "UI-HUD-UnitFrame-Player-Portrait-Mask", flip = true },
+	health = { box = { 124, 15, "TOPRIGHT", "TOPRIGHT", -87, -46 }, h = 20,
+		mask = { "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Mask", -2, 6, h = 32 } },
+	mana = { w = 124, h = 10, point = { "TOPRIGHT", "frame", "TOPRIGHT", -87, -61 },
+		mask = { "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana-Mask", -2, 2 } },
+}
+
+-- a bar's mask laid (the mask's atlas at its size, `h` taller where the game sets it)
+function Copy.MaskAt(mask, bar, m)
 	if Atlas(m[1]) then
 		mask:SetAtlas(m[1], true)
 	end
 	if m.h then
 		mask:SetHeight(m.h)
 	end
+	mask:ClearAllPoints()
 	mask:SetPoint("TOPLEFT", bar, "TOPLEFT", m[2], m[3])
+end
+
+-- a bar's fill in the game's mask
+function Copy.Mask(bar, m)
+	local mask = bar:CreateMaskTexture()
+	Copy.MaskAt(mask, bar, m)
 	local fill = bar.GetStatusBarTexture and bar:GetStatusBarTexture()
 	if fill and fill.AddMaskTexture then
 		fill:AddMaskTexture(mask)
 	end
+	bar.copyMask = mask
+end
+
+-- the portrait's round mask laid (`flip`: turned left for right -- a picture that fills its file)
+function Copy.Round(round, portrait, pd)
+	round:ClearAllPoints()
+	if pd.mask and Atlas(pd.mask) then
+		round:SetAtlas(pd.mask)
+		round:SetAllPoints(portrait)
+		if pd.flip then
+			round:SetTexCoord(1, 0, 0, 1)
+		end
+	else
+		round:SetAtlas("CircleMask")
+		if pd.full then
+			round:SetAllPoints(portrait)
+		else   -- (the target's: a pixel in at the top and the right)
+			round:SetPoint("TOPLEFT", portrait, "TOPLEFT", 0, -1)
+			round:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", -1, 0)
+		end
+	end
+end
+
+-- the target's copy in the shape the real frame has now: the twin's (Copy.TWIN) or the game's own. Laid only as that
+-- changes (the skin, MelloUI Frames' switch)
+function Copy.Shape(f, key)
+	if key ~= "target" then
+		return
+	end
+	local uf = Exports("UnitFrames", "PreviewTwin")
+	local shape = (uf and uf:PreviewTwin()) and "twin" or "target"
+	if (f.shape or "target") == shape then
+		return
+	end
+	f.shape = shape
+	local d = shape == "twin" and Copy.TWIN or Copy.FRAMES.target
+	local pd, hd, md = d.portrait, d.health, d.mana
+	f.portrait:SetSize(pd.size, pd.size)
+	f.portrait:ClearAllPoints()
+	f.portrait:SetPoint(pd.point[1], f, pd.point[1], pd.point[2], pd.point[3])
+	Copy.Round(f.round, f.portrait, pd)
+	f.box:SetSize(hd.box[1], hd.box[2])
+	f.box:ClearAllPoints()
+	f.box:SetPoint(hd.box[3], f, hd.box[4], hd.box[5], hd.box[6])
+	f.health:SetSize(hd.box[1], hd.h)
+	Copy.MaskAt(f.health.copyMask, f.health, hd.mask)
+	f.mana:SetSize(md.w, md.h)
+	f.mana:ClearAllPoints()
+	f.mana:SetPoint(md.point[1], (md.point[2] == "box" and f.box) or f, md.point[3], md.point[4], md.point[5])
+	Copy.MaskAt(f.mana.copyMask, f.mana, md.mask)
 end
 
 -- one frame copied (its kind's): the portrait and the art on it, the bars on a
@@ -2789,20 +2857,9 @@ function Copy.Make(p, key)
 	portrait:SetPoint(pd.point[1], f, pd.point[1], pd.point[2], pd.point[3])
 	portrait.icon = portrait   -- (the preview paints p.portrait.icon: here the picture itself)
 	local round = f:CreateMaskTexture()
-	if pd.mask and Atlas(pd.mask) then
-		round:SetAtlas(pd.mask)
-		round:SetAllPoints(portrait)
-	else
-		round:SetAtlas("CircleMask")
-		if pd.full then
-			round:SetAllPoints(portrait)
-		else   -- (the target's: a pixel in at the top and the right)
-			round:SetPoint("TOPLEFT", portrait, "TOPLEFT", 0, -1)
-			round:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", -1, 0)
-		end
-	end
+	Copy.Round(round, portrait, pd)
 	portrait:AddMaskTexture(round)
-	f.portrait = portrait
+	f.portrait, f.round = portrait, round
 	local art = f:CreateTexture(nil, "BACKGROUND", nil, 2)
 	if Atlas(d.art) then
 		art:SetAtlas(d.art, true)
@@ -2942,6 +2999,7 @@ function Copy.Paint(p, s)
 		return
 	end
 	Copy.Fit(p, f)
+	Copy.Shape(f, s.copy)
 	if f.level then
 		f.level:SetText(s.level and tostring(s.level) or "")
 		local c = s.difficulty and rawget(_G, "QuestDifficultyColors")

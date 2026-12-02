@@ -1646,6 +1646,32 @@ local function SkinButtons(f)
 	end
 end
 
+-- (2.1.109) MelloUI's Deposit Items and Take Out Items in this window (Modules/BagWindow.lua's Deposit By Kind): the
+-- red plate, as the window's own Deposit and Withdraw. At the build, and as they are made after it ('bankbuttons')
+local function SkinMoveButtons()
+	if not (skin and skin.built and MelloUI.BankMoveButtons) then
+		return
+	end
+	local QI = MelloUI.QuestInk
+	for _, b in ipairs(List(MelloUI.BankMoveButtons("guild"))) do
+		if not done[b] then
+			done[b] = true
+			if QI then
+				QI.noInk[b] = true
+			end
+			local rep = repOf[b] == nil and Kit:SkinRedButton(b, Replace) or nil
+			if rep and active then
+				rep:Enable()
+			end
+		end
+	end
+end
+MelloUI:On("bankbuttons", function(place)
+	if place == "guild" then
+		SkinMoveButtons()
+	end
+end, "Guild Bank Kit: Deposit Items and Take Out Items")
+
 --------------------------------------------------------------------------------
 -- The tab settings (GuildBankPopupFrame, the icon selector popup): dressed as
 -- the macros' picker -- its box (the popup's own art and its BorderBox) on
@@ -1959,6 +1985,7 @@ local function Build()
 	end
 
 	SkinButtons(f)
+	SkinMoveButtons()
 	SkinTextAreas(f)
 	SkinPopup()
 

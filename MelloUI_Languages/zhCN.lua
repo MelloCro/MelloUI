@@ -3078,6 +3078,24 @@ Lang:Add("zhCN", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "按旁边的数字制作这个配方相应的次数。游戏不为无需材料的配方提供全部制作。", -- draft
 	["How Many"] = "数量", -- draft
+	["Deposit By Kind"] = "按种类存入", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "银行和公会银行里的两个按钮。存入会把已勾选种类的每一组物品从背包移入，取出会把它自己勾选的种类移出。右键点击按钮来选择种类。", -- draft
+	["Deposit"] = "存入", -- draft
+	["Take Out"] = "取出", -- draft
+	["Deposit Items"] = "存入物品", -- draft
+	["Take Out Items"] = "取出物品", -- draft
+	["Deposit moves these kinds"] = "存入会移动这些种类", -- draft
+	["Take Out moves these kinds"] = "取出会移动这些种类", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "把已勾选种类的每一组物品从背包移入此银行。", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "把已勾选种类的每一组物品从此银行移入背包。", -- draft
+	["Right-click: pick the kinds."] = "右键点击：选择种类。", -- draft
+	["Other Kinds"] = "其他种类", -- draft
+	["Other Trade Goods"] = "其他商品", -- draft
+	["No kind is ticked. Right-click the button to pick the kinds."] = "没有勾选任何种类。右键点击按钮来选择种类。", -- draft
+	["Nothing of the ticked kinds to move."] = "没有可移动的已勾选种类物品。", -- draft
+	["Deposited %d stacks."] = "已存入 %d 组。", -- draft
+	["Took out %d stacks."] = "已取出 %d 组。", -- draft
+	["%d stacks stayed: no room."] = "%d 组留下：没有空间。", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "从 %d 到 %d。鼠标滚轮可以更改。", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "主手", -- draft

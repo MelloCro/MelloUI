@@ -759,6 +759,29 @@ end
 --------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
+-- (2.1.109) MelloUI's Deposit and Take Out in this window (Modules/BagWindow.lua's Deposit By Kind: the game's own
+-- button template, made the first time the bank shows): the red plate (B1), as Purchase's -- the user, 2026-12-02:
+-- "Match the pourchuse button". At the build, and as they are made after it (the bus's 'bankbuttons')
+local function SkinMoveButtons()
+	if not (skin and skin.built and MelloUI.BankMoveButtons) then
+		return
+	end
+	for _, b in ipairs(List(MelloUI.BankMoveButtons("bank"))) do
+		if not done[b] then
+			done[b] = true
+			local rep = Kit:SkinRedButton(b, Replace)
+			if rep and active then
+				rep:Enable()
+			end
+		end
+	end
+end
+MelloUI:On("bankbuttons", function(place)
+	if place == "bank" then
+		SkinMoveButtons()
+	end
+end, "Bank Kit: Deposit and Take Out")
+
 local function Build()
 	local f = Window()
 	if not f then
@@ -785,6 +808,7 @@ local function Build()
 
 	-- the controls, the prompts, the pooled slots and tabs, the rest
 	SkinControls(f)
+	SkinMoveButtons()
 	local P = Panel(f)
 	SkinPrompt(P and P.LockPrompt)
 	SkinPrompt(P and P.PurchasePrompt)

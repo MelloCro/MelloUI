@@ -177,6 +177,11 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.109", lines = {
+		"Fixed (Offhand): game windows no longer jump between two places or open partly off the screen. With Offhand on two screens they stand where Offhand puts them.",
+		"Bank: Deposit and Take Out buttons in the bank and the guild bank move whole kinds at once (Cloth, Leather, Herb and the rest). Right-click a button to pick its kinds.",
+		"Unit Frames: the target and focus frames are the exact mirror of the player frame in the Modern and Oldschool looks.",
+	} },
 	{ version = "2.1.108", lines = {
 		"Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone.",
 		"Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in.",
@@ -210,14 +215,6 @@ local CHANGELOG = {
 		"Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons.",
 		"Fixed: Find Treasure was missing from Which Tracking.",
 	} },
-	{ version = "2.1.104", lines = {
-		"Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do.",
-		"Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close.",
-		"Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off.",
-		"Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again.",
-		"Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot.",
-		"Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -228,11 +225,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.109"] = { false, "BagWindow.bulkMove", false },
 	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
 	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
 	["2.1.105"] = { "Widgets.buffs", "Widgets.trackNames", "Widgets.enchantPicks", "Widgets.weapon", "Widgets.trackPicks" },
-	["2.1.104"] = { "=map", "=map", "UnitFrames.targetOfTarget", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

@@ -3078,6 +3078,24 @@ Lang:Add("koKR", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "옆의 숫자만큼 이 제조법을 만듭니다. 게임은 재료가 필요 없는 제조법에 모두 만들기를 제공하지 않습니다.", -- draft
 	["How Many"] = "개수", -- draft
+	["Deposit By Kind"] = "종류별 넣기", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "은행과 길드 은행에 버튼 두 개가 생깁니다. 넣기는 체크한 종류의 모든 묶음을 가방에서 은행으로 옮기고, 꺼내기는 따로 체크한 종류를 은행에서 꺼냅니다. 버튼을 우클릭해 종류를 선택하세요.", -- draft
+	["Deposit"] = "넣기", -- draft
+	["Take Out"] = "꺼내기", -- draft
+	["Deposit Items"] = "아이템 넣기", -- draft
+	["Take Out Items"] = "아이템 꺼내기", -- draft
+	["Deposit moves these kinds"] = "넣기로 옮길 종류", -- draft
+	["Take Out moves these kinds"] = "꺼내기로 옮길 종류", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "체크한 종류의 모든 묶음을 가방에서 이 은행으로 옮깁니다.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "체크한 종류의 모든 묶음을 이 은행에서 가방으로 옮깁니다.", -- draft
+	["Right-click: pick the kinds."] = "우클릭: 종류 선택.", -- draft
+	["Other Kinds"] = "다른 종류", -- draft
+	["Other Trade Goods"] = "기타 직업 용품", -- draft
+	["No kind is ticked. Right-click the button to pick the kinds."] = "체크한 종류가 없습니다. 버튼을 우클릭해 종류를 선택하세요.", -- draft
+	["Nothing of the ticked kinds to move."] = "체크한 종류 중 옮길 것이 없습니다.", -- draft
+	["Deposited %d stacks."] = "%d묶음을 넣었습니다.", -- draft
+	["Took out %d stacks."] = "%d묶음을 꺼냈습니다.", -- draft
+	["%d stacks stayed: no room."] = "%d묶음은 남았습니다: 공간 없음.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "%d부터 %d까지. 마우스 휠로 바꿉니다.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "주장비", -- draft

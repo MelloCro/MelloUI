@@ -3078,6 +3078,24 @@ Lang:Add("ruRU", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Создаёт по этому рецепту столько раз, сколько указано рядом. Игра не предлагает «Создать все» для рецепта без реагентов.", -- draft
 	["How Many"] = "Сколько", -- draft
+	["Deposit By Kind"] = "Вклад по видам", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Щёлкните кнопку правой кнопкой, чтобы выбрать её виды.", -- draft
+	["Deposit"] = "Положить", -- draft
+	["Take Out"] = "Забрать", -- draft
+	["Deposit Items"] = "Положить предметы", -- draft
+	["Take Out Items"] = "Забрать предметы", -- draft
+	["Deposit moves these kinds"] = "«Положить» переносит эти виды", -- draft
+	["Take Out moves these kinds"] = "«Забрать» переносит эти виды", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Переносит все стопки отмеченных видов из сумок в этот банк.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Переносит все стопки отмеченных видов из этого банка в сумки.", -- draft
+	["Right-click: pick the kinds."] = "ПКМ: выбрать виды.", -- draft
+	["Other Kinds"] = "Другие виды", -- draft
+	["Other Trade Goods"] = "Другие хозяйственные товары", -- draft
+	["No kind is ticked. Right-click the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните кнопку правой кнопкой, чтобы выбрать виды.", -- draft
+	["Nothing of the ticked kinds to move."] = "Нет предметов отмеченных видов для переноса.", -- draft
+	["Deposited %d stacks."] = "Положено стопок: %d.", -- draft
+	["Took out %d stacks."] = "Забрано стопок: %d.", -- draft
+	["%d stacks stayed: no room."] = "Осталось стопок: %d, нет места.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "От %d до %d. Колесо мыши меняет число.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "Правая рука", -- draft

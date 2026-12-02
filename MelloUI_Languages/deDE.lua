@@ -3242,6 +3242,24 @@ Lang:Add("deDE", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Stellt dieses Rezept so oft her, wie die Zahl daneben sagt. Das Spiel bietet für ein Rezept ohne Reagenzien kein Alle herstellen an.", -- draft
 	["How Many"] = "Wie viele", -- draft
+	["Deposit By Kind"] = "Einlagern nach Art", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Zwei Buttons in der Bank und der Gildenbank. Einlagern bewegt jeden Stapel der angehakten Arten aus deinen Taschen hinein, Entnehmen bewegt seine eigenen angehakten Arten heraus. Rechtsklicke einen Button, um seine Arten auszuwählen.", -- draft
+	["Deposit"] = "Einlagern", -- draft
+	["Take Out"] = "Entnehmen", -- draft
+	["Deposit Items"] = "Gegenstände einlagern", -- draft
+	["Take Out Items"] = "Gegenstände entnehmen", -- draft
+	["Deposit moves these kinds"] = "Einlagern bewegt diese Arten", -- draft
+	["Take Out moves these kinds"] = "Entnehmen bewegt diese Arten", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Bewegt jeden Stapel der angehakten Arten aus deinen Taschen in diese Bank.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Bewegt jeden Stapel der angehakten Arten aus dieser Bank in deine Taschen.", -- draft
+	["Right-click: pick the kinds."] = "Rechtsklick: Arten auswählen.", -- draft
+	["Other Kinds"] = "Andere Arten", -- draft
+	["Other Trade Goods"] = "Andere Handwerkswaren", -- draft
+	["No kind is ticked. Right-click the button to pick the kinds."] = "Keine Art ist angehakt. Rechtsklicke den Button, um die Arten auszuwählen.", -- draft
+	["Nothing of the ticked kinds to move."] = "Nichts von den angehakten Arten zu bewegen.", -- draft
+	["Deposited %d stacks."] = "%d Stapel eingelagert.", -- draft
+	["Took out %d stacks."] = "%d Stapel entnommen.", -- draft
+	["%d stacks stayed: no room."] = "%d Stapel blieben: kein Platz.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "Von %d bis %d. Das Mausrad ändert die Zahl.", -- draft
 	-- Modules/Services.lua
 	["%d,%d km"] = "%d,%d km", -- draft

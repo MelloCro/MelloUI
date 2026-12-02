@@ -3078,6 +3078,24 @@ Lang:Add("ptBR", {
 	-- Modules/Tweaks.lua
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Faz esta receita tantas vezes quanto o número ao lado disser. O jogo não oferece Criar tudo para uma receita sem reagentes.", -- draft
 	["How Many"] = "Quantos", -- draft
+	["Deposit By Kind"] = "Depositar por tipo", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Dois botões no banco e no banco da guilda. Depositar move para dentro cada pilha dos tipos que você marcou das suas bolsas, Retirar move para fora os seus próprios tipos marcados. Clique com o botão direito em um botão para escolher os tipos.", -- draft
+	["Deposit"] = "Depositar", -- draft
+	["Take Out"] = "Retirar", -- draft
+	["Deposit Items"] = "Depositar itens", -- draft
+	["Take Out Items"] = "Retirar itens", -- draft
+	["Deposit moves these kinds"] = "Depositar move estes tipos", -- draft
+	["Take Out moves these kinds"] = "Retirar move estes tipos", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Move cada pilha dos tipos marcados das suas bolsas para este banco.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Move cada pilha dos tipos marcados deste banco para as suas bolsas.", -- draft
+	["Right-click: pick the kinds."] = "Clique direito: escolher os tipos.", -- draft
+	["Other Kinds"] = "Outros tipos", -- draft
+	["Other Trade Goods"] = "Outras mercadorias", -- draft
+	["No kind is ticked. Right-click the button to pick the kinds."] = "Nenhum tipo está marcado. Clique com o botão direito no botão para escolher os tipos.", -- draft
+	["Nothing of the ticked kinds to move."] = "Nada dos tipos marcados para mover.", -- draft
+	["Deposited %d stacks."] = "%d pilhas depositadas.", -- draft
+	["Took out %d stacks."] = "%d pilhas retiradas.", -- draft
+	["%d stacks stayed: no room."] = "%d pilhas ficaram: sem espaço.", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "De %d a %d. A roda do mouse muda o número.", -- draft
 	-- Modules/Widgets.lua
 	["Main hand"] = "Mão principal", -- draft

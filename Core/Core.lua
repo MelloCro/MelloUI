@@ -2747,9 +2747,33 @@ do
 	-- touch; idle for an entry that is neither followed nor held
 	--------------------------------------------------------------------------
 
+	--------------------------------------------------------------------------------
+	-- (2.1.109; the user's two recordings, 2026-12-02: with the addon Offhand a game window jumped between two places,
+	-- frame after frame, for as long as it showed) Offhand lays the game's own panels on its two screens and keeps a
+	-- place of its own for each one the player put somewhere: at every SetPoint anybody else gives such a panel it puts
+	-- the panel back -- at once, and once more a frame later (its HookKnownPanelAnchorResets). MelloUI's saved place for
+	-- the same panel does the same, and from 2.1.108 on once more a frame later too (Crowd.Again): each undid the
+	-- other, a frame each. While Offhand spans two screens the game's panels are Offhand's to place
+	-- (Core/Integrations.lua's I.OwnsPanels): MelloUI's saved place for one stands down -- no put-back, no giving way --
+	-- and stays in the store for when Offhand is off. A frame that is no panel of the game's (MelloUI's own windows,
+	-- the bags, every HUD element) keeps its place as ever. The game's registry of its panels is read, never written.
+	--------------------------------------------------------------------------------
+	function MelloUI:YieldsPanel(frame)
+		local I = rawget(self, "Integrations")
+		if not (I and I.OwnsPanels and type(frame) == "table") then
+			return false
+		end
+		local reg = rawget(_G, "UIPanelWindows")
+		local okN, name = pcall(frame.GetName, frame)
+		if not (okN and type(name) == "string" and not Secret(name) and type(reg) == "table" and reg[name] ~= nil) then
+			return false
+		end
+		return I.OwnsPanels() and true or false
+	end
+
 	-- a followed entry put back from the store (its pending place while held)
 	local function Follow(entry)
-		if entry.save or entry.key == nil or not Live(entry) then
+		if entry.save or entry.key == nil or not Live(entry) or MelloUI:YieldsPanel(entry.frame) then
 			return
 		end
 		local pos = MelloUI:GetPosition(entry.key)
@@ -2848,7 +2872,8 @@ do
 	-- at its saved place the entry covers another panel: back where the game put it. true when it gave way
 	function Crowd.Yield(entry)
 		local g, frame = entry.game, entry.frame
-		if session or not (entry.follow and g and (g.n or 0) > 0) or Held(entry) or Locked(frame) or not Crowd.On(entry) then
+		if session or not (entry.follow and g and (g.n or 0) > 0) or Held(entry) or Locked(frame) or not Crowd.On(entry)
+			or MelloUI:YieldsPanel(frame) then
 			return false
 		end
 		entry.placing = true
@@ -2885,8 +2910,9 @@ do
 				Crowd.Note(entry, ...)
 			end
 			Keep(entry)
-			-- (a game panel: where it gives way now, and asked again a frame on, the whole layout done)
-			if entry.follow and not session and Crowd.Mine(frame) then
+			-- (a game panel: where it gives way now, and asked again a frame on, the whole layout done; 2.1.109: none
+			-- of it while another addon lays the game's panels, MelloUI:YieldsPanel)
+			if entry.follow and not session and Crowd.Mine(frame) and not MelloUI:YieldsPanel(frame) then
 				Crowd.Yield(entry)
 				if not Crowd.queued and C_Timer and C_Timer.After then
 					Crowd.queued = true

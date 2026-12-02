@@ -337,6 +337,7 @@ I.LIST = {
 	{ key = "Offhand", name = "Offhand", folders = { "Offhand" }, group = "frames",
 	  url = "https://offhand-wow.onrender.com/",   -- (its TOC's X-Website)
 	  does = { "The World Marker's arrow round your character, its wisp and the Level Up card's wisp center on the main screen it keeps for the game, not between your screens.",
+		"The game's own windows stand where Offhand puts them: a place MelloUI saved for one waits while Offhand spans two screens.",
 		"Quest Moments play on that screen too, and the Level Up card, the on-screen line, Combat Text, Gains, the reminders and the Personal Display start there until you give them a place of your own." },
 	  short = "MelloUI's character-centered parts on its main screen",
 	  links = {},
@@ -605,6 +606,24 @@ function I.PlayPoint(frame, point, rel, x, y)
 		local ok, kept = pcall(api.RegisterGeometryCallback, "MelloUI", OnGeometry)
 		listening = ok and kept == true
 	end
+end
+
+-- (2.1.109) Offhand lays the game's own windows while it spans two screens -- its main screen is not the UI whole --
+-- and puts one it keeps a place for back at every SetPoint of anybody else: true then, and MelloUI's saved place for a
+-- game panel stands down (Core/Core.lua's MelloUI:YieldsPanel). Offhand switched off in its own options: false
+function I.OwnsPanels()
+	local api = OffhandAPI()
+	if not api then
+		return false
+	end
+	if type(api.IsEnabled) == "function" then
+		local ok, on = pcall(api.IsEnabled)
+		if ok and on == false then
+			return false
+		end
+	end
+	local l, b, w, h = I.PlayArea()
+	return not (l == 0 and b == 0 and w == UIParent:GetWidth() and h == UIParent:GetHeight())
 end
 
 function I.Use(key)

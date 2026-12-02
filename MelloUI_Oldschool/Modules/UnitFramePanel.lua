@@ -643,6 +643,10 @@ function SetSkin.Shown(on)
 	for _, e in ipairs(SetSkin.entries) do
 		Sets.UnitShown(e, on)
 	end
+	-- (2.1.109: the twins' other parts with their paintings -- laid after them, given back after them)
+	if UF and UF.LayTwins then
+		UF:LayTwins()
+	end
 	if Sets and Sets.LevelsShown then
 		Sets.LevelsShown(on)   -- (2.1.58: the level badges with the skin)
 	end
@@ -1644,9 +1648,17 @@ end
 -- orb marked, the crest over its ring, the combo points round the ring's edge; its target of target in the small one
 function SetSkin.TargetLike(frame, container, main, contextual, picture)
 	local hc, mana = main.HealthBarsContainer, main.ManaBar
-	local e = SetSkin.Lay({ frame = frame, region = picture, shape = "target", own = SetSkin.Own(frame),
+	-- (2.1.109: a frame of ours the player's twin -- the player's painting mirrored, Kit.Sets; its portrait and its
+	-- health bar's box where the player's stand, Unit Frames' Frames.Twin. The game's own frame keeps the target's
+	-- painting, fitted to the game's layout)
+	local own = SetSkin.Own(frame)
+	local e = SetSkin.Lay({ frame = frame, region = picture, shape = "target", own = own,
+		twin = (own and UF and UF.LayTwins) and "player" or nil,
 		bars = { { hc and hc.HealthBar, hc and hc.HealthBarMask, "health" }, { mana, mana and mana.ManaBarMask, "power" } },
 		texts = { main.Name, main.LevelText } })
+	if active and e and e.twin then
+		UF:LayTwins()   -- (a frame dressed while the skin is on: the focus's, made later)
+	end
 	CenterName(main.Name, e and e.plaque)
 	local level = SkinCircle(main.LevelBackgroundCircle, main.LevelText)
 	PvPOnLevel(contextual and contextual.PvpBackgroundCircle, contextual and contextual.PvpBackgroundIcon,
@@ -2390,6 +2402,11 @@ local function Activate()
 		return
 	end
 	active = true
+	-- (2.1.109: the frames covered FIRST, before anything of the skin is built or laid -- at the cover Unit Frames
+	-- gives its own layout of the target and the focus back, MelloUI Frames' twin, and a frame set keeps each bar's
+	-- place as it finds it when it is first laid, in Build or below: the game's then)
+	Kit:Cover("unitframes")
+	Kit:Cover("partyframes")
 	Build()
 	for _, rep in ipairs(skin.reps) do
 		rep:Enable()
@@ -2412,8 +2429,6 @@ local function Activate()
 	-- (2.1.0) the frame sets' pictures with the skin
 	SetSkin.Shown(true)
 	Combo.Lay()
-	Kit:Cover("unitframes")
-	Kit:Cover("partyframes")
 	PartyLevel.All()   -- (0.21.3: the party members' level circles back)
 end
 
@@ -2569,6 +2584,11 @@ if UF and UF.SetSkinHooks then
 				return Sets.PlateOf(frame)
 			end
 			return nil
+		end,
+		-- (2.1.109) a target-like frame in the player's painting mirrored: Unit Frames lays its portrait and its
+		-- health bar's box to match
+		Twin = function(frame)
+			return (active and Sets and Sets.TwinOf(frame)) and true or false
 		end,
 		PlayerRing = function()
 			local ring = active and skin and skin.playerRing
