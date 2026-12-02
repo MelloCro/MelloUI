@@ -910,6 +910,10 @@ local function FillPage(id)
 	end
 	local P = S.pageParts
 	local y = P.top
+	local back = S.backButton
+	if back then
+		back:SetWidth(T.FOLD + 8 + ceil(Finite(back.text:GetStringWidth()) or 0))   -- (its words in this language)
+	end
 	P.title:SetText(e.title)
 	y = Place(P.title, y, 4)
 	local QI = MelloUI.QuestInk
@@ -1440,6 +1444,12 @@ function Log.Init(win)
 	back.text:SetPoint("LEFT", back.arrow, "RIGHT", 8, 0)
 	Perf.SetScript(back, "OnClick", BackClick)
 	Perf.SetScript(back.arrow, "OnClick", BackClick)
+	-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: back on a quest's Back button "the selection
+	-- highlight becomes significantly larger than the button itself") ONE stop for the pad: the row. Its arrow was a
+	-- second stop under it -- the gold frame round the arrow at first (the A coin on the arrow itself: no free place
+	-- beside it), round the whole row once the focus came back -- and the row was 160 wide whatever its words: now as
+	-- wide as its arrow and words (FillPage)
+	back.arrow.melloPadSkip = true
 	local P = {}
 	P.title = W.Text(page, "GameFontNormalLarge", nil, "selectedTrim")
 	P.info = W.Text(page, "GameFontHighlight", nil, "text")

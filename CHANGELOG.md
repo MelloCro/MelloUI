@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.111
+
+- Fixed (controller): after you picked the map on the Start wheel and closed it with B, a stick could do nothing until you let go of it once, and the next wheel ignored its first push. MelloUI's map no longer keeps the stick's return to its middle from the game.
+- Controller, map: the crosshair answers at once. MelloUI's own dead zone and curve are gone, so it moves the way the game's own map cursor does, at the faster speed.
+- Fixed (controller, map): the crosshair's lines flickered while it moved.
+- Fixed (controller, map): icons, tooltips and quest areas flickered while the unseen mouse pointer lay over the map. The crosshair is the pointer until you move the mouse.
+- Fixed (controller, map): gray bars stood beside the map when it was narrower than the game's map window, as with the quest log folded.
+- Fixed (controller, quest log): after scrolling with the right stick the selection could jump to a button beside the quest log, and LB / RB could move onto the tabs.
+- Fixed (controller, quest log): on a quest's page Down from Back goes to the quest's buttons, and Back has one highlight, as wide as its words.
+- Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.
+
 ## 2.1.110
 
 - Bank: Deposit and Take Out each have a small arrow next to them. A click on it opens that button's list of kinds, so the list no longer hides behind a right-click. The right-click still works.

@@ -403,23 +403,31 @@ end
 local function Hover()
 	local c = win.canvas
 	local x, y = c:Cursor()
+	-- (2.1.111) while the pad's crosshair is the map's pointer the pin lit is the one under IT (MapGamepad's
+	-- Pad.Leads: the mouse pointer lies unseen wherever it was left, and its look here undid the crosshair's)
+	local Pad = ns.Pad
+	local led = Pad and Pad.Leads and Pad.Leads(x, y) or false
 	win.mouseX, win.mouseY = nil, nil
 	if not x then
 		ShowName(nil)
-		Dungeon.UnitTip(c.frame, false)
-		PinTip(nil)
+		if not led then
+			Dungeon.UnitTip(c.frame, false)
+			PinTip(nil)
+		end
 		ShowCoords()
 		return
 	end
-	-- (2.1.89) a battleground's map: the group members under the pointer by name (Dungeon.UnitTip) where no pin's
-	-- own tooltip stands -- a pin's comes first, theirs put away before it shows
-	local pin = not win.drag.on and win.pins:At(x, y) or nil
-	if pin then
-		Dungeon.UnitTip(c.frame, false)
-	end
-	PinTip(pin)
-	if not pin then
-		Dungeon.UnitTip(c.frame, not win.drag.on)
+	if not led then
+		-- (2.1.89) a battleground's map: the group members under the pointer by name (Dungeon.UnitTip) where no pin's
+		-- own tooltip stands -- a pin's comes first, theirs put away before it shows
+		local pin = not win.drag.on and win.pins:At(x, y) or nil
+		if pin then
+			Dungeon.UnitTip(c.frame, false)
+		end
+		PinTip(pin)
+		if not pin then
+			Dungeon.UnitTip(c.frame, not win.drag.on)
+		end
 	end
 	local path = c:Path(x, y, win.path)
 	local p = path[#path]

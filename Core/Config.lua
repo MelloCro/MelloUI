@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.111", lines = {
+		"Fixed (controller): after closing the map with B a stick no longer has to be let go once before it works, and the Start wheel answers the first push.",
+		"Controller, map: the crosshair answers at once, with no dead zone of MelloUI's on top of the game's.",
+		"Fixed (controller, map): the crosshair's lines, the icons and the tooltips no longer flicker, and the gray bars beside the map are gone.",
+		"Fixed (controller, quest log): the selection no longer jumps to the buttons beside the quest log after scrolling or on Down from Back, and LB / RB stay in place.",
+		"Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.",
+	} },
 	{ version = "2.1.110", lines = {
 		"Bank: Deposit and Take Out have a small arrow next to them that opens their list of kinds. Right-click still works.",
 		"Fixed (guild bank): Deposit Items and Take Out Items no longer cover the Remaining Daily Withdrawals line. They are at the top left now.",
@@ -205,13 +212,6 @@ local CHANGELOG = {
 		"Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again.",
 		"Fixed: an error at quest progress lines in some languages.",
 	} },
-	{ version = "2.1.106", lines = {
-		"Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing.",
-		"Every rank of it counts, an item is reminded while you carry one, and a click uses it.",
-		"Weapon oils, stones and poisons can be typed there too, each with the hand it goes on: main hand, off hand or both.",
-		"Your Buffs no longer asks for a buff that cannot go on with one you have: one intellect, stamina, spirit, strength or agility buff stays on at a time.",
-		"Fixed: an error when your target cast a spell with Oldschool's Frame Set on.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -222,11 +222,11 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.111"] = { false, false, false, false, false },
 	["2.1.110"] = { "BagWindow.bulkMove", false },
 	["2.1.109"] = { false, "BagWindow.bulkMove", false },
 	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
 	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
-	["2.1.106"] = { "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffNames", "Widgets.buffs", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
