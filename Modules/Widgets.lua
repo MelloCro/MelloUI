@@ -209,7 +209,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		{ type = "toggle", key = "enchants", name = "Gear Enchants",
 		  desc = "An item you wear is missing the enchant you set for its slot in Which Enchants." },
 		-- (2.1.114; the user's picks "A, look 1, on" of enchant_marks_sketch) the same picks on the character window
-		{ type = "toggle", key = "enchantMarks", name = "Enchant Marks", new = "2.1.114",
+		{ type = "toggle", key = "enchantMarks", name = "Enchant Marks",
 		  desc = "On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant." },
 		{ type = "canvas", key = "enchantPicks", name = "Which Enchants",
 		  heightAt = function()

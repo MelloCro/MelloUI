@@ -6299,7 +6299,7 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 		{ type = "toggle", key = "settle", name = "Combat Settle", play = "settle",
 		  desc = "The bars rise into place when a fight starts and settle lower and slimmer after it. (To fade them out of combat: the Fader.)" },
 		-- (2.1.114; the user, 2026-12-03: "some people like to have it static, as well as the Shield Bar")
-		{ type = "toggle", key = "followJump", name = "Follow Your Jump", new = "2.1.114",
+		{ type = "toggle", key = "followJump", name = "Follow Your Jump",
 		  search = "jump hop static still follow lift shield column bar personal nameplate",
 		  desc = "The bars and the Shield Column lift with your character when you jump. Off: they stay still." },
 		-- (2.1.68; Slayristo on Discord: "Clique interacts with the Personal Bar, so accidentally wasting mana at the
