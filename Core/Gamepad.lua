@@ -83,6 +83,8 @@ local G = {
 		STEP = 48,             -- px: a page scrolled on past its edge
 		NEAR = 2.5,            -- the sideways distance's weight against the forward one
 		SETTLE = 0.1,          -- s: a new tab's page laid out before the focus goes onto it
+		REST = 0.4,            -- s: the pad's sticks at rest this long while the game still holds one for off centre:
+		                       -- it has missed that centre for good (CatchRule)
 	},
 	-- (the pad's key names: game, Blizzard_SharedXML/Shared/GamepadConstants.lua)
 	KEYS = {
@@ -779,6 +781,8 @@ end
 -- event after that, the stick's return too -- so the game went on waiting: the stick's first push after the map
 -- closed was swallowed until it was let go once, and the next wheel waited for a centre first. A centred stick moves
 -- neither the player nor the camera, so nothing is given away with it
+-- (2.1.114: that did not cure it in the real client -- CatchRule, below. Kept: it gives nothing away, and it is right
+-- wherever the game does take an addon frame's "not mine")
 local caught = { 0, 0, 0, 0 }   -- lx, ly, rx, ry
 local Catcher_OnStick = Shared("OnGamePadStick on the gamepad's stick catcher (only while a MelloUI window reads the sticks)",
 	function(_, stick, x, y)
@@ -822,13 +826,132 @@ local function Catch(on)
 	end
 end
 
+-- (2.1.114; the same player with 2.1.113, 2026-12-03: "im still encountering the right analog stick short lockup after
+-- closing map. its like a few seconds before it starts detecting the analog stick") 2.1.111's hand-on of a centred
+-- stick did not cure it. The controller's engine notes why from the real client: the game does not take "not mine"
+-- from an ADDON's stick frame. While the catcher shows, the game's listener sees neither stick at all, a centre
+-- included. So the cure is not what the catcher answers but WHEN it shows:
+--   * never before the game's listener has seen both sticks at rest (GameStick: reads only). The wheel's pick leaves
+--     it waiting for the right stick's centre; raised then, the catcher hid that centre for as long as the map was
+--     open, and the game went on swallowing the stick after the map closed. Now the game sees the stick settle (a few
+--     frames), then the catcher goes up; the window is told nothing of the sticks for those frames. Where the
+--     listener still holds a side for off centre after the pad's sticks have read at rest for G.T.REST it has missed
+--     that centre for good (a stick at rest sends nothing): the catcher goes up then anyway, with a note.
+--   * not at all in a view that leaves the left stick to the player (spec.walk) while the game holds the right one by
+--     a binding of its own (its quest view's scroll: the camera stands still by that). Both sticks are the game's
+--     there, as in its own quest view, and its listener sees everything.
+-- A window's own reading of the sticks never needed the catcher: the driver reads the pad's state (Sticks).
+
+-- what the game's stick listener holds a side for ("left" / "right"), reads only -> centred, waiting for its centre,
+-- bound to something of the game's; nil: no such listener
+local function GameStick(side)
+	local listener = rawget(_G, "inputBindingAxisListener")
+	local s = type(listener) == "table" and rawget(listener, side)
+	if type(s) ~= "table" then
+		return nil
+	end
+	local centred, waiting = rawget(s, "isCentered"), rawget(s, "waitForCentering")
+	if Safe.IsSecret(centred) or Safe.IsSecret(waiting) then
+		return nil
+	end
+	return centred ~= false, waiting and true or false, rawget(s, "func") ~= nil
+end
+
+-- true: the game's listener has seen both sticks at rest (or there is none); false and the side it still holds
+local function GameSettled()
+	local centred, waiting = GameStick("left")
+	if centred ~= nil and (waiting or not centred) then
+		return false, "left"
+	end
+	centred, waiting = GameStick("right")
+	if centred ~= nil and (waiting or not centred) then
+		return false, "right"
+	end
+	return true
+end
+
+-- the last things the sticks did that a report wants (the dump, /mellobug): the catcher late, up over a listener that
+-- missed a centre, the game still waiting after a window closed
+local notes = {}
+local function StickNote(what)
+	notes[#notes + 1] = ("%.1f s in: %s"):format(GetTime(), what)
+	if #notes > 6 then
+		table.remove(notes, 1)
+	end
+	Trail("sticks: " .. what)
+end
+
+local PadSticks   -- (the pad's sticks as they read now: Sticks, with the driver)
+
+-- the catcher as the window holding the pad wants it now: as it takes the pad or changes its view, then each of the
+-- driver's frames while it holds the sticks
+local function CatchRule()
+	local own = S.catchFor
+	if not own then
+		S.catchSince, S.restSince, S.catchLeft = nil, nil, nil
+		Catch(false)
+		return
+	end
+	local up = S.catcher and S.catcher:IsShown()
+	if own.walk then
+		local _, _, bound = GameStick("right")
+		if bound then
+			if up then
+				Catch(false)
+			end
+			if not S.catchLeft then
+				S.catchLeft = true
+				Trail("sticks: left to the game (its own binding holds the right one)")
+			end
+			S.catchSince, S.restSince = nil, nil
+			return
+		end
+	end
+	S.catchLeft = nil
+	if up then
+		return
+	end
+	local now = GetTime()
+	local settled, side = GameSettled()
+	if not settled then
+		S.catchSince = S.catchSince or now
+		local lx, ly, rx, ry = PadSticks()
+		if lx ~= 0 or ly ~= 0 or rx ~= 0 or ry ~= 0 then
+			S.restSince = nil
+			return
+		end
+		S.restSince = S.restSince or now
+		if now - S.restSince < G.T.REST then
+			return
+		end
+		StickNote(("held though the game still waits for the %s stick's centre (it missed it before this window)"):format(side))
+	elseif S.catchSince and now - S.catchSince > 0 then
+		StickNote(("held %.2f s late: the game saw them come to rest first"):format(now - S.catchSince))
+	end
+	S.catchSince, S.restSince = nil, nil
+	Catch(true)
+end
+
+-- a moment after a window that read the sticks gave the pad back: a side the game still waits for is swallowed until
+-- its stick is let go once -- the lockup's own trace
+local function AfterSticks()
+	local settled, side = GameSettled()
+	if settled or S.catchFor then
+		return
+	end
+	local lx, ly, rx, ry = PadSticks()
+	StickNote(("the game still waits for the %s stick's centre after a window closed (the sticks %s)"):format(side,
+		(lx ~= 0 or ly ~= 0 or rx ~= 0 or ry ~= 0) and "pushed" or "at rest"))
+end
+
 -- a window reading the pad itself: its own keys (a "click:" one the named button's own click), its sticks held
 local function TakeOwn(own)
 	S.ownSeen = {}
 	for key, what in pairs(own.keys or {}) do
 		BindOwn(key, what)
 	end
-	Catch(own.sticks and true or false)
+	S.catchFor = own.sticks and own or nil
+	CatchRule()
 end
 
 -- (2.1.58; a player's feedback, TheLastAlliance, 2026-11-17: "the default yellow Blizzard UI selection chevron remains
@@ -918,7 +1041,12 @@ local function Release(starting)
 	if not S.holding then
 		return
 	end
-	Catch(false)   -- (the sticks the player's again at once, in a fight too: a hidden frame takes nothing)
+	local sticks = S.catchFor ~= nil
+	S.catchFor = nil
+	CatchRule()   -- (the sticks the player's again at once, in a fight too: a hidden frame takes nothing)
+	if sticks and not starting then
+		Perf.C_Timer.After(G.T.REST, AfterSticks)
+	end
 	if InCombatLockdown() and not starting then
 		return
 	end
@@ -1857,6 +1985,8 @@ local function Sticks()
 	return lx, ly, rx, ry
 end
 
+PadSticks = Sticks
+
 -- the right stick's height (the page scroll)
 local function Stick()
 	local _, _, _, ry = Sticks()
@@ -1948,7 +2078,13 @@ local Driver_OnUpdate = Shared("OnUpdate on the gamepad's driver (only while a M
 				PageStick(own.nav, elapsed)   -- (the right stick scrolls the part's page)
 			end
 			if own.sticks then
+				if S.catchFor then
+					CatchRule()
+				end
 				local lx, ly, rx, ry = Sticks()
+				if S.catchSince then
+					lx, ly, rx, ry = 0, 0, 0, 0   -- (still the game's for these frames: CatchRule)
+				end
 				own.sticks(lx, ly, rx, ry, elapsed or 0)
 			end
 			return
@@ -2352,20 +2488,32 @@ function G.Dump(out)
 	out(("  the sticks held %s (the catcher %s), last read %.2f %.2f / %.2f %.2f"):format(
 		tostring(f and f:IsShown() or false), S.catching and "enabled" or "not enabled", caught[1], caught[2],
 		caught[3], caught[4]))
-	-- (2.1.111, the stick ignored after the wheel and after the map: Catcher_OnStick) what the game's own stick
-	-- listener holds each stick for -- read only: a stick it waits to see centred is swallowed until then
-	local listener = rawget(_G, "inputBindingAxisListener")
-	if type(listener) == "table" then
-		local t = {}
-		for _, side in ipairs({ "left", "right" }) do
-			local s = rawget(listener, side)
-			if type(s) == "table" then
-				t[#t + 1] = ("%s centred %s, waiting for its centre %s, bound %s"):format(side, tostring(rawget(s, "isCentered")),
-					tostring(rawget(s, "waitForCentering") and true or false), tostring(rawget(s, "func") ~= nil))
-			end
-		end
-		out("  the game's stick listener: " .. (#t > 0 and table.concat(t, "; ") or "nothing to read"))
+	-- (2.1.111, the stick ignored after the wheel and after the map: Catcher_OnStick, CatchRule) what the game's own
+	-- stick listener holds each stick for -- read only: a stick it waits to see centred is swallowed until then
+	for _, line in ipairs(G.StickLines() or {}) do
+		out("  " .. line)
 	end
+end
+
+-- the sticks for a report (the dump above, /mellobug's): what the game's stick listener holds each for now, and the
+-- last notes (StickNote); nil where the game has no such listener
+function G.StickLines()
+	local t = {}
+	for _, side in ipairs({ "left", "right" }) do
+		local centred, waiting, bound = GameStick(side)
+		if centred ~= nil then
+			t[#t + 1] = ("%s centred %s, waiting for its centre %s, bound %s"):format(side, tostring(centred), tostring(waiting),
+				tostring(bound))
+		end
+	end
+	if #t == 0 and type(rawget(_G, "inputBindingAxisListener")) ~= "table" then
+		return nil
+	end
+	local lines = { "the game's stick listener: " .. (#t > 0 and table.concat(t, "; ") or "nothing to read") }
+	for i = 1, #notes do
+		lines[#lines + 1] = "the sticks, " .. notes[i]
+	end
+	return lines
 end
 
 --------------------------------------------------------------------------------

@@ -142,10 +142,31 @@ local function Hotkey(btn, command)
 end
 
 --------------------------------------------------------------------------------
--- Each kind's state (the game's own update code, on our buttons)
+-- Each kind's state (as the game's own update code sets it, on our buttons)
 --------------------------------------------------------------------------------
 
 local UPDATE = {}
+
+-- an icon as the game tints it: plain while its action can be used, dimmed while it cannot
+local function Usable(icon, on)
+	if on then
+		icon:SetVertexColor(1, 1, 1)
+	else
+		icon:SetVertexColor(0.4, 0.4, 0.4)
+	end
+end
+
+-- a spell's subtext ("Rank 3") for the plain tooltip, nil while the game has not loaded it or keeps it secret
+local function Subtext(spellID)
+	local api = rawget(_G, "C_Spell")
+	local fn = type(api) == "table" and api.GetSpellSubtext
+	if not spellID or type(fn) ~= "function" then
+		return nil
+	end
+	local ok, text = pcall(fn, spellID)
+	text = ok and Plain(text) or nil
+	return type(text) == "string" and text or nil
+end
 
 function UPDATE.stance(bar)
 	local count = Ask("GetNumShapeshiftForms") or 0
@@ -158,23 +179,73 @@ function UPDATE.stance(bar)
 			local start, duration, enable = Ask("GetShapeshiftFormCooldown", i)
 			SetCooldown(btn.cooldown, start, duration, enable, spellID)
 			btn:SetChecked(isActive and true or false)
-			if isCastable then
-				btn.icon:SetVertexColor(1, 1, 1)
-			else
-				btn.icon:SetVertexColor(0.4, 0.4, 0.4)
-			end
+			Usable(btn.icon, isCastable)
 		end
 		Hotkey(btn, KINDS.stance.command)
 	end
 end
 
+-- (2.1.114; GitHub issue 71, a player's /mellobug of 2026-12-02 from a battleground: "blocked PetActionButton10:
+-- SetShown(), in combat ... way: SetShown < ActionBar.lua:213 UpdateShownButtons < PetActionBar.lua:77 < CastPetAction
+-- < PetActionBar.lua:154 PetActionButtonDown < BONUSACTIONBUTTON1:3") A pet button's state, by our own code. Until
+-- 2.1.113 this ran the game's PetActionButtonMixin:UpdateButtonState on our button -- and that function asks the game's
+-- SHARED spell loader for the spell's subtext (Spell:CreateFromSpellID ... ContinueWithCancelOnSpellLoad: the entry
+-- SpellEventListener.callbacks[spellID], AsyncCallbackSystem.lua). Run from MelloUI's code, the entry it makes or
+-- clears there is MelloUI's; the game's own pet bar reads the same entry in its PET_BAR_UPDATE (its own buttons'
+-- UpdateButtonState), is MelloUI's from there on, and its UpdateShownButtons is refused in a fight -- at every pet
+-- key. Here: the parts the game's function sets, each on our frame (icon, token, the tooltip's name and subtext,
+-- checked, the attack's flash, the autocast sparkle, usable), the subtext asked plainly. Nothing of the game's is
+-- run but its API and our own frame's methods (StartFlash / StopFlash and the overlay's ShowAutoCastEnabled touch
+-- nothing but their frame).
+local function PetState(btn, i)
+	local info = Global("GetPetActionInfo")
+	if not info then
+		return
+	end
+	local ok, name, texture, isToken, isActive, autoAllowed, autoOn, spellID = pcall(info, i)
+	if not ok then
+		return
+	end
+	name, texture, isToken, isActive = Plain(name), Plain(texture), Plain(isToken), Plain(isActive)
+	autoAllowed, autoOn, spellID = Plain(autoAllowed), Plain(autoOn), Plain(spellID)
+	if isToken then
+		-- (a token names two globals: PET_ACTION_ATTACK and PET_ATTACK_TEXTURE, and the like)
+		name = type(name) == "string" and rawget(_G, name) or nil
+		texture = type(texture) == "string" and rawget(_G, texture) or nil
+	end
+	local icon = btn.icon
+	icon:SetTexture(texture)
+	btn.tooltipName, btn.isToken, btn.tooltipSubtext = name, isToken, Subtext(spellID)
+	local checked = Call(btn, "GetCheckedTexture")
+	if isActive then
+		-- (the attack flashes, its checked texture at half: at full it reads as a second picked ability, the game's note)
+		local attack = Ask("IsPetAttackAction", i)
+		Call(btn, attack and "StartFlash" or "StopFlash")
+		if checked then
+			checked:SetAlpha(attack and 0.5 or 1)
+		end
+		btn:SetChecked(true)
+	else
+		Call(btn, "StopFlash")
+		btn:SetChecked(false)
+	end
+	local over = btn.AutoCastOverlay
+	if over then
+		over:SetShown(autoAllowed and true or false)
+		Call(over, "ShowAutoCastEnabled", autoOn and true or false)
+	end
+	if texture then
+		Usable(icon, Ask("GetPetActionSlotUsable", i))
+		icon:Show()
+	else
+		icon:Hide()
+	end
+end
+S.PetState = PetState   -- (the tests)
+
 function UPDATE.pet(bar)
 	for i, btn in ipairs(bar.buttons) do
-		-- (the game's own PetActionButtonMixin:UpdateButtonState, on our button: its icon, token, checked, flash, the
-		-- autocast sparkle, usable -- all on our frame and its own parts)
-		if type(btn.UpdateButtonState) == "function" then
-			pcall(btn.UpdateButtonState, btn)
-		end
+		PetState(btn, i)
 		local _, _, _, _, _, _, spellID = Ask("GetPetActionInfo", i)
 		local start, duration, enable = Ask("GetPetActionCooldown", i)
 		SetCooldown(btn.cooldown, start, duration, enable, spellID)

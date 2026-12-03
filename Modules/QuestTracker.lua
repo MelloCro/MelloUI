@@ -2017,8 +2017,20 @@ function Act.Open(id, how)
 		end
 		local map = MelloUI:GetModule("Map")
 		if map and map.isEnabled and map.OpenQuest and not (how == nil and Act.AutoComplete(id)) then
-			local ok, shown = pcall(map.OpenQuest, map, id)
-			if ok and shown then
+			-- (2.1.114; the user, 2026-12-03: a quest opened from the tracker "opens the MelloUI Map and Quest Log,
+			-- aswell as the Normal Default Map with a Spoken Attachment to it, that should not be the case")
+			-- MelloUI's map is the map while it is on: once it shows -- the quest's page, its log's list for a
+			-- quest it has no page for, or what it got to before an error of its own -- the game's never opens
+			-- beside it. That error is told (the game's handler), no longer swallowed. The game's own only when
+			-- MelloUI's did not open.
+			local ok, taken = pcall(map.OpenQuest, map, id)
+			if not ok then
+				geterrorhandler()(taken)
+				local win = map.Window and map:Window()
+				local f = type(win) == "table" and win.frame
+				taken = f and f:IsShown() and true or false
+			end
+			if taken then
 				return
 			end
 		end

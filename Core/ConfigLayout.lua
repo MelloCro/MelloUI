@@ -1532,6 +1532,9 @@ function L.Define(R, Link)
 	R("UnitGroupFrames", "personal:shield", "Layout", "PersonalDisplay.@scale:personalshield", { name = "Scale" })
 	R("UnitGroupFrames", "personal:cooldowns", "Layout", "PersonalDisplay.cdSize", { when = { key = "PersonalDisplay.cooldowns", notValue = false, line = "Only with Big Cooldowns on" } })
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.zoom")
+	-- (2.1.114; the user, 2026-12-03: "should not be under animations, instead Unit and Group Frames -> Personal ->
+	-- Behaviour")
+	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.followJump")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.lowHealth")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.stun")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.fiveSecond")   -- (2.1.60: Mana Regen Pause, the five-second rule)
@@ -1659,11 +1662,12 @@ function L.Define(R, Link)
 	-- placed somewhere in picture 1, to have all of it under 1 category") every reminder by the portrait, the Widgets
 	-- module's (asleep with its switch while it is off): the bags, talents, buffs, weapon and tracking ones
 	-- (2.1.105, the user: "select a gear slot and set a enchant that they want to have on that slot") Gear Enchants and
-	-- Which Enchants after the weapon's
+	-- Which Enchants after the weapon's; (2.1.114, the user's pick "on") Enchant Marks, the same picks on the character
+	-- window's slots, between them
 	-- (2.1.106; the user: "pick and choose which buffs they want to get notified not having") Buffs By Name after Which
 	-- Buffs
 	for _, key in ipairs({ "bags", "bagsAt", "talents", "buffs", "groupBuffs", "buffPicks", "buffNames", "wellfed",
-		"weapon", "enchants", "enchantPicks" }) do
+		"weapon", "enchants", "enchantMarks", "enchantPicks" }) do
 		R("QualityOfLife", "Reminders", "General", "Widgets." .. key)
 	end
 	R("QualityOfLife", "Reminders", "General", "Widgets.tracking")

@@ -1124,6 +1124,28 @@ function W.ShowTooltip(owner, title, body, line, anchor)
 	GameTooltip:Show()
 end
 
+-- (2.1.114; the user: Which Enchants' list "should show its tooltip for people to know what they are") the game's own
+-- tooltip on `owner`: a spell's by its ID, an item's by its ID, or a link's -- the first one given. False when the game
+-- shows none for it (the tooltip hidden again: never an empty one)
+function W.ShowGameTooltip(owner, spell, item, link, anchor)
+	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	local ok = false
+	if spell then
+		ok = pcall(GameTooltip.SetSpellByID, GameTooltip, spell)
+	elseif item then
+		ok = pcall(GameTooltip.SetItemByID, GameTooltip, item)
+			or pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. item)
+	elseif link then
+		ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+	end
+	if ok then
+		GameTooltip:Show()
+	else
+		GameTooltip:Hide()
+	end
+	return ok
+end
+
 -- The handlers every row and control shares (user, 2026-09-24: a page of two
 -- hundred rows made a dozen functions per row): one function each, wrapped
 -- once, reading what it shows from the frame it runs on
@@ -1576,7 +1598,9 @@ end
 --                          named from it; a list open on the old one closes
 --   box.Text, box.melloGet / melloSet / melloValues
 -- The list (the flyout's list mode): a row per entry, LIST_ROW_H high, the
--- chosen one marked in gold, a row's tooltip its entry's; a click on a row
+-- chosen one marked in gold, a row's tooltip its entry's (`tooltip`: its own
+-- text; or, 2.1.114, the game's tooltip of what the entry is: `tipSpell` a
+-- spell's ID, `tipItem` an item's, `tipLink` a link); a click on a row
 -- sets it and closes the list. An entry with `heading = true` (2.1.45, the
 -- Your Sounds lists) is a group's title, no choice: its label small, gold
 -- and in capitals with a rule after it, never lit or picked. A long list (user, 2026-09-26: "the list
@@ -6461,6 +6485,9 @@ do
 		local entry = row.entry
 		if entry and entry.tooltip then
 			W.ShowTooltip(row, EntryText(entry), entry.tooltip)
+		elseif entry and (entry.tipSpell or entry.tipItem or entry.tipLink) then
+			-- (2.1.114) an entry that is a spell or an item: the game's own tooltip of it
+			W.ShowGameTooltip(row, entry.tipSpell, entry.tipItem, entry.tipLink)
 		end
 		local box = row.menu and row.menu.box
 		if entry and box and box.melloTry then

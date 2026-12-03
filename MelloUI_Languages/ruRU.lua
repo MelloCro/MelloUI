@@ -794,6 +794,8 @@ Lang:Add("ruRU", {
 	["Gear Enchants"] = "Чары снаряжения", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "На надетом предмете нет чар, заданных для его ячейки в «Какие чары».", -- draft
 	["Which Enchants"] = "Какие чары", -- draft
+	["Enchant Marks"] = "Метки чар", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "В окне персонажа метка на каждой ячейке снаряжения, на которую накладываются чары: шестерёнка, пока вы не выбрали чары, затем галочка, пока они на месте, и крестик, пока их нет. Нажмите метку, чтобы выбрать или сменить чары этой ячейки.", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "Каждая ячейка снаряжения с чарами, которые на ней должны быть: любые или выбранные вами. Сначала не проверяется.", -- draft
 	-- Discard
 	["Discard"] = "Выбросить", -- draft
@@ -2117,6 +2119,8 @@ Lang:Add("ruRU", {
 	["The size of the Big Cooldowns' icons."] = "Размер значков больших восстановлений.", -- draft
 	["Follow Camera Zoom"] = "Следовать зуму камеры", -- draft
 	["The display stays by your character as you zoom the camera."] = "Панель остаётся у персонажа при приближении и отдалении камеры.", -- draft
+	["Follow Your Jump"] = "Следовать прыжку", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "Полосы и Колонка щита поднимаются вместе с персонажем, когда вы прыгаете. Выкл.: они остаются на месте.", -- draft
 	["Cast Motion"] = "Движение заклинания", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "Полоса заклинания раскрывается, вспыхивает при успехе и падает при прерывании.", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "Здоровье, отнятое ударом, миг светится перед тем, как уйти.", -- draft
@@ -3110,6 +3114,9 @@ Lang:Add("ruRU", {
 	["Nothing worn there"] = "Там ничего не надето", -- draft
 	["The one on it now"] = "Те, что сейчас", -- draft
 	["an enchant"] = "чары", -- draft
+	["Applied: %s"] = "На месте: %s", -- draft
+	["Click: pick this slot's enchant."] = "Щелчок: выбрать чары этой ячейки.", -- draft
+	["Right-click: the reminder settings."] = "Правый щелчок: настройки напоминаний.", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "Текущий УВС", -- draft
 	["Current HPS"] = "Текущее ИВС", -- draft

@@ -177,6 +177,16 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.114", lines = {
+		"Action Bars: a pet ability on your own bars shows the autocast sparkle, and a right-click switches its autocast, as on the pet bar.",
+		"Personal Display: new switch Follow Your Jump. Off, the bars and the Shield Column stay still when you jump.",
+		"Reminders: the buffs, trackings and enchants you pick are each character's own now. A new character starts with empty lists.",
+		"Reminders: Which Enchants' lists show an enchant's tooltip when you point at it.",
+		"Reminders: Enchant Marks. On the character window a cog on each gear slot picks its enchant; then a tick or a cross shows whether it is on.",
+		"Fixed: pressing a pet key in combat could end in a blocked action from the pet bar.",
+		"Fixed: a quest clicked in the Quest Tracker could open the game's own map next to MelloUI's map.",
+		"Fixed (controller): after closing the map, a stick could do nothing until it was let go once.",
+	} },
 	{ version = "2.1.113", lines = {
 		"Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards.",
 	} },
@@ -195,11 +205,6 @@ local CHANGELOG = {
 		"Bank: Deposit and Take Out have a small arrow next to them that opens their list of kinds. Right-click still works.",
 		"Fixed (guild bank): Deposit Items and Take Out Items no longer cover the Remaining Daily Withdrawals line. They are at the top left now.",
 	} },
-	{ version = "2.1.109", lines = {
-		"Fixed (Offhand): game windows no longer jump between two places or open partly off the screen. With Offhand on two screens they stand where Offhand puts them.",
-		"Bank: Deposit and Take Out buttons in the bank and the guild bank move whole kinds at once (Cloth, Leather, Herb and the rest). Right-click a button to pick its kinds.",
-		"Unit Frames: the target and focus frames are the exact mirror of the player frame in the Modern and Oldschool looks.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -210,11 +215,12 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
+		false, false, false },
 	["2.1.113"] = { false },
 	["2.1.112"] = { false, false },
 	["2.1.111"] = { false, false, false, false, false },
 	["2.1.110"] = { "BagWindow.bulkMove", false },
-	["2.1.109"] = { false, "BagWindow.bulkMove", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

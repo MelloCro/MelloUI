@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.114
+
+- Action Bars: a pet ability you keep on your own bars (Growl, Blood Pact and the like) shows the autocast sparkle, and a right-click switches its autocast on or off, the same as on the pet bar.
+- Personal Display: new switch Follow Your Jump (Unit & Group Frames > Personal > Behaviour). Off, the bars and the Shield Column stay still when you jump.
+- Reminders: what you pick is each character's own now: Which Buffs, Buffs By Name, Which Tracking, Track By Name and Which Enchants. A new character starts with empty lists instead of a copy of another character's, and loading a profile no longer changes them.
+- Reminders: in Which Enchants, pointing at an enchant in a slot's list shows its tooltip, so you can see what it does before you pick it.
+- Reminders: new switch Enchant Marks (on). On the character window, each gear slot an enchant goes on has a small cog: click it to pick that slot's enchant right there. A slot with a pick shows a tick while its enchant is on and a cross while it is missing.
+- Fixed: pressing a pet key in combat could end in a blocked action from the pet bar, reported from a battleground.
+- Fixed: with MelloUI's map on, clicking a quest in the Quest Tracker (MelloUI's or Questie's) could open the game's own map and quest log next to MelloUI's. Only MelloUI's map opens now.
+- Fixed (controller): after closing the map, a stick could do nothing until it was let go once. The map now waits until the game has seen both sticks at rest before it takes them, and in its quest view both sticks stay the game's, so you can walk there.
+
 ## 2.1.113
 
 - Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards, like a merchant or loot window whose buttons the game refused.

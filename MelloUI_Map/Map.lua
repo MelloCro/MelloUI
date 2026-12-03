@@ -1540,17 +1540,29 @@ function M:ShowWorld(wcont, wx, wy, box)
 end
 
 -- a quest's page in the map's quest log (the Quest Tracker's click: the game's map and quest log are this map
--- while it is on); false when the quest is not in the log
+-- while it is on). Two answers: this map shown (false: off, or no quest ID -- nothing opened), and the quest's page
+-- out (false: not in the log as this map lists it -- the quest log's list stands beside the map instead).
+-- (2.1.114; the user, 2026-12-03: a quest opened from the tracker "opens the MelloUI Map and Quest Log, aswell as the
+-- Normal Default Map with a Spoken Attachment to it, that should not be the case") The first answer is what the
+-- tracker goes by (QuestActs.Open): once this map shows, the game's never opens beside it, as MelloUI.Map:Show
+-- answers. Before, one answer: a quest without a page here said false with this map open already, and the tracker
+-- opened the game's quest log on top.
 function M:OpenQuest(questID)
 	questID = Finite(questID)
 	if not (self.isEnabled and questID) then
-		return false
+		return false, false
 	end
 	if not win.frame then
 		Build()
 	end
+	local opening = not win.frame:IsShown()
 	win.frame:Show()
-	return Log.Select(questID)
+	if Log.Select(questID) then
+		return true, true
+	end
+	Log.Mode("log", opening)   -- (no page for it: the quest log's list, as its key shows it)
+	Log.SetOut(true, opening)
+	return true, false
 end
 
 --------------------------------------------------------------------------------

@@ -91,8 +91,9 @@ local M = MelloUI:RegisterModule("Widgets", {
 	flavour = "What needs you now, in one small column.",
 	-- (no group: its rows sit on the Reminders page's Widgets tab, Core/ConfigLayout.lua)
 	-- each character's profession cooldowns (cd_<GUID>): never in a profile; (2.1.43) RareScanner's alert button
-	-- switched off once here (Core/RareScannerLook.lua)
-	keep = { "^cd_", "rareScannerAlertOff" },
+	-- switched off once here (Core/RareScannerLook.lua); (2.1.114) each character's own reminder picks (mine_<its
+	-- key>_<field>: M.Mine below)
+	keep = { "^cd_", "rareScannerAlertOff", "^mine_" },
 	enabledByDefault = true,
 	defaults = {
 		loot = true, corpse = true, timed = true, summon = true, resurrect = true, ready = true, threat = true, whisper = true,
@@ -102,6 +103,7 @@ local M = MelloUI:RegisterModule("Widgets", {
 		weapon = true, buffs = true, groupBuffs = true,
 		tracking = false,   -- (2.1.104: off at first, the user's word)
 		enchants = false,   -- (2.1.105: off at first, as new reminders are)
+		enchantMarks = true,   -- (2.1.114: on from the start, the user's pick; a cog on each gear slot until its enchant is picked)
 	},
 	options = {
 		{ type = "header", name = "In The Column" },
@@ -206,6 +208,9 @@ local M = MelloUI:RegisterModule("Widgets", {
 		-- when its missing, it shows the reminder") off at first
 		{ type = "toggle", key = "enchants", name = "Gear Enchants",
 		  desc = "An item you wear is missing the enchant you set for its slot in Which Enchants." },
+		-- (2.1.114; the user's picks "A, look 1, on" of enchant_marks_sketch) the same picks on the character window
+		{ type = "toggle", key = "enchantMarks", name = "Enchant Marks", new = "2.1.114",
+		  desc = "On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant." },
 		{ type = "canvas", key = "enchantPicks", name = "Which Enchants",
 		  heightAt = function()
 			return MelloUI:GetModule("Widgets").Gear.Height()
@@ -249,6 +254,88 @@ end
 local function Rem()
 	local r = MelloUI.Reminders
 	return type(r) == "table" and type(r.Register) == "function" and r or nil
+end
+
+--------------------------------------------------------------------------------
+-- This character's own picks (2.1.114; the user, 2026-12-03, of one character's Buffs By Name and Which Enchants seen
+-- on another: "the reminders, they need to be character Specific"). What a character picks or types for its reminders
+-- -- Which Buffs, Buffs By Name, Which Tracking, Track By Name, Which Enchants -- is that character's: kept under a key
+-- of its own (mine_<its GUID's letters and digits>_<field>, personal: `keep`), so no profile carries it, a profile
+-- loaded leaves it as it is, and a new character starts with none (its profile is a copy of the last one used: it
+-- used to get that character's lists with it). The reminders' switches stay settings as any other.
+--   M.Mine.Get(field) -> its table, or nil     M.Mine.Set(field, value)   written and told (the settings bus)
+-- A list from before this (the profile's own `field`) becomes this character's at its first login with this, once per
+-- character -- never for a character new at that login (MelloUI.characterNewAtLogin: its settings are another's copy)
+-- -- and is no setting from then on: one a profile loaded later brings is dropped (Mine.Sweep: at the module's start,
+-- and at a read that still finds one).
+-- (No local of its own: the file is near Lua's 200.)
+--------------------------------------------------------------------------------
+M.Mine = { FIELDS = { "buffOff", "groupBuffOff", "buffNames", "trackPick", "trackNames", "gearEnchants" },
+	keys = {},     -- [field] = this character's key for it (made once)
+	loose = {} }   -- the picks of a session whose character cannot be read: never saved
+
+-- this character's key for a field (nil: the character unreadable now)
+function M.Mine.Key(field)
+	local keys = M.Mine.keys
+	local key = keys[field]
+	if key == nil then
+		local who = MelloUI.CharacterKey and MelloUI.CharacterKey()
+		if not who then
+			return nil
+		end
+		key = "mine_" .. who .. "_" .. field
+		keys[field] = key
+	end
+	return key
+end
+
+-- the lists from before: this character's once (see above), and out of the settings
+function M.Mine.Sweep(db)
+	local Mine = M.Mine
+	local seen = Mine.Key("seen")
+	if not (db and seen) then
+		return
+	end
+	local take = not db[seen] and not MelloUI.characterNewAtLogin
+	db[seen] = true
+	for i = 1, #Mine.FIELDS do
+		local field = Mine.FIELDS[i]
+		local old = db[field]
+		if old ~= nil then
+			local key = Mine.Key(field)
+			if take and type(old) == "table" and db[key] == nil then
+				db[key] = old
+			end
+			db[field] = nil
+		end
+	end
+end
+
+function M.Mine.Get(field)
+	local Mine, db = M.Mine, M.db
+	local key = Mine.Key(field)
+	if not (db and key) then
+		return Mine.loose[field]
+	end
+	if db[field] ~= nil or not db[Mine.Key("seen")] then
+		Mine.Sweep(db)
+	end
+	local t = db[key]
+	return type(t) == "table" and t or nil
+end
+
+function M.Mine.Set(field, value)
+	local Mine = M.Mine
+	local key = Mine.Key(field)
+	if not (M.db and key) then
+		Mine.loose[field] = value
+		if M.isEnabled then
+			M:OnSettingChanged(field, value, M.db)
+		end
+		return
+	end
+	Mine.Get(field)   -- (the lists from before taken first: a write is never one of them back)
+	MelloUI:NotifySettingChanged("Widgets", key, value)
 end
 
 local state = { registered = false, frame = nil }
@@ -381,6 +468,9 @@ local TEXT = {
 	gearHint = "Put the enchant back on, or ask an enchanter.", gearOff = "Not checked", gearAny = "Any enchant",
 	gearNow = "Now: %s", gearNowNone = "Now: no enchant", gearNowEmpty = "Nothing worn there", gearThis = "The one on it now",
 	gearUnknown = "an enchant",
+	-- (2.1.114, Enchant Marks: a mark's tooltip on the character window)
+	markApplied = "Applied: %s", markClick = "Click: pick this slot's enchant.",
+	markSettings = "Right-click: the reminder settings.",
 	-- (2.1.28) Which Buffs' rows
 	picksYou = "You", picksGroup = "Group", picksOr = "or %s", picksNone = "Your class has no buffs these reminders check.",
 	qiLabel = "Quest Items", qiUse = "Click to use", qiHint = "Click: use it.", qiBags = "%d in your bags",
@@ -2791,7 +2881,8 @@ local function MyBuffs()
 end
 
 -- (2.1.28; Emghey: "pick which buffs you receive reminders about"; the user's pick B of buff_picks_sketch) a buff left out
--- of a reminder: db.buffOff[its spell cast] (on you), db.groupBuffOff (on the group); every buff on at first. The
+-- of a reminder: buffOff[its spell cast] (on you), groupBuffOff (on the group) -- (2.1.114) this character's own picks,
+-- M.Mine --; every buff on at first. The
 -- option's rows: a heading naming the two columns, then a row per buff of your class (its icon, its name, the others it
 -- counts -- the armors --, a switch for you and, a buff for the others, one for the group)
 local Picks = { ICON = 18, YOU_X = -75, GROUP_X = -25 }   -- (the columns' middles from the row's right: the switches'
@@ -2799,8 +2890,8 @@ local Picks = { ICON = 18, YOU_X = -75, GROUP_X = -25 }   -- (the columns' middl
 M.BuffPicks = Picks
 
 function Picks.On(b, field)
-	local t = M.db and M.db[field]
-	return not (type(t) == "table" and t[b.spells[1]])
+	local t = M.Mine.Get(field)
+	return not (t and t[b.spells[1]])
 end
 
 function Picks.List()
@@ -2819,11 +2910,11 @@ function Picks.Switch(r, b, field, x)
 		return Picks.On(b, field)
 	end, function(on)
 		local t = {}
-		for k, v in pairs(M.db and type(M.db[field]) == "table" and M.db[field] or t) do
+		for k, v in pairs(M.Mine.Get(field) or t) do
 			t[k] = v
 		end
 		t[id] = (not on) and true or nil
-		MelloUI:NotifySettingChanged("Widgets", field, next(t) ~= nil and t or nil)
+		M.Mine.Set(field, next(t) ~= nil and t or nil)
 	end)
 	sw:SetPoint("CENTER", r, "RIGHT", x, 0)
 	sw:Refresh()   -- (2.1.104: a canvas's switch shows its state from the start -- the configurator refreshes no canvas)
@@ -2865,7 +2956,7 @@ end
 -- (2.1.106; the user: "give the people the option to pick and choose which buffs they want to get notified not having,
 -- for example, i have a lot of Scrolls, elixirs oils, food etc ... these scrolls also have ranks, but i want them to
 -- function for all ranks if i type that in") Buffs By Name: buffs the player types, watched by Your Buffs with the
--- class's own (db.buffNames: entries { name, spell, item }). What is typed:
+-- class's own (buffNames: entries { name, spell, item }; 2.1.114: this character's own, M.Mine). What is typed:
 --   an item's name   one carried (its name, with or without its rank: "Scroll of Intellect" finds "Scroll of
 --                    Intellect III"), else one the game knows by that name. Its buff is its use's spell, or what that
 --                    use leaves on you (BUFF.LEADS: food's Well Fed); `item` its ID, `spell` the buff's spell
@@ -2910,8 +3001,7 @@ do
 
 	-- the saved entries
 	function Named.Saved()
-		local t = M.db and M.db.buffNames
-		return type(t) == "table" and t or Named.NONE
+		return M.Mine.Get("buffNames") or Named.NONE
 	end
 
 	-- the buff an item's use leaves on you: its spell (nil: the game names no use of it)
@@ -3101,7 +3191,7 @@ do
 			end
 			list[j] = o
 		end
-		MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+		M.Mine.Set("buffNames", list)
 	end
 
 	-- a buff's picture: its item's, else its spell's
@@ -3249,7 +3339,7 @@ do
 			return false, M.F(TEXT.namedFull, Named.MAX)
 		end
 		list[#list + 1] = e
-		MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+		M.Mine.Set("buffNames", list)
 		return true
 	end
 
@@ -3260,7 +3350,7 @@ do
 				list[#list + 1] = o
 			end
 		end
-		MelloUI:NotifySettingChanged("Widgets", "buffNames", #list > 0 and list or nil)
+		M.Mine.Set("buffNames", #list > 0 and list or nil)
 	end
 
 	-- the bags changed: read again at the next ask; a name typed before its item was ever carried becomes that item's
@@ -3287,7 +3377,7 @@ do
 			end
 		end
 		if list then
-			MelloUI:NotifySettingChanged("Widgets", "buffNames", list)
+			M.Mine.Set("buffNames", list)
 		end
 	end
 
@@ -3836,8 +3926,7 @@ end
 
 -- Track By Name's names
 function TRACK.Names()
-	local t = M.db and M.db.trackNames
-	return type(t) == "table" and t or TRACK.NONE
+	return M.Mine.Get("trackNames") or TRACK.NONE
 end
 
 -- the game's tracking types with a spell, the known ones it leaves out and the typed ones; false when the game cannot say
@@ -3893,9 +3982,9 @@ function TRACK.Picked(e)
 	if e.typed then
 		return true
 	end
-	local t = M.db and M.db.trackPick
+	local t = M.Mine.Get("trackPick")
 	local v
-	if type(t) == "table" then
+	if t then
 		v = t[e.key]
 	end
 	if v == nil then
@@ -3996,15 +4085,15 @@ function TRACK.Build(canvas)
 		local r = W.Row(canvas, (i - 1) * W.ROW_HEIGHT, W.ROW_HEIGHT, e.name, nil, nil, { indent = Picks.ICON + 6 })
 		W.IconBox(r, Picks.ICON, e.icon):SetPoint("LEFT", r, "LEFT", 12, 0)
 		local sw = W.Switch(r, function()
-			local t = M.db and M.db.trackPick
-			local v = type(t) == "table" and t[key] or nil
+			local t = M.Mine.Get("trackPick")
+			local v = t and t[key] or nil
 			if v == nil then
 				return gather
 			end
 			return v == true
 		end, function(on)
 			local t = {}
-			for k, v in pairs(M.db and type(M.db.trackPick) == "table" and M.db.trackPick or t) do
+			for k, v in pairs(M.Mine.Get("trackPick") or t) do
 				t[k] = v
 			end
 			-- (kept only where it is not the default)
@@ -4013,7 +4102,7 @@ function TRACK.Build(canvas)
 			else
 				t[key] = on and true or false
 			end
-			MelloUI:NotifySettingChanged("Widgets", "trackPick", next(t) ~= nil and t or nil)
+			M.Mine.Set("trackPick", next(t) ~= nil and t or nil)
 		end)
 		sw:SetPoint("CENTER", r, "RIGHT", Picks.GROUP_X, 0)
 		sw:Refresh()
@@ -4038,7 +4127,7 @@ function TRACK.AddName(typed)
 		list[#list + 1] = n
 	end
 	list[#list + 1] = name
-	MelloUI:NotifySettingChanged("Widgets", "trackNames", list)
+	M.Mine.Set("trackNames", list)
 	return true
 end
 
@@ -4049,7 +4138,7 @@ function TRACK.RemoveName(i)
 			list[#list + 1] = n
 		end
 	end
-	MelloUI:NotifySettingChanged("Widgets", "trackNames", #list > 0 and list or nil)
+	M.Mine.Set("trackNames", #list > 0 and list or nil)
 end
 
 function TRACK.BuildNames(canvas)
@@ -4319,7 +4408,8 @@ function GEAR.Name(id, full)
 	return name or e.t or ("#" .. id)
 end
 
--- the enchant on what is worn in a slot: its ID, 0 for none; nil while nothing is worn or the game will not say
+-- the enchant on what is worn in a slot: its ID, 0 for none; nil while nothing is worn or the game will not say (and
+-- the worn item's link: its tooltip names an enchant the list does not hold)
 function GEAR.On(slot)
 	local link = Ask(_G.GetInventoryItemLink, "player", slot)
 	if Secret(link) or type(link) ~= "string" then
@@ -4329,22 +4419,48 @@ function GEAR.On(slot)
 	if not e then
 		return nil
 	end
-	return tonumber(e) or 0
+	return tonumber(e) or 0, link
+end
+
+-- a slot's state: "bad" (checked, its item without the enchant set), "ok" (checked, its item wears it), nil (not
+-- checked, or nothing worn there: it asks nothing). `want`: this character's picks, read by the caller (a loop's)
+function GEAR.State(slot, want)
+	if want == nil then
+		want = M.Mine.Get("gearEnchants")
+	end
+	local w = want and want[slot]
+	if w == nil then
+		return nil
+	end
+	local have = GEAR.On(slot)
+	if have == nil then
+		return nil
+	end
+	if (w == "any" and have == 0) or (type(w) == "number" and have ~= w) then
+		return "bad"
+	end
+	return "ok"
+end
+
+-- a slot's pick set: "off" (not checked), "any" or an enchant's ID (Which Enchants' row, a mark's list)
+function GEAR.Pick(slot, v)
+	local t = {}
+	for k, x in pairs(M.Mine.Get("gearEnchants") or t) do
+		t[k] = x
+	end
+	t[slot] = v ~= "off" and v or nil
+	M.Mine.Set("gearEnchants", next(t) ~= nil and t or nil)
 end
 
 -- up: a checked slot's item without its enchant
 function GEAR.Check()
-	local want = M.db and M.db.gearEnchants
+	local want = M.Mine.Get("gearEnchants")
 	local miss = GEAR.missing
 	wipe(miss)
-	if type(want) == "table" then
+	if want then
 		for _, slot in ipairs(GEAR.ORDER) do
-			local w = want[slot]
-			if w ~= nil then
-				local have = GEAR.On(slot)
-				if have ~= nil and ((w == "any" and have == 0) or (type(w) == "number" and have ~= w)) then
-					miss[#miss + 1] = slot
-				end
+			if GEAR.State(slot, want) == "bad" then
+				miss[#miss + 1] = slot
 			end
 		end
 	end
@@ -4353,7 +4469,8 @@ function GEAR.Check()
 end
 
 function GEAR.Line(slot)
-	local w = M.db and type(M.db.gearEnchants) == "table" and M.db.gearEnchants[slot]
+	local want = M.Mine.Get("gearEnchants")
+	local w = want and want[slot]
 	if type(w) == "number" then
 		return M.F(TEXT.gearWrong, GEAR.SlotName(slot), GEAR.Name(w) or M.Tr(TEXT.gearUnknown))
 	end
@@ -4396,20 +4513,23 @@ function GEAR.Height()
 end
 
 -- a slot's list: Not checked, Any enchant, the one on it now when the list lacks it, then its enchants by name (two of
--- one name told apart by their whole name); every label read again (an item's name the game loads later)
+-- one name told apart by their whole name); every label read again (an item's name the game loads later). (2.1.114;
+-- the user: "they should show its tooltip for people to know what they are") each enchant's row with the game's own
+-- tooltip of what puts it on, its Enchanting spell or its item; the one on it now, the worn item's
 function GEAR.Values(slot, values)
 	values = values or {}
 	wipe(values)
 	values[1] = { value = "off", label = M.Tr(TEXT.gearOff) }
 	values[2] = { value = "any", label = M.Tr(TEXT.gearAny) }
-	local now = GEAR.On(slot)
+	local now, worn = GEAR.On(slot)
 	if now and now > 0 and not GEAR.ENCHANTS[now] then
-		values[#values + 1] = { value = now, label = M.Tr(TEXT.gearThis) }
+		values[#values + 1] = { value = now, label = M.Tr(TEXT.gearThis), tipLink = worn }
 	end
 	local list, seen = {}, {}
 	for _, id in ipairs(GEAR.bySlot[slot] or GEAR.NONE) do
 		local name = GEAR.Name(id)
-		list[#list + 1] = { value = id, label = name }
+		local src = GEAR.ENCHANTS[id][1]
+		list[#list + 1] = { value = id, label = name, tipSpell = src > 0 and src or nil, tipItem = src < 0 and -src or nil }
 		seen[name] = (seen[name] or 0) + 1
 	end
 	for _, v in ipairs(list) do
@@ -4453,16 +4573,11 @@ function GEAR.Build(canvas)
 		local r = W.Row(canvas, (i - 1) * W.ROW_HEIGHT, W.ROW_HEIGHT, GEAR.SlotName(slot), GEAR.NowText(slot), nil)
 		local values = GEAR.Values(slot)
 		local dd = W.Dropdown(r, 220, function()
-			local t = M.db and M.db.gearEnchants
-			local v = type(t) == "table" and t[slot] or nil
+			local t = M.Mine.Get("gearEnchants")
+			local v = t and t[slot] or nil
 			return v == nil and "off" or v
 		end, function(v)
-			local t = {}
-			for k, x in pairs(M.db and type(M.db.gearEnchants) == "table" and M.db.gearEnchants or t) do
-				t[k] = x
-			end
-			t[slot] = v ~= "off" and v or nil
-			MelloUI:NotifySettingChanged("Widgets", "gearEnchants", next(t) ~= nil and t or nil)
+			GEAR.Pick(slot, v)
 		end, values, { default = M.Tr(TEXT.gearOff) })
 		dd:SetPoint("RIGHT", r, "RIGHT", -12, 0)
 		rows[i] = { row = r, dd = dd, values = values, slot = slot }
@@ -4476,6 +4591,243 @@ function GEAR.Build(canvas)
 			GEAR.Values(x.slot, x.values)
 			x.dd:Refresh()
 		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Enchant Marks (2.1.114; the user: "a shortcut to those settings on the Character pane slots, where people can also
+-- choose which enchants to place on specific slots, and information if either the Enchant is Applied or Missing";
+-- the picks "A, look 1, on" of Workspace/BuildData/output/enchant_marks_sketch). On the game's character window, on
+-- each gear slot an enchant goes on (GEAR.Slots): a small round button on the slot's corner by the model (a weapon's:
+-- its top right) -- the tick while the slot is checked in Which Enchants and its item wears what is set, the cross
+-- while it does not, and the cog on every slot that shows neither. A click opens that slot's list (Which Enchants'
+-- own: GEAR.Values, the same picks -- M.Mine), a right-click the Reminders tab; its tooltip says the slot's state in
+-- words. The buttons are W.GlyphButton's (check, cross, cog): each look's own picture of them, as every round button.
+-- (The user in game, 2026-12-03, on the first build, whose cog showed only under the pointer: "the idea was that the
+-- Cogwheel is always shown and lets me choose the enchant i want on the gear right from the Character Pane and not
+-- having to navigate to it in Quality of Life".)
+-- The game's frames are only read and listened to (the paper doll's OnShow / OnHide): a mark is a frame of ours, a
+-- child of its slot (shown, hidden and scaled with it), no key written on a game frame, kept out of the game's pad
+-- navigation (Safe.PadIgnore: a button of ours inside a game window); the list's host a frame of ours over the
+-- window. Nothing is made until the character window first shows; the gear's events are heard only while it is open.
+-- (One table on GEAR: the file is near Lua's 200 locals.)
+--------------------------------------------------------------------------------
+
+GEAR.Marks = {
+	SIZE = 18,   -- (the sketch's 20 px on the user's screen, where a slot of 37 units is 41 px)
+	OVER = 4,    -- how far a mark reaches past its slot's corner
+	-- the game's slot buttons, by the slot they hold
+	FRAMES = { [1] = "CharacterHeadSlot", [3] = "CharacterShoulderSlot", [15] = "CharacterBackSlot",
+		[5] = "CharacterChestSlot", [9] = "CharacterWristSlot", [10] = "CharacterHandsSlot", [7] = "CharacterLegsSlot",
+		[8] = "CharacterFeetSlot", [16] = "CharacterMainHandSlot", [17] = "CharacterSecondaryHandSlot",
+		[18] = "CharacterRangedSlot" },
+	-- the mark's corner: the model's side of a column's slot, a weapon's top right
+	CORNER = { [1] = "BOTTOMRIGHT", [3] = "BOTTOMRIGHT", [15] = "BOTTOMRIGHT", [5] = "BOTTOMRIGHT", [9] = "BOTTOMRIGHT",
+		[10] = "BOTTOMLEFT", [7] = "BOTTOMLEFT", [8] = "BOTTOMLEFT", [16] = "TOPRIGHT", [17] = "TOPRIGHT", [18] = "TOPRIGHT" },
+	GLYPH = { ok = "check", bad = "cross" },
+	marks = {},       -- [slot] = its button (made at the window's first show)
+	listMark = nil,   -- the mark whose list opened last
+	built = false, hooked = false,
+}
+
+do
+	local MK = GEAR.Marks
+
+	-- what a mark shows now: the tick, the cross, or the cog of a slot that shows neither (not checked, or nothing
+	-- worn there); nothing with the switch off
+	function MK.Lay(mark)
+		local glyph = On("enchantMarks") and (MK.GLYPH[GEAR.State(mark.slot)] or "cog") or nil
+		if not glyph then
+			mark:Hide()
+			return
+		end
+		if mark.glyph ~= glyph then
+			mark.glyph = glyph
+			mark:SetGlyph(glyph)
+		end
+		mark:Show()
+	end
+
+	function MK.Refresh()
+		for _, mark in pairs(MK.marks) do
+			MK.Lay(mark)
+		end
+	end
+
+	-- a mark's tooltip: the slot's state in words ("Chest: Greater Stats missing", "Now: Stats"), what the clicks do
+	function MK.Tip(mark)
+		local slot = mark.slot
+		local st = GEAR.State(slot)
+		local title, line, body = GEAR.SlotName(slot), nil, nil
+		if st == "bad" then
+			-- ("Shoulders: no enchant" says it all; a set enchant's line gets what the item wears instead)
+			local want = M.Mine.Get("gearEnchants")
+			title = GEAR.Line(slot)
+			body = type(want and want[slot]) == "number" and GEAR.NowText(slot) or nil
+		elseif st == "ok" then
+			line = M.F(TEXT.markApplied, GEAR.Name((GEAR.On(slot))) or M.Tr(TEXT.gearUnknown))   -- (On's link is not Name's `full`)
+		else
+			local want = M.Mine.Get("gearEnchants")
+			line = not (want and want[slot] ~= nil) and M.Tr(TEXT.gearOff) or nil
+			body = GEAR.NowText(slot)
+		end
+		MelloUI.Widgets.ShowTooltip(mark, title, body, line)
+		TipLine(GameTooltip, TEXT.markClick)
+		TipLine(GameTooltip, TEXT.markSettings)
+		GameTooltip:Show()
+	end
+
+	-- (a mark left or hidden: its tooltip goes with it)
+	function MK.MarkLeave(mark)
+		if GameTooltip:GetOwner() == mark then
+			GameTooltip:Hide()
+		end
+	end
+
+	-- the list's own calls (W.OpenList: the flyout's list of a box that carries them), all of the mark whose list
+	-- opened last -- one function each, no closure per mark
+	function MK.Get()
+		local mark = MK.listMark
+		local want = mark and M.Mine.Get("gearEnchants")
+		local v = want and want[mark.slot]
+		return v == nil and "off" or v
+	end
+
+	function MK.Set(v)
+		if MK.listMark then
+			GEAR.Pick(MK.listMark.slot, v)
+		end
+	end
+
+	-- the list's host: a frame of ours over the character window (the flyout's own frames are its children, never the
+	-- game's), as large as the window's controls are drawn
+	function MK.Host(mark)
+		local host = MK.host
+		if not host then
+			host = CreateFrame("Frame", "MelloUIEnchantMarksHost", UIParent)
+			host:SetFrameStrata("DIALOG")
+			host:SetAllPoints(rawget(_G, "CharacterFrame") or UIParent)
+			MK.host = host
+		end
+		local own, ui = Num(mark:GetEffectiveScale()), Num(UIParent:GetEffectiveScale())
+		if own and ui and ui > 0 then
+			host:SetScale(own / ui)
+		end
+		return host
+	end
+
+	function MK.Click(mark, button)
+		local W = MelloUI.Widgets
+		if GameTooltip:GetOwner() == mark then
+			GameTooltip:Hide()
+		end
+		if button == "RightButton" then
+			if MK.host then
+				W.ClosePictureMenu(MK.host)
+			end
+			MelloUI:OpenConfig("reminders")
+			return
+		end
+		mark.melloHost = MK.Host(mark)
+		mark.melloValues = GEAR.Values(mark.slot, mark.melloValues)
+		MK.listMark = mark
+		W.OpenList(mark)
+		MK.Lay(mark)
+	end
+
+	function MK.Build()
+		if MK.built then
+			return
+		end
+		MK.built = true
+		local W = MelloUI.Widgets
+		for _, slot in ipairs(GEAR.Slots()) do
+			local game = MK.FRAMES[slot] and rawget(_G, MK.FRAMES[slot])
+			local corner = MK.CORNER[slot]
+			if game and corner then
+				local mark = W.GlyphButton(game, MK.SIZE, "check")
+				mark.slot, mark.glyph = slot, "check"
+				mark:SetPoint(corner, game, corner, corner:find("RIGHT") and MK.OVER or -MK.OVER,
+					corner:find("TOP") and MK.OVER or -MK.OVER)
+				mark:SetFrameLevel((Num(game:GetFrameLevel()) or 1) + 6)
+				mark.melloList, mark.melloGet, mark.melloSet = true, MK.Get, MK.Set
+				mark.Refresh = MK.Lay
+				Perf.SetScript(mark, "OnClick", MK.Click)
+				Perf.HookScript(mark, "OnEnter", MK.Tip)
+				Perf.HookScript(mark, "OnLeave", MK.MarkLeave)
+				Perf.HookScript(mark, "OnHide", MK.MarkLeave)
+				mark:Hide()
+				-- (a button of ours inside a window of the game's: never one of its pad navigation's own -- Core.lua,
+				-- Safe.PadIgnore; the frame itself made by Core/Widgets.lua's Safe.CreateFrame)
+				if MelloUI.Safe.PadIgnore then
+					MelloUI.Safe.PadIgnore(mark)
+				end
+				MK.marks[slot] = mark
+			end
+		end
+	end
+
+	function MK.Event(_, event, unit)
+		if event == "UNIT_INVENTORY_CHANGED" and (Secret(unit) or unit ~= "player") then
+			return
+		end
+		MK.Refresh()
+	end
+
+	-- the gear's events, heard while the window is open with the marks on
+	function MK.Listen(on)
+		local f = MK.frame
+		if not f then
+			if not on then
+				return
+			end
+			f = CreateFrame("Frame")
+			Perf.SetScript(f, "OnEvent", MK.Event)
+			MK.frame = f
+		end
+		if on then
+			f:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+			f:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+		else
+			f:UnregisterAllEvents()
+		end
+	end
+
+	-- the paper doll shown (or the switch flipped while it is): the marks made at the first need, laid, listening
+	function MK.Shown()
+		local paper = rawget(_G, "PaperDollFrame")
+		local open = paper and paper:IsShown() and On("enchantMarks") or false
+		if open then
+			MK.Build()
+		end
+		MK.Listen(open)
+		MK.Refresh()
+	end
+
+	function MK.Hidden()
+		MK.Listen(false)
+		if MK.host then
+			MelloUI.Widgets.ClosePictureMenu(MK.host)
+		end
+	end
+
+	-- the module switched off: no mark, no list, nothing heard
+	function MK.Off()
+		MK.Hidden()
+		for _, mark in pairs(MK.marks) do
+			mark:Hide()
+		end
+	end
+
+	-- at the module's start, once: the paper doll's show and hide heard (nothing made)
+	function MK.Hook()
+		local paper = rawget(_G, "PaperDollFrame")
+		if MK.hooked or not paper then
+			return
+		end
+		MK.hooked = true
+		Perf.HookScript(paper, "OnShow", MK.Shown)
+		Perf.HookScript(paper, "OnHide", MK.Hidden)
 	end
 end
 
@@ -5636,6 +5988,7 @@ end
 
 function M:OnInit(db)
 	self.db = db
+	M.Mine.Sweep(db)   -- (2.1.114: the picks from before, this character's or nobody's; a few lookups)
 	MelloUI:On("whisper", OnWhisper, "Widgets: whispers")
 	MelloUI:On("where", CorpseWhere, "Widgets: corpse")
 	MelloUI:On("preview", OnPreview, "Widgets: preview")
@@ -5672,6 +6025,8 @@ function M:OnEnable(db)
 		Perf.SetScript(state.frame, "OnEvent", OnEvent)
 	end
 	HookCraft()
+	GEAR.Marks.Hook()   -- (2.1.114: the character window's show heard; nothing made)
+	GEAR.Marks.Shown()
 	Listen()
 	Register(true)
 	TakeOver()
@@ -5685,6 +6040,7 @@ end
 function M:OnDisable()
 	Listen()
 	TakeOver()
+	GEAR.Marks.Off()   -- (2.1.114: the module off, no mark on the character window)
 	if not (MelloUI.restartingModules and M.isEnabled) then
 		Register(false)
 	end
@@ -5698,6 +6054,10 @@ end
 
 function M:OnSettingChanged(key, value, db)
 	self.db = db
+	-- (2.1.114) one of this character's own picks (M.Mine): its field
+	if type(key) == "string" and key:sub(1, 5) == "mine_" then
+		key = key:match("_(%a+)$") or key
+	end
 	if SPECS[key] then
 		Listen()
 		TakeOver()
@@ -5728,5 +6088,8 @@ function M:OnSettingChanged(key, value, db)
 		Refresh("tracking", true)
 	elseif key == "gearEnchants" then   -- (2.1.105: Which Enchants)
 		Refresh("enchants", true)
+		GEAR.Marks.Refresh()   -- (2.1.114: the character window's marks show the same picks)
+	elseif key == "enchantMarks" then
+		GEAR.Marks.Shown()
 	end
 end

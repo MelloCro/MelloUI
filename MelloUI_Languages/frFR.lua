@@ -806,6 +806,8 @@ Lang:Add("frFR", {
 	["Gear Enchants"] = "Enchantements d'équipement", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "Il manque à un objet porté l'enchantement choisi pour son emplacement dans Quels enchantements.", -- draft
 	["Which Enchants"] = "Quels enchantements", -- draft
+	["Enchant Marks"] = "Marques d'enchantement", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "Sur la fenêtre du personnage, une marque sur chaque emplacement d'équipement qui reçoit un enchantement : un engrenage tant que vous n'avez pas choisi son enchantement, puis une coche tant qu'il est en place et une croix tant qu'il manque. Cliquez sur une marque pour choisir ou changer l'enchantement de cet emplacement.", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "Chaque emplacement d'équipement avec l'enchantement qu'il doit avoir : n'importe lequel, ou celui que vous choisissez. Non vérifié au départ.", -- draft
 	-- Discard
 	["Discard"] = "Jeter",
@@ -2185,6 +2187,8 @@ Lang:Add("frFR", {
 	["The size of the Big Cooldowns' icons."] = "La taille des icônes des grands temps de recharge.",
 	["Follow Camera Zoom"] = "Suivre le zoom de la caméra",
 	["The display stays by your character as you zoom the camera."] = "L'affichage reste près de votre personnage quand vous zoomez la caméra.",
+	["Follow Your Jump"] = "Suivre votre saut", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "Les barres et la Colonne de bouclier se soulèvent avec votre personnage quand vous sautez. Désactivé : elles restent immobiles.", -- draft
 	["Cast Motion"] = "Mouvement d'incantation",
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "La barre d'incantation s'ouvre, clignote quand l'incantation réussit et descend lorsqu'elle est interrompue.",
 	["The health a hit took stays lit for a moment before it drains."] = "La vie qu'un coup a prise reste éclairée un instant avant de se vider.",
@@ -3835,6 +3839,9 @@ Lang:Add("frFR", {
 	["Nothing worn there"] = "Rien de porté ici", -- draft
 	["The one on it now"] = "Celui qu'il a maintenant", -- draft
 	["an enchant"] = "un enchantement", -- draft
+	["Applied: %s"] = "En place : %s", -- draft
+	["Click: pick this slot's enchant."] = "Clic : choisir l'enchantement de cet emplacement.", -- draft
+	["Right-click: the reminder settings."] = "Clic droit : les réglages des rappels.", -- draft
 	["Group"] = "Groupe",
 	["or %s"] = "ou %s",
 	["Your class has no buffs these reminders check."] = "Votre classe n’a aucune amélioration surveillée par ces rappels.",

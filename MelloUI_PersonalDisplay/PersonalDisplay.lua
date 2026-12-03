@@ -3151,9 +3151,13 @@ local function HopCheck()
 end
 
 local function OnJump()
-	-- (one look C13: the hop is MelloUI's choice -- Hop When You Jump gone; Reduce
-	-- Motion keeps it still, Anim's)
-	if On() then
+	-- (one look C13 made the hop MelloUI's choice, Hop When You Jump gone. 2.1.114, the user, 2026-12-03: "an option
+	-- for the Personal Nameplate, to disable following the players Jump, some people like to have it static, as well
+	-- as the Shield Bar" -- Follow Your Jump, one switch for the bars and the Shield Column, which the hop lifts
+	-- together (Place). Its key is its own: the old "hop" is dropped from every profile, Core.lua's migration.
+	-- Reduce Motion keeps it still as before, Anim's. Its row: Unit & Group Frames > Personal > Behaviour, beside
+	-- Follow Camera Zoom -- the user, the same day: "should not be under animations"; a plain checkbox, no Play)
+	if On() and Db().followJump ~= false then
 		C_Timer.After(T.jumpCheck, HopCheck)
 	end
 end
@@ -6194,7 +6198,7 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 		healFrom = true, swing = true, swingOver = false, cooldowns = true, cdSize = 16, textFont = "shared",
 		chunk = true, lead = true, heavy = true, spend = true, gain = true, avoid = true, lowHealth = true,
 		stun = true, settle = true, classColour = false, castMotion = true, fiveSecond = true, druidForms = true,
-		textPlace = "beside", clickThrough = false,
+		textPlace = "beside", clickThrough = false, followJump = true,
 		textSize = 100, textColour = "palette:text" },   -- (2.1.70: the text's size, a percentage; its colour)
 	options = {
 		{ type = "toggle", key = "shield", name = "Shield Column",
@@ -6294,6 +6298,10 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 		  desc = "While you are stunned, feared or silenced, the bars turn red and a line counts down its time. Replaces the game's own banner." },
 		{ type = "toggle", key = "settle", name = "Combat Settle", play = "settle",
 		  desc = "The bars rise into place when a fight starts and settle lower and slimmer after it. (To fade them out of combat: the Fader.)" },
+		-- (2.1.114; the user, 2026-12-03: "some people like to have it static, as well as the Shield Bar")
+		{ type = "toggle", key = "followJump", name = "Follow Your Jump", new = "2.1.114",
+		  search = "jump hop static still follow lift shield column bar personal nameplate",
+		  desc = "The bars and the Shield Column lift with your character when you jump. Off: they stay still." },
 		-- (2.1.68; Slayristo on Discord: "Clique interacts with the Personal Bar, so accidentally wasting mana at the
 		-- wrong click when just moving screen around ... if Click through Frames is possible option that would be
 		-- great") the click-cast button over the bars lets the pointer through (Click.Through)

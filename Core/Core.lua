@@ -7377,6 +7377,9 @@ do
 			return false
 		end
 		-- a new character (or its profile deleted): its own copy of what is live
+		-- (2.1.114) told for the session: what the copy holds of another character's own (the reminders' picks from
+		-- before they were each character's, Modules/Widgets.lua's M.Mine) is not this one's to take
+		self.characterNewAtLogin = true
 		local text = saved and profiles[active] or LiveText(self, false, true)
 		if text == nil then
 			return false
