@@ -87,6 +87,7 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		nearestTurnIn = false,   -- (2.1.50) Near.TurnIn, below
 		showDistance = true,
 		showXP = true,   -- (2.1.39: the user asked for it)
+		questKind = true,   -- (2.1.108: a quest's kind after its name; the user, shown it: "On by default")
 		turnInLine = true,
 		guideNext = 0,   -- (Guide: Next Steps: off, as before)
 		progressMotion = true,
@@ -116,7 +117,7 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		  format = function(v) return tostring(math.floor(v + 0.5)) end,
 		  desc = "How far one turn of the mouse wheel scrolls." },
 		{ type = "toggle", key = "itemButtons", name = "Quest Items",
-		  desc = "A quest's usable item beside it. Click to use it out of combat." },
+		  desc = "A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse." },
 		{ type = "toggle", key = "progressMotion", name = "Progress Motion", play = "progress",
 		  desc = "Counts roll to their new number, finished objectives get a tick, and a finished quest lights up." },
 		{ type = "header", name = "Nearest First" },
@@ -129,6 +130,12 @@ local M = MelloUI:RegisterModule("QuestTracker", {
 		-- (2.1.39; the user, 2026-11-10: "Yes, show XP")
 		{ type = "toggle", key = "showXP", name = "Quest XP",
 		  desc = "The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)." },
+		-- (2.1.108; a player in feature-requests, 2026-11-30: "Could you add a 'Dungeon' label after quest names on the
+		-- quest tracker, matching the native in-game quest list?" -- in the map's quest log since 2.1.107; the user,
+		-- 2026-12-01, of the tracker's: "quest log kind label", then of its start: "On by default") QuestInk's Tag, in
+		-- the game's own words and brackets
+		{ type = "toggle", key = "questKind", name = "Quest Kind",
+		  desc = "A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)." },
 		{ type = "toggle", key = "turnInLine", name = "Turn-in Line",
 		  desc = "A finished quest says who takes it and where." },
 		-- (2.1.53; the user, 2026-11-15: "the Questie Custom Quest Tracker does not Respond to Any setting in the Quest
@@ -221,7 +228,7 @@ end
 -- The frame
 --------------------------------------------------------------------------------
 
-local frame, header, clip, content, thumb, track
+local frame, header, clip, content, bar
 local scrollOffset = 0
 local contentHeight = 0
 local blocks = {}            -- [questID] = block, kept across rebuilds
@@ -1767,6 +1774,8 @@ end
 --------------------------------------------------------------------------------
 
 local itemOverlay
+-- (2.1.101) a fight's quest items held still: Hold.Begin / Order / Check / End, below the rebuild
+local Hold = { on = false, buttons = {}, n = 0, order = nil, MAX = 10 }
 
 local function DetachOverlay()
 	if itemOverlay and not InCombatLockdown() then
@@ -1818,12 +1827,16 @@ end
 -- a fight is starting: the secure button leaves the list while it still can
 -- (PLAYER_REGEN_DISABLED comes before the lockdown), so nothing secure hangs
 -- on the list while it scrolls in combat
+-- (2.1.101) and every quest item in view gets a secure button of its own for the fight (Hold), given back at its end
 combatWatcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 Perf.SetScript(combatWatcher, "OnEvent", function(self, event)
 	if event == "PLAYER_REGEN_DISABLED" then
 		DetachOverlay()
+		Hold.Begin()
+		self:RegisterEvent("PLAYER_REGEN_ENABLED")
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		Hold.End()
 		if pendingGame ~= nil then
 			SetGameTracker(pendingGame)
 		end
@@ -2004,8 +2017,20 @@ function Act.Open(id, how)
 		end
 		local map = MelloUI:GetModule("Map")
 		if map and map.isEnabled and map.OpenQuest and not (how == nil and Act.AutoComplete(id)) then
-			local ok, shown = pcall(map.OpenQuest, map, id)
-			if ok and shown then
+			-- (2.1.114; the user, 2026-12-03: a quest opened from the tracker "opens the MelloUI Map and Quest Log,
+			-- aswell as the Normal Default Map with a Spoken Attachment to it, that should not be the case")
+			-- MelloUI's map is the map while it is on: once it shows -- the quest's page, its log's list for a
+			-- quest it has no page for, or what it got to before an error of its own -- the game's never opens
+			-- beside it. That error is told (the game's handler), no longer swallowed. The game's own only when
+			-- MelloUI's did not open.
+			local ok, taken = pcall(map.OpenQuest, map, id)
+			if not ok then
+				geterrorhandler()(taken)
+				local win = map.Window and map:Window()
+				local f = type(win) == "table" and win.frame
+				taken = f and f:IsShown() and true or false
+			end
+			if taken then
 				return
 			end
 		end
@@ -2093,9 +2118,11 @@ function Act.Abandon(id)
 	else
 		ok, text = pcall(string.format, Act.Text("ABANDON_QUEST_CONFIRM", "Abandon \"%s\"?"), title)
 	end
+	-- its yes in the game's words for the deed (ABANDON_QUEST, as the game's own quest menu), never the short
+	-- ABANDON_QUEST_ABBREV: German's is "Abbrechen", the word for Cancel too, and both buttons read the same
 	MelloUI:Confirm({
 		text = ok and text or title,
-		accept = Act.Text("ABANDON_QUEST_ABBREV", "Abandon"),
+		accept = Act.Text("ABANDON_QUEST", "Abandon Quest"),
 		onAccept = function()
 			local before = Act.Pick(id)
 			pcall(Q.AbandonQuest)
@@ -2146,8 +2173,17 @@ function Act.Menu(block, id)
 		root:CreateButton(Act.Text("SHARE_IN_CHAT", "Link in Chat"), function()
 			Act.LinkInChat(id)
 		end)
+		-- (2.1.96; the user: "can we add full integration with Spoken addon?") Spoken's recording of the quest, where it
+		-- has one (Core/Spoken.lua): played, or stopped while it plays
+		local SP = rawget(MelloUI, "Spoken")
+		if SP and SP.Story("quest", id) then
+			root:CreateButton(Tr(SP.Playing("quest", id) and "Stop Voice-Over" or "Play Voice-Over"), function()
+				SP.Toggle("quest", id)
+			end)
+		end
 		if Act.CanAbandon(id) then
-			root:CreateButton(Act.Text("ABANDON_QUEST_ABBREV", "Abandon"), function()
+			-- the game's own quest menu's words (ABANDON_QUEST: German "Quest abbrechen"; the short one reads Cancel)
+			root:CreateButton(Act.Text("ABANDON_QUEST", "Abandon Quest"), function()
 				Act.Abandon(id)
 			end)
 		end
@@ -2905,9 +2941,43 @@ do
 		return ok and Plain(complete) == true
 	end
 
+	-- (2.1.82; High Speed Dirt on Discord, 2026-11-23 and 24, following RestedXP: "if I click on the RXP step it switches
+	-- the navigation for one second then switches back to a random quest", "Pins don't stick either - it appears then it
+	-- disappears immediately and goes back to tracking a quest", "Even corpse tracking switches back to an active
+	-- quest") Nearest Turn In followed its quest again at every rebuild in which the one followed was not ready to
+	-- hand in -- also where the player had just chosen a way of their own, and its follow (the game's super-track)
+	-- takes a map pin away with it (Route's DropPinForTrackedQuest) and the game's corpse run. It stands back while
+	-- the player is on a way of their own: dead (the game leads to the corpse), a map pin up -- theirs or a guide's
+	-- step's; not the one Route stands on a dock for the quest followed (Route:PinnedQuest) --, or the quest followed
+	-- the one a guide's step tracks (Guides.lua's Guide.quest). It follows again once that way is gone
+	function Near.OwnWay(followedID)
+		local dead = rawget(_G, "UnitIsDeadOrGhost")
+		if dead then
+			local ok, is = pcall(dead, "player")
+			if ok and Plain(is) == true then
+				return true
+			end
+		end
+		local R = Route()
+		local guide = R and R.Guide
+		if followedID and followedID ~= 0 and type(guide) == "table" and guide.active and guide.quest == followedID then
+			return true
+		end
+		if C_Map and C_Map.HasUserWaypoint and not RoutePinned() then
+			local ok, has = pcall(C_Map.HasUserWaypoint)
+			if ok and Plain(has) == true then
+				return true
+			end
+		end
+		return false
+	end
+
 	local function FollowNow()
 		local id = Near.turnInWant
 		Near.turnInWant = nil
+		if id and Near.OwnWay(Near.followed) then
+			return   -- (a way of the player's own taken in the frame between)
+		end
 		if id and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
 			if securecallfunction then
 				securecallfunction(C_SuperTrack.SetSuperTrackedQuestID, id)
@@ -2920,6 +2990,9 @@ do
 	function Near.PickTurnIn(list, followedID)
 		if followedID and followedID ~= 0 and Ready(followedID) then
 			return
+		end
+		if Near.OwnWay(followedID) then
+			return   -- (2.1.82: the player's own pin, a guide's step or the corpse run is not taken over)
 		end
 		-- (the nearest by its turn-in; none with a known place: the first ready one in the tracker's order)
 		local best, bestD, first = nil, nil, nil
@@ -3716,7 +3789,10 @@ local function FillBlock(block, questID, width, followedID)
 	-- (2.1.39) its XP left of the distance (Xp, above)
 	local xpRoom = Xp.Lay(block, questID, textWidth - distRoom, ink)
 	t:SetWidth(textWidth - TEXT_X - distRoom - xpRoom)
-	t:SetText(gem .. (level and string.format("[%d] %s", level, title) or title))
+	-- (2.1.108) Quest Kind: the quest's kind after its name, as the game's own log writes it ("(Dungeon)")
+	local kind = (M.db and M.db.questKind ~= false and QI and QI.Tag) and QI.Tag(questID, true) or nil
+	local name = kind and (title .. " " .. kind) or title
+	t:SetText(gem .. (level and string.format("[%d] %s", level, name) or name))
 	t:SetTextColor(DifficultyColor(level))
 	if ink then
 		QI.Ink(t, tier == 1 and "faded" or "title")
@@ -3817,24 +3893,27 @@ local function MaxScroll()
 	return math.max(0, contentHeight - ClipHeight())
 end
 
+-- (2.1.89: the bar is a scroll bar now -- bar, made in the build below: its range the list's own, its thumb the
+-- share of the list in view; `laying`: set by us, never the player's drag)
 local function UpdateThumb()
 	local visible = ClipHeight()
 	if contentHeight <= visible + 0.5 or visible <= 0 then
-		thumb:Hide()
-		track:Hide()
+		bar:Hide()
 		return
 	end
-	track:Show()
-	thumb:Show()
-	local h = math.max(18, visible * visible / contentHeight)
-	local travel = visible - h
-	local y = travel * (scrollOffset / MaxScroll())
-	thumb:ClearAllPoints()
-	thumb:SetPoint("TOP", clip, "TOPRIGHT", THUMB_W / 2 + 3, -y)   -- (centred on the track)
-	thumb:SetHeight(h)
+	local range = MaxScroll()
+	bar.laying = true
+	bar:SetMinMaxValues(0, range)
+	bar:SetValue(math.min(range, scrollOffset))
+	bar.laying = false
+	bar.thumb:SetHeight(math.max(18, visible * visible / contentHeight))
+	bar:Show()
 end
 
 local function SetOffset(offset)
+	if Hold.on then
+		return   -- (2.1.101: held still in a fight: the view stays where it was)
+	end
 	scrollOffset = math.max(0, math.min(offset, MaxScroll()))
 	content:ClearAllPoints()
 	content:SetPoint("TOPLEFT", clip, "TOPLEFT", 0, scrollOffset)
@@ -3849,6 +3928,9 @@ local function SetOffset(offset)
 end
 
 Scroll = function(delta)
+	if Hold.on then
+		return   -- (2.1.101: a fight's items held under their secure buttons: the list does not scroll)
+	end
 	M.handScrolled = GetTime()   -- (the player's own scroll: a new guide step leaves the view where it is a while)
 	local step = tonumber(M.db and M.db.scrollStep) or 25
 	SetOffset(scrollOffset - delta * step)
@@ -4249,11 +4331,13 @@ do
 			return
 		end
 		GameTooltip:SetOwner(layer, "ANCHOR_CURSOR")
+		-- (the palette's text colour, as the tracker's other hints: no numeric colour, v140/sweep T9b)
+		local c = MelloUI.Look.TipPalette().text
 		if link:match("^" .. GUIDE_LINK .. ":%d+$") then
-			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), 1, 1, 1)
+			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), c[1], c[2], c[3])
 		elseif link == STEP_LINK then
 			local away = block.guideAway
-			GameTooltip:SetText(away and away.tip or "", 1, 1, 1, true)
+			GameTooltip:SetText(away and away.tip or "", c[1], c[2], c[3], 1, true)
 		elseif not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then
 			GameTooltip:Hide()
 			return
@@ -4286,6 +4370,11 @@ do
 				GameTooltip:Hide()
 				pcall(away.Back)
 			end
+		elseif MelloUI.Safe.GamepadUI() then
+			-- (2.1.81; the controller player's 2.1.79 report) the game's link handlers are not run from MelloUI's code
+			-- in the Gamepad UI: each ends in a window or the chat line of the game's, taken by its pad UI in MelloUI's
+			-- run (MelloUI_Chat's ChatView LinkClick). The hover's tooltip stays
+			return
 		elseif IsModifiedClick() and rawget(_G, "HandleModifiedItemClick") then
 			pcall(rawget(_G, "HandleModifiedItemClick"), text)
 		elseif rawget(_G, "SetItemRef") then
@@ -4824,6 +4913,9 @@ local function Rebuild()
 	local guide = GUIDE.data
 	local guideOpen = guide and not SectionCollapsed("guide")
 	Near.Order(quests, followedID, questsOpen, guideOpen and guide or nil)
+	if Hold.on then
+		Hold.Order(quests)   -- (2.1.101: in a fight held still, the order the fight began with)
+	end
 	local keep = { guide = guideOpen or nil }
 	for _, id in ipairs(quests) do
 		keep[id] = questsOpen or nil
@@ -4962,6 +5054,9 @@ local function Rebuild()
 	-- Route's 'where' asked for while the tracker shows quests (Nearest first)
 	Near.AfterFill()
 	Near.Want()
+	if Hold.on then
+		Hold.Check()   -- (2.1.101: each held item still under its secure button, or that button's own picture)
+	end
 end
 
 -- One rebuild a frame at most, whatever number of events came. Driven from
@@ -4982,6 +5077,196 @@ local function MarkDirty()
 end
 Near.MarkDirty = MarkDirty
 Motion.Dirty = MarkDirty
+
+--------------------------------------------------------------------------------
+-- (2.1.101; players: quest items "not usable from the Quest Tracker, mostly while in combat", the user's pick "Items
+-- hold still") A fight held still. As it starts (PLAYER_REGEN_DISABLED: still out of the lockdown) every quest item
+-- in the list's view gets a secure button of its own over it -- on UIParent, the item's place and size copied, never
+-- anchored to the list (a frame a protected one hangs on could not move in the fight) -- and the list keeps the order
+-- the fight began with and does not scroll, so each item stays under its button. One whose item moved or went (a line
+-- grew, the list folded) shows the item's own picture where it stood: what you see is what a click uses. At the
+-- fight's end the buttons go and the list is itself again; the pointer already on an item takes the usual one at once
+--------------------------------------------------------------------------------
+
+-- a list put in order by `before` (an insertion, stable): no table.sort in this file -- an order function with a
+-- tolerance is not one (Nearest First's rule, v140/tracker S1)
+function Hold.Sort(list, before)
+	for i = 2, #list do
+		local v, j = list[i], i - 1
+		while j >= 1 and before(v, list[j]) do
+			list[j + 1] = list[j]
+			j = j - 1
+		end
+		list[j + 1] = v
+	end
+end
+
+function Hold.Enter(self)
+	if self.inline and not self.icon:IsShown() then
+		Art.ItemLit(self.inline, true)
+	end
+	if self.link then
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		pcall(GameTooltip.SetHyperlink, GameTooltip, self.link)
+		GameTooltip:Show()
+	end
+end
+
+function Hold.Leave(self)
+	GameTooltip:Hide()
+	if self.inline then
+		Art.ItemLit(self.inline, false)
+	end
+end
+
+function Hold.Button(i)
+	local b = Hold.buttons[i]
+	if b then
+		return b
+	end
+	b = CreateFrame("Button", "MelloUIQuestTrackerHeld" .. i, UIParent, "SecureActionButtonTemplate")
+	b:SetAttribute("type", "item")
+	b:RegisterForClicks("AnyUp", "AnyDown")
+	b.icon = b:CreateTexture(nil, "ARTWORK")
+	b.icon:SetAllPoints(b)
+	b.icon:Hide()
+	Perf.SetScript(b, "OnEnter", Hold.Enter)
+	Perf.SetScript(b, "OnLeave", Hold.Leave)
+	b:Hide()
+	Hold.buttons[i] = b
+	return b
+end
+
+function Hold.Begin()
+	if Hold.on or InCombatLockdown() then
+		return
+	end
+	if not (frame and clip and frame:IsVisible() and M.db and M.db.itemButtons) then
+		return
+	end
+	-- (the list's view: an item whose middle is in it; the clip and the items one scale, the tracker's)
+	local cl, cb, cw, ch = clip:GetRect()
+	if not (cl and cb and cw and ch) then
+		return
+	end
+	local ui = UIParent:GetEffectiveScale()
+	local n = 0
+	for _, block in pairs(blocks) do
+		local item = block.item
+		if n < Hold.MAX and item and item.itemLink and item:IsVisible() then
+			local l, bt, w, h = item:GetRect()
+			local cx, cy = l and (l + w / 2), bt and (bt + h / 2)
+			if cx and cx >= cl and cx <= cl + cw and cy >= cb and cy <= cb + ch then
+				n = n + 1
+				local b = Hold.Button(n)
+				b:SetScale(item:GetEffectiveScale() / ui)
+				b:ClearAllPoints()
+				b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l, bt)
+				b:SetSize(w, h)
+				b:SetFrameStrata(item:GetFrameStrata())
+				b:SetFrameLevel(item:GetFrameLevel() + 5)
+				b:SetAttribute("item", item.itemLink)
+				b.icon:SetTexture(item.icon:GetTexture())
+				b.icon:Hide()
+				b.inline, b.link, b.l, b.b, b.dimmed = item, item.itemLink, l, bt, nil
+				b:Show()
+			end
+		end
+	end
+	if n == 0 then
+		return
+	end
+	-- the order the fight began with: each quest's place in the list now
+	local at, rank = {}, {}
+	for key in pairs(blocks) do
+		if type(key) == "number" and Motion.listY[key] then
+			rank[#rank + 1] = key
+		end
+	end
+	Hold.Sort(rank, function(a, b) return Motion.listY[a] < Motion.listY[b] end)
+	for i, id in ipairs(rank) do
+		at[id] = i
+	end
+	Hold.n, Hold.order, Hold.on = n, at, true
+end
+
+-- the quests in the order the fight began with (one watched since: after them, as Nearest First put it)
+function Hold.Order(quests)
+	local at = Hold.order
+	if not at then
+		return
+	end
+	local pos = {}
+	for i, id in ipairs(quests) do
+		pos[id] = i
+	end
+	Hold.Sort(quests, function(a, b)
+		local ia, ib = at[a], at[b]
+		if ia and ib then
+			return ia < ib
+		elseif ia or ib then
+			return ia ~= nil
+		end
+		return pos[a] < pos[b]
+	end)
+end
+
+-- after a rebuild in the fight: each held item still under its button (its own look), else the button's picture
+function Hold.Check()
+	for i = 1, Hold.n do
+		local b = Hold.buttons[i]
+		local it = b.inline
+		if it and it.itemLink ~= b.link then
+			-- (its row another quest's now: given back as it was)
+			if b.dimmed then
+				it:SetAlpha(1)
+			end
+			b.inline, b.dimmed, it = nil, nil, nil
+		end
+		local here = false
+		if it and it:IsVisible() then
+			local l, bt = it:GetLeft(), it:GetBottom()
+			here = l ~= nil and bt ~= nil and math.abs(l - b.l) < 1 and math.abs(bt - b.b) < 1
+		end
+		b.icon:SetShown(not here)
+		if it then
+			it:SetAlpha(here and 1 or 0)   -- (moved: its picture is the held button's now -- never two of it)
+			b.dimmed = not here or nil
+		end
+	end
+end
+
+function Hold.End()
+	if not Hold.on then
+		return
+	end
+	if InCombatLockdown() then
+		C_Timer.After(0.5, Hold.End)   -- (the lockdown not lifted yet)
+		return
+	end
+	for i = 1, Hold.n do
+		local b = Hold.buttons[i]
+		b:Hide()
+		b:ClearAllPoints()
+		b.icon:Hide()
+		if b.inline then
+			b.inline:SetAlpha(1)
+			Art.ItemLit(b.inline, false)
+		end
+		b.inline, b.link, b.dimmed = nil, nil, nil
+	end
+	Hold.n, Hold.on, Hold.order = 0, false, nil
+	MarkDirty()
+	-- (the pointer already on an item as the fight ends: the usual secure button over it at once, no move off and back)
+	for _, block in pairs(blocks) do
+		local item = block.item
+		if item and item.itemLink and item:IsVisible() and item:IsMouseOver() then
+			AttachOverlay(item)
+			break
+		end
+	end
+end
+M.Hold = Hold   -- (the tests)
 -- (2.1.52) an objective's line in this tracker while it shows (Core/QuestMoments.lua flies an item picked up to it)
 M.objLines = M.objLines or {}
 function M:ObjectiveLine(questID, index)
@@ -5246,19 +5531,36 @@ local function Build()
 	-- the user 2026-10-04: "only use the same style as we have in the
 	-- Configurator" -- it was the kit's thumb slab): a thin `border` track and
 	-- a `trim` thumb, 4 px
-	track = frame:CreateTexture(nil, "ARTWORK")
-	PaintKey(track, "border", "fill", 1)
-	track:SetWidth(4)
-	track:SetPoint("TOP", clip, "TOPRIGHT", THUMB_W / 2 + 3, 0)
-	track:SetPoint("BOTTOM", clip, "BOTTOMRIGHT", THUMB_W / 2 + 3, 0)
-	thumb = CreateFrame("Frame", nil, frame)
-	thumb:SetWidth(4)
-	local t = thumb:CreateTexture(nil, "ARTWORK")
-	t:SetAllPoints(thumb)
-	PaintKey(t, "trim", "fill", 1)
-	thumb:SetFrameLevel(frame:GetFrameLevel() + 6)
-	thumb:Hide()
-	track:Hide()
+	-- (2.1.89; a player on Discord, 2026-11-25: "could you make scroll bar in the quest list window clickable? So far
+	-- it's decorative") it was two pictures; now MelloUI's thin scroll bar (W.ThinScrollBar: the same track and
+	-- thumb), which takes the mouse -- its thumb dragged or its track clicked, the list follows -- over a strip as
+	-- wide as the room kept for it (THUMB_W + 4), so a 4 px bar can be hit
+	if type(Wd) == "table" and Wd.ThinScrollBar then
+		bar = Wd.ThinScrollBar(frame, 4, THUMB_W + 4)
+	else
+		-- (a world without the widgets, as the grip above: the bar all the same, its track and thumb painted here)
+		bar = CreateFrame("Slider", nil, frame)
+		bar:SetOrientation("VERTICAL")
+		bar:SetWidth(4)
+		local track = bar:CreateTexture(nil, "BACKGROUND")
+		track:SetAllPoints(bar)
+		PaintKey(track, "border", "fill", 1)
+		bar.thumb = bar:CreateTexture(nil, "ARTWORK")
+		bar.thumb:SetWidth(4)
+		PaintKey(bar.thumb, "trim", "fill", 1)
+		bar:SetThumbTexture(bar.thumb)
+	end
+	bar:SetPoint("TOP", clip, "TOPRIGHT", THUMB_W / 2 + 3, 0)
+	bar:SetPoint("BOTTOM", clip, "BOTTOMRIGHT", THUMB_W / 2 + 3, 0)
+	bar:SetFrameLevel(frame:GetFrameLevel() + 6)
+	bar:Hide()
+	Perf.SetScript(bar, "OnValueChanged", function(self, value)
+		if self.laying then
+			return
+		end
+		M.handScrolled = GetTime()   -- (the player's own scroll, as the wheel's: Scroll)
+		SetOffset(Plain(value) or 0)
+	end)
 
 	ApplyLook()
 end

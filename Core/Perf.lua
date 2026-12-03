@@ -1442,7 +1442,14 @@ BUG.READS = { "ContainerFrameItemButton_OnClick", "ContainerFrame_GetExtendedPri
 	"C_AuctionHouse", "C_ItemSocketInfo", "C_MountJournal", "C_Spell", "AuctionHouseFrame", "AzeriteRespecFrame",
 	"RuneforgeFrame", "MerchantFrame", "BankFrame", "GuildBankFrame", "MailFrame", "AuctionFrame", "TradeFrame",
 	"ItemUpgradeFrame", "ObliterumForgeFrame", "ChallengesKeystoneFrame", "StackSplitFrame" }
-BUG.FIELDS = { "MerchantFrame", "BankFrame", "ItemButtonUtil", "ItemLocation", "C_Container" }
+BUG.FIELDS = { "MerchantFrame", "BankFrame", "ItemButtonUtil", "ItemLocation", "C_Container",
+	-- (2.1.99; the 2.1.96 report: the game's buff frame errored on a secret in its own combat-change update -- it ran
+	-- tainted, its error window's pad footer then turned the pad's sets -- while its aura updates of the same second
+	-- ran clean: only that path reads isInEditMode and visibleSetting, both the game's Edit Mode's writes)
+	"BuffFrame", "DebuffFrame", "EditModeManagerFrame" }
+-- (2.1.99) tables inside them, and the game's CVar cache (CvarUtil.lua: a CVAR_UPDATE writes it unchecked, its own
+-- comment: a tainted cached value taints every later read)
+BUG.INNER = { { "BuffFrame", "AuraContainer" }, { "DebuffFrame", "AuraContainer" }, { "CVarCallbackRegistry", "cvarValueCache" } }
 
 -- (2.1.61; a controller player's report, 2026-11-19: ten blocks in the game's own gamepad code, each way cut at its 14th
 -- line -- all the game's, nothing on where the run began, and the user could capture no taint log) The way keeps both of
@@ -1461,18 +1468,7 @@ function BUG.Way()
 			all[#all + 1] = (line:gsub("Interface/AddOns/", "")):sub(1, 150)
 		end
 	end
-	if #all <= BUG.WAY + BUG.WAY_END then
-		return all
-	end
-	local way = {}
-	for i = 1, BUG.WAY do
-		way[i] = all[i]
-	end
-	way[#way + 1] = format("... (%d lines left out)", #all - BUG.WAY - BUG.WAY_END)
-	for i = #all - BUG.WAY_END + 1, #all do
-		way[#way + 1] = all[i]
-	end
-	return way
+	return BUG.Ends(all)
 end
 
 -- (2.1.61, the same report) In the game's Gamepad UI a block comes out of the game's own controller code: its window
@@ -1537,6 +1533,13 @@ function BUG.PadNotGames()
 		end
 		Walk(label, t, true)
 	end
+	-- (2.1.81) the registries' notes of the footers' events: nil values, which no walk of a table passes
+	pcall(BUG.PadEvents, function(name, notes, key)
+		local ok, secure, by = pcall(check, notes, key)
+		if ok and secure == false and #out < BUG.PAD_NAMES then
+			out[#out + 1] = format("%s (%s)", name, tostring(by))
+		end
+	end)
 	return out
 end
 
@@ -1555,15 +1558,237 @@ BUG.writeState = {}   -- [a value's name] = the addon that wrote it, as last see
 BUG.WRITE_HOOKS = {
 	-- (2.1.69) its navigation first: in the same run its calls come before the bindings they set
 	{ path = { "SmartNavigation" }, slots = { "activeInfo", "bindingActive", "currentButton" }, lists = { "activePanels" },
+		-- (2.1.81) TriggerEvent: the navigation's own events ("SelectedButtonUpdated", ...), for BUG.PadEvents below
+		-- (2.1.84) RegisterCallback / UnregisterCallback: a footer's or a window's own slot in the navigation's registry
+		-- (BUG.Ran, below)
 		methods = { "HandlePanelOpen", "RefreshButtonGroups", "RemovePanelInfo", "SetActiveFrame", "ActivateBinding",
-			"DeactivateBinding", "EnterFocusGroup" }, walk = "NavWalk" },
+			"DeactivateBinding", "EnterFocusGroup", "TriggerEvent", "RegisterCallback", "UnregisterCallback" }, walk = "NavWalk" },
+	-- (2.1.84) RefreshFocus: the one place "Gamepad.RefreshFrameFocus" is fired from
 	{ path = { "GamepadMode", "FrameControlsManager" }, slots = { "isUIFocused", "focusedFrame" },
 		methods = { "FrameShown", "FrameHidden", "SetUIFocusState", "ToggleUIFocus", "FocusFrame", "HandlePopupShown",
-			"HandlePopupHide", "SuspendFrame", "UnsuspendFrame", "HideActiveFrames" } },
+			"HandlePopupHide", "SuspendFrame", "UnsuspendFrame", "HideActiveFrames", "RefreshFocus" } },
+	-- (2.1.84) the game's own registry: only a footer's slot for the manager's event (`only`: the call's first value;
+	-- its TriggerEvent is every part of the game's, and is left alone: RefreshFocus above is this event's)
+	{ path = { "EventRegistry" }, slots = {}, methods = { "RegisterCallback", "UnregisterCallback" },
+		only = { ["Gamepad.RefreshFrameFocus"] = true } },
 	{ path = { "GamepadSharedUtility", "InputBindingManager" }, slots = { "currentCoreBindingActive" },
 		lists = { "activeBindings" }, methods = { "AddBindingSet", "RemoveSet" } },
 	{ path = { "GamepadMainActionBarFrame", "PageUnit" }, slots = { "activeBar" }, methods = { "SetActiveActionBar" } },
+	-- (2.1.90) the binding sets' factory: plain functions (`plain`: the call's first value is the set's group), and
+	-- the group itself is asked, not the pad's values (`factory`: BUG.Factory below)
+	-- (2.1.104) CreateBindingGroup too: the one call that raises the sets' counter (its first value the set's name;
+	-- BUG.SetMade below)
+	{ path = { "GamepadMode" }, slots = {}, plain = true, factory = true,
+		methods = { "ActivateBindingGroup", "DeactivateBindingGroup", "UncacheBindingGroup", "CreateBindingGroup" } },
 }
+
+-- (2.1.90; the controller player's eleven reports on 2.1.89, read against build 71139's own files) Where a window's pad
+-- buttons take an addon's name. Every binding set of the pad is made by ONE function of the game's
+-- (GamepadMode.CreateBindingGroup, Blizzard_GamepadSharedUtility's BindingSetFactory.lua), which reads and raises one
+-- counter kept beside it (nextBindingGroupId: the set's number, the tail of its name), and a window's footer makes a
+-- new set at every refresh. So one set made inside an addon's run leaves the counter that addon's, and from then on
+-- every set of every window is: the next game window that opens writes its bindings so, and a later close is
+-- forbidden. It fits every report -- the first value that turned was always the next window's footer set, on a way all
+-- the game's own, with none of the watched calls run from MelloUI's code. The counter cannot be asked for (a local of
+-- the game's file); a set's name can. Each group handed to the factory's other calls is asked who wrote its name. Kept:
+-- the last set that was the game's and the first that was not -- its name says which footer's it is, the two numbers
+-- between which the counter turned, and when it is activated in the run that made it (a shown footer's), the way there
+-- is that run's own. One ask a call until the first is found, none after.
+-- (2.1.104; the controller player's report on 2.1.103, 2026-11-30: two more sessions turned, and again "none of it run
+-- from MelloUI's own") That line never covered the factory: its hooks asked the group's name and never looked at the
+-- way, so a footer refreshed from a run of MelloUI's -- a game window's update, a game handler fired inside a call of
+-- ours -- made its set in that run unseen. And the turned set is seen at its NEXT refresh, so the way kept was that
+-- later run's, never the one that made it. Now every set made (GamepadMode.CreateBindingGroup) reads its way once:
+-- a line of MelloUI's on it is kept as the game's pad code run from MelloUI's own (BUG.runs), and the last BUG.SETS
+-- sets made are kept with where their runs began, until the first set that is not the game's is found -- the report
+-- names those made after the last of the game's own: the run that turned the counter is one of them.
+BUG.SETS = 8
+function BUG.SetMade(name)
+	local F = BUG.factory
+	if F.first then
+		return
+	end
+	local ok, text = pcall(rawget(_G, "debugstack") or error, 1, 40, 20)
+	if not ok or Secret(text) or type(text) ~= "string" then
+		return
+	end
+	local lines, ours = {}, nil
+	for line in text:gmatch("[^\n]+") do
+		if not line:find("Core/Perf.lua", 1, true) and not line:find("'pcall'", 1, true) then
+			local short = ((line:gsub("^%s+", "")):gsub("Interface/AddOns/", "")):sub(1, 150)
+			lines[#lines + 1] = short
+			if not ours and line:find(BUG.OURS, 1, true) then
+				ours = short
+			end
+		end
+	end
+	name = (type(name) == "string" and not Secret(name)) and name:sub(1, 60) or "a set"
+	local at = BUG.beganAt and math.floor(GetTime() - BUG.beganAt) or nil
+	local combat = InCombatLockdown() and true or false
+	if ours and #BUG.runs < BUG.RUNS then
+		local what = format("GamepadMode:CreateBindingGroup(%s)", (name:gsub("_%d+$", "")))
+		local key = what .. "\t" .. ours
+		if not BUG.runSeen[key] then
+			BUG.runSeen[key] = true
+			BUG.runs[#BUG.runs + 1] = { at = at, what = what, ours = ours, combat = combat, way = BUG.Ends(lines) }
+		end
+	end
+	local made = F.made or {}
+	F.made = made
+	made[#made + 1] = { name = name, at = at, combat = combat, way = BUG.Ends(lines, 3, 6) }
+	if #made > BUG.SETS then
+		table.remove(made, 1)
+	end
+end
+
+-- a way's two ends: its first `top` lines and its last `bottom` (BUG.WAY and BUG.WAY_END), the middle counted
+function BUG.Ends(all, top, bottom)
+	top, bottom = top or BUG.WAY, bottom or BUG.WAY_END
+	if #all <= top + bottom then
+		return all
+	end
+	local way = {}
+	for i = 1, top do
+		way[i] = all[i]
+	end
+	way[#way + 1] = format("... (%d lines left out)", #all - top - bottom)
+	for i = #all - bottom + 1, #all do
+		way[#way + 1] = all[i]
+	end
+	return way
+end
+
+BUG.factory = {}
+function BUG.Factory(method, group)
+	if method == "CreateBindingGroup" then
+		return BUG.SetMade(group)
+	end
+	local F = BUG.factory
+	if F.first or type(group) ~= "table" then
+		return
+	end
+	local check = rawget(_G, "issecurevariable")
+	if type(check) ~= "function" then
+		return
+	end
+	local at = BUG.beganAt and math.floor(GetTime() - BUG.beganAt) or nil
+	local ok, secure, by = pcall(check, group, "name")
+	if not (ok and secure == false) then
+		F.clean, F.cleanAt, F.seen = BUG.WhatName(group), at, (F.seen or 0) + 1
+		local n = BUG.SetNumber(F.clean)   -- (2.1.104: the highest clean number, for BUG.MadeSince)
+		if n and n > (F.cleanTop or -1) then
+			F.cleanTop = n
+		end
+		return
+	end
+	by = tostring(by)
+	local okW, way = pcall(BUG.Way)
+	F.first = {
+		name = BUG.WhatName(group), by = by, at = at, call = method, combat = InCombatLockdown() and true or false,
+		way = okW and way or nil, clean = F.clean, cleanAt = F.cleanAt, seen = F.seen or 0,
+		made = BUG.MadeSince(F.made, F.cleanTop, BUG.WhatName(group)),   -- (2.1.104)
+	}
+	-- (2.1.107) whose each of those sets is right now, where its footer reads: the run that turned the counter named
+	for _, m in ipairs(F.first.made or {}) do
+		local okO, owner, setName = pcall(BUG.SetOwner, m.name)
+		if okO and owner then
+			m.owner, m.now = owner, setName
+		end
+	end
+	F.made = nil
+end
+
+-- (2.1.107; the controller player's three reports of 2026-12-01: in the sessions no Lua error had turned, the last
+-- sets made before the first turned one were the vendor's footer's and one the backpack's footer made at a bag item's
+-- click -- and the report could not say which was made in a run not the game's. A set is asked whose it is only when
+-- the game activates, deactivates or drops it, and the footer of a window that does not show never activates its own:
+-- the backpack's, held under the bag window, is asked at the NEXT click.) Whose a kept set's footer's set is at the
+-- moment the first turned one is found: a set named "<Frame>Footer" is <Frame>.gamepadFooter's `bindings` (the game's
+-- PromptedBindingFooterMixin:RefreshBindingGroup) -- read, never written. A footer made anew since reads its newer
+-- set, so that set's own name is given with it. -> "the game's own" | "<addon>'s", the set's name; nil when no such
+-- footer or set reads
+function BUG.SetOwner(name)
+	if type(name) ~= "string" or Secret(name) then
+		return nil
+	end
+	local base = (name:gsub("_%d+$", "")):match("^(.-)Footer$")
+	local frame = base and base ~= "" and rawget(_G, base) or nil
+	if type(frame) ~= "table" then
+		return nil
+	end
+	local okF, footer = pcall(function() return frame.gamepadFooter end)
+	if not (okF and type(footer) == "table") then
+		return nil
+	end
+	local okS, set = pcall(function() return footer.bindings end)
+	if not (okS and type(set) == "table") then
+		return nil
+	end
+	local check = rawget(_G, "issecurevariable")
+	-- (the footer's own field first: written in the run that made the set; then the set's name, written in its making)
+	local ok, secure, by = pcall(check or error, footer, "bindings")
+	if ok and secure ~= false then
+		ok, secure, by = pcall(check or error, set, "name")
+	end
+	if not ok then
+		return nil
+	end
+	return secure == false and (tostring(by) .. "'s") or "the game's own", BUG.WhatName(set)
+end
+
+-- (2.1.104) the kept sets made after the last of the game's own (`clean`: the highest number seen at the end of a clean
+-- set's name) up to the first that was not (`first`): the run that turned the counter is one of theirs. Every kept one
+-- when no number reads
+function BUG.SetNumber(name)
+	return type(name) == "string" and tonumber(name:match("_(%d+)$")) or nil
+end
+function BUG.MadeSince(made, clean, first)
+	if type(made) ~= "table" then
+		return nil
+	end
+	local from, to = tonumber(clean) or BUG.SetNumber(clean), BUG.SetNumber(first)
+	local out = {}
+	for _, m in ipairs(made) do
+		local n = BUG.SetNumber(m.name)
+		if not (from and to and n) or (n > from and n <= to) then
+			out[#out + 1] = m
+		end
+	end
+	return out
+end
+
+-- the report's lines of it (nil: no set was ever asked)
+function BUG.FactoryLines()
+	local F = BUG.factory
+	local first = F.first
+	if not first then
+		if not F.seen then
+			return nil
+		end
+		return { format("The pad's binding sets: all %d asked were the game's own (the last: %s, %s s in).", F.seen,
+			tostring(F.clean or "?"), tostring(F.cleanAt or "?")) }
+	end
+	local out = { format("The pad's binding sets turned %s's at %s, %s s in, %s (the game's %s); the last of the game's own "
+		.. "before it: %s, %s s in, of %d asked", first.by, first.name, tostring(first.at or "?"),
+		first.combat and "in combat" or "out of combat", first.call, tostring(first.clean or "none"),
+		tostring(first.cleanAt or "?"), first.seen) }
+	for _, line in ipairs(first.way or {}) do
+		out[#out + 1] = "  " .. line
+	end
+	-- (2.1.104) the sets made between, each with where its run began
+	if first.made then
+		out[#out + 1] = format("The sets made after the last of the game's own (%d), each with its way:", #first.made)
+		for _, m in ipairs(first.made) do
+			-- (2.1.107: and whose that footer's set was when the first turned one was found)
+			out[#out + 1] = format("  %s, %s s in%s%s", tostring(m.name), tostring(m.at or "?"), m.combat and ", in combat" or "",
+				m.owner and format("; its footer's set then %s (%s)", tostring(m.owner), tostring(m.now or "?")) or "")
+			for _, line in ipairs(m.way or {}) do
+				out[#out + 1] = "    " .. line
+			end
+		end
+	end
+	return out
+end
 
 -- a frame's name, a binding set's own name, or what it is (never a secret)
 function BUG.WhatName(v)
@@ -1714,7 +1939,85 @@ function BUG.ChatSuspects(check)
 	return out
 end
 
+-- (2.1.81; the controller player's 2.1.79 report, read against the game's own source of that build) Where the loot
+-- window's pad bindings took MelloUI's name: its footer registers three callbacks as it shows (PromptedBindingFooter
+-- ShowAndActivateBindings: EventRegistry's "Gamepad.RefreshFrameFocus", the navigation's "SelectedButtonUpdated" and
+-- "SelectedButtonEnabledStateChanged"), and a registry's RegisterCallback reads its own note of that event
+-- (CallbackRegistry.lua UnregisterCallback: deferredCallbacks[event]) with no barrier -- a note every TriggerEvent of
+-- the event ends by writing (= nil). One of those events fired inside an addon's run leaves the note that addon's,
+-- nil as it is, and the next footer reads it. The notes, asked of the game with every watched call (Look: one that
+-- turns an addon's keeps the call and the way there -- the run that left it), and under "Not the game's" at a block
+BUG.PAD_EVENTS = {
+	{ "SmartNavigation", "SelectedButtonUpdated" }, { "SmartNavigation", "SelectedButtonEnabledStateChanged" },
+	{ "EventRegistry", "Gamepad.RefreshFrameFocus" },
+}
+BUG.PAD_EVENT_NOTES = { "deferredCallbacks", "executingEvents" }
+function BUG.PadEvents(Look)
+	for _, e in ipairs(BUG.PAD_EVENTS) do
+		local reg = rawget(_G, e[1])
+		if type(reg) == "table" then
+			for _, key in ipairs(BUG.PAD_EVENT_NOTES) do
+				local notes = rawget(reg, key)
+				if type(notes) == "table" then
+					Look(format("%s.%s[%s]", e[1], key, e[2]), notes, e[2])
+				end
+			end
+		end
+	end
+end
+
+-- (2.1.84; the controller player's report on 2.1.83, 2026-11-24: the loot window and the chat no longer turned the pad's
+-- state, the game's quest log opened from its ring menu still did -- its footer's bindings written as MelloUI's inside
+-- the game's own focus of its map, and nothing of MelloUI's on that way; read against the game's source of that build
+-- and traced in the simulator with the Gamepad UI forced on, no call of MelloUI's reached the game's pad code at the
+-- open) The note that turns a footer is left EARLIER, by a call of the game's pad code that ran inside an addon's run
+-- (its window manager's entries, its navigation's, a registry slot of a footer's events: BUG.WRITE_HOOKS), and the
+-- game cannot be asked for it afterwards: it is a nil. So the run itself is caught: with each watched call the way
+-- there is read, and a line of MelloUI's on it (this file's own left out) keeps the call, the line and the way -- the
+-- first BUG.RUNS of them a session, each call and line once.
+BUG.RUNS = 6
+BUG.runs = {}
+BUG.runSeen = {}
+BUG.OURS = "AddOns/MelloUI"
+
+-- the first line of MelloUI's own on the way here (nil: none, or no way to read)
+function BUG.Ours()
+	local ok, text = pcall(rawget(_G, "debugstack") or error, 1, 40, 20)
+	if not ok or Secret(text) or type(text) ~= "string" then
+		return nil
+	end
+	for line in text:gmatch("[^\n]+") do
+		if line:find(BUG.OURS, 1, true) and not line:find("Core/Perf.lua", 1, true) then
+			return ((line:gsub("^%s+", "")):gsub("Interface/AddOns/", "")):sub(1, 150)
+		end
+	end
+	return nil
+end
+
+function BUG.Ran(label, method, arg)
+	if #BUG.runs >= BUG.RUNS then
+		return
+	end
+	local ours = BUG.Ours()
+	if not ours then
+		return
+	end
+	local what = format("%s:%s(%s)", label, method, BUG.WhatName(arg))
+	local key = what .. "\t" .. ours
+	if BUG.runSeen[key] then
+		return
+	end
+	BUG.runSeen[key] = true
+	local okW, way = pcall(BUG.Way)
+	BUG.runs[#BUG.runs + 1] = {
+		at = BUG.beganAt and math.floor(GetTime() - BUG.beganAt) or nil,
+		what = what, ours = ours, combat = InCombatLockdown() and true or false,
+		way = okW and way or nil,
+	}
+end
+
 function BUG.Wrote(spec, label, t, method, arg)
+	pcall(BUG.Ran, label, method, arg)
 	if #BUG.writes >= BUG.WRITES then
 		return
 	end
@@ -1750,6 +2053,7 @@ function BUG.Wrote(spec, label, t, method, arg)
 			end
 		end
 	end
+	pcall(BUG.PadEvents, Look)   -- (2.1.81: the registries' notes of the footers' three events)
 	local walk = spec.walk and BUG[spec.walk]
 	if walk then
 		local okN, lines = pcall(walk, check, t, arg)
@@ -1772,11 +2076,15 @@ function BUG.Wrote(spec, label, t, method, arg)
 		end
 	end
 	local okW, way = pcall(BUG.Way)
+	-- (2.1.84) the control the game's pad cursor stood on: the footers ask it what it offers
+	local nav = rawget(_G, "SmartNavigation")
+	local cursor = type(nav) == "table" and rawget(nav, "currentButton") or nil
 	BUG.writes[#BUG.writes + 1] = {
 		at = BUG.beganAt and math.floor(GetTime() - BUG.beganAt) or nil,
 		what = format("%s:%s(%s)", label, method, BUG.WhatName(arg)),
 		values = found, combat = InCombatLockdown() and true or false,
 		way = okW and way or nil,
+		cursor = type(cursor) == "table" and BUG.WhatName(cursor) or nil,
 	}
 end
 
@@ -1795,11 +2103,23 @@ function BUG.HookPad()
 			if type(t) == "table" then
 				spec.hooked = true
 				BUG.padWatched = BUG.padWatched or (BUG.beganAt and math.floor(GetTime() - BUG.beganAt) or 0)
+				local only = spec.only
 				for _, method in ipairs(spec.methods) do
 					if type(t[method]) == "function" then
-						rawHook(t, method, function(_, arg)
-							pcall(BUG.Wrote, spec, label, t, method, arg)
-						end)
+						if spec.factory then
+							-- (2.1.90: a plain function of the game's, its first value the set's group)
+							rawHook(t, method, function(group)
+								pcall(BUG.Factory, method, group)
+							end)
+						else
+							rawHook(t, method, function(_, arg)
+								-- (a table of the game's own with other users: only the calls named, the secret test first)
+								if only and (Secret(arg) or type(arg) ~= "string" or not only[arg]) then
+									return
+								end
+								pcall(BUG.Wrote, spec, label, t, method, arg)
+							end)
+						end
 					end
 				end
 			end
@@ -1812,16 +2132,41 @@ function BUG.WriteLines()
 	if not BUG.padWatched then
 		return nil
 	end
-	if #BUG.writes == 0 then
-		return { format("The Gamepad UI's state: nothing written outside the game since %d s in.", BUG.padWatched) }
-	end
 	local out = {}
+	if #BUG.writes == 0 then
+		out[1] = format("The Gamepad UI's state: nothing written outside the game since %d s in.", BUG.padWatched)
+	end
 	for _, w in ipairs(BUG.writes) do
-		out[#out + 1] = format("The Gamepad UI's state written outside the game, %s s in, %s, by %s: %s", tostring(w.at or "?"),
-			w.combat and "in combat" or "out of combat", w.what, table.concat(w.values, ", "))
+		out[#out + 1] = format("The Gamepad UI's state written outside the game, %s s in, %s, by %s: %s%s", tostring(w.at or "?"),
+			w.combat and "in combat" or "out of combat", w.what, table.concat(w.values, ", "),
+			w.cursor and (" (the pad's cursor on " .. w.cursor .. ")") or "")
 		for _, line in ipairs(w.way or {}) do
 			out[#out + 1] = "  " .. line
 		end
+	end
+	-- (2.1.84) the game's pad code run from MelloUI's own: the runs that can leave a footer's note (BUG.Ran)
+	if #BUG.runs == 0 then
+		out[#out + 1] = format("The game's pad code: none of it run from MelloUI's own since %d s in.", BUG.padWatched)
+	end
+	for _, r in ipairs(BUG.runs) do
+		out[#out + 1] = format("The game's pad code run from MelloUI's own, %s s in, %s: %s, from %s", tostring(r.at or "?"),
+			r.combat and "in combat" or "out of combat", r.what, r.ours)
+		for _, line in ipairs(r.way or {}) do
+			out[#out + 1] = "  " .. line
+		end
+	end
+	-- (2.1.90) the binding sets' factory: where the sets' counter turned an addon's (BUG.Factory)
+	for _, line in ipairs(BUG.FactoryLines() or {}) do
+		out[#out + 1] = line
+	end
+	-- (2.1.114; a stick dead for a moment after the map closed) what the game's stick listener holds each stick for
+	-- now, and the last times it was left waiting around a MelloUI window (MelloUI.Gamepad.StickLines)
+	local pad = rawget(MelloUI, "Gamepad")
+	local okS, sticks = pcall(function()
+		return pad and pad.StickLines and pad.StickLines()
+	end)
+	for _, line in ipairs(okS and sticks or {}) do
+		out[#out + 1] = "The controller's sticks: " .. line
 	end
 	return out
 end
@@ -1874,6 +2219,11 @@ function BUG.NotGames(button)
 	end
 	local bank = rawget(_G, "BankFrame")
 	Fields("BankFrame.BankPanel", type(bank) == "table" and bank.BankPanel or nil)
+	for _, path in ipairs(BUG.INNER) do
+		local outer = rawget(_G, path[1])
+		local inner = type(outer) == "table" and rawget(outer, path[2]) or nil
+		Fields(path[1] .. "." .. path[2], inner)
+	end
 	Fields("button", button)
 	return out
 end
@@ -1987,6 +2337,7 @@ function BUG.Capture(event, addon, func)
 	end
 	local okR, writes = pcall(BUG.WriteLines)
 	local entry = {
+		session = BUG.session,   -- (2.1.104: the short report tells a session's findings once)
 		when = date("%Y-%m-%d %H:%M:%S"),
 		what = event == "ADDON_ACTION_FORBIDDEN" and "forbidden" or "blocked",
 		addon = addon, func = func,
@@ -2014,8 +2365,8 @@ function BUG.Capture(event, addon, func)
 	end
 end
 
--- the report: every kept block, newest first, and the session now
-function BUG.Report()
+-- the whole report: every kept block, newest first, with everything kept, and the session now (/mellobug full)
+function BUG.ReportFull()
 	local L = {}
 	local function add(...)
 		L[#L + 1] = format(...)
@@ -2074,7 +2425,317 @@ function BUG.Report()
 		add("  %s", line)
 	end
 	add("")
-	add("To find the cause: /console taintLog 2, /reload, do what you did; the game writes Logs/taint.log.")
+	add("%s", BUG.TAINT_LOG)
+	return table.concat(L, "\n")
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.104; the controller player, 2026-11-30: "think about the lenght of the report. You cant post the hole report
+-- in fakt of limitation from curse message rules") The report a player can paste into one comment: /mellobug gives
+-- the short one, /mellobug full the whole (a GitHub issue). Each block on one line, its way on one more (the calls
+-- only, the blocked one first, both ends kept); a session's own findings (the pad's state, the values that are not
+-- the game's, the bags, the profiler) told once for the session, not again in each block of it; lists of values
+-- grouped by table ("activeBindings: 40 keys"); sessions past BUG.SHORT_SESSIONS a line a block.
+--------------------------------------------------------------------------------
+BUG.TAINT_LOG = "Best help: type /console taintLog 2, then /reload, play until it happens again, and send the file "
+	.. "World of Warcraft\\_forever_\\Logs\\taint.log (it names the cause outright)."
+BUG.SHORT_TOP, BUG.SHORT_BOTTOM = 4, 4   -- a way's calls kept at each end
+BUG.SHORT_SESSIONS = 2                   -- the newest sessions told with their findings
+BUG.SHORT_WRITES, BUG.SHORT_SETS = 1, 4  -- the pad state's turns, and the sets made before the first turned one
+
+-- one line of a way, short: "[C]: in function 'X'" -> X; "[Blizzard_A/B/File.lua]:29: in function 'F'" ->
+-- File.lua:29 F; MelloUI's keep their folders; "..." for a cut; nil for a line that says nothing ("[C]: ?")
+function BUG.ShortFrame(line)
+	line = tostring(line):gsub("^%s+", "")
+	local c = line:match("^%[C%]: in function '([^']+)'")
+	if c then
+		return c
+	end
+	if line:find("^%[C%]") or line:find("^%[tail call%]") then
+		return nil
+	end
+	if line:find("^%.%.%. %(%d+ lines? left out%)") then
+		return "..."
+	end
+	local path, num, rest = line:match("^%[(.-)%]:(%d+):%s*(.*)$")
+	if not path then
+		path, num, rest = line:match("^([^%[:][^:]*):(%d+):%s*(.*)$")
+	end
+	if not path then
+		return line:sub(1, 60)
+	end
+	path = path:match('^string "(.-)"$') or path
+	local name = path:find("^MelloUI") and path or (path:match("([^/]+)$") or path)
+	local fn = rest:match("in function '([^']+)'")
+	return name .. ":" .. num .. ((fn and fn ~= "?") and (" " .. fn) or "")
+end
+
+-- a way on one line, the blocked call first: "A < B < ... < where the run began"
+function BUG.ShortWay(way, top, bottom)
+	top, bottom = top or BUG.SHORT_TOP, bottom or BUG.SHORT_BOTTOM
+	local frames = {}
+	for _, line in ipairs(type(way) == "table" and way or {}) do
+		local f = BUG.ShortFrame(line)
+		if f and not (f == "..." and frames[#frames] == "...") then
+			frames[#frames + 1] = f
+		end
+	end
+	if #frames > top + bottom + 1 then
+		local cut = {}
+		for i = 1, top do
+			cut[#cut + 1] = frames[i]
+		end
+		cut[#cut + 1] = "..."
+		for i = #frames - bottom + 1, #frames do
+			cut[#cut + 1] = frames[i]
+		end
+		frames = {}
+		for _, f in ipairs(cut) do
+			if not (f == "..." and frames[#frames] == "...") then
+				frames[#frames + 1] = f
+			end
+		end
+	end
+	return table.concat(frames, " < ")
+end
+
+-- "Table.key (Addon)" values grouped: by addon, then by table; three or more keys of one table told as a count
+function BUG.Squash(list)
+	local addons, order = {}, {}
+	for _, item in ipairs(type(list) == "table" and list or {}) do
+		local name, by = tostring(item):match("^(.-) %(([^()]*)%)$")
+		if not name then
+			name, by = tostring(item), "?"
+		end
+		name = (name:gsub("^GamepadSharedUtility%.", ""):gsub("^GamepadMode%.", ""))
+		local a = addons[by]
+		if not a then
+			a = { tables = {}, order = {} }
+			addons[by] = a
+			order[#order + 1] = by
+		end
+		local tbl = name:match("^(.*)%.[^%.]+$") or name
+		local t = a.tables[tbl]
+		if not t then
+			t = {}
+			a.tables[tbl] = t
+			a.order[#a.order + 1] = tbl
+		end
+		t[#t + 1] = name
+	end
+	local parts = {}
+	for _, by in ipairs(order) do
+		local a, items = addons[by], {}
+		for _, tbl in ipairs(a.order) do
+			local t = a.tables[tbl]
+			if #t >= 3 then
+				items[#items + 1] = format("%s: %d keys", tbl, #t)
+			else
+				for _, name in ipairs(t) do
+					items[#items + 1] = name
+				end
+			end
+		end
+		parts[#parts + 1] = by .. ": " .. table.concat(items, ", ")
+	end
+	return table.concat(parts, "; ")
+end
+
+-- a line of the pad's findings (BUG.WriteLines' and BUG.FactoryLines' headings), short
+function BUG.ShortFinding(line)
+	local head, values = line:match("^The Gamepad UI's state written outside the game, (.-%)): (.*)$")
+	if head then
+		local cursor = values:match(" (%(the pad's cursor on .-%))$")
+		if cursor then
+			values = values:sub(1, #values - #cursor - 1)
+		end
+		local list = {}
+		for v in (values .. ", "):gmatch("(.-), ") do
+			list[#list + 1] = v
+		end
+		return format("Pad state turned, %s: %s%s", (head:gsub("GamepadSharedUtility%.", ""):gsub("GamepadMode%.", "")),
+			BUG.Squash(list), cursor and (" " .. cursor) or "")
+	end
+	local at, rest = line:match("^The pad's binding sets turned (.-), (%d+ s in, .*)$")
+	if at then
+		return format("Binding sets turned %s, %s", at, (rest:gsub("; the last of the game's own before it: ", "; the game's own until ")))
+	end
+	return (line:gsub("^The game's pad code: none of it run from MelloUI's own since (%d+) s in%.$",
+		"Pad code run from MelloUI's own: none since %1 s in."))
+end
+
+-- a line of a way kept under a finding: a way's own line ("[...]...", "File.lua:9: ...", "... (n lines left out)")
+local function WayLine(line)
+	return (line:find("^%[") or line:find("^%.%.%. %(") or line:find("^[^%s:]+%.lua:%d+:")) and true or false
+end
+
+-- the pad's findings of a session, short: each heading with its way on one line; the pad state's turns past
+-- BUG.SHORT_WRITES counted; the sets made before the first turned one past BUG.SHORT_SETS left out (the newest kept)
+function BUG.ShortFindings(lines, add)
+	local groups = {}
+	for _, line in ipairs(type(lines) == "table" and lines or {}) do
+		local body = line:match("^    (.*)$") or line:match("^  (.*)$")
+		local deep = line:find("^    ") and true or false
+		if body and WayLine(body) and #groups > 0 then
+			local g = groups[#groups]
+			local sub = deep and g.subs[#g.subs]
+			local into = sub or g
+			into.way[#into.way + 1] = body
+		elseif body and #groups > 0 then
+			local g = groups[#groups]
+			g.subs[#g.subs + 1] = { head = body, way = {} }
+		else
+			groups[#groups + 1] = { head = line, way = {}, subs = {} }
+		end
+	end
+	local writes = 0
+	for _, g in ipairs(groups) do
+		local isWrite = g.head:find("^The Gamepad UI's state written outside the game") and true or false
+		if isWrite then
+			writes = writes + 1
+		end
+		if not isWrite or writes <= BUG.SHORT_WRITES then
+			add("  " .. BUG.ShortFinding(g.head))
+			-- (a turn of the pad's state: the game's own run downstream of the turned sets; its cursor says enough)
+			if #g.way > 0 and not isWrite then
+				add("    way: " .. BUG.ShortWay(g.way, 2, 4))
+			end
+			local from = math.max(1, #g.subs - BUG.SHORT_SETS + 1)
+			if from > 1 then
+				add(format("    (%d older left out)", from - 1))
+			end
+			for i = from, #g.subs do
+				local s = g.subs[i]
+				add("    " .. s.head .. (#s.way > 0 and (": " .. BUG.ShortWay(s.way, 2, 4)) or ""))
+			end
+		end
+	end
+	if writes > BUG.SHORT_WRITES then
+		add(format("  (%d more turns of the pad's state left out: /mellobug full)", writes - BUG.SHORT_WRITES))
+	end
+end
+
+-- which session a kept block came from (older entries had none: told apart by how the session began and its bags)
+local function SessionOf(e)
+	if e.session then
+		return e.session
+	end
+	local made = type(e.made) == "table" and e.made or {}
+	return format("%s|%s|%s", tostring(e.version), tostring(made[1]), tostring(made[2]))
+end
+
+function BUG.Report(full)
+	if full then
+		return BUG.ReportFull()
+	end
+	local L = {}
+	local function add(...)
+		L[#L + 1] = format(...)
+	end
+	local okB, build, buildNo = pcall(GetBuildInfo)
+	add("MelloUI %s, blocked actions (%s), client %s (%s). Short report: /mellobug full has everything.",
+		tostring(MelloUI.version), date("%Y-%m-%d %H:%M"), okB and tostring(build) or "?", okB and tostring(buildNo) or "?")
+	add("%s", BUG.TAINT_LOG)
+	local list = BUG.List() or {}
+	if #list == 0 then
+		add("No blocked action kept. When the game says MelloUI was blocked, type /mellobug right after it.")
+	end
+	-- the sessions in the order their newest block came, each block's number its place in the whole list
+	local sessions, byKey = {}, {}
+	for i, e in ipairs(list) do
+		local key = SessionOf(e)
+		local s = byKey[key]
+		if not s then
+			s = { key = key, entries = {} }
+			byKey[key] = s
+			sessions[#sessions + 1] = s
+		end
+		s.entries[#s.entries + 1] = { i = i, e = e }
+	end
+	for n, s in ipairs(sessions) do
+		local newest = s.entries[1].e
+		local made = type(newest.made) == "table" and newest.made or {}
+		local began = tostring(made[1] or ""):match("^This session began with (.-)%.$")
+		add("")
+		add("Session %d (MelloUI %s%s%s):", n, tostring(newest.version), began and ", began with " or "", began or "")
+		local told = {}   -- [a way, short] = the block that told it
+		for _, item in ipairs(s.entries) do
+			local e = item.e
+			add("%d. %s %s %s%s, %s, %s%s", item.i, tostring(e.when or "?"):sub(6), e.what or "blocked", e.func or "?",
+				(tonumber(e.count) or 1) > 1 and format(" x%d", e.count) or "", e.combat and "in combat" or "out of combat",
+				e.zone or "?", e.gamepad and ", Gamepad UI" or "")
+			-- (each way once a session; an older session's none)
+			if e.way and n <= BUG.SHORT_SESSIONS then
+				local way = BUG.ShortWay(e.way)
+				if told[way] then
+					add("   way: as in %d", told[way])
+				else
+					told[way] = item.i
+					add("   way: %s", way)
+				end
+			end
+		end
+		if n <= BUG.SHORT_SESSIONS then
+			BUG.ShortFindings(newest.writes, add)
+			local values = {}
+			for _, v in ipairs(type(newest.tainted) == "table" and newest.tainted or {}) do
+				values[#values + 1] = v
+			end
+			for _, v in ipairs(type(newest.pad) == "table" and newest.pad or {}) do
+				values[#values + 1] = v
+			end
+			if #values > 0 then
+				add("  Not the game's: %s", BUG.Squash(values))
+			end
+			for i = 2, #made do
+				if not tostring(made[i]):find("^%s") then
+					add("  %s", made[i])
+				end
+			end
+			for _, line in ipairs(type(newest.lines) == "table" and newest.lines or {}) do
+				local perf = tostring(line):gsub("^%s+", "")
+				if perf:find("^This session: ") then
+					add("  %s", perf)
+				end
+			end
+		else
+			-- (an older session: its first finding of the binding sets only)
+			for _, line in ipairs(type(newest.writes) == "table" and newest.writes or {}) do
+				if line:find("^The pad's binding sets") then
+					add("  %s", BUG.ShortFinding(line))
+				end
+			end
+		end
+	end
+	local others = list[1] and list[1].others
+	if type(others) == "table" and #others > 0 then
+		add("")
+		add("Other addons: %s", table.concat(others, ", "))
+	end
+	-- (2.1.107) the Lua errors MelloUI kept out of the game's error window in the Gamepad UI (Core/Gamepad.lua,
+	-- Errors): each with its words and where it was raised -- an error there turns the pad's binding sets
+	local pad = rawget(MelloUI, "Gamepad")
+	local okE, kept = pcall(function()
+		return pad and pad.Errors and pad.Errors.Lines(5) or nil
+	end)
+	if okE and type(kept) == "table" and #kept > 0 then
+		add("")
+		for _, line in ipairs(kept) do
+			add("%s", line)
+		end
+	end
+	-- now: this session's pad findings, when the newest block did not already tell them
+	local okR, writes = pcall(BUG.WriteLines)
+	if okR and type(writes) == "table" and #writes > 0 then
+		local newest = list[1]
+		local told = newest and newest.session ~= nil and newest.session == BUG.session
+			and table.concat(type(newest.writes) == "table" and newest.writes or {}, "\n") == table.concat(writes, "\n")
+		if not told then
+			add("")
+			add("Now, this session:")
+			BUG.ShortFindings(writes, add)
+		end
+	end
 	return table.concat(L, "\n")
 end
 
@@ -2088,6 +2749,7 @@ BUG.frame:SetScript("OnEvent", function(_, event, addon, func)
 		BUG.frame:UnregisterEvent(event)
 		BUG.began = (addon and "a login") or (func and "a reload") or nil
 		BUG.beganAt = GetTime()
+		BUG.session = date("%Y-%m-%d %H:%M:%S")
 		pcall(BUG.HookPad)   -- (only while the Gamepad UI is on)
 		return
 	end
@@ -2107,7 +2769,8 @@ end
 
 SLASH_MELLOBUG1 = "/mellobug"
 SlashCmdList.MELLOBUG = function(msg)
-	if strtrim(msg or ""):lower() == "clear" then
+	local word = strtrim(msg or ""):lower()
+	if word == "clear" then
 		local list = BUG.List()
 		if list then
 			wipe(list)
@@ -2117,5 +2780,6 @@ SlashCmdList.MELLOBUG = function(msg)
 		MelloUI:Print("Blocked actions forgotten.")
 		return
 	end
-	MelloUI:ShowText("Blocked actions", BUG.Report())
+	-- (2.1.104) the short report fits one comment; "full" for everything
+	MelloUI:ShowText("Blocked actions", BUG.Report(word == "full"))
 end

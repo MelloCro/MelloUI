@@ -94,7 +94,9 @@ local T = {
 	COALESCE = 0.25,        -- the live read: at most 4 a second
 	RECORD_WAIT = 0.6,      -- the record this long after the fight, when no update came first
 	RECORD_TRIES = 3,       -- ... tried again a second apart while a value still reads secret
-	SPELLS = 8,             -- your spells kept per fight
+	SPELLS = 8,             -- your spells kept per fight (and each player's of each kind, 2.1.101)
+	DETAIL = 25,            -- (2.1.101) the newest fights keeping every player's spells; older ones their totals only
+	KIND_MAX = 40,          -- (2.1.101) a kind's sources kept per fight at most (Damage To Enemies: every foe hit)
 	HISTORY = 100, HISTORY_MIN = 10, HISTORY_MAX = 200,
 	PINS = 5, PINS_MIN = 2, PINS_MAX = 10,
 	SUMMARY_HOLD = 8,       -- the summary's time in the column after a fight (user, 2026-10-01: "only few seconds
@@ -206,7 +208,7 @@ local M = MelloUI:RegisterModule("Meter", {
 		{ type = "toggle", key = "summary", name = "Fight Summary",
 		  desc = "After a fight, a short summary in the widget column: your damage, DPS and rank. Click it for the full fight." },
 		{ type = "toggle", key = "history", name = "Fight History",
-		  desc = "A window with every fight of this session: damage, healing and your spells. Opens from the chat's buttons." },
+		  desc = "A window with every fight of this session: damage, healing, damage taken, deaths, interrupts and more, and anyone's spells. Opens from the chat's buttons." },
 		{ type = "slider", key = "historySize", name = "Fights Kept", min = T.HISTORY_MIN, max = T.HISTORY_MAX, step = 10,
 		  desc = "How many fights the history keeps. It starts empty at each login." },
 	},
@@ -231,11 +233,25 @@ local function EnumValue(group, name, fallback)
 end
 
 local SESSION_CURRENT = EnumValue("DamageMeterSessionType", "Current", 1)
+-- (2.1.101; sh4dd0w on Discord: "make your Fight Summary window more functional, effectively copying the game's
+-- damage meter ... deaths, dispels, interrupts", the user's pick A of fight_history_sketch) every kind the game
+-- records, the Fight History's tabs and its More list (MeterHistory.lua)
 local KIND = {
 	damage = EnumValue("DamageMeterType", "DamageDone", 0),
 	healing = EnumValue("DamageMeterType", "HealingDone", 2),
+	absorbs = EnumValue("DamageMeterType", "Absorbs", 4),
+	interrupts = EnumValue("DamageMeterType", "Interrupts", 5),
+	dispels = EnumValue("DamageMeterType", "Dispels", 6),
+	taken = EnumValue("DamageMeterType", "DamageTaken", 7),
+	avoidable = EnumValue("DamageMeterType", "AvoidableDamageTaken", 8),
+	deaths = EnumValue("DamageMeterType", "Deaths", 9),
+	enemy = EnumValue("DamageMeterType", "EnemyDamageTaken", 10),
 }
 Meter.KIND = KIND
+-- the kinds a fight's record keeps past damage and healing (fight.kinds), and those counted rather than summed (no
+-- per second: a count of casts, of deaths)
+Meter.OTHER = { "taken", "deaths", "absorbs", "interrupts", "dispels", "avoidable", "enemy" }
+Meter.COUNTS = { interrupts = true, dispels = true, deaths = true }
 
 local function Api(name)
 	local api = _G.C_DamageMeter
@@ -467,7 +483,9 @@ function Meter.RunStats(id)
 	if c then
 		return c
 	end
-	c = { dur = 0, fights = 0, by = {}, first = nil, last = nil }
+	-- (2.1.101) kinds[kind][key] = { v, n, c, me }: each other kind summed over the run's fights that kept it; kept:
+	-- how many of its fights kept the other kinds (one from before 2.1.101 did not)
+	c = { dur = 0, fights = 0, by = {}, first = nil, last = nil, kinds = {}, kept = 0 }
 	for _, f in ipairs(Meter.Fights()) do
 		if f.run == id then
 			c.fights = c.fights + 1
@@ -482,10 +500,50 @@ function Meter.RunStats(id)
 				end
 				e.d, e.h = e.d + (s.d or 0), e.h + (s.h or 0)
 			end
+			if type(f.kinds) == "table" then
+				c.kept = c.kept + 1
+				for kind, list in pairs(f.kinds) do
+					local sums = c.kinds[kind] or {}
+					c.kinds[kind] = sums
+					for _, s in ipairs(list) do
+						local e = sums[s.k]
+						if not e then
+							e = { v = 0, n = s.n, c = s.c, me = s.me }
+							sums[s.k] = e
+						end
+						e.v = e.v + (s.v or 0)
+					end
+				end
+			end
 		end
 	end
 	runCache[id] = c
 	return c
+end
+
+-- (2.1.101) a player's spells of a kind over a run: the fights that kept them added up by spell (and by the creature
+-- named with it), best first; and how many of the run's fights they came from
+function Meter.RunSpells(id, key, kind)
+	local by, list, from = {}, {}, 0
+	for _, f in ipairs(Meter.Fights()) do
+		local mine = f.run == id and type(f.spells) == "table" and f.spells[key]
+		local spells = mine and mine[kind]
+		if spells then
+			from = from + 1
+			for _, sp in ipairs(spells) do
+				local k = sp.id .. ":" .. (sp.cr or "")
+				local e = by[k]
+				if not e then
+					e = { id = sp.id, a = 0, cr = sp.cr }
+					by[k] = e
+					list[#list + 1] = e
+				end
+				e.a = e.a + sp.a
+			end
+		end
+	end
+	sort(list, function(a, b) return a.a > b.a end)
+	return list, from
 end
 
 -- a player's run DPS / HPS (plain), or nil
@@ -624,6 +682,26 @@ local function SpellName(id)
 	end
 	return Text((Ask(_G.GetSpellInfo, id)))
 end
+Meter.SpellName = SpellName
+
+-- (2.1.101) a spell's icon (the question mark when the game has none)
+function Meter.SpellIcon(id)
+	id = Num(id)
+	local C_Spell = _G.C_Spell
+	local icon = id and type(C_Spell) == "table" and C_Spell.GetSpellTexture and Num((Ask(C_Spell.GetSpellTexture, id)))
+	return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- a spell's name with the creature the game names with it ("Bite (Wolf)": a pet's; who cast what hit you)
+function Meter.SpellLabel(sp)
+	local name = SpellName(sp.id) or ("#" .. tostring(sp.id))
+	if sp.cr then
+		local fmt = Text(_G.DAMAGE_METER_SPELL_ENTRY_CREATURE) or "%s (%s)"
+		local ok, joined = pcall(string.format, fmt, name, sp.cr)
+		return ok and joined or name
+	end
+	return name
+end
 
 -- your top spells this fight (a pet's under its own name, as the game says it)
 local function MySpells(guid)
@@ -673,7 +751,7 @@ local function MergedSources(dur)
 			local e = by[key]
 			if not e then
 				e = { k = key, n = Text(src.name) or TEXT.someone, c = Text(src.classFilename), d = 0, h = 0,
-					me = src.isLocalPlayer == true or nil }
+					me = src.isLocalPlayer == true or nil, g = Text(src.sourceGUID), cr = Num(src.sourceCreatureID) }
 				by[key] = e
 				list[#list + 1] = e
 			end
@@ -691,6 +769,89 @@ local function MergedSources(dur)
 	end
 	sort(list, function(a, b) return a.d > b.d end)
 	return list
+end
+
+-- (2.1.101) a kind's sources in the Current session, plain (after a fight): { k, n, c, v (its total: an amount or a
+-- count), r (per second), me, g (GUID), cr (a creature's id)[, t (a death's time into the fight)] }, best first (a
+-- death: first first), T.KIND_MAX at most; a value still secret: that source left out
+local function KindSources(kind, dur)
+	local list = Meter.Sources(KIND[kind])
+	local out = {}
+	for _, src in ipairs(list or {}) do
+		local key, amount = Meter.KeyOf(src), Num(src.totalAmount)
+		if key and amount and amount > 0 then
+			local e = { k = key, n = Text(src.name) or TEXT.someone, c = Text(src.classFilename), v = amount,
+				r = Num(src.amountPerSecond) or (dur > 0 and amount / dur or 0), me = src.isLocalPlayer == true or nil,
+				g = Text(src.sourceGUID), cr = Num(src.sourceCreatureID) }
+			if kind == "deaths" then
+				e.t = Num(src.deathTimeSeconds)
+			end
+			out[#out + 1] = e
+		end
+	end
+	if kind == "deaths" then
+		sort(out, function(a, b) return (a.t or 0) < (b.t or 0) end)
+	else
+		sort(out, function(a, b) return a.v > b.v end)
+	end
+	for i = #out, T.KIND_MAX + 1, -1 do
+		out[i] = nil
+	end
+	return out
+end
+
+-- (2.1.101) a source's spells of a kind, best first, T.SPELLS kept: { id, a, r[, cr (the creature named with it: a
+-- pet's, or who cast what hit them), ok (overkill), dl (it killed)] }; nil when none
+local function SpellsOf(kind, e)
+	local fn = Api("GetCombatSessionSourceFromType")
+	if not (fn and (e.g or e.cr)) then
+		return nil
+	end
+	local ok, src = pcall(fn, SESSION_CURRENT, KIND[kind], e.g, e.cr)
+	local spells = ok and type(src) == "table" and src.combatSpells
+	if type(spells) ~= "table" then
+		return nil
+	end
+	local list = {}
+	for _, sp in ipairs(spells) do
+		local id, a = Num(sp.spellID), Num(sp.totalAmount)
+		if id and a and a > 0 then
+			local creature, over = Text(sp.creatureName), Num(sp.overkillAmount)
+			list[#list + 1] = { id = id, a = a, r = Num(sp.amountPerSecond),
+				cr = (creature and creature ~= "") and creature or nil, ok = (over and over > 0) and over or nil,
+				dl = sp.isDeadly == true or nil }
+		end
+	end
+	if #list == 0 then
+		return nil
+	end
+	sort(list, function(a, b) return a.a > b.a end)
+	for i = #list, T.SPELLS + 1, -1 do
+		list[i] = nil
+	end
+	return list
+end
+
+-- (2.1.101) every source's spells of every kind: spells[key][kind]
+local function AllSpells(fight)
+	local spells = {}
+	local function Each(kind, list, field)
+		for _, e in ipairs(list or {}) do
+			if (field == nil or (e[field] or 0) > 0) then
+				local sp = SpellsOf(kind, e)
+				if sp then
+					spells[e.k] = spells[e.k] or {}
+					spells[e.k][kind] = sp
+				end
+			end
+		end
+	end
+	Each("damage", fight.src, "d")
+	Each("healing", fight.src, "h")
+	for _, kind in ipairs(Meter.OTHER) do
+		Each(kind, fight.kinds[kind])
+	end
+	return spells
 end
 
 local Record   -- (below: the summary and the lines told)
@@ -747,7 +908,12 @@ local function TryRecord()
 		won = dead ~= true,
 		src = sources,
 		sp = MySpells(MyGUID()),
+		kinds = {},
 	}
+	for _, kind in ipairs(Meter.OTHER) do
+		fight.kinds[kind] = KindSources(kind, dur)
+	end
+	fight.spells = AllSpells(fight)
 	fight.run = RunFor(zoneName)
 	Record(fight)
 end
@@ -767,6 +933,13 @@ Record = function(fight)
 	local cap = Num(M.db and M.db.historySize) or T.HISTORY
 	while #fights > cap do
 		tremove(fights, 1)
+	end
+	-- (2.1.101) every player's spells kept for the newest T.DETAIL fights only: the saved file stays small
+	for i = #fights - T.DETAIL, 1, -1 do
+		if fights[i].spells == nil then
+			break
+		end
+		fights[i].spells = nil
 	end
 	wipe(runCache)
 	S.summary, S.summaryAt = fight, GetTime()
@@ -1899,9 +2072,48 @@ function Meter.TestFight()
 		sp = { { n = "Mortal Strike", a = 1020 }, { n = "Auto Attack", a = 690 }, { n = "Rend", a = 412 },
 			{ n = "Heroic Strike", a = 388 } },
 	}
+	Meter.TestKinds(fight, me, dur)
 	fight.run = RunFor(zoneName)
 	Record(fight)
 	MelloUI:Print(TEXT.test)
+end
+
+-- (2.1.101) the made-up fight's other kinds and everyone's spells (the game's spell ids: their names and icons)
+function Meter.TestKinds(fight, me, dur)
+	local key = { me = me.k, Fellaria = "sample:Fellaria", Shadeleaf = "sample:Shadeleaf", Tarnok = "sample:Tarnok",
+		Brightwood = "sample:Brightwood" }
+	local class = { me = me.c, Fellaria = "MAGE", Shadeleaf = "HUNTER", Tarnok = "SHAMAN", Brightwood = "PRIEST" }
+	local function E(who, v, t)
+		return { k = key[who] or ("enemy:" .. who), n = who == "me" and me.n or who, c = class[who], v = v,
+			r = v / dur, me = who == "me" or nil, t = t }
+	end
+	fight.kinds = {
+		taken = { E("me", 1840), E("Tarnok", 1210), E("Brightwood", 980), E("Fellaria", 610), E("Shadeleaf", 420) },
+		deaths = { E("Brightwood", 1, 31) },
+		absorbs = { E("Brightwood", 640) },
+		interrupts = { E("Fellaria", 3), E("me", 2), E("Tarnok", 1) },
+		dispels = { E("Brightwood", 2) },
+		avoidable = { E("me", 180), E("Tarnok", 95) },
+		enemy = { E("Defias Pillager", 8430), E("Defias Looter", 2140) },
+	}
+	local function Sp(id, a, cr, ok, dl)
+		return { id = id, a = a, r = a / dur, cr = cr, ok = ok, dl = dl }
+	end
+	local foe = "Defias Pillager"
+	fight.spells = {
+		[key.me] = { damage = { Sp(12294, 1020), Sp(6603, 690), Sp(772, 412), Sp(78, 388) },
+			taken = { Sp(78, 920, foe), Sp(6603, 610, foe), Sp(133, 310, foe) }, interrupts = { Sp(6552, 2) },
+			avoidable = { Sp(6343, 180, foe) } },
+		[key.Fellaria] = { damage = { Sp(116, 1106), Sp(133, 604), Sp(2136, 288), Sp(5143, 126), Sp(120, 60) },
+			taken = { Sp(6603, 610, foe) }, interrupts = { Sp(2139, 3) } },
+		[key.Shadeleaf] = { damage = { Sp(3044, 1012), Sp(1978, 534), Sp(75, 400) }, taken = { Sp(6603, 420, foe) } },
+		[key.Tarnok] = { damage = { Sp(403, 802), Sp(8042, 600) }, healing = { Sp(331, 120) },
+			taken = { Sp(78, 700, foe), Sp(772, 510, foe) }, interrupts = { Sp(8042, 1) }, avoidable = { Sp(6343, 95, foe) } },
+		[key.Brightwood] = { damage = { Sp(585, 388) }, healing = { Sp(2061, 1560), Sp(2054, 790), Sp(139, 384) },
+			taken = { Sp(78, 412, foe, 88, true), Sp(772, 230, foe), Sp(6603, 180, foe), Sp(6343, 96, foe) },
+			deaths = { Sp(78, 412, foe, 88, true), Sp(772, 230, foe), Sp(6603, 180, foe) },
+			absorbs = { Sp(17, 640) }, dispels = { Sp(527, 2) } },
+	}
 end
 
 -- /mello meter test

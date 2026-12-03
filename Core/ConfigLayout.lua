@@ -106,18 +106,62 @@ L.SECTIONS = { "General", "Look", "Text", "Layout", "Behaviour", "Sound", "Text-
 L.groups = {
 	{ entries = { "Home" } },
 	{ title = "The look", icon = "cat_look", entries = { "Look", "Windows", "Fader", "Animations", "Oldschool" } },
-	{ title = "Frames and bars", icon = "cat_frames", entries = { "UnitGroupFrames", "Nameplates", "ActionBars", "Minimap",
-		"BarsMeters" } },
 	-- (2.1.30; the user, 2026-11-09: "navigating those settings to switch them from Default to Custom ones is a
-	-- nightmare, i want 1 dedicated category, on the Left side of the Configurator, Buffs & Debuffs")
-	{ title = "Buffs & Debuffs", icon = "cat_frames", entries = { "Buffs" } },
-	{ title = "Chat", icon = "cat_chat", entries = { "Chat" } },
-	{ title = "Quests and travel", icon = "cat_quests", entries = { "QuestTracker", "QuestList", "Route", "Map" } },
+	-- nightmare, i want 1 dedicated category, on the Left side of the Configurator, Buffs & Debuffs" -- a page of its
+	-- own in the side list)
+	-- (2.1.84; the user, 2026-11-24, of Buffs & Debuffs, Chat and Quality of Life each standing as a category of one
+	-- page -- 2.1.52's pick "B: as categories": "Make them plain rows inside") plain entries of their neighbouring
+	-- groups: Buffs & Debuffs and Chat of Frames and bars, Quality of Life of Quests and travel. (A group of one page
+	-- would still be drawn as a category: RailGroups, W.NavRail's `category` -- none stands here now)
+	{ title = "Frames and bars", icon = "cat_frames", entries = { "UnitGroupFrames", "Nameplates", "ActionBars", "Minimap",
+		"BarsMeters", "Buffs", "Chat" } },
 	-- (1.2.4, the configurator shell -- the user, 2026-10-27: "11 tabs is fine, build the Quality of Life page")
-	{ title = "Quality of life", icon = "cat_look", entries = { "QualityOfLife" } },
+	{ title = "Quests and travel", icon = "cat_quests", entries = { "QuestTracker", "QuestList", "Route", "Map",
+		"QualityOfLife" } },
 	{ title = "Sound", icon = "cat_sound", entries = { "VoiceOver", "CustomSounds" } },
 	{ entries = { "Profiles" } },
 }
+
+-- (2.1.84, the feature bar -- the user's pick A of the switches sketch, 2026-11-24, docs/plans/
+-- config-switches-sidelist.md: "one bar on top of every tab that is a feature", in place of the three places a
+-- feature's switch stood in: the page's header, a tab's first row, a row inside a frame's own settings) a tab's own
+-- switch: [page][tab] = the setting -- its R line stays (a search finds it, a reset reaches it), its row is not made:
+-- the bar on top of the tab is its place (Core/Config.lua's CONFIG.Bar). A tab not named here shows its page's own
+-- switch there (the page's `module`), or no bar at all.
+do
+	local UF, NP, AB = "UIModifications.qol_UnitFrames", "UIModifications.qol_Nameplates", "ActionBars.!enabled"
+	local GF = "GroupFrames.!enabled"
+	L.bars = {
+		UnitGroupFrames = { ["player:element"] = UF, ["target:element"] = UF, ["focus:element"] = UF,
+			["pet:element"] = UF, ["party:element"] = GF, ["raid:element"] = GF,
+			["personal:element"] = "PersonalDisplay.!enabled" },
+		Nameplates = { ["enemies:element"] = NP, ["npcs:element"] = NP, ["friendly:element"] = NP,
+			["objects:element"] = "Sparkles.!enabled" },
+		ActionBars = { ["actionbars:element"] = AB, ["menubags:element"] = AB, ["xprep:element"] = AB,
+			["swing:element"] = "SwingTimers.!enabled" },
+		Minimap = { ["services:element"] = "Services.!enabled" },
+		BarsMeters = { ["Damage Meter"] = "Meter.!enabled" },
+		Buffs = { ["Your Buffs"] = "Auras.player" },
+		Chat = { ["Chat Frame"] = "UIModifications.qol_Chat" },
+		Map = { ["Dungeon Info"] = "DungeonInfo.!enabled" },
+		QualityOfLife = { Vendor = "UIModifications.qol_Vendor", Restock = "Restock.!enabled",
+			["Combat Text"] = "CombatText.!enabled", Gains = "Gains.!enabled",
+			["Error Messages"] = "UIModifications.qol_ErrorFilter", Reminders = "Reminders.!enabled",
+			Widgets = "Widgets.!enabled", Mail = "MailRecipients.!enabled", ["Role Picker"] = "RolePicker.!enabled",
+			["FPS / Latency"] = "UIModifications.qol_Stats", Tooltip = "UIModifications.qol_Tooltip" },
+	}
+	-- the bar's one line where the setting's own first sentence is too long for it (the whole text stays the
+	-- switch's tooltip): [the setting] = the line; a page's own switch by "<Module>.!enabled"
+	L.barLines = {
+		["UIModifications.!enabled"] = "MelloUI's interface features: Unit Frames, Nameplates, Chat, Tooltip, Fonts, "
+			.. "Dark Mode, Bar Textures and more.",
+		[UF] = "MelloUI on the unit frames: yours, your target's, focus's and pet's, with everything on them.",
+		[NP] = "Everything MelloUI puts on the game's nameplates: sizes, texts, your debuffs, the cast bar.",
+		[AB] = "MelloUI on the bars: its own action, stance and pet bars, micro menu, bag bar and experience bars.",
+		["MailRecipients.!enabled"] = "A button beside the mailbox's To field lists your characters and your friends' "
+			.. "to pick from.",
+	}
+end
 
 L.pages = {
 	Home = { title = "Home", own = true },
@@ -132,7 +176,7 @@ L.pages = {
 		-- (1.2.4, Look's homes: every font and every bar texture, background and border here, a card per part of the
 		-- interface after the tab's own sections -- Core/Config.lua's Lay.Card; the frames' pages link here)
 		cards = { Fonts = { "Unit Frames", "Party & Raid", "Buffs & Debuffs", "Personal Display", "Quest Tracker",
-			"Combat Text", "FPS / Latency" }, Textures = { "Bars", "Backgrounds", "Borders" },
+			"FPS / Latency" }, Textures = { "Bars", "Backgrounds", "Borders" },   -- (2.1.85: Combat Text's size in its own tab)
 			Colours = { "Class Colours", "Power Colours", "NPC Colours" } } },
 	-- (1.0, the user, 2026-10-20: "once you disable MelloUI_OldSchool, the "Window" category disappears from the
 	-- Configurator, but that means that people cant configure their Bag anymore") made with or without
@@ -252,7 +296,10 @@ L.pages = {
 			-- (`stage`: the enemy plate's sample, Modules/Nameplates.lua's 'nameplate' kind; 2.1.24, the Nameplate
 			-- Designer, the user's picks C A A B: everything shown at once -- your target's parts too, no states --
 			-- the name, the CC icon, the quest icon and the swing badge dragged to a place, the rest picked)
-			{ key = "enemies", label = "Enemies", line = "Enemies' and NPCs' plates",
+			-- (2.1.83; a player on Discord: "under enemy tab should only effect enemies ... i dont see a setting for
+			-- general npc nameplates or only friendly nameplates"; the user: "we need a preview window for friendly npc
+			-- and friendly player nameplates") three kinds of plate, each its own preview, places and sizes
+			{ key = "enemies", label = "Enemies", line = "The plates of everything you can attack",
 				stage = { kind = "nameplate", pick = "enemy" }, parts = {
 				{ key = "name", label = "Name", stage = "name" }, { key = "health", label = "Health bar", stage = "health" },
 				{ key = "healthtext", label = "Health number", stage = "healthtext" },   -- (2.1.70: the game's numbers)
@@ -265,16 +312,29 @@ L.pages = {
 				-- (2.1.53; the user: "i have no options to resize the height of the Cast bar") its own tab: its height,
 				-- its Show and its Place
 				{ key = "cast", label = "Cast bar", stage = "cast" } } },
-			-- (`sample`: Party Markers' own medallion sample in the slot -- Modules/PartyMarkers.lua's corner kind)
-			{ key = "friendly", label = "Friendly players", line = "A class medallion over friendly players' names, in the open world",
-				sample = { kind = "partymarker", pick = "marker" },
-				parts = { { key = "medallion", label = "Medallion" }, { key = "role", label = "Role ring" } } },
+			-- (2.1.83) a friendly NPC's plate: the parts the game's friendly plate has, each this kind's own
+			{ key = "npcs", label = "Friendly NPCs", line = "Friendly NPCs' plates",
+				stage = { kind = "nameplate", pick = "npc" }, parts = {
+				{ key = "name", label = "Name", stage = "name" }, { key = "health", label = "Health bar", stage = "health" },
+				{ key = "healthtext", label = "Health number", stage = "healthtext" },
+				{ key = "healthpct", label = "Health percent", stage = "healthpct" },
+				{ key = "cast", label = "Cast bar", stage = "cast" } } },
+			-- (2.1.83: a friendly player's plate on the stage, Party Markers' medallion over its name -- before, the
+			-- medallion alone in the slot, Modules/PartyMarkers.lua's corner kind)
+			{ key = "friendly", label = "Friendly players", line = "Friendly players' plates, and the class medallion over their names in the open world",
+				stage = { kind = "nameplate", pick = "ally" }, parts = {
+				{ key = "name", label = "Name", stage = "name" }, { key = "health", label = "Health bar", stage = "health" },
+				{ key = "healthtext", label = "Health number", stage = "healthtext" },
+				{ key = "healthpct", label = "Health percent", stage = "healthpct" },
+				{ key = "cast", label = "Cast bar", stage = "cast" },
+				{ key = "medallion", label = "Medallion", stage = "medallion" }, { key = "role", label = "Role ring", stage = "role" } } },
 			{ key = "objects", label = "Objects", line = "The sparkle on quest items and the glints over veins, herbs and quest objects" },
 		} },
 	-- (one look stage G, the user's yes of 2026-10-16 to docs/plans/onelook-designer/bars-audit.md: one designer
 	-- for the bars -- RECOMMENDED.md section 3) the action bars, the micro menu and the bag bar, your cast bar, the
 	-- swing timers, the XP and reputation bars and the game's Cooldown Manager; the painted action bar skin's rows
-	-- are Oldschool's. `locked`: a part with nothing to set yet (listed, not opened: Q11)
+	-- are Oldschool's. `locked`: a part with nothing to set yet (2.1.84: left out of the Parts list; with `listed`
+	-- kept there, dimmed -- its line says where its settings are)
 	ActionBars = { title = "Bars", icon = "module:ActionBarPanel", set = "page_bars", designer = true,
 		flavour = "Your bars: pick one, click a part of it, change it.",
 		-- (0.19.9) MelloUI's own Keybind Mode in the header (its button: Core/Config.lua KEYBIND_MODE)
@@ -319,8 +379,8 @@ L.pages = {
 		elements = {
 			{ key = "minimap", label = "Minimap", line = "The map, its size and its border",
 				parts = { { key = "coords", label = "Coordinates" }, { key = "border", label = "Border" },
-				{ key = "route", label = "Route trail", locked = "Its settings: Route (Quests and travel)" },
-				{ key = "marks", label = "Objective marks", locked = "Its settings: Quest List, its Map tab" } } },
+				{ key = "route", label = "Route trail", locked = "Its settings: Route (Quests and travel)", listed = true },
+				{ key = "marks", label = "Objective marks", locked = "Its settings: Quest List, its Map tab", listed = true } } },
 			{ key = "services", label = "Services", module = "Services", line = "The Services bar under the map",
 				parts = { { key = "button", label = "Services button" }, { key = "tray", label = "Tray" } } },
 		} },
@@ -357,14 +417,35 @@ L.pages = {
 	Map = { title = "Map", icon = "Interface\\Icons\\INV_Misc_Map_01", set = "page_map", module = "Map",
 		tabs = { "Map", "Dungeon Info" } },
 	-- (1.2.4, the configurator shell; the user, 2026-10-27: "11 tabs is fine, build the Quality of Life page") the
-	-- small helpers one page, in the sketch's order: Automation's tabs (one look stage H: the vendor's repairs and
-	-- sales, the restock list, the quests' automatic accept and hand-in), Screen Text's (the notices, the floating
-	-- combat numbers, Gains, the red error messages), Reminders & Widgets' and the tooltip's. No header switch: the
-	-- page holds many modules, each tab's first row its module's switch
-	QualityOfLife = { title = "Quality of Life", icon = "module:Vendor", set = "page_automation",
-		flavour = "The small helpers, a tab each: the vendor, your restock list and quests done for you, the text in the middle of the screen, the reminders and widgets, FPS / latency and the tooltip.",
-		tabs = { "Vendor", "Restock", "Quests", "Notices", "Combat Text", "Gains", "Error Messages", "Reminders", "Widgets",
-			"Role Picker", "Mail", "FPS / Latency", "Tooltip" } },
+	-- small helpers one page: Automation's (one look stage H: the vendor's repairs and sales, the restock list, the
+	-- quests' automatic accept and hand-in), Screen Text's (the notices, the floating combat numbers, Gains, the red
+	-- error messages), Reminders & Widgets' and the tooltip's.
+	-- (2.1.84; the user's pick A of the Quality of Life sketch, 2026-11-24: "Your recomendation" -- docs/plans/
+	-- configurator-points-3-7.md) four tabs for the twelve it had: a group each, one scroll with a block per helper
+	-- under the helper's own head -- its switch (the layout's `bars`), its name and one line (`blockBars`) -- the way
+	-- a frame's tab holds its parts: a designer of groups. "Jump to" lists a group's helpers (`partsLabel`; none for
+	-- a group of one). A helper's `tab` is the name its R lines, the bars and the /mello words know it by; `line`
+	-- what a helper without a switch of its own says of itself
+	QualityOfLife = { title = "Quality of Life", icon = "module:Vendor", set = "page_automation", designer = true,
+		partsLabel = "Jump to:", blockBars = true,
+		flavour = "The small helpers, in four groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, and the tooltip.",
+		elements = {
+			{ key = "automation", label = "Automation", parts = {
+				{ key = "vendor", label = "Vendor", tab = "Vendor" }, { key = "restock", label = "Restock", tab = "Restock" },
+				{ key = "quests", label = "Quests", tab = "Quests", line = "Accepts and hands in quests for you." },
+				{ key = "rolepicker", label = "Role Picker", tab = "Role Picker" },
+				{ key = "mail", label = "Mail", tab = "Mail" } } },
+			{ key = "screen", label = "On screen", parts = {
+				{ key = "notices", label = "Notices", tab = "Notices",
+					line = "MelloUI's own notices: on screen, in chat, and their sound." },
+				{ key = "combattext", label = "Combat Text", tab = "Combat Text" },
+				{ key = "gains", label = "Gains", tab = "Gains" },
+				{ key = "errors", label = "Error Messages", tab = "Error Messages" } } },
+			{ key = "reminders", label = "Reminders and widgets", parts = {
+				{ key = "reminders", label = "Reminders", tab = "Reminders" },
+				{ key = "widgets", label = "Widgets", tab = "Widgets" },
+				{ key = "stats", label = "FPS / Latency", tab = "FPS / Latency" } } },
+			{ key = "tooltip", label = "Tooltip", parts = { { key = "tooltip", label = "Tooltip", tab = "Tooltip" } } } } },
 	VoiceOver = { title = "Voice Over", icon = "module:VoiceOver", set = "page_voice", module = "VoiceOver",
 		tabs = { "Reading", "Voices", "Sound Packs", "Widget" } },
 	CustomSounds = { title = "Custom Sounds", icon = "module:CustomSounds", set = "page_sounds", module = "CustomSounds",
@@ -384,10 +465,10 @@ L.words = {
 	qualityoflife = { "QualityOfLife" },
 	qol = { "QualityOfLife" },
 	dungeoninfo = { "Map", "Dungeon Info" },   -- (Suggestion 1 point 9: a tab of Map)
-	automation = { "QualityOfLife", "Vendor" },
-	screentext = { "QualityOfLife", "Notices" },
+	automation = { "QualityOfLife", "automation:element" },   -- (2.1.84: Quality of Life's four group tabs)
+	screentext = { "QualityOfLife", "screen:element" },
 	reminders = { "QualityOfLife", "Reminders" },
-	remindersandwidgets = { "QualityOfLife", "Reminders" },
+	remindersandwidgets = { "QualityOfLife", "reminders:element" },
 	tooltip = { "QualityOfLife", "Tooltip" },
 	fade = { "Fader", "General" },
 	animation = { "Animations" },   -- (2.1.20)
@@ -561,10 +642,10 @@ function L.Define(R, Link)
 	R("Oldschool", "Borders", "Look", "UIModifications.barBorder", { picture = true })
 	-- (0.19.1, the user 2026-10-04: "all border customization into Borders tab": the borders each element's page
 	-- had, here with the kit's; each of those pages links its own)
-	R("Oldschool", "Borders", "Look", "UIModifications.nameplateBorder", { picture = true })
+	-- (2.1.85; the user, 2026-11-24, of this tab: "what is safe to remove?") Nameplate Border and Level Orb have no
+	-- row any more: a Frame Set's painting covers both (the kinds `fixed`, MelloUI_Oldschool's KitPainted.lua and
+	-- KitBordersPainted.lua); the link to the Minimap's Square Border is gone too (its row is on the Minimap page)
 	R("Oldschool", "Borders", "Look", "UIModifications.roundBorder", { picture = true })
-	-- (0.20.1: the level orb's look, the RPG pack's stone badge a choice -- Modules/KitBorders.lua)
-	R("Oldschool", "Borders", "Look", "UIModifications.levelOrb", { picture = true })
 	R("Oldschool", "Borders", "Look", "UIModifications.auraBorder", { picture = true })
 	-- (0.19.8, the border library's first own row: Modules/KitBorders.lua; worn under the raid frames' skin)
 	R("Oldschool", "Borders", "Look", "UIModifications.raidFrameBorder", { picture = true,
@@ -604,12 +685,7 @@ function L.Define(R, Link)
 	-- (0.20.1) Numbers Over Enemies only where the client has the cvar it writes (the user, 2026-10-10: this
 	-- client has none, the slider moved nothing and Combat Text reads the same cvar): else left out on purpose
 	-- (2026-10-30: Forever's is WorldTextScale_v2; Tweaks' MelloUI.WorldTextCVar finds the client's own name)
-	local hasWorldText = MelloUI.WorldTextCVar and MelloUI.WorldTextCVar() ~= nil
-	if hasWorldText then
-		R("QualityOfLife", "Combat Text", "Text", "Tweaks.worldTextScale")
-	else
-		L.unplaced["Tweaks.worldTextScale"] = "this client has no WorldTextScale cvar: the slider would move nothing"
-	end
+	-- (2.1.85: its row with Combat Text's own, below -- after the two sizes of MelloUI's texts)
 	R("Look", "Fonts", "Advanced", "Fonts.fontText")
 	R("Look", "Fonts", "Advanced", "Fonts.fontChat")
 	R("Look", "Fonts", "Advanced", "Fonts.fontTitle")
@@ -706,6 +782,7 @@ function L.Define(R, Link)
 	-- (0.21.1, the user: "modification to bank aswell" -- the bank by kind, inside the game's bank window: its switch on
 	-- the Bank pick, beside the bank's look; the kinds are the bags' Kinds list)
 	R("Windows", "Windows", "General", { BankPanel = "BagWindow.bank" }, { free = true })
+	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true })   -- (2.1.109: Deposit By Kind)
 	R("Windows", "Windows", "Look", { from = "windows" }, { name = "Painted Skin" })
 	-- (0.19.4, the options audit: under the whole window's parchment the character window's body is its own stone)
 	R("Windows", "Windows", "Look", { CharacterPanel = "CharacterPanel.windowBackground", BackpackPanel = "BackpackPanel.windowBackground", BankPanel = "BackpackPanel.windowBackground" }, { name = "Window Background", picture = true,
@@ -718,6 +795,7 @@ function L.Define(R, Link)
 	R("Windows", "Windows", "Look", { BackpackPanel = "Tweaks.greyJunk", BankPanel = "Tweaks.greyJunk", GuildBankPanel = "Tweaks.greyJunk" }, { name = "Grey Out Junk" })
 	-- (2.1.26, the user's pick 1B of bag_special_kinds_sketch) the bag window by kind's: a special bag's slots in its colour
 	R("Windows", "Windows", "Look", { BackpackPanel = "BagWindow.specialBags", BankPanel = "BagWindow.specialBags" }, { free = true })
+	R("Windows", "Windows", "Look", { BackpackPanel = "BagWindow.currencies" }, { free = true })   -- (2.1.100: Nixxen)
 	R("Windows", "Windows", "Layout", { BackpackPanel = "Tweaks.bagSlotsOnBags" }, { name = "Bag Slots On Bag Window" })
 	-- (2.1.40, reagentWithBags: the Reagent Bag in the bags' one view, after Fold Empty Slots, whose Empty it joins)
 	for _, key in ipairs({ "columns", "itemSize", "foldEmpty", "reagentWithBags", "sortBy" }) do
@@ -734,6 +812,8 @@ function L.Define(R, Link)
 	-- (0.22.0, a player's request: the split box's mouse wheel and ½, Tweaks' -- either look)
 	R("Windows", "Windows", "Behaviour", { StackSplitPanel = "Tweaks.splitWheel" })
 	R("Windows", "Windows", "Behaviour", { StackSplitPanel = "Tweaks.splitHalf" })
+	-- (2.1.108: Create Several, the count beside Create for a recipe that needs no reagents)
+	R("Windows", "Windows", "Behaviour", { ProfessionsPanel = "Tweaks.craftSeveral" })
 	-- (0.19.4, the options audit: UI Modifications' own, working without the
 	-- Fader, so here, not under the Fader's switch; the Fader links it)
 
@@ -768,6 +848,8 @@ function L.Define(R, Link)
 	UGF(GAME4, "General", "UIModifications.qol_UnitFrames", { plus = "Party portraits" })
 	-- (2.1.13; the user, 2026-11-07: "we are missing the unitframe of target of target in every single theme")
 	R("UnitGroupFrames", "target:element", "General", "UnitFrames.targetOfTarget")
+	-- (2.1.95; the user, 2026-11-28: "an option to detach the target cast bar and move it freely")
+	R("UnitGroupFrames", "target:element", "Layout", "UnitFrames.detachTargetCast")
 	-- (one look Q9: Class Icons' master folded -- Player Portraits is its switch, first in General)
 	UGF({ "player:portrait", "target:portrait", "focus:portrait" }, "General", "ClassIcons.portraits", { plus = "Party portraits" })
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.UnitFramePanel", { name = "Unit Frames" })
@@ -785,9 +867,11 @@ function L.Define(R, Link)
 	-- (1.2.4: the portraits' alone -- asleep while the party wears the raid frames)
 	R("UnitGroupFrames", "party:element", "Layout", "UnitFrames.partyFlip", { when = { all = { UF,
 		{ key = "GroupFrames.partyStyle", value = "party" } }, line = "Only with Party Frames (Portraits), not the painted unit frames" } })
-	UGF({ "player:combat", "target:combat", "focus:combat", "pet:combat" }, "Look", "UnitFrames.hideCombatGlow", { when = UF, plus = "Party portraits" })
-	UGF({ "player:status", "pet:status" }, "Look", "UnitFrames.hideStatusGlow", { when = UF })
-	UGF({ "player:pvp", "target:pvp", "focus:pvp" }, "Look", "UnitFrames.hidePvPBadge", { when = UF })
+	-- (2.1.84; the user, 2026-11-24, of the designers' Parts list: "Yes show them") `asShow`: the toggle hides its
+	-- part -- beside a stage the part's Show in the Parts list is this setting, mirrored, and it has no row there
+	UGF({ "player:combat", "target:combat", "focus:combat", "pet:combat" }, "Look", "UnitFrames.hideCombatGlow", { when = UF, plus = "Party portraits", asShow = true })
+	UGF({ "player:status", "pet:status" }, "Look", "UnitFrames.hideStatusGlow", { when = UF, asShow = true })
+	UGF({ "player:pvp", "target:pvp", "focus:pvp" }, "Look", "UnitFrames.hidePvPBadge", { when = UF, asShow = true })
 	-- (1.2.4, fr-05; the user, 2026-10-28: "the option to hide the incoming heals numbers on my own Player Unitframe")
 	UGF({ "player:portrait" }, "Look", "UnitFrames.hideHealNumbers", { when = UF })
 	-- (2.1.61: Druid Forms on the player frame -- in every look, the painted unit frames too. In General, not beside
@@ -910,9 +994,11 @@ function L.Define(R, Link)
 	-- Enemies: Nameplate Tweaks (the Nameplates module's switch) first, Dark Mode; each part's own rows
 	-- (2.1.6: the Nameplates area's switch -- MelloUI.Area: everything MelloUI puts on a plate, friends' too)
 	R("Nameplates", "enemies:element", "General", "UIModifications.qol_Nameplates",
-		{ shared = "also Friendly players", sharedWith = { "Friendly players" } })
+		{ shared = "also Friendly NPCs and Friendly players", sharedWith = { "Friendly NPCs", "Friendly players" } })
+	R("Nameplates", "npcs:element", "General", "UIModifications.qol_Nameplates",   -- (2.1.83)
+		{ shared = "also Enemies and Friendly players", sharedWith = { "Enemies", "Friendly players" } })
 	R("Nameplates", "friendly:element", "General", "UIModifications.qol_Nameplates",
-		{ shared = "also Enemies", sharedWith = { "Enemies" } })
+		{ shared = "also Enemies and Friendly NPCs", sharedWith = { "Enemies", "Friendly NPCs" } })
 	R("Look", "Textures", "Look", "BarTextures.nameplatesTexture", { name = "Nameplates", card = "Bars", gate = NP_AREA })
 	Link("Nameplates", "enemies:health", "Look", "BarTextures.nameplatesTexture", "Bar Texture")
 	R("Nameplates", "enemies:element", "Behaviour", "Nameplates.hover")   -- (1.2.4: every plate's, the user)
@@ -932,10 +1018,15 @@ function L.Define(R, Link)
 	R("Nameplates", "enemies:healthpct", "Text", "Nameplates.healthPctSize", { name = "Size" })
 	R("Nameplates", "enemies:healthpct", "Layout", "Nameplates.healthPercentBeside")
 	R("Nameplates", "enemies:name", "Text", "Nameplates.nameSize", { name = "Size" })
+	-- (2.1.88; the user: "the names on nameplates in class colour ... Yes add it") enemy players'; the friendly
+	-- players' own switch on their tab, below
+	R("Nameplates", "enemies:name", "Look", "Nameplates.classNames")
 	R("Nameplates", "enemies:health", "Layout", "Nameplates.plateSize")
 	R("Nameplates", "enemies:health", "Layout", "Nameplates.plateWidth")
 	R("Nameplates", "enemies:health", "Layout", "Nameplates.plateHeight")
 	R("Nameplates", "enemies:threat", "General", "Nameplates.threatLine")
+	-- (2.1.102; Wolvegrimm: the threat line and colours for pet classes, solo) both the line's and the colours'
+	R("Nameplates", "enemies:threat", "General", "Nameplates.threatPet")
 	R("Nameplates", "enemies:combo", "General", "Nameplates.comboPoints")
 	R("Nameplates", "enemies:combo", "Layout", "Nameplates.comboSize")   -- (under its switch: the user, 2026-10-04)
 	-- (2.1.52: their offsets move them only at the code's own place -- asleep once the preview gave them a place of
@@ -962,8 +1053,27 @@ function L.Define(R, Link)
 			{ when = { key = "Auras.nameplates", value = true, line = "Only with Your Debuffs on" } })
 	end
 	R("Nameplates", "enemies:swing", "Layout", "Nameplates.swingSize")   -- (2.1.19: the user, 50 - 200 %)
+	-- (2.1.107; Wolvegrimm: "cast timer on target nameplate") Cast Timer, each kind's own on its Cast bar tab
+	R("Nameplates", "enemies:cast", "Text", "Nameplates.castTimer")
 	R("Nameplates", "enemies:cast", "Layout", "Nameplates.castHeight", { name = "Height" })   -- (2.1.53: the user)
 	R("Nameplates", "enemies:auras", "General", "CooldownText.nameplates", { gate = NP_AREA })   -- (the Bars audit: Cooldown Timers' switch here)
+	-- (2.1.83) Friendly NPCs and Friendly players: each kind's own sizes (Modules/Nameplates.lua's M.KIND_OPTS under
+	-- the kind's name), on the tabs the enemy's stand on
+	for _, k in ipairs({ { "npcs", "npc" }, { "friendly", "ally" } }) do
+		local el, p = k[1], "Nameplates." .. k[2]
+		R("Nameplates", el .. ":name", "Text", p .. "NameSize", { name = "Size" })
+		R("Nameplates", el .. ":health", "Layout", p .. "PlateSize", { name = "Own Plate Size" })
+		R("Nameplates", el .. ":health", "Layout", p .. "PlateWidth", { name = "Plate Width" })
+		R("Nameplates", el .. ":health", "Layout", p .. "PlateHeight", { name = "Plate Height" })
+		-- (2.1.83; the user: "some option for the health bar 'Hide when full HP'")
+		R("Nameplates", el .. ":health", "Behaviour", p .. "HideFull", { name = "Hide At Full Health" })
+		R("Nameplates", el .. ":healthtext", "Text", p .. "HealthTextSize", { name = "Size" })
+		R("Nameplates", el .. ":healthpct", "Text", p .. "HealthPctSize", { name = "Size" })
+		R("Nameplates", el .. ":healthpct", "Layout", p .. "HealthPercentBeside", { name = "Percent Beside The Bar" })
+		R("Nameplates", el .. ":cast", "Text", p .. "CastTimer", { name = "Cast Timer" })   -- (2.1.107)
+		R("Nameplates", el .. ":cast", "Layout", p .. "CastHeight", { name = "Height" })
+	end
+	R("Nameplates", "friendly:name", "Look", "Nameplates.allyClassNames", { name = "Class Coloured Player Names" })   -- (2.1.88)
 	-- Friendly players: Party Markers' switch first
 	R("Nameplates", "friendly:element", "General", "PartyMarkers.!enabled", { name = "Party Markers", gate = NP_AREA })
 	R("Nameplates", "friendly:element", "General", "PartyMarkers.who")
@@ -1238,21 +1348,48 @@ function L.Define(R, Link)
 	R("QualityOfLife", "Combat Text", "General", "CombatText.!enabled", { name = "MelloUI Combat Text" })
 	R("QualityOfLife", "Combat Text", "General", "CombatText.style")
 	R("QualityOfLife", "Combat Text", "General", "CombatText.dealt")
+	-- (2.1.85; the user, 2026-11-24: "first one should scale the Personal Combat Text Style, second one Combat Damage
+	-- Style") the Text section's two sizes: the text around you, then MelloUI's damage numbers; the game's own
+	-- numbers' size after them, live only while the game draws them. (The first was a card's row on Look > Fonts
+	-- with a link here since 1.2.4: its own tab's row now, the card gone)
+	-- (2.1.85: Pop, Slam and Stamp are MelloUI's styles too -- the rows that serve every one of them say so; Most
+	-- Lines and Lane Spread are the earlier styles' alone, Edit Position the three new looks')
+	local OUR_STYLE = { key = "CombatText.style", notValue = "game", line = "Only for MelloUI's styles" }
+	local NEW_LOOKS = { any = { { key = "CombatText.style", value = "pop" }, { key = "CombatText.style", value = "slam" },
+		{ key = "CombatText.style", value = "stamp" } }, line = "Only for Pop, Slam and Stamp" }
+	local OLD_STYLES = { any = { { key = "CombatText.style", value = "lanes" }, { key = "CombatText.style", value = "feed" },
+		{ key = "CombatText.style", value = "classic" } }, line = "Only for the Lanes, Feed and Classic styles" }
+	R("QualityOfLife", "Combat Text", "Text", "CombatText.size", { when = OUR_STYLE })
 	R("QualityOfLife", "Combat Text", "Text", "CombatText.dealtScale",
-		{ when = { key = "CombatText.dealt", notValue = "game", line = "Only while MelloUI draws Your Damage" } })
+		{ when = { key = "CombatText.dealt", notValue = "game", line = "Only while MelloUI draws Combat Damage" } })
+	-- (the three new looks' numbers around you wear it too)
+	R("QualityOfLife", "Combat Text", "Text", "CombatText.dealtOutline",
+		{ when = { any = { { key = "CombatText.dealt", notValue = "game" }, NEW_LOOKS.any[1], NEW_LOOKS.any[2], NEW_LOOKS.any[3] },
+			line = "Only for Combat Damage Style, or Pop, Slam and Stamp" } })
+	R("QualityOfLife", "Combat Text", "Behaviour", "CombatText.dealtGroups",
+		{ when = { key = "CombatText.dealt", notValue = "game", line = "Only while MelloUI draws Combat Damage" } })
+	-- (2.1.85; the user: "You forgot the Healing Numbers in the Damage Numbers") your heals at the friend's nameplate
+	R("QualityOfLife", "Combat Text", "Behaviour", "CombatText.dealtHeals",
+		{ when = { key = "CombatText.dealt", notValue = "game", line = "Only while MelloUI draws Combat Damage" } })
 	R("QualityOfLife", "Combat Text", "General", "CombatText.#Preview")
+	-- (2.1.85; the user: "that setting should only be accessible in Quality of Life -> On Screen -> Combat Text and a
+	-- setting called Edit Position") Combat Text's own Edit Layout session: its four areas alone
+	R("QualityOfLife", "Combat Text", "Layout", "CombatText.#Edit Position", { when = NEW_LOOKS })
 	R("QualityOfLife", "Combat Text", "Look", "CombatText.shadeSize")
 	-- (its text sizes and fonts: Look > Fonts since 0.19.1, linked below)
-	R("Look", "Fonts", "Text", "CombatText.size", { card = "Combat Text", when = { key = "CombatText.style", notValue = "game", line = "Only for the Lanes, Feed and Classic styles" } })
-	Link("QualityOfLife", "Combat Text", "Text", "CombatText.size", "Text Around You")
-	R("QualityOfLife", "Combat Text", "Text", "CombatText.titleNotices", { when = { key = "CombatText.style", notValue = "game", line = "Only for the Lanes, Feed and Classic styles" } })
+	if MelloUI.WorldTextCVar and MelloUI.WorldTextCVar() ~= nil then
+		R("QualityOfLife", "Combat Text", "Text", "Tweaks.worldTextScale",
+			{ when = { key = "CombatText.dealt", value = "game", line = "Only while the game draws Combat Damage" } })
+	else
+		L.unplaced["Tweaks.worldTextScale"] = "this client has no WorldTextScale cvar: the slider would move nothing"
+	end
+	R("QualityOfLife", "Combat Text", "Text", "CombatText.titleNotices", { when = OUR_STYLE })
 	R("QualityOfLife", "Combat Text", "Layout", "CombatText.spread",
 		{ when = { key = "CombatText.style", value = "lanes", line = "Only for the Lanes style" } })
-	R("QualityOfLife", "Combat Text", "Layout", "CombatText.lines",
-		{ when = { key = "CombatText.style", notValue = "game", line = "Only for the Lanes, Feed and Classic styles" } })
+	R("QualityOfLife", "Combat Text", "Layout", "CombatText.lines", { when = OLD_STYLES })
 	-- (MelloUI's kinds sleep on Game, as Most Lines; the game's four switches
 	-- for the numbers over the enemies never)
-	local MELLO_STYLES = { key = "CombatText.style", notValue = "game", line = "Only for the Lanes, Feed and Classic styles" }
+	local MELLO_STYLES = OUR_STYLE
 	for _, key in ipairs({ "taken", "heals", "notices", "avoid", "resource", "combat", "reputation",
 		"enemyDamage", "enemyPeriodic", "enemyPet", "enemyHealing" }) do
 		R("QualityOfLife", "Combat Text", "Behaviour", "CombatText." .. key,
@@ -1395,6 +1532,9 @@ function L.Define(R, Link)
 	R("UnitGroupFrames", "personal:shield", "Layout", "PersonalDisplay.@scale:personalshield", { name = "Scale" })
 	R("UnitGroupFrames", "personal:cooldowns", "Layout", "PersonalDisplay.cdSize", { when = { key = "PersonalDisplay.cooldowns", notValue = false, line = "Only with Big Cooldowns on" } })
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.zoom")
+	-- (2.1.114; the user, 2026-12-03: "should not be under animations, instead Unit and Group Frames -> Personal ->
+	-- Behaviour")
+	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.followJump")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.lowHealth")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.stun")
 	R("UnitGroupFrames", "personal:element", "Behaviour", "PersonalDisplay.fiveSecond")   -- (2.1.60: Mana Regen Pause, the five-second rule)
@@ -1432,6 +1572,7 @@ function L.Define(R, Link)
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.nearestTurnIn", { when = OWN_LINES })   -- (2.1.50, Tereith's request)
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.showDistance", { when = OWN_LINES })
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.showXP", { when = OWN_LINES })   -- (2.1.39: the user)
+	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.questKind", { when = OWN_LINES })   -- (2.1.108)
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.turnInLine", { when = OWN_LINES })
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.guideNext")   -- (the guide's steps: MelloUI's in both)
 	R("QuestTracker", "Quest Tracker", "Behaviour", "QuestTracker.scrollStep", { when = OWN_LINES })
@@ -1479,6 +1620,8 @@ function L.Define(R, Link)
 	R("Route", "Route", "Look", "Route.trailLook")
 	R("Route", "Route", "Look", "Route.lineWidth")
 	R("Route", "Route", "Behaviour", "Route.arrive")
+	-- (2.1.97; the user, of a click on coordinates people post in chat: "Yes, add it")
+	R("Route", "Route", "Behaviour", "Route.chatCoords")
 	R("Route", "Route", "Behaviour", "Route.learn")
 	R("Route", "Arrow & Marker", "General", "Route.worldMarker")
 	R("Route", "Arrow & Marker", "General", "Route.routeBeam")
@@ -1488,6 +1631,9 @@ function L.Define(R, Link)
 	R("Map", "Map", "General", "Map.dungeonMaps")
 	R("Map", "Map", "General", "Map.coords")   -- (2.1.41: yours and the mouse's, in the footer)
 	R("Map", "Map", "General", "Map.fog")   -- (2.1.42: Fog Of War)
+	R("Map", "Map", "General", "Map.clouds")   -- (2.1.108: the clouds near the world's zoom, MapClouds)
+	R("Map", "Map", "Behaviour", "Map.boatsShare")   -- (2.1.98: the boats' times, MapBoats)
+	R("Map", "Map", "Behaviour", "Map.boatsChannel")
 	R("Map", "Dungeon Info", "General", "DungeonInfo.!enabled", { name = "Dungeon Info" })
 	R("Map", "Dungeon Info", "General", "DungeonInfo.#Open Dungeon Info")
 	R("Map", "Dungeon Info", "General", "DungeonInfo.doorRow")
@@ -1501,6 +1647,9 @@ function L.Define(R, Link)
 	-- Battle.net friends") its own tab
 	R("QualityOfLife", "Mail", "General", "MailRecipients.!enabled", { name = "Mail Recipients" })
 	R("QualityOfLife", "Mail", "General", "MailRecipients.bnet")
+	-- (2.1.84, the list redone: the last names written to; the game's own names for a letter while one is typed)
+	R("QualityOfLife", "Mail", "General", "MailRecipients.recent")
+	R("QualityOfLife", "Mail", "General", "MailRecipients.found")
 	R("QualityOfLife", "Mail", "General", "MailRecipients.subject")
 	R("QualityOfLife", "Reminders", "General", "Reminders.!enabled", { name = "Reminders" })
 	R("QualityOfLife", "Reminders", "General", "Reminders.remind_mail")
@@ -1509,6 +1658,21 @@ function L.Define(R, Link)
 	R("QualityOfLife", "Reminders", "General", "Reminders.remind_trainer")
 	R("QualityOfLife", "Reminders", "General", "Reminders.trainerClass")
 	R("QualityOfLife", "Reminders", "General", "Reminders.trainerProfession")
+	-- (2.1.105; the user: "move the section to be under Reminders in Quality of Life", then of Which Buffs: "should be
+	-- placed somewhere in picture 1, to have all of it under 1 category") every reminder by the portrait, the Widgets
+	-- module's (asleep with its switch while it is off): the bags, talents, buffs, weapon and tracking ones
+	-- (2.1.105, the user: "select a gear slot and set a enchant that they want to have on that slot") Gear Enchants and
+	-- Which Enchants after the weapon's; (2.1.114, the user's pick "on") Enchant Marks, the same picks on the character
+	-- window's slots, between them
+	-- (2.1.106; the user: "pick and choose which buffs they want to get notified not having") Buffs By Name after Which
+	-- Buffs
+	for _, key in ipairs({ "bags", "bagsAt", "talents", "buffs", "groupBuffs", "buffPicks", "buffNames", "wellfed",
+		"weapon", "enchants", "enchantMarks", "enchantPicks" }) do
+		R("QualityOfLife", "Reminders", "General", "Widgets." .. key)
+	end
+	R("QualityOfLife", "Reminders", "General", "Widgets.tracking")
+	R("QualityOfLife", "Reminders", "General", "Widgets.trackPicks")
+	R("QualityOfLife", "Reminders", "General", "Widgets.trackNames")
 	R("QualityOfLife", "Reminders", "Look", "Reminders.glow")
 	R("QualityOfLife", "Reminders", "Layout", "Reminders.place")
 	R("QualityOfLife", "Reminders", "Layout", "Reminders.detached")
@@ -1530,9 +1694,9 @@ function L.Define(R, Link)
 	-- (0.16.0: the widget column's users and three more portrait reminders,
 	-- Modules/Widgets.lua; the column's lock is the Reminders module's)
 	R("QualityOfLife", "Widgets", "General", "Widgets.!enabled", { name = "Widgets" })
+	-- (2.1.105: the reminders by the portrait moved to the Reminders tab, above)
 	for _, key in ipairs({ "loot", "corpse", "timed", "summon", "resurrect", "ready", "threat", "whisper", "pet", "auction",
-		"craft", "cooldown", "questItem", "healer", "rare", "rareSound",
-		"bags", "bagsAt", "talents", "wellfed", "weapon", "buffs", "groupBuffs", "buffPicks" }) do   -- (2.1.28: Which Buffs)
+		"craft", "cooldown", "questItem", "healer", "rare", "rareSound" }) do
 		-- (0.19.4: the whisper row is raised by Chat's popup alone; 0.23.0: or the Minimal Chat View's whisper window)
 		R("QualityOfLife", "Widgets", "General", "Widgets." .. key, key == "whisper"
 			and { when = { any = { { key = "Chat.whisperPopup", value = true }, { key = "Chat.view", value = "minimal" } },
@@ -1616,6 +1780,9 @@ function L.Define(R, Link)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")
 	R("Animations", "Travel", "General", "Route.arriveLight")
+	R("Animations", "Travel", "General", "Map.waves")   -- (2.1.98: the painted map's waves)
+	R("Animations", "Travel", "General", "Map.fogMotion")   -- (2.1.107: the map fog's drift and its blowing away)
+	R("Animations", "Travel", "General", "Map.cloudMotion")   -- (2.1.108: the map clouds' drift)
 
 	-- Voice Over (header: its module's switch)
 	R("VoiceOver", "Reading", "General", "VoiceOver.gossip")
@@ -1840,8 +2007,7 @@ function L.Define(R, Link)
 	Link("QuestTracker", "Objective Tracker", "Look", "UIModifications.shade_tracker", "UI Shade")
 	Link("QuestList", "List", "Look", "UIModifications.QuestLogPanel", "Painted Skin (Quest Log)")
 	-- (0.19.1, the user 2026-10-04: the borders on Oldschool > Borders, the text sizes and fonts on Look > Fonts, named
-	-- where they were)
-	Link("Oldschool", "Borders", "Look", "MinimapPanel.squareBorder", "Minimap Square Border")
+	-- where they were; 2.1.85: Oldschool > Borders' link to the Minimap's Square Border gone, the user's word)
 	Link("Chat", "Chat Frame", "Text", "Fonts.fontChatText", "Chat Font")
 	Link("Chat", "Chat Frame", "Text", "Fonts.scaleChatParchment", "Chat On Parchment Size")
 	-- (the Bars audit's point 2: the timers' style on Look > Icons, linked from both of its places)

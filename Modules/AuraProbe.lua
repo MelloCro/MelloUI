@@ -44,7 +44,8 @@ local TEXT = {
 	unit = "Aura probe: now %s.",
 	spell = "Aura probe: the top-left icon shows only spell %d.",
 	spellUsage = "Aura probe: /melloaura spell <spell ID>, e.g. /melloaura spell 774 (Rejuvenation).",
-	usage = "Aura probe: /melloaura [unit <unit> | spell <id> | ids | report | off]",
+	usage = "Aura probe: /melloaura [unit <unit> | spell <id> | ids | report | tips | off]",
+	noTips = "Aura probe: Buffs & Debuffs is not there to ask.",
 	ids = "Aura probe: the buffs on %s now, spell ID and name (give one to /melloaura spell):",
 	idsSecret = "  (the rest are secret now: try again out of a fight)",
 	noIds = "Aura probe: this client has no aura list to read.",
@@ -339,6 +340,16 @@ SlashCmdList.MELLOAURA = Perf.Shared("/melloaura", function(msg)
 		Report()
 	elseif cmd == "ids" then
 		Ids()
+	elseif cmd == "tips" then
+		-- (2.1.109) the target's rows and the mouse (Modules/Auras.lua's TargetTips): the report in the copy window, a
+		-- nudge's one line in chat
+		local A = MelloUI:GetModule("Auras")
+		local lines = A and A.TargetTips and A.TargetTips(arg) or { TEXT.noTips }
+		if #lines > 1 then
+			MelloUI:ShowText("target aura tooltips", table.concat(lines, "\n"))
+		else
+			Say("%s", lines[1])
+		end
 	else
 		Say(TEXT.usage)
 	end

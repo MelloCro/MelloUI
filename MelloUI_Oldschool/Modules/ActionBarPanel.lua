@@ -889,7 +889,19 @@ end
 -- M.SetDressing): the gems' drawer in each group's looks, the holders'
 -- shade, the micro menu matched to the bag bar before the measure, the rims'
 -- shade after the drawing. Made once at load.
-local DRESSING = { drawer = "gems", Look = LookOf, Holder = ShadeHolder, Before = MatchMicroToBags, After = AfterLayout }
+-- (2.1.107; the user: "the edge of the artwork should match the width of the action bars") how far a status bar's
+-- bracket reaches past its container either side -- its caps' arms, in the container's units -- for the core's fit of
+-- the bar to the action bars beside it (Modules/ActionBars.lua, M.StatusReach); nil while no bracket is on it
+local function StatusReach(container)
+	local rep = skin and skin.statusRep and skin.statusRep[container]
+	if rep and rep.GetArms then
+		return rep:GetArms()
+	end
+	return nil
+end
+
+local DRESSING = { drawer = "gems", Look = LookOf, Holder = ShadeHolder, Before = MatchMicroToBags, After = AfterLayout,
+	StatusReach = StatusReach }
 
 -- A micro button's glyph follow-ups while it cannot be seen (Tweaks' Hide
 -- Micro Menu parks the menu under a hidden frame, where IsShown() stays

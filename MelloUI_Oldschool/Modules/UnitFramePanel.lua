@@ -643,6 +643,10 @@ function SetSkin.Shown(on)
 	for _, e in ipairs(SetSkin.entries) do
 		Sets.UnitShown(e, on)
 	end
+	-- (2.1.109: the twins' other parts with their paintings -- laid after them, given back after them)
+	if UF and UF.LayTwins then
+		UF:LayTwins()
+	end
 	if Sets and Sets.LevelsShown then
 		Sets.LevelsShown(on)   -- (2.1.58: the level badges with the skin)
 	end
@@ -1327,16 +1331,10 @@ local function PlacePvPIcons(on)
 		local saved = pvpSaved[icon]
 		if on then
 			if not saved then
-				saved = { points = {} }
-				for i = 1, icon:GetNumPoints() do
-					local ok, p, rel, rp, x, y = pcall(icon.GetPoint, icon, i)
-					if not ok or Secret(x) or Secret(y) then
-						saved = nil
-						break
-					end
-					saved.points[i] = { p, rel, rp, x, y }
-				end
-				if saved then
+				-- (2.1.106: MelloUI.Safe.Points -- the count tested too, never a loop's limit while secret)
+				local points = MelloUI.Safe.Points(icon)
+				if points then
+					saved = { points = points }
 					saved.layer, saved.sub = icon:GetDrawLayer()
 					pvpSaved[icon] = saved
 				end
@@ -1650,9 +1648,19 @@ end
 -- orb marked, the crest over its ring, the combo points round the ring's edge; its target of target in the small one
 function SetSkin.TargetLike(frame, container, main, contextual, picture)
 	local hc, mana = main.HealthBarsContainer, main.ManaBar
-	local e = SetSkin.Lay({ frame = frame, region = picture, shape = "target", own = SetSkin.Own(frame),
+	-- (2.1.109: a frame of ours the player's twin -- the player's painting mirrored, Kit.Sets; its portrait and its
+	-- health bar's box where the player's stand, Unit Frames' Frames.Twin. The game's own frame keeps the target's
+	-- painting, fitted to the game's layout)
+	-- (2.1.112: only while Unit Frames wants the twin at all -- M:TwinWanted, its Frames.TWIN_WANTED: off since the target's
+	-- portrait was gone with it in the game; then the target's own painting on the game's layout, as up to 2.1.108)
+	local own = SetSkin.Own(frame)
+	local e = SetSkin.Lay({ frame = frame, region = picture, shape = "target", own = own,
+		twin = (own and UF and UF.LayTwins and UF.TwinWanted and UF:TwinWanted()) and "player" or nil,
 		bars = { { hc and hc.HealthBar, hc and hc.HealthBarMask, "health" }, { mana, mana and mana.ManaBarMask, "power" } },
 		texts = { main.Name, main.LevelText } })
+	if active and e and e.twin then
+		UF:LayTwins()   -- (a frame dressed while the skin is on: the focus's, made later)
+	end
 	CenterName(main.Name, e and e.plaque)
 	local level = SkinCircle(main.LevelBackgroundCircle, main.LevelText)
 	PvPOnLevel(contextual and contextual.PvpBackgroundCircle, contextual and contextual.PvpBackgroundIcon,
@@ -2396,6 +2404,11 @@ local function Activate()
 		return
 	end
 	active = true
+	-- (2.1.109: the frames covered FIRST, before anything of the skin is built or laid -- at the cover Unit Frames
+	-- gives its own layout of the target and the focus back, MelloUI Frames' twin, and a frame set keeps each bar's
+	-- place as it finds it when it is first laid, in Build or below: the game's then)
+	Kit:Cover("unitframes")
+	Kit:Cover("partyframes")
 	Build()
 	for _, rep in ipairs(skin.reps) do
 		rep:Enable()
@@ -2418,8 +2431,6 @@ local function Activate()
 	-- (2.1.0) the frame sets' pictures with the skin
 	SetSkin.Shown(true)
 	Combo.Lay()
-	Kit:Cover("unitframes")
-	Kit:Cover("partyframes")
 	PartyLevel.All()   -- (0.21.3: the party members' level circles back)
 end
 
@@ -2576,6 +2587,11 @@ if UF and UF.SetSkinHooks then
 			end
 			return nil
 		end,
+		-- (2.1.109) a target-like frame in the player's painting mirrored: Unit Frames lays its portrait and its
+		-- health bar's box to match
+		Twin = function(frame)
+			return (active and Sets and Sets.TwinOf(frame)) and true or false
+		end,
 		PlayerRing = function()
 			local ring = active and skin and skin.playerRing
 			local tex = ring and ring.tex
@@ -2698,7 +2714,8 @@ end
 
 --------------------------------------------------------------------------------
 -- /ufdump [player|target|focus|pet|tot|party|party1] [frames|reps|names]: the
--- frame's art (regions by default). Opens the copy window. Secret-safe
+-- frame's art (regions by default); /ufdump own: MelloUI's own unit frames,
+-- what stands where (Units.Dump). Opens the copy window. Secret-safe
 -- (Kit:DumpWindow guards every read). "names" (2026-10-03, a player's party
 -- frame showed two names over each other): every line of text under the
 -- frame, six frames deep -- its frame, the text, shown / seen, its alpha, its
@@ -2793,12 +2810,25 @@ SlashCmdList.MELLOUFDUMP = function(msg)
 		MelloUI:ShowLog("ufdump heals")
 		return
 	end
+	if which == "own" then
+		-- (2.1.103; the user: "ufdump own: no such frame" -- 2.1.99's DrawnAt lines were never reachable) MelloUI's own
+		-- unit frames: what stands where, the game's holders, the events let go, and with a frame moved, every picture
+		-- drawn where the game's target of target stood (Units.Dump, Modules/UnitFramesOwn.lua and its other frames')
+		local U = MelloUI.Units
+		if U and U.Dump then
+			U.Dump(function(line) MelloUI:Print("%s", tostring(line)) end)
+		else
+			MelloUI:Print("own: MelloUI's own unit frames are not loaded")
+		end
+		MelloUI:ShowLog("ufdump own")
+		return
+	end
 	local keys = which ~= "" and { which } or { "player", "target" }
 	for _, key in ipairs(keys) do
 		local getter = FRAMES[key]
 		local frame = getter and getter()
 		if not frame then
-			MelloUI:Print("%s: no such frame (player, target, focus, pet, tot, party, party1)", key)
+			MelloUI:Print("%s: no such frame (player, target, focus, pet, tot, party, party1; or own, heals)", key)
 		else
 			local ok, w, h = pcall(frame.GetSize, frame)
 			MelloUI:Print("== %s (%s) %s x %s  %s L%d %s", key, frame:GetName() or "?", ok and not Secret(w) and string.format("%.0f", w) or "?",

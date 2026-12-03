@@ -9,6 +9,10 @@ only, never a picture of the game's.
                                          every piece of a zone's map (WorldMapOverlay + its tiles), the explored and
                                          the not explored alike: the map draws the ones the client calls explored
                                          full and the rest faint
+      areas[uiMapArtID] = { areaID, x, y ... }
+                                         (2.1.107) each piece's area (WorldMapOverlay.AreaID_0: the places the
+                                         game's exploration counts) and where its name goes on the art, three
+                                         numbers a piece in the pieces' order: the fog's and the area names' (MapAreas)
   MelloUI_Map/Media/Outlines/<uiMapID>.tga
                                          a zone's soft outline, a mask over its art: the union of its pieces' hit
                                          rectangles (WorldMapOverlay.HitRect*, in the art's own pixels), widened and
@@ -71,6 +75,7 @@ import csv
 import io
 import math
 import os
+import re
 import struct
 import sys
 from collections import defaultdict
@@ -92,6 +97,7 @@ EDGE = 40                       # ... and faded out before the art's own edge (a
                                 # border of its picture would end there in a hard line (the neighbour's picture covers it)
 CITY_EDGE = 12                  # the city mask's soft edge (mask px)
 PIECE_TRIM = 0.15               # a piece with no hit rectangle: its picture's rectangle, this share in from each side
+AREA_IN = 8                     # (2.1.107) an area's name spot: at least this far (art px) inside its piece's picture
 TERRAIN_MAP = {1414: 1, 1415: 0}   # each continent's world map (Map.ID): the terrain its coasts are taken from
 TERRAIN_ART = ("map_m3_png", ".png"), ("map_zoom_png", ".png"), ("map_gap_raw", ".blp")   # (WoWExport: the minimap's
                                 # pictures by file ID, exported for the close zoom and for the gaps)
@@ -122,6 +128,10 @@ EXPORT = r"F:/Download-Backup/Project Web/MelloUI/Workspace/GameData/WoWExport/"
 CAVE_SHARE = 0.5                # a model is a cave when more than this share of its pictured rooms (by area) is under
                                 # the ground: 676 placed models at 0, 298 at 1, a handful between (Sunken Hollow .59)
 CAVE_BLOCK = 128                # the model's units a picture's block (256 px at 2 px a unit)
+MOUTH_JOIN = 3                  # (2.1.98) a cave's terrain holes within this many cells (4.17 yards) are one mouth ...
+MOUTH_MIN = 2                   # ... of at least this many holed cells
+MOUTH_DOOR = 40.0               # yards: a mouth this near a dungeon's door is the door's (no mark of its own)
+MOUTH_SAME = 30.0               # yards: two mouths this near (two caves' boxes over one hole) are one
 
 
 def rows(name):
@@ -283,6 +293,73 @@ def ground(tiles, mapID, px, pz):
     return None
 
 
+_holes = {}
+
+
+def holes(tiles, mapID, tx, ty):
+    """a terrain tile's holes (the ground cut open: a cave's mouth, a cellar's stair) on its 128 x 128 cells: a bool
+    array (rows south, columns east), from each chunk's MCNK -- the fine 8 x 8 bits (flag 0x10000) or the old 4 x 4"""
+    key = (mapID, tx, ty)
+    if key in _holes:
+        return _holes[key]
+    import numpy as np
+    out = np.zeros((128, 128), bool)
+    fid = tiles[ty * 64 + tx][0] if 0 <= tx < 64 and 0 <= ty < 64 else 0
+    path = TERRAIN + "%d.adt" % fid
+    if fid and os.path.isfile(path):
+        data = open(path, "rb").read()
+        for tag, p, size in chunks(data):
+            if tag != b"MCNK":
+                continue
+            flags, ix, iy = struct.unpack_from("<3I", data, p)
+            if flags & 0x10000:
+                bits = struct.unpack_from("<Q", data, p + 0x14)[0]
+                for k in range(64):
+                    if bits >> k & 1:
+                        out[iy * 8 + k // 8, ix * 8 + k % 8] = True
+            else:
+                bits = struct.unpack_from("<H", data, p + 0x3C)[0]
+                for k in range(16):
+                    if bits >> k & 1:
+                        r, c = iy * 8 + (k // 4) * 2, ix * 8 + (k % 4) * 2
+                        out[r:r + 2, c:c + 2] = True
+    _holes[key] = out
+    return out
+
+
+def mouths(tiles, mapID, box):
+    """(2.1.98; the user: "add cave entrance marks too") a cave's mouths: the clusters of terrain holes inside its
+    placement's box (minE, minS, maxE, maxS, yards from the grid's 0, 0), each its middle in terrain tiles (x east, y
+    south), one a cluster (joined within MOUTH_JOIN cells)"""
+    import numpy as np
+    from scipy import ndimage as ndi
+    e0, s0, e1, s1 = box
+    cell = TILE / 128
+    c0, r0 = int(e0 // cell), int(s0 // cell)
+    c1, r1 = int(e1 // cell) + 1, int(s1 // cell) + 1
+    if (c1 - c0) * (r1 - r0) > 4096 * 64:
+        return []
+    grid = np.zeros((r1 - r0, c1 - c0), bool)
+    for ty in range(r0 // 128, (r1 - 1) // 128 + 1):
+        for tx in range(c0 // 128, (c1 - 1) // 128 + 1):
+            h = holes(tiles, mapID, tx, ty)
+            ra, rb = max(r0, ty * 128), min(r1, ty * 128 + 128)
+            ca, cb = max(c0, tx * 128), min(c1, tx * 128 + 128)
+            if ra < rb and ca < cb:
+                grid[ra - r0:rb - r0, ca - c0:cb - c0] = h[ra - ty * 128:rb - ty * 128, ca - tx * 128:cb - tx * 128]
+    if not grid.any():
+        return []
+    lab, n = ndi.label(ndi.binary_dilation(grid, iterations=MOUTH_JOIN))
+    out = []
+    for i in range(1, n + 1):
+        part = grid & (lab == i)
+        if part.sum() < MOUTH_MIN:
+            continue
+        rr, cc = np.nonzero(part)
+        out.append((round((c0 + cc.mean() + 0.5) / 128, 5), round((r0 + rr.mean() + 0.5) / 128, 5)))
+    return out
+
+
 def cave_list(mapID):
     """a continent's caves: [(x, y, turn, size, [(file, ax, ay, w, h), ...])] (see MapData.caves)"""
     tiles = maid(mapID)
@@ -306,10 +383,11 @@ def cave_list(mapID):
                 if e[1] in seen or not e[14] & 0x8:   # (each placement once; its model by file ID)
                     continue
                 seen.add(e[1])
-                placed.append((e[1], e[0], e[2:5], e[6], (e[17] or 1024) / 1024.0))
+                placed.append((e[1], e[0], e[2:5], e[6], (e[17] or 1024) / 1024.0,
+                               (e[8], e[10], e[11], e[13])))
     roots = {}
     out = []
-    for uid, fid, pos, turn, scale in sorted(placed):
+    for uid, fid, pos, turn, scale, box in sorted(placed):
         if fid not in roots:
             path = EXPORT + "wmo_root_raw/%d.wmo" % fid
             info = None
@@ -347,7 +425,24 @@ def cave_list(mapID):
                 w, hh = struct.unpack_from("<2I", open(path, "rb").read(20), 12)
                 pics.append((file, round(b[0] + bx * CAVE_BLOCK, 2), round(b[1] + by * CAVE_BLOCK, 2), w, hh))
         if total and under / total > CAVE_SHARE and pics:
-            out.append((round(pos[0] / TILE, 5), round(pos[2] / TILE, 5), round(turn, 2), round(scale, 4), pics))
+            out.append((round(pos[0] / TILE, 5), round(pos[2] / TILE, 5), round(turn, 2), round(scale, 4), pics,
+                        mouths(tiles, mapID, box)))
+    return out
+
+
+def door_points():
+    """the dungeons' and raids' doors (Media/QuestListData.lua's entrances) as (world map, x, y in terrain tiles east,
+    south of the grid's 0, 0)"""
+    path = os.path.join(ROOT, "Media", "QuestListData.lua")
+    if not os.path.isfile(path):
+        return []
+    ql = open(path, encoding="utf-8").read()
+    i = ql.find("\tentrances = {")
+    j = ql.find("\n\t},", i)
+    out = []
+    for m in re.finditer(r'\{(\d+),"([^"]+)",(\d+),(-?[\d.]+),(-?[\d.]+)', ql[i:j]):
+        wx, wy = float(m.group(4)), float(m.group(5))
+        out.append((int(m.group(3)), 32 - wy / TILE, 32 - wx / TILE))
     return out
 
 
@@ -575,6 +670,7 @@ def build():
     for r in rows("UiMapAssignment"):
         assign[int(r["UiMapID"])].append(r)
     files, outline, pieces, zone_masks, land_of = {}, {}, {}, defaultdict(dict), {}
+    areas, art_ids = {}, {}
     for mid in sorted(maps):
         if int(maps[mid]["Type"]) != ZONE or mid not in art_of:
             continue
@@ -582,11 +678,19 @@ def build():
         ovs = sorted(overlays.get(art, []), key=lambda r: int(r["ID"]))
         if not ovs:
             continue
-        plist = []
+        plist, alist = [], []
         for o in ovs:
             tl = [f for _, _, f in sorted(otiles[int(o["ID"])])]
             if tl:
-                plist.append([int(o["TextureWidth"]), int(o["TextureHeight"]), int(o["OffsetX"]), int(o["OffsetY"])] + tl)
+                w, h, x, y = int(o["TextureWidth"]), int(o["TextureHeight"]), int(o["OffsetX"]), int(o["OffsetY"])
+                plist.append([w, h, x, y] + tl)
+                # (2.1.107) the piece's area (AreaTable: the client names it, C_Map.GetAreaInfo) and where its name
+                # goes: the middle of its hit rectangle -- the place itself, where the game's own map names it under
+                # the mouse -- kept inside its picture; a piece without one: its picture's middle
+                l, t, r, b = (int(o["HitRectLeft"]), int(o["HitRectTop"]), int(o["HitRectRight"]), int(o["HitRectBottom"]))
+                ax, ay = ((l + r) // 2, (t + b) // 2) if r > l and b > t else (x + w // 2, y + h // 2)
+                ax, ay = min(max(ax, x + AREA_IN), x + w - AREA_IN), min(max(ay, y + AREA_IN), y + h - AREA_IN)
+                alist += [int(o["AreaID_0"]), ax, ay]
         mask = zone_mask(ovs)
         if mask is None or not plist:
             continue
@@ -595,6 +699,8 @@ def build():
         bb = mask.point(lambda v: 255 if v > 128 else 0).getbbox() or mask.getbbox()
         outline[mid] = (round((bb[0] + bb[2]) / 2 / QW, 3), round((bb[1] + bb[3]) / 2 / QH, 3))
         pieces[art] = plist
+        areas[art] = alist
+        art_ids[mid] = art
         if mid in ISLES:
             land_of[mid] = isle_land(ovs)
     for cont in sorted(zone_masks):
@@ -623,6 +729,14 @@ def build():
     for art in sorted(pieces):
         out.append("\t\t[%d] = { %s }," % (art, ", ".join("{ " + ", ".join(str(v) for v in p) + " }" for p in pieces[art])))
     out += ["\t},",
+            "\t-- (2.1.107) [uiMapArtID] = { areaID, x, y ... }: a piece's area and where its name goes (art px), three",
+            "\t-- numbers a piece, in the pieces' own order",
+            "\tareas = {"]
+    for art in sorted(areas):
+        out.append("\t\t[%d] = { %s }," % (art, ", ".join(str(v) for v in areas[art])))
+    out += ["\t},",
+            "\t-- (2.1.107) [uiMapID] = uiMapArtID: a zone's art, where the client does not say (C_Map.GetMapArtID)",
+            "\tartOf = { %s }," % ", ".join("[%d] = %d" % (m, art_ids[m]) for m in sorted(art_ids)),
             "\t-- [uiMapID] = true: a continent whose painting is cut to its land (its outline mask)",
             "\tland = { %s }," % ", ".join("[%d] = true" % c for c in land),
             "\t-- (M3) [mapID] = { x, y, w, h: the minimap's tile grid on Azeroth (947, 0..1), tiles: column, row, file ... }",
@@ -651,10 +765,27 @@ def build():
         if not caves:
             continue
         out.append("\t\t[%d] = {" % mapID)
-        for x, y, turn, size, pics in caves:
+        for x, y, turn, size, pics, _m in caves:
             out.append("\t\t\t{ %s, %s, %s, %s, { %s } }," % (x, y, turn, size, ", ".join(
                 "%d, %s, %s, %d, %d" % pic for pic in pics)))
         out.append("\t\t},")
+    out += ["\t},",
+            "\t-- (2.1.98; the user: \"add cave entrance marks too\") [mapID] = { x, y, ... }: the caves' mouths, the",
+            "\t-- terrain's holes inside each cave's placement (terrain tiles east, south of the grid's 0, 0); a mouth",
+            "\t-- by a dungeon's door left out (the door's own mark is there)",
+            "\tcaveMouths = {"]
+    doors = door_points()
+    for mapID in sorted(WDT):
+        pts = []
+        for cave in cave_list(mapID):
+            for x, y in cave[5]:
+                if any(dm == mapID and math.hypot((x - dx) * TILE, (y - dy) * TILE) < MOUTH_DOOR for dm, dx, dy in doors):
+                    continue
+                if any(math.hypot((x - px) * TILE, (y - py) * TILE) < MOUTH_SAME for px, py in pts):
+                    continue
+                pts.append((x, y))
+        if pts:
+            out.append("\t\t[%d] = { %s }," % (mapID, ", ".join("%s, %s" % p for p in pts)))
     out += ["\t},",
             "\t-- (2.1.0, qu-01) the towns the world map names: the client's AreaPOI shown on it (Flags 1), a capital (its",
             "\t-- Icon 5) or a town (Icon 4) -- { rank (1 a capital, 2 a town), name, world map (Map.ID), world x, world y }",

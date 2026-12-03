@@ -815,6 +815,9 @@ end
 --                         is, kept through a new palette); nil: its key again
 --   glow:Anchor(region[, size])   hung on another ring; region left out: the
 --                         ring it hangs on now, at a new size
+--   glow:SetShape(shape)  (2.1.104) "square": the same light round a square button (Oldschool's framed icons:
+--                         Media\Textures\SoftGlowSquare, make_soft_glow.py's twin), "round" (default) again;
+--                         a call that changes nothing sets nothing
 --   glow.tex              its texture (read only)
 -- The pulse is Anim:Pulse's, run by the engine: no Lua per frame. Reduce
 -- Motion: a steady glow at once, whatever the motion. Hidden -- by SetShown
@@ -826,6 +829,7 @@ end
 --------------------------------------------------------------------------------
 
 Shade.GLOW_FILE = "Interface\\AddOns\\MelloUI\\Media\\Textures\\SoftGlowRound"
+Shade.GLOW_SQUARE = "Interface\\AddOns\\MelloUI\\Media\\Textures\\SoftGlowSquare"
 -- the ring's edge in the art, as a share of its half-width (make_soft_glow.py
 -- RING): the art reaches (1 / RING - 1) / 2 of the ring's size past each side
 Shade.GLOW_RING = 0.72   -- (0.6 until 2026-10-04: the user, the widgets' glow "kind of too big")
@@ -963,6 +967,14 @@ do
 		tex:ClearAllPoints()
 		tex:SetPoint("TOPLEFT", region, "TOPLEFT", -pad, pad)
 		tex:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -pad)
+	end
+
+	function Glow:SetShape(shape)
+		local square = shape == "square"
+		if square ~= (self.square or false) then
+			self.square = square or nil
+			self.tex:SetTexture(square and Shade.GLOW_SQUARE or Shade.GLOW_FILE)
+		end
 	end
 
 	function Glow:SetShown(on)

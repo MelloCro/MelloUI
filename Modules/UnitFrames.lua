@@ -57,6 +57,7 @@ local M = MelloUI:RegisterModule("UnitFrames", {
 		frames = true,
 		partyFlip = false,
 		druidForms = true,
+		detachTargetCast = false,
 	},
 	options = {
 		-- (2026-10-20, the user: the game's frames as they are, in the set's borders, one picture each; the Frames section)
@@ -74,6 +75,11 @@ local M = MelloUI:RegisterModule("UnitFrames", {
 		{ type = "toggle", key = "druidForms", name = "Druid Forms",
 		  search = "druid form forms shapeshift cat bear mana energy rage",
 		  desc = "For a druid: one more row under your power bar, split in two, shows the two powers it does not show right now. Energy and rage in caster form, mana and rage in cat form, mana and energy in bear form. Their numbers follow Bar Values." },
+		-- (2.1.95; the user, 2026-11-28: "an option to detach the target cast bar and move it freely") MelloUI.TargetCast,
+		-- Modules/CastBars.lua: MelloUI's own bar for the target's casts, moved in Edit Layout
+		{ type = "toggle", key = "detachTargetCast", name = "Detach Cast Bar",
+		  search = "target cast bar castbar detach move free spell bar",
+		  desc = "Your target's cast bar on its own, away from the target frame. Move it in Edit Layout (Target Cast Bar)." },
 		{ type = "header", name = "Names" },
 		{ type = "dropdown", key = "nameFont", name = "Name Font", values = MelloUI.FontFaces,
 		  desc = "The font of names on the unit frames and party portraits. Shared: the interface font." },
@@ -1170,11 +1176,14 @@ end
 --     PlateOf(frame)         (2.1.58) the frame's painting while a frame set
 --                            dresses it: the picture, its plate and edge
 --                            (shares of it), as M:PlateOf answers
+--     Twin(frame)            (2.1.109) true while a frame set dresses a
+--                            target-like frame in the player's painting
+--                            mirrored (Frames.Twin: its parts laid to match)
 -- Each answers nil (or does nothing) while the skin is off; without the skin
 -- (the modern look) none is there.
 --------------------------------------------------------------------------------
 
-local Skin = { NAMES = { "RingOf", "OrbOf", "PlayerRing", "FarEnd", "PartyCircle", "DressStandIn", "PlateOf" } }
+local Skin = { NAMES = { "RingOf", "OrbOf", "PlayerRing", "FarEnd", "PartyCircle", "DressStandIn", "PlateOf", "Twin" } }
 
 function M:SetSkinHooks(hooks)
 	if type(hooks) ~= "table" then
@@ -2817,7 +2826,17 @@ local Frames = {
 		elite = { "uf_boss_elite", 1, 1, at = { 159.25, -33.75, 128 } },
 		boss = { "uf_boss_boss", 1, 1, at = { 159.25, -33.75, 128 } },
 		rare = { "uf_boss_rare", 1, 1, at = { 159.25, -33.75, 128 } },
+		-- (2.1.109, the twin -- Frames.Twin, below) the target's and the focus's frame as the player's mirror: the
+		-- player's picture drawn flipped (`flip`) at the player's place mirrored on the frame (`lay`: its point on the
+		-- art's holder, x, y and its size -- not the game picture's rect), and the dragons round that ring: its centre
+		-- 178.5 x 50 into the frame (the player's 53.5 x 50 mirrored on 232), 52 across for the target picture's 49.5
+		twin = { "uf_frame_player", 396 / 512, 142 / 256, flip = true, lay = { "TOPRIGHT", -17, -14.5, 198, 71 } },
+		twinElite = { "uf_boss_elite", 1, 1, at = { 178.5, -50, 134.5 } },
+		twinBoss = { "uf_boss_boss", 1, 1, at = { 178.5, -50, 134.5 } },
+		twinRare = { "uf_boss_rare", 1, 1, at = { 178.5, -50, 134.5 } },
 	},
+	-- [a target-like frame's kind] = the twin's
+	TWIN = { target = "twin", elite = "twinElite", boss = "twinBoss", rare = "twinRare" },
 	cover = setmetatable({}, { __mode = "k" }),    -- [the game's picture] = ours
 	kind = setmetatable({}, { __mode = "k" }),     -- [the game's picture] = the kind it wears (false: none)
 	shown = setmetatable({}, { __mode = "k" }),    -- [the game's picture] = whether ours shows (its alpha 0 then)
@@ -3006,7 +3025,43 @@ Frames.BARS = {
 	pet = { { "health", nil, nil, true, "BOTTOMLEFT", "portrait", "RIGHT", 3, -4 },
 		{ "hmask", nil, nil, true, "TOPLEFT", "health", "TOPLEFT", -26, 3 },
 		{ "mana", nil, nil, true, "TOPLEFT", "health", "BOTTOMLEFT", -2, -2 } },
+	-- (2.1.109: Frames.Twin) a target-like frame of ours as the player's twin -- the player's own numbers
+	-- (Modules/UnitFramesOwn.lua's P.Build: the portrait 60 at 24,-19; the health bar's box 124 x 15 at 87,-46, its
+	-- bar 20 high 3 above it; the mana bar 124 x 10 at 87,-61; the values 2 in from their bar's ends; the crown at
+	-- 86,-10 and the PvP badge at 25,-50) from the frame's other side. The type band, unseen while the module is on,
+	-- stays where the client's build has it (the numeric threat hangs on it). `again`: what the game's code lays its
+	-- own way again at each target (TargetFrameMixin:UpdateHealthBarVisuals)
+	-- `art`: in MelloUI Frames' picture alone (the painted skin's frame set lays the bars and their masks on its holes)
+	twin = { { "portrait", 60, 60, true, "TOPRIGHT", "container", "TOPRIGHT", -24, -19 },
+		{ "hc", 124, 15, true, "TOPRIGHT", "main", "TOPRIGHT", -87, -46, again = true },
+		{ "health", 124, 20, true, "TOPLEFT", "hc", "TOPLEFT", 0, 3, art = true },
+		{ "mana", 124, 10, true, "TOPRIGHT", "main", "TOPRIGHT", -87, -61, art = true },
+		{ "hright", nil, nil, true, "RIGHT", "hc", "RIGHT", -2, 0, opt = true },
+		{ "mtext", nil, nil, true, "CENTER", "mana", "CENTER", 0, 0, opt = true },
+		{ "mright", nil, nil, true, "RIGHT", "mana", "RIGHT", -2, 0, opt = true },
+		{ "leader", nil, nil, true, "TOPRIGHT", "ctx", "TOPRIGHT", -86, -10, opt = true },
+		{ "guide", nil, nil, true, "TOPRIGHT", "ctx", "TOPRIGHT", -86, -10, opt = true },
+		{ "pvp", nil, nil, true, "TOP", "ctx", "TOPRIGHT", -25, -50, opt = true } },
 }
+-- (2.1.109) the twin's masks, the player's own as P.Build lays them (the bars' two, the same shape either way round):
+-- { mask, its atlas, width, height, what it hangs on, x, y from that one's TOPLEFT }
+-- (2.1.112; players on Discord, 2026-12-02: "After the last update, target portraits disapeared") the PORTRAIT's mask
+-- is not among them any more: it stays the frame's own round one, hung on the portrait's corners as the frame was
+-- built, so it follows the portrait to its new place and size by itself. 2.1.109 gave it the player's mask turned
+-- left for right by its texture coordinates (SetTexCoord 1, 0, 0, 1): the simulator draws that, and it draws no
+-- portraits at all, so what the game made of it was never seen before the release. RULE: a portrait's mask is not
+-- re-made, and no mask is turned by its coordinates, until the game itself has shown it
+Frames.TWIN_MASKS = {
+	{ "hmask", "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Mask", 128, 32, "health", -2, 6, again = true, art = true },
+	{ "mmask", "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana-Mask", 128, 16, "mana", -2, 2, art = true },
+}
+-- (the twin's rows under a frame set: all but the bars')
+Frames.BARS.twinSet = {}
+for _, row in ipairs(Frames.BARS.twin) do
+	if not row.art then
+		Frames.BARS.twinSet[#Frames.BARS.twinSet + 1] = row
+	end
+end
 Frames.SOFT = {
 	player = { { "hmask", "health", 1.5, -1, -1.5, 1.5 }, { "mmask", "mana", 1.5, -2, -1.5, 0 } },
 	res = { { "hmask", "health", 1.5, -0.5, -1, 1.5 }, { "mmask", "mana", 1.5, -1.5, -1, 0.5 },   -- (the class bar's art)
@@ -3014,8 +3069,83 @@ Frames.SOFT = {
 	target = { { "hmask", "health", 3, -1, -3.5, 1.5 }, { "mmask", "mana", 7, -1, -7.5, 1.5 } },
 }
 Frames.bars = setmetatable({}, { __mode = "k" })   -- [frame] = { regions = { [region] = as the game had it }, masks = ... }
-Frames.ART_KINDS = { player = true, res = true, target = true, small = true }
+Frames.ART_KINDS = { player = true, res = true, target = true, small = true, twin = true }
 Frames.owner = setmetatable({}, { __mode = "k" })  -- [a frame's picture] = the frame (Frames.LayOne)
+
+--------------------------------------------------------------------------------
+-- The twin (2.1.109; the user's screenshot of the two frames side by side, 2026-12-01: "people are noticing that the
+-- target and player unitframes are not pixel perfect in the modern look"). MelloUI Frames' pictures were drawn on the
+-- game's own layout, and the game's target frame is not its player frame's mirror: its picture 4 narrower and 3 less
+-- high, 2 further in and 1.5 further down; its ring 2.5 smaller; its health bar 2 higher and its mana bar 1. So while
+-- MelloUI Frames dresses them, the target's and the focus's frame of ours (Modules/UnitFramesTarget.lua) wear the
+-- player's picture flipped at the player's place mirrored (ART.twin, its dragons ART.twinElite ...), and their parts
+-- stand where the player's stand, from the other side, in the player's masks (BARS.twin, TWIN_MASKS: Frames.Bars).
+-- Their parts are ours -- never protected -- so they are laid in a fight too: the game's code, run on ours, lays the
+-- health bar's box and mask its own way again at each target, and ours follow it (Frames.OnClassification). Each part
+-- as it was first found comes back when MelloUI Frames goes (the Default skin, the painted skin, the switch). The
+-- game's own target frame (ours not standing) keeps the game's layout and the target's picture; so does retail, whose
+-- frames are laid their own way (BARS.target). The configurator's copies follow (M:PreviewTwin: Core/ConfigPreview.lua)
+--
+
+-- Under the painted skin (Oldschool's frame sets, Modules/KitSets.lua of MelloUI_Oldschool) the same frames wear the
+-- player's PAINTING mirrored, and the set lays the bars on its holes itself: there Unit Frames lays the rest alone --
+-- the portrait, the health bar's box (the values hang on it), the crown and the badge (BARS.twinSet) -- told by the
+-- skin as its set comes and goes (M:LayTwins; its hook Twin(frame)). One of the two holds a frame's parts at a time:
+-- the skin covers the frames before its set is laid, and takes the set off before it uncovers them.
+--------------------------------------------------------------------------------
+
+-- (2.1.112; players on Discord, 2026-12-02: "After the last update, target portraits disapeared", "the target frame
+-- headshots are missing"; the user: "Modern is also missing them") THE TWIN IS OFF, in every look: the target's and
+-- the focus's frame are laid as up to 2.1.108 -- the game's layout, the target's own picture or painting. With the
+-- twin their portrait was gone in the game, in Modern and in Oldschool alike; the Default skin, which never had the
+-- twin, kept it. The simulator showed the twin right but draws no portraits, and no real game was looked at before
+-- 2.1.109. What of the twin's lay loses the portrait is NOT known: its mask, re-made into the player's and turned by
+-- its texture coordinates, is the one thing of it only the game can get wrong, and is left alone now (TWIN_MASKS) --
+-- unproven. Not on again until a real game has shown the portrait with it, in Modern and in Oldschool (the painted
+-- skin asks M:TwinWanted). docs/plans/unitframe-twins.md
+Frames.TWIN_WANTED = false
+
+function M:TwinWanted()
+	return Frames.TWIN_WANTED == true
+end
+
+-- whether MelloUI Frames lays target-like frames as the player's twin now
+function Frames.TwinOn()
+	return (Frames.TWIN_WANTED and Frames.On() and not Frames.Retail()) and true or false
+end
+
+-- how `frame` is laid as the player's twin now -- "art": in MelloUI Frames' picture; "set": in the painted skin's
+-- frame set -- or false: not a target-like frame of ours, or neither dresses it
+function Frames.Twin(frame)
+	local U = MelloUI.Units
+	if not Frames.TWIN_WANTED or not (U and U.mine and U.mine[frame] and rawget(frame, "TargetFrameContainer") ~= nil)
+		or Frames.Retail() then
+		return false
+	end
+	if Frames.On() then
+		return "art"
+	end
+	if M.isEnabled and Skin.Twin then
+		local ok, on = pcall(Skin.Twin, frame)
+		if ok and on then
+			return "set"
+		end
+	end
+	return false
+end
+
+function M:PreviewTwin()
+	return Frames.TwinOn()
+end
+
+-- (the painted skin: its frame set laid on the target-like frames, or taken off them -- their parts as wanted now)
+function M:LayTwins()
+	for _, frame in ipairs(TargetLikeFrames()) do
+		if type(frame) == "table" then
+			Frames.Bars(frame)
+		end
+	end
+end
 
 -- retail's frames: the player's has no level circle (Forever's Camelot templates add one)
 function Frames.Retail()
@@ -3049,9 +3179,15 @@ function Frames.BarParts(frame)
 		local main = content and rawget(content, "TargetFrameContentMain")
 		local hc = main and rawget(main, "HealthBarsContainer")
 		local mana = main and rawget(main, "ManaBar")
+		-- (2.1.109: the twin's -- the portrait and its mask, the values, the crown and the PvP badge)
+		local ctx = content and rawget(content, "TargetFrameContentContextual")
 		return "target", { container = c, main = main, hc = hc, health = hc and rawget(hc, "HealthBar"),
 			hmask = hc and rawget(hc, "HealthBarMask"), mana = mana, mmask = mana and rawget(mana, "ManaBarMask"),
-			strip = main and rawget(main, "ReputationColor") }
+			strip = main and rawget(main, "ReputationColor"), portrait = rawget(c, "Portrait"),
+			hright = hc and rawget(hc, "RightText"),
+			mtext = mana and rawget(mana, "ManaBarText"), mright = mana and rawget(mana, "RightText"), ctx = ctx,
+			leader = ctx and rawget(ctx, "LeaderIcon"), guide = ctx and rawget(ctx, "GuideIcon"),
+			pvp = ctx and rawget(ctx, "PvpIcon") }
 	end
 	local health = rawget(frame, "HealthBar")
 	return "tot", { self = frame, health = health, hmask = type(health) == "table" and rawget(health, "HealthBarMask") or nil,
@@ -3074,62 +3210,131 @@ function Frames.BarRows(kind, parts)
 	return rows
 end
 
--- the frame's bars as wanted now (`again`: the game laid its own again -- ToPlayerArt -- ours written again)
+-- a mask as the game had it, kept the first time ours is laid on it (false: its anchors refused)
+function Frames.HoldMask(held, mask)
+	if held.masks[mask] then
+		return true
+	end
+	local okP, points = pcall(Frames.Points, mask)
+	local okA, atlas = pcall(mask.GetAtlas, mask)
+	if not okP then
+		return false
+	end
+	held.masks[mask] = { points = points, w = mask:GetWidth(), h = mask:GetHeight(),
+		atlas = okA and not Secret(atlas) and type(atlas) == "string" and atlas ~= "" and atlas or nil }
+	return true
+end
+
+-- (2.1.109) the twin's masks on a frame's parts: { mask, what it hangs on, its row } each (none missing); under a frame
+-- set (`mode` "set") none: the set cuts the bars' masks to its holes itself
+function Frames.TwinMasks(parts, mode)
+	local list = {}
+	for _, row in ipairs(Frames.TWIN_MASKS) do
+		local mask, rel = parts[row[1]], parts[row[5]]
+		if type(mask) == "table" and type(rel) == "table" and type(mask.SetAtlas) == "function"
+			and not (row.art and mode == "set") then
+			list[#list + 1] = { mask, rel, row }
+		end
+	end
+	return list
+end
+
+-- a frame's parts as the game had them (`art`: the game's own art is there -- other art, the vehicle's, laid its own),
+-- its fills' soft ends off; a twin given back: the game's code lays the health bar's box and mask for the unit there
+-- now, as it does at each target (ours is not on then: Frames.OnClassification leaves it), the name as wide as its box
+function Frames.BarsBack(frame, held, art)
+	if art then
+		for r, at in pairs(held.regions) do
+			if at.w then
+				r:SetWidth(at.w)
+			end
+			if at.h then
+				r:SetHeight(at.h)
+			end
+			Frames.Put(r, at.points)
+		end
+		for mask, at in pairs(held.masks) do
+			if at.atlas then
+				mask:SetAtlas(at.atlas, true)
+			end
+			mask:SetSize(at.w, at.h)
+			Frames.Put(mask, at.points)
+		end
+	end
+	for _, fill in ipairs(held.fills) do
+		MelloUI.Widgets.SoftEndsOwn(fill, false)
+	end
+	if held.twin and art and type(frame.CheckClassification) == "function" then
+		pcall(frame.CheckClassification, frame)
+		ApplyNames()
+	end
+end
+
+-- the frame's bars as wanted now (`again`: the game laid its own again -- ToPlayerArt, a new target -- ours written
+-- again: a twin's `again` rows and masks alone, the rest of it is never the game's to lay)
 function Frames.Bars(frame, again)
-	if InCombatLockdown() then
+	-- (2.1.109) a twin's parts are ours, never protected: laid, and given back, in a fight too
+	local mode = Frames.Twin(frame)
+	local twin = mode and true or false
+	local held = Frames.bars[frame]
+	local ours = twin or (held and held.twin) or false
+	if InCombatLockdown() and not ours then
 		MelloUI.Schedule:WhenOutOfCombat(function()
 			Frames.Bars(frame, true)
 		end, frame)
 		return
 	end
 	local worn, art = false, false
-	for _, pair in ipairs(Frames.Regions(frame)) do
-		if pair[1] and Frames.ART_KINDS[pair[2]] then
-			worn = worn or Frames.shown[pair[1]] == true
-			art = art or Shown(pair[1])
+	if ours then
+		-- (its one picture, asked without a list: this runs at each target; a frame set's painting is on while the
+		-- skin says so)
+		local c = rawget(frame, "TargetFrameContainer")
+		local tex = type(c) == "table" and rawget(c, "FrameTexture") or nil
+		if tex then
+			worn, art = mode == "set" or Frames.shown[tex] == true, Shown(tex)
+		end
+	else
+		for _, pair in ipairs(Frames.Regions(frame)) do
+			if pair[1] and Frames.ART_KINDS[pair[2]] then
+				worn = worn or Frames.shown[pair[1]] == true
+				art = art or Shown(pair[1])
+			end
 		end
 	end
-	local want = worn and Frames.Retail()
-	local held = Frames.bars[frame]
-	if not want then
+	local want = worn and (twin or Frames.Retail())
+	-- (a twin laid the other way -- for the picture, now for a frame set, or back: all of it given back first)
+	if held and (not want or (held.twin and held.mode ~= mode)) then
 		Frames.bars[frame] = nil
-		-- (the game's own art there: its own numbers back; other art -- the vehicle's -- laid its own)
-		if held and art then
-			for r, at in pairs(held.regions) do
-				if at.w then
-					r:SetWidth(at.w)
-				end
-				if at.h then
-					r:SetHeight(at.h)
-				end
-				Frames.Put(r, at.points)
-			end
-			for mask, at in pairs(held.masks) do
-				if at.atlas then
-					mask:SetAtlas(at.atlas, true)
-				end
-				mask:SetSize(at.w, at.h)
-				Frames.Put(mask, at.points)
-			end
-		end
-		if held then
-			for _, fill in ipairs(held.fills) do
-				MelloUI.Widgets.SoftEndsOwn(fill, false)
-			end
-		end
+		-- (a twin's frame has no other art: its parts back whatever the painted skin did with its picture)
+		Frames.BarsBack(frame, held, art or held.twin)
+		-- (the give-back runs the frame's own CheckClassification: a hook of it may have laid the frame anew)
+		held = Frames.bars[frame]
+	end
+	if not want then
 		return
 	end
 	if held and not again then
 		return
 	end
-	local kind, parts = Frames.BarParts(frame)
-	local rows = Frames.BarRows(kind, parts)
-	if not rows then
-		return
+	-- (a twin laid before: what the game's code laid again alone, from the lists made the first time)
+	local only = (twin and held and held.rows) and true or false
+	local rows, soft, masks
+	if only then
+		rows, soft, masks = held.rows, held.soft, held.tmasks
+	else
+		local kind, parts = Frames.BarParts(frame)
+		if twin then
+			kind = mode == "set" and "twinSet" or "twin"
+		end
+		rows = Frames.BarRows(kind, parts)
+		if not rows then
+			return
+		end
+		local alt = frame == M.ScreenPlayer() and rawget(frame, "PlayerFrameContainer")
+		alt = alt and rawget(alt, "AlternatePowerFrameTexture")
+		soft = Frames.SoftOf((alt and Shown(alt)) and "res" or kind, parts)
+		masks = twin and Frames.TwinMasks(parts, mode) or Frames.NO_MASKS
 	end
-	local alt = frame == M.ScreenPlayer() and rawget(frame, "PlayerFrameContainer")
-	alt = alt and rawget(alt, "AlternatePowerFrameTexture")
-	local soft = Frames.SoftOf((alt and Shown(alt)) and "res" or kind, parts)
 	-- (each region's own as the game had it, taken the first time it is laid: a class bar that comes later too)
 	held = held or { regions = {}, masks = {}, fills = {} }
 	Frames.bars[frame] = held
@@ -3145,32 +3350,39 @@ function Frames.Bars(frame, again)
 	end
 	for _, pair in ipairs(soft) do
 		local mask = pair[1]
-		if not held.masks[mask] then
-			local okP, points = pcall(Frames.Points, mask)
-			local okA, atlas = pcall(mask.GetAtlas, mask)
-			if not okP then
-				return
-			end
-			held.masks[mask] = { points = points, w = mask:GetWidth(), h = mask:GetHeight(),
-				atlas = okA and not Secret(atlas) and type(atlas) == "string" and atlas ~= "" and atlas or nil }
+		local had = held.masks[mask]
+		if not Frames.HoldMask(held, mask) then
+			return
+		end
+		if not had then
 			local okF, fill = pcall(pair[2].GetStatusBarTexture, pair[2])
 			if okF and type(fill) == "table" then
 				held.fills[#held.fills + 1] = fill
 			end
 		end
 	end
+	for _, e in ipairs(masks) do
+		if not Frames.HoldMask(held, e[1]) then
+			return
+		end
+	end
+	if twin then
+		held.twin, held.mode, held.rows, held.soft, held.tmasks = true, mode, rows, soft, masks
+	end
 	for _, e in ipairs(rows) do
 		local r, rel, row = e[1], e[2], e[3]
-		if row[2] then
-			r:SetWidth(row[2])
+		if not only or row.again then
+			if row[2] then
+				r:SetWidth(row[2])
+			end
+			if row[3] then
+				r:SetHeight(row[3])
+			end
+			if row[4] then
+				r:ClearAllPoints()
+			end
+			r:SetPoint(row[5], rel, row[7], row[8], row[9])
 		end
-		if row[3] then
-			r:SetHeight(row[3])
-		end
-		if row[4] then
-			r:ClearAllPoints()
-		end
-		r:SetPoint(row[5], rel, row[7], row[8], row[9])
 	end
 	for _, pair in ipairs(soft) do
 		local mask, bar, at = pair[1], pair[2], pair[3]
@@ -3179,10 +3391,25 @@ function Frames.Bars(frame, again)
 		mask:SetPoint("TOPLEFT", bar, "TOPLEFT", at[3], at[4])
 		mask:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", at[5], at[6])
 	end
+	-- (2.1.109) the twin's masks: the player's own atlas at its size and place
+	for _, e in ipairs(masks) do
+		local mask, rel, row = e[1], e[2], e[3]
+		if not only or row.again then
+			mask:SetAtlas(row[2], true)
+			mask:SetSize(row[3], row[4])
+			mask:ClearAllPoints()
+			mask:SetPoint("TOPLEFT", rel, "TOPLEFT", row[6], row[7])
+		end
+	end
 	for _, fill in ipairs(held.fills) do
 		MelloUI.Widgets.SoftEndsOwn(fill, true)
 	end
+	-- (a twin first laid: its name as wide as the box it is centred on now -- Centre Names reads the box's width)
+	if twin and not only then
+		ApplyNames()
+	end
 end
+Frames.NO_MASKS = {}
 
 -- a kind's soft masks: { mask, its bar, its row } each (none missing; none for a kind without them)
 function Frames.SoftOf(kind, parts)
@@ -3220,6 +3447,11 @@ function Frames.Regions(frame)
 	local c, content = rawget(frame, "TargetFrameContainer"), rawget(frame, "TargetFrameContent")
 	if c then
 		local main = content and content.TargetFrameContentMain
+		-- (2.1.109: a twin wears the player's picture, its dragon laid from the frame's own corner)
+		if Frames.Twin(frame) == "art" then
+			return { { c.FrameTexture, "twin" }, { Frames.Circle(main, "target"), "badge" },
+				{ c.BossPortraitFrameTexture, Frames.TWIN[Frames.BossKind(c.BossPortraitFrameTexture)], c } }
+		end
 		return { { c.FrameTexture, "target" }, { Frames.Circle(main, "target"), "badge" },
 			{ c.BossPortraitFrameTexture, Frames.BossKind(c.BossPortraitFrameTexture), c.FrameTexture } }
 	end
@@ -3291,18 +3523,23 @@ end
 -- its picture and place for a kind (laid again only when the kind changes, or the picture's flip: a party member
 -- mirrored, Party.Flip)
 function Frames.Dress(ours, region, kind)
-	local flip = Frames.flip[region] or false
+	local art = Frames.ART[kind]
+	-- (2.1.109: a kind drawn flipped -- the twin's -- turns the picture's own flip round)
+	local flip = (Frames.flip[region] or false) ~= (art.flip or false)
 	if Frames.dressed[ours] == kind and (Frames.flipped[ours] or false) == flip then
 		return
 	end
 	Frames.dressed[ours] = kind
 	Frames.flipped[ours] = flip or nil
-	local art = Frames.ART[kind]
 	ours:ClearAllPoints()
-	local at, from = art.at, Frames.anchor[region]
+	local at, from, lay = art.at, Frames.anchor[region], art.lay
 	if at and from then
 		ours:SetSize(at[3], at[3])
 		ours:SetPoint("CENTER", from, "TOPLEFT", at[1], at[2])
+	elseif lay then
+		-- (2.1.109: at its own place on the art's holder, which is the frame's rect)
+		ours:SetSize(lay[4], lay[5])
+		ours:SetPoint(lay[1], ours:GetParent(), lay[1], lay[2], lay[3])
 	else
 		ours:SetAllPoints(region)
 	end
@@ -3336,9 +3573,10 @@ function Frames.Follow(region)
 	if Frames.seat[region] then
 		Frames.Seat(region, want)
 	end
-	-- (retail: the frame's bars where our picture has their slots, Frames.Bars)
+	-- (retail: the frame's bars where our picture has their slots, Frames.Bars; 2.1.109: a twin's parts, laid or
+	-- given back)
 	local owner = Frames.owner[region]
-	if owner and Frames.Retail() then
+	if owner and (Frames.Retail() or Frames.bars[owner] or Frames.Twin(owner)) then
 		Frames.Bars(owner)
 	end
 end
@@ -3689,10 +3927,11 @@ end
 Frames.OnClassification = Shared("CheckClassification on the target / focus frame (MelloUI Frames' wing)", function(frame)
 	if Frames.On() then
 		Frames.LayOne(frame)
-		-- (retail's CheckClassification lays the health bar again at each target: ours again, Frames.Bars)
-		if Frames.bars[frame] then
-			Frames.Bars(frame, true)
-		end
+	end
+	-- (retail's CheckClassification lays the health bar again at each target: ours again, Frames.Bars; 2.1.109: a
+	-- twin's box -- under the painted skin's frame set too, where MelloUI Frames is not on)
+	if Frames.bars[frame] then
+		Frames.Bars(frame, true)
 	end
 end)
 
@@ -3724,11 +3963,14 @@ end
 -- what the real frame wears: the same kinds on its pictures, laid with the real frames and as the switch moves
 function Frames.LayCopy(f, key)
 	local art = rawget(f, "art")
-	Frames.Set(art, key == "player" and "player" or (key == "pet" and "small") or "target")
+	-- (2.1.109: the target's copy the player's twin while the real frames are; its parts follow, Copy.Shape)
+	local twin = key == "target" and Frames.TwinOn()
+	Frames.Set(art, key == "player" and "player" or (key == "pet" and "small") or (twin and "twin") or "target")
 	Frames.Set(rawget(f, "circle"), "badge")
 	local boss = rawget(f, "boss")
 	if boss then
-		Frames.Set(boss, Frames.BossKind(boss), art)
+		local kind = Frames.BossKind(boss)
+		Frames.Set(boss, twin and Frames.TWIN[kind] or kind, twin and f or art)
 	end
 end
 
@@ -3811,6 +4053,15 @@ function M:OnEnable(db)
 	local K = MelloUI.Kit
 	Frames.covered = (type(K) == "table" and type(K.IsOn) == "function" and K:IsOn("unitframes")) and true or false
 	Frames.Start()
+	M.CastDetach()
+end
+
+-- (2.1.95) Detach Cast Bar: the target's cast bar MelloUI's own while the row is on (Modules/CastBars.lua)
+function M.CastDetach()
+	local cast = MelloUI.TargetCast
+	if cast then
+		cast.Set(M.isEnabled and M.db and M.db.detachTargetCast == true)
+	end
 end
 
 function M:OnDisable()
@@ -3826,6 +4077,7 @@ function M:OnDisable()
 	ApplyParts()
 	ApplyAll()
 	Frames.Lay()   -- (isEnabled is false: the game's art back)
+	M.CastDetach()
 end
 
 --------------------------------------------------------------------------------
@@ -3881,6 +4133,10 @@ function M:OnSettingChanged(key, value, db)
 	self.db = db
 	if key == "targetOfTarget" then
 		M.ToTChanged(db)
+		return
+	end
+	if key == "detachTargetCast" then
+		M.CastDetach()
 		return
 	end
 	if key == "nameFormat" then

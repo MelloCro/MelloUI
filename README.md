@@ -37,10 +37,14 @@ Your other addons do the work, MelloUI gives them its look and ties them into it
 
 - **[Clique](https://www.curseforge.com/wow/addons/clique):** click-casting on MelloUI's unit and group frames.
 - **[MaxDPS](https://www.curseforge.com/wow/addons/maxdps-rotation-helper):** spell recommendations on MelloUI's action bars.
+- **[ManaRise](https://www.curseforge.com/wow/addons/manarise), [DoesItDiePlus](https://www.curseforge.com/wow/addons/doesitdieplus):** ManaRise's resource fill, and DoesItDiePlus' damage and healing numbers, Trigger Glow and range dimming, on MelloUI's action bars; DoesItDiePlus' cast prediction, DoT marks, shields and heal prediction on MelloUI's unit and group frames.
 - **[Offhand](https://offhand-wow.onrender.com/):** with two screens, MelloUI's animations and notices stay on the game's screen.
 - **[Baganator](https://www.curseforge.com/wow/addons/baganator), [Bagnon](https://www.curseforge.com/wow/addons/bagnon), [ArkInventory](https://www.curseforge.com/wow/addons/ark-inventory), [BetterBags](https://www.curseforge.com/wow/addons/better-bags):** their bags in place of MelloUI's bag window, so B opens one bag window.
 - **[AHledger](https://www.curseforge.com/wow/addons/ahledger):** auction prices in the Discard button.
+- **[Can I Mog It?](https://www.curseforge.com/wow/addons/can-i-mog-it):** its transmog marks on the items in MelloUI's bag window and bank.
 - **[SharedMedia](https://www.curseforge.com/wow/addons/sharedmedia):** its fonts, bar textures and sounds in MelloUI's lists.
+
+**Addon authors:** `MelloUI_API` tells your addon which action buttons, unit frames and group frames MelloUI shows in place of the game's. See [API.md](API.md).
 
 ## The look
 

@@ -50,6 +50,7 @@ local Kit = MelloUI.Kit
 local Canvas, Pins, Layers, Log, Search = ns.Canvas, ns.Pins, ns.Layers, ns.QuestLog, ns.Search
 local AddonPins, Objectives = ns.AddonPins, ns.Objectives
 local Town = ns.TownMarks   -- (2.1.53: the town marks, MapTownMarks.lua)
+local Boats = ns.Boats   -- (2.1.98: the boats and zeppelins, estimated: MapBoats.lua)
 local Levels = ns.Levels    -- (2.1.55: the level labels, MapLevels.lua)
 local Trails = ns.Trails  -- (2.1.0: the boats' and the zeppelins' trails, MapTrails.lua)
 local Dungeon = ns.Dungeon -- (2.1.0: a dungeon's own plan inside one, MapDungeon.lua)
@@ -89,7 +90,7 @@ local TEXT = {
 	pinShared = "Shared pin",
 	pinNoShare = "You have no pin to share: Ctrl-click on the map to set one.",
 	open = "Open The Map",
-	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy",
+	usage = "/mellomap: open or close the map | /mellomap share: your pin's link in the chat | /mellomap dump: its places and the view, to copy | /mellomap vehicles: the boats and zeppelins the game reports near you | /mellomap boats: what the boat estimates learned",
 	off = "The map is off: switch it on in /mello (Quests and travel > Map).",
 	you = "You",       -- (2.1.41: the footer's coordinates)
 	mouse = "Mouse",
@@ -118,8 +119,14 @@ local SWITCHES = {
 	  layers = { "objectives", "objective_dots", "objectives_questie" }, group = 1, icon = "track_todo",
 	  questie = true },
 	{ key = "flights", label = "Flight masters", layers = { "flights" }, group = 2, icon = "svc_flight" },
+	-- (2.1.92; the user: "Spirit Healer Locations are not shown on the MelloUI Map") the client's own graveyards, as the
+	-- game's map shows them (MapLayers' Spirits): on as there
+	{ key = "spirits", label = "Spirit healers", layers = { "spirits" }, group = 2, icon = "svc_spirit" },
 	{ key = "transports", label = "Boats, zeppelins and portals", layers = { "transports" }, trails = true, group = 2,
 	  icon = "pin_boat" },
+	-- (2.1.98; the user's pick "C" of worldmap_sketch/boats) where the boats and zeppelins are now, worked out from their
+	-- loops (MapBoats.lua), and the times at their docks: on as the docks
+	{ key = "boats", label = "Boats and zeppelins (estimated)", layers = { "boats" }, group = 2, icon = "pin_boat" },
 	{ key = "entrances", label = "Dungeons and raids", layers = { "entrances" }, group = 2, icon = "pin_dungeon" },
 	-- (2.1.0, qu-01) the capitals and the towns the world map names
 	{ key = "places", label = "Cities and towns", layers = { "places", "towns" }, group = 2, icon = "svc_inn" },
@@ -130,13 +137,25 @@ local SWITCHES = {
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
 	{ key = "group", label = "Your party and raid", layers = { "group" }, group = 4, icon = "chan_party" },
 	{ key = "names", label = "Zone names", layers = { "names" }, group = 4, icon = "page_screentext" },
+	-- (2.1.107; the user: "the map needs to have certain area names that are required for exploration achievement,
+	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
+	{ key = "areas", label = "Area names", layers = { "areas" }, group = 4, icon = "obj_explore" },
 	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
 	  icon = "svc_addons" },
-	{ key = "caves", label = "Caves (zoomed in close)", layers = {}, canvas = true, group = 4, icon = "obj_explore" },
+	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
+	  icon = "obj_explore" },   -- (2.1.98: their mouths' marks too)
+	-- (2.1.98; docs/plans/painted-map.md; the user, 2026-11-28: "now bring it into the MelloUI map") the continents
+	-- painted from the game's own data in place of the game's map art: on until switched
+	{ key = "painted", label = "Painted map", layers = {}, canvas = true, group = 4, icon = "page_map" },
 }
 for _, k in ipairs(Town.KINDS) do
 	SWITCHES[#SWITCHES + 1] = { key = k.layer, label = k.label, layers = {}, group = 5, town = k }
 end
+-- (2.1.92; the user, 2026-11-27: "while using HandyNotes, we dont have a checkbox to enable or disable Rares on the
+-- Map in the Map Layers") the HandyNotes plugins' rares (HandyNotes: WoW Forever's creatures to find, MapAddonPins'
+-- RareNode) on the map and the minimap; on as before until switched. RareScanner's own rares are its own (its switch
+-- on the Addons page): while it shows them a plugin's give way anyway
+SWITCHES[#SWITCHES + 1] = { key = "rares", label = "Rares", layers = {}, group = 5, icon = "kill_rare" }
 -- (2.1.55) the switches that start off: the town kinds that do (Town.Starts) and the rows marked `off`
 local START_OFF = {}
 for _, s in ipairs(SWITCHES) do
@@ -160,10 +179,17 @@ M = MelloUI:RegisterModule("Map", {
 	group = "Quests and travel", navOrder = 4,
 	enabledByDefault = true,
 	-- (2.1.39: iconScale, the title row's slider; 2.1.41: coords, the footer's coordinates; 2.1.42: fog, Fog Of War)
-	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false },
+	-- (2.1.98: waves, the painted map's moving swell)
+	-- (2.1.98: boatsShare, boatsChannel -- the boats' times swapped with your party and guild, with every MelloUI player)
+	-- (2.1.107: fogMotion, the fog's drift and its blowing away)
+	-- (2.1.108: clouds, the clouds near the world's zoom; cloudMotion, their drift)
+	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
+		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
-	keep = { "view", "log", "logTab", "logMode", "mapShare" },
+	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
+	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",
@@ -179,8 +205,31 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "Your coordinates in the line under the map, and the mouse's while it is over the map." },
 		-- (2.1.42; CurseForge: "Any way to enable the 'Fog of War' on the Map", "We need fog of war!"; the user's picks
 		-- of fog_sketch: on C, hidden as on the game's map; off A, as before; off by default) MapCanvas.lua's Canvas.fog
+		-- (2.1.107; the user: "the current map fog of war does not work anymore since the map has changed"; the picks of
+		-- mapfog_sketch, "C and 1") on the painted map the places not explored lie under the Night fog (MapCanvas' fog)
 		{ type = "toggle", key = "fog", name = "Fog Of War",
-		  desc = "Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly." },
+		  desc = "Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows." },
+		-- (2.1.107; the user: "animate me a fog effect over unexplored areas and animate the effect once the area has
+		-- been discovered") its one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "fogMotion", name = "Animated Fog",
+		  desc = "With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out." },
+		-- (2.1.108; the user, 2026-12-01: "when zoomed all the way out, make animated clauds just for the sake of detail,
+		-- and add cloud effect on the map edges, which disappear after a certain zoom level"; the picks of ocean_sketch:
+		-- "Few + Thin") MapClouds.lua; the drift's one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "clouds", name = "Map Clouds",
+		  desc = "With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in." },
+		{ type = "toggle", key = "cloudMotion", name = "Animated Clouds",
+		  desc = "The clouds on the map drift slowly. Off: they stay still." },
+		-- (2.1.98; the user, 2026-11-28: "can you make the wave ripplets on the map animated?") MapCanvas' waves; its
+		-- one place the Animations page (Core/ConfigLayout.lua)
+		{ type = "toggle", key = "waves", name = "Animated Waves",
+		  desc = "On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still." },
+		-- (2.1.98; the user's pick of worldmap_sketch/boats: "your rides, party and guild, every MelloUI player, zeppelin
+		-- shouts") MapBoats' sharing: the times you learn go out, others' come in
+		{ type = "toggle", key = "boatsShare", name = "Share Boat Times",
+		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
+		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player",
+		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
 	},
 })
 
@@ -275,8 +324,14 @@ local function PinTip(pin)
 		win.pins:Raise(pin, true)
 	end
 	Objectives.Hover(pin)
+	-- (2.1.98, pick 3) a dock under the pointer: its boats' and zeppelins' ways drawn whole, the others' stubs
+	if Trails and Trails.Hot then
+		Trails.Hot(pin and pin.layer and pin.layer.name == "transports" and pin or nil)
+	end
 	if old and old.spec.leave then
 		old.spec.leave(old, PinAnchor(old))
+	elseif old and old.spec.padLeave then
+		old.spec.padLeave(old)   -- (2.1.115: a lent frame under the pad's crosshair -- Pins:At's `pad`)
 	end
 	if not pin then
 		GameTooltip:Hide()
@@ -284,6 +339,9 @@ local function PinTip(pin)
 	end
 	if pin.spec.enter then
 		pin.spec.enter(pin, PinAnchor(pin))
+		return
+	elseif pin.spec.padEnter then
+		pin.spec.padEnter(pin)
 		return
 	end
 	local fill = pin.spec.fillTip
@@ -303,6 +361,19 @@ local function PinTip(pin)
 		W.ShowTooltip(win.canvas.frame, title, body, nil, "ANCHOR_CURSOR")
 	else
 		GameTooltip:Hide()
+	end
+end
+
+-- (2.1.104; the user: "if i mouseover a objective on the map and press shift for details, it does not do that") the
+-- tooltip of the pin under the pointer drawn again as Shift goes down or up (MODIFIER_STATE_CHANGED, only while the map
+-- shows): the objectives' details with Shift held (the Quest List's O.Tip), as Questie's own icons do
+local function PinTipAgain()
+	local pin = win.tipPin
+	local fill = pin and pin.spec.fillTip
+	if fill and GameTooltip:IsOwned(win.canvas.frame) then
+		GameTooltip:SetOwner(win.canvas.frame, "ANCHOR_CURSOR")
+		fill(GameTooltip, pin)
+		GameTooltip:Show()
 	end
 end
 
@@ -337,14 +408,32 @@ end
 local function Hover()
 	local c = win.canvas
 	local x, y = c:Cursor()
+	-- (2.1.111) while the pad's crosshair is the map's pointer the pin lit is the one under IT (MapGamepad's
+	-- Pad.Leads: the mouse pointer lies unseen wherever it was left, and its look here undid the crosshair's)
+	local Pad = ns.Pad
+	local led = Pad and Pad.Leads and Pad.Leads(x, y) or false
 	win.mouseX, win.mouseY = nil, nil
 	if not x then
 		ShowName(nil)
-		PinTip(nil)
+		if not led then
+			Dungeon.UnitTip(c.frame, false)
+			PinTip(nil)
+		end
 		ShowCoords()
 		return
 	end
-	PinTip(not win.drag.on and win.pins:At(x, y) or nil)
+	if not led then
+		-- (2.1.89) a battleground's map: the group members under the pointer by name (Dungeon.UnitTip) where no pin's
+		-- own tooltip stands -- a pin's comes first, theirs put away before it shows
+		local pin = not win.drag.on and win.pins:At(x, y) or nil
+		if pin then
+			Dungeon.UnitTip(c.frame, false)
+		end
+		PinTip(pin)
+		if not pin then
+			Dungeon.UnitTip(c.frame, not win.drag.on)
+		end
+	end
 	local path = c:Path(x, y, win.path)
 	local p = path[#path]
 	local named = p and p.kind ~= "world" and p
@@ -510,9 +599,27 @@ Levels.on = function(key)
 	return LayerOn(key)
 end
 
+-- (2.1.80) the game's quest places switch held on while this map's objectives layer reads the game's places (the
+-- reader's own holder, MelloUI.QuestObjectives.Hold: with the switch off the client hands out fewer places and no
+-- area). Asked at the module's start and end and at the layer's switch; written out of combat
+local function HoldPlacesNow()
+	local QO = MelloUI.QuestObjectives
+	if QO and QO.Hold and M.db then
+		QO.Hold(M.db, (M.isEnabled and LayerOn("objectives") and Objectives.Data()) and true or false)
+	end
+end
+
+local function HoldPlaces()
+	local kit = MelloUI.Kit
+	if kit and kit.WhenOutOfCombat then
+		kit:WhenOutOfCombat(HoldPlacesNow, "Map: the game's quest places")
+	end
+end
+
 local function ApplyLayers()
 	local pins = win.pins
 	win.canvas:SetCaves(LayerOn("caves"))   -- (the caves are the canvas's own places, not pins)
+	win.canvas:SetPainted(LayerOn("painted"))   -- (2.1.98: the painted map, the canvas's own places too)
 	for _, s in ipairs(SWITCHES) do
 		local on = LayerOn(s.key)
 		for _, name in ipairs(s.layers) do
@@ -546,6 +653,9 @@ local function SetLayer(key, on)
 		ApplyLayers()
 	end
 	local shown = built and win.frame and win.frame:IsShown()
+	if key == "objectives" then
+		HoldPlaces()   -- (2.1.80: the game's quest places switch, on while this layer reads them)
+	end
 	if key == "objectives" and shown then
 		Objectives.Lay()
 	end
@@ -563,8 +673,12 @@ local function SetLayer(key, on)
 	-- addons' pins' switch: their nodes built or let go (MapAddonPins' BuildZone builds them only while it is on)
 	if town then
 		Town.Changed()
-	elseif key == "addons" and shown then
+	elseif (key == "addons" or key == "rares") and shown then
 		AddonPins.Stale()
+	end
+	-- (2.1.92) the plugins' rares on the minimap follow their switch
+	if key == "rares" and AddonPins.MiniRaresChanged then
+		AddonPins.MiniRaresChanged()
 	end
 	-- (2.1.39) the quest givers' or objectives' layer on or off: Questie's icons of that kind looked at again (shown
 	-- here, in MelloUI's pictures, only while MelloUI's own layer of them is off: MapAddonPins' Cover); (2.1.43) the
@@ -576,6 +690,13 @@ local function SetLayer(key, on)
 	-- of sight, 2.1.51: Core/QuestieLook.lua's QL.MiniOwn)
 	if key == "flights" then
 		Layers.MiniFlights(on and M.isEnabled)
+	end
+	if key == "spirits" then
+		Layers.MiniSpirits(on and M.isEnabled)   -- (2.1.92: the spirit healers on the minimap, by the same switch)
+	end
+	if key == "boats" then
+		Boats.Mini(on and M.isEnabled)   -- (2.1.98: the estimated boats on the minimap, by the same switch)
+		Boats.Changed()
 	end
 	-- (2.1.55) the level labels' switches: their pills, badges and lines laid again, the minimap's too
 	Levels.Changed(key)
@@ -642,7 +763,7 @@ end
 
 -- (2.1.0, qu-01) a click on a pin that holds others (MapPins' merge): a glide to their middle, in until the nearest
 -- one stands apart (half as far again as the merge's reach), at least a notch and a half
-local SPREAD = { APART = 1.5, AT_LEAST = 1.6 }
+local SPREAD = { APART = 1.5, AT_LEAST = 1.6, HUB = 1.05 }   -- (2.1.98: a town's hub in past its HUB_TO, where it parts)
 local function Spread(pin)
 	local c = win.canvas
 	local members, reach = pin.members, pin.layer.merge or 16
@@ -659,6 +780,9 @@ local function Spread(pin)
 	local z = c.z * SPREAD.AT_LEAST
 	if near then
 		z = max(z, reach * SPREAD.APART / (near * c.k1))
+	end
+	if pin.hub then
+		z = max(z, Pins.T.HUB_TO * SPREAD.HUB)
 	end
 	MelloUI:PlayUISound("click")
 	c:Glide(sx / #members, sy / #members, min(z, c.zMax or z))
@@ -732,6 +856,7 @@ end
 local function Canvas_OnLeave()
 	win.over = false
 	ShowName(nil)
+	Dungeon.UnitTip(win.canvas.frame, false)   -- (2.1.89: the members' names under the pointer, away with it)
 	PinTip(nil)
 	win.mouseX, win.mouseY = nil, nil
 	ShowCoords()
@@ -941,7 +1066,7 @@ local function Shown()
 	local t0 = debugprofilestop()
 	c:Layout()
 	if win.explorationDirty then
-		c:Explored()
+		c:Explored(Layers.PlayerPoint())   -- (2.1.107: the fog found since blows away from where you stand)
 		win.explorationDirty = nil
 	end
 	Refit(true)   -- (on the player)
@@ -961,6 +1086,7 @@ local function Shown()
 	f:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 	f:RegisterEvent("SUPER_TRACKING_CHANGED")   -- (2.1.68: the quest followed, Focused Quest Only)
 	f:RegisterEvent("DYNAMIC_GOSSIP_POI_UPDATED")
+	f:RegisterEvent("MODIFIER_STATE_CHANGED")   -- (2.1.104: Shift's details in a pin's tooltip, PinTipAgain)
 	if inside then
 		win.opening = true   -- (Dungeon Info's column out at once: the window opens as wide as it)
 		OpenInside(inside)   -- (first: Dungeon Info's column out, so the plan's first view fits beside it)
@@ -981,6 +1107,7 @@ local function Hidden()
 	Log.Hidden()
 	Search.Hidden()
 	win.drag.on = false
+	Dungeon.UnitTip(win.canvas.frame, false)
 	PinTip(nil)
 	if win.pinAnchor then
 		win.pinAnchor:Hide()
@@ -998,6 +1125,7 @@ local function Hidden()
 	f:UnregisterEvent("QUEST_WATCH_LIST_CHANGED")
 	f:UnregisterEvent("SUPER_TRACKING_CHANGED")
 	f:UnregisterEvent("DYNAMIC_GOSSIP_POI_UPDATED")
+	f:UnregisterEvent("MODIFIER_STATE_CHANGED")
 end
 
 -- the window's beat while it shows (the layers' positions; nothing runs while it is closed)
@@ -1016,10 +1144,14 @@ local function Frame_OnUpdate(_, elapsed)
 	end
 end
 
-local function Frame_OnEvent(_, event)
-	if event == "MAP_EXPLORATION_UPDATED" and win.canvas then
+local function Frame_OnEvent(_, event, key)
+	if event == "MODIFIER_STATE_CHANGED" then
+		if key == "LSHIFT" or key == "RSHIFT" then
+			PinTipAgain()
+		end
+	elseif event == "MAP_EXPLORATION_UPDATED" and win.canvas then
 		if win.frame:IsShown() then
-			win.canvas:Explored()
+			win.canvas:Explored(Layers.PlayerPoint())
 		else
 			-- Keep the cached pieces while closed; any number of discoveries needs just one refresh on opening.
 			win.explorationDirty = true
@@ -1069,6 +1201,8 @@ local function Build()
 	win.body = body
 	-- the canvas over the body, the name under the cursor on the line below it (on the panel: dark ground)
 	Canvas.fog = M.db.fog and true or false   -- (2.1.42: Fog Of War, before the first places are laid)
+	Canvas.waves = M.db.waves ~= false   -- (2.1.98: the painted map's waves, before its places are laid)
+	Canvas.fogMotion = M.db.fogMotion ~= false   -- (2.1.107: the fog's drift and its blowing away)
 	local canvas = Canvas.New(body)
 	local cf = canvas.frame
 	cf:SetPoint("TOPLEFT", body, "TOPLEFT", T.IN, -T.IN)
@@ -1096,16 +1230,22 @@ local function Build()
 		end
 		Log.ViewChanged()   -- (the Quest List's tab: its Current zone the zone under the view)
 		AddonPins.View()    -- (other addons' OnViewChanged)
+		ns.Clouds.View()    -- (2.1.108: the clouds near the world's zoom, MapClouds.lua)
 	end
+	ns.Clouds.Init(canvas)
+	ns.Clouds.Set(M.db.clouds ~= false)
+	ns.Clouds.Motion(M.db.cloudMotion ~= false)
 	Layers.Init(canvas, pins)
 	if Trails then
 		Trails.Init(canvas)
 	end
 	AddonPins.Init(canvas, pins)
+	Boats.Init(canvas, pins)   -- (2.1.98: the estimated boats' layer and its beat)
 	Levels.Init(canvas, pins)
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
 	pins:Layer("names", Layers.T.ORDER.names)   -- (made here: its switch applies before the first names are laid)
+	pins:Layer("areas", Layers.T.ORDER.areas)   -- (2.1.107: the area names', MapAreas.lua; as the zone names')
 	-- the quest log's column beside the map, the rail between them (2.1.0): out or folded as it was left
 	win.module = M
 	win.Unfold = Unfold
@@ -1188,20 +1328,28 @@ function M.MapWidthFor(h)
 	return floor((h - rest) * 1002 / 668) + 2 * T.IN
 end
 
+-- (2.1.115; a controller player's report, TheLastAlliance, 2026-12-03: "When hovering over completed quest icons or
+-- available quest icons on the map using the crosshair, I'm unable to select them and manually create a route to
+-- their locations ... It works for mouse users") with Questie those icons are Questie's own frames, lent to this map:
+-- the mouse reaches them by itself, the crosshair asked only for the map's own pins. The pad's look takes them too
+-- (Pins:At's `pad`; their spec's padEnter / padLeave / padClick, MapAddonPins.lua)
 function M.PadPress(x, y)
-	local pin = x and win.pins and win.pins:At(x, y)
+	local pin = x and win.pins and win.pins:At(x, y, true)
 	if pin and pin.members then
 		Spread(pin)
 		return true
 	elseif pin and pin.spec.click then
 		pin.spec.click(pin, "LeftButton", pin.spec.enter and PinAnchor(pin) or nil)
 		return true
+	elseif pin and pin.spec.padClick then
+		pin.spec.padClick(pin)
+		return true
 	end
 	return false
 end
 
 function M.PadHover(x, y)
-	PinTip(x and win.pins and win.pins:At(x, y) or nil)
+	PinTip(x and win.pins and win.pins:At(x, y, true) or nil)
 end
 
 -- (the pad's own buttons on the map, MapGamepad.lua) the player's place in the middle at the zoom kept (as each open
@@ -1244,12 +1392,32 @@ function M.PadPin(x, y)
 			end
 		end
 	end
+	-- (2.1.115; the same player, 2026-12-02 and again 2026-12-03: "Pressing the analog stick while hovering over a
+	-- quest icon should behave the same way as pressing A, recognizing and routing directly to the quest. Generic map
+	-- pins ... should only be placed when not hovering over a quest icon") a quest's icon under the crosshair (its
+	-- spec's `quest`: an objective's mark, a guide's goal, a giver or a turn-in): its own click, the way to the quest;
+	-- your pin only where none is
+	local pin = x and win.pins and win.pins:At(x, y, true)
+	if pin and pin.spec.quest and not pin.members then
+		if pin.spec.click then
+			pin.spec.click(pin, "LeftButton", pin.spec.enter and PinAnchor(pin) or nil)
+			return true
+		elseif pin.spec.padClick then
+			pin.spec.padClick(pin)
+			return true
+		end
+	end
 	return SetPin(x, y)
 end
 
 -- (2.1.58) the rail beside the quest column, for the pad (MapGamepad's spec.also)
 function M.PadRail()
 	return Log.Rail and Log.Rail() or nil
+end
+
+-- (2.1.115) the rail's button the D-pad's right from the map lands on (`from`: the one its left went from)
+function M.PadRailFirst(from)
+	return Log.PadRailFirst and Log.PadRailFirst(from) or nil
 end
 
 function M.PadQuests(page)
@@ -1405,17 +1573,29 @@ function M:ShowWorld(wcont, wx, wy, box)
 end
 
 -- a quest's page in the map's quest log (the Quest Tracker's click: the game's map and quest log are this map
--- while it is on); false when the quest is not in the log
+-- while it is on). Two answers: this map shown (false: off, or no quest ID -- nothing opened), and the quest's page
+-- out (false: not in the log as this map lists it -- the quest log's list stands beside the map instead).
+-- (2.1.114; the user, 2026-12-03: a quest opened from the tracker "opens the MelloUI Map and Quest Log, aswell as the
+-- Normal Default Map with a Spoken Attachment to it, that should not be the case") The first answer is what the
+-- tracker goes by (QuestActs.Open): once this map shows, the game's never opens beside it, as MelloUI.Map:Show
+-- answers. Before, one answer: a quest without a page here said false with this map open already, and the tracker
+-- opened the game's quest log on top.
 function M:OpenQuest(questID)
 	questID = Finite(questID)
 	if not (self.isEnabled and questID) then
-		return false
+		return false, false
 	end
 	if not win.frame then
 		Build()
 	end
+	local opening = not win.frame:IsShown()
 	win.frame:Show()
-	return Log.Select(questID)
+	if Log.Select(questID) then
+		return true, true
+	end
+	Log.Mode("log", opening)   -- (no page for it: the quest log's list, as its key shows it)
+	Log.SetOut(true, opening)
+	return true, false
 end
 
 --------------------------------------------------------------------------------
@@ -1431,6 +1611,63 @@ end
 -- HERE px of it on each layer: MelloUI's own (its layer, its quest or giver) or another addon's frame (Questie's: its
 -- kind, quest, Questie's own hidden mark, its picture shown, its vertex alpha -- Questie's tooltip shows nothing at 0 --
 -- its mouse, its OnEnter). A dump only: its tables made on the command
+-- (2.1.98; the user, 2026-11-28: "We are still missing the realtime tracking of boats and zepelins on the map") a probe:
+-- what the client's C_PvP.GetBattlefieldVehicles (the game's own map's moving vehicles) answers for your zone, the
+-- maps above it and the zones beside it -- each vehicle's place, facing, picture, name, player or not -- to learn
+-- whether the boats and zeppelins come through it on this client. A dump only: its tables made on the command
+local function Vehicles()
+	local out = {}
+	local function Add(...)
+		out[#out + 1] = string.format(...)
+	end
+	local api = rawget(_G, "C_PvP")
+	if not (api and api.GetBattlefieldVehicles) then
+		return "This client has no C_PvP.GetBattlefieldVehicles."
+	end
+	local here = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	here = Finite(here)
+	if not here then
+		return "No map for you right now."
+	end
+	local maps, seen = {}, {}
+	local function Take(id)
+		id = Finite(id)
+		if id and not seen[id] then
+			seen[id] = true
+			maps[#maps + 1] = id
+		end
+	end
+	Take(here)
+	local info = C_Map.GetMapInfo(here)
+	local parent = info and Finite(info.parentMapID)
+	Take(parent)
+	if parent then
+		local okC, kids = pcall(C_Map.GetMapChildrenInfo, parent, Enum.UIMapType.Zone)
+		for _, k in ipairs(okC and type(kids) == "table" and kids or {}) do
+			Take(k.mapID)
+		end
+	end
+	local any = 0
+	for _, id in ipairs(maps) do
+		local okV, list = pcall(api.GetBattlefieldVehicles, id)
+		local n = okV and type(list) == "table" and #list or 0
+		local mi = C_Map.GetMapInfo(id)
+		if n > 0 or id == here then
+			Add("%d %s: %s", id, tostring(mi and Text(mi.name) or "?"), okV and (n .. " vehicles") or ("error " .. tostring(list)))
+		end
+		for i = 1, n do
+			local v = list[i]
+			Add("  %d. %s at %s, %s facing %s, %s, player %s, alive %s", i, tostring(Text(v.name) or "-"),
+				tostring(Finite(v.x) and string.format("%.4f", v.x) or "?"), tostring(Finite(v.y) and string.format("%.4f", v.y) or "?"),
+				tostring(Finite(v.facing) and string.format("%.2f", v.facing) or "?"), tostring(Text(v.atlas) or "-"),
+				tostring(v.isPlayer), tostring(v.isAlive))
+			any = any + 1
+		end
+	end
+	Add("%d vehicles on %d maps looked at (yours %d)", any, #maps, here)
+	return table.concat(out, "\n")
+end
+
 local HERE = 14
 local function Here()
 	local out = {}
@@ -1507,6 +1744,35 @@ local function Dump()
 			p.tiles and #p.tiles or "-")
 	end)
 	out[#out + 1] = string.format("caves %d, %d in view now", caves, cavesLive)
+	-- (2.1.98; the painting looked pale in the real client, about twice as bright as its files) each live painted
+	-- place's first shown tile, as the game draws it: its blend, colour, alpha, layer and file
+	c:EachPlace(function(p)
+		if not (p.live and (p.kind == "paint" or p.kind == "paintsea" or p.kind == "paintocean" or p.kind == "towns")) then
+			return
+		end
+		local shown = 0
+		local first
+		for _, t in ipairs(p.tiles or {}) do
+			if t.shown and t.tex then
+				shown = shown + 1
+				first = first or t
+			end
+		end
+		local line = string.format("  paint %d: level %s, frame alpha %s, %d tiles shown", p.id,
+			tostring(p.frame and p.frame:GetFrameLevel()), F(p.frame and p.frame:GetEffectiveAlpha()), shown)
+		if first then
+			local tex = first.tex
+			local okB, blend = pcall(tex.GetBlendMode, tex)
+			local okV, r, g, b, a = pcall(tex.GetVertexColor, tex)
+			local okL, layer, sub = pcall(tex.GetDrawLayer, tex)
+			local okD, desat = pcall(tex.GetDesaturation, tex)
+			local okF, file = pcall(tex.GetTexture, tex)
+			line = line .. string.format("; tile blend %s, colour %s %s %s %s, alpha %s, layer %s %s, desat %s, file %s",
+				tostring(okB and blend), F(okV and r), F(okV and g), F(okV and b), F(okV and a), F(tex:GetAlpha()),
+				tostring(okL and layer), tostring(okL and sub), F(okD and desat), tostring(okF and file))
+		end
+		out[#out + 1] = line
+	end)
 	-- (2.1.49) the Gamepad UI's cover of the game's map (MapGamepad.lua)
 	if ns.Pad and ns.Pad.Dump then
 		ns.Pad.Dump(function(line)
@@ -1714,6 +1980,18 @@ function M:OnInit(db)
 	self.db = db
 end
 
+-- (2.1.98) the painted map's waves as the setting has them: rolling in, or still
+local function Waves()
+	local on = not (M.db and M.db.waves == false)
+	if Canvas.waves == on then
+		return
+	end
+	Canvas.waves = on
+	if win.canvas then
+		win.canvas:Waves()
+	end
+end
+
 -- (2.1.42) Fog Of War as the setting has it: the places laid again with their unexplored pieces, or without
 local function Fog()
 	local on = M.db and M.db.fog and true or false
@@ -1726,6 +2004,18 @@ local function Fog()
 	end
 end
 
+-- (2.1.107) the fog's motion as the setting has it: its clouds drifting or still, a found place blown away or faded
+local function FogMotion()
+	local on = not (M.db and M.db.fogMotion == false)
+	if Canvas.fogMotion == on then
+		return
+	end
+	Canvas.fogMotion = on
+	if win.canvas then
+		win.canvas:FogMotion()
+	end
+end
+
 function M:OnEnable(db)
 	self.db = db or self.db
 	if win.frame then
@@ -1735,17 +2025,35 @@ function M:OnEnable(db)
 	TakeHeader(true)
 	Dungeon.Listen(true)   -- (2.1.0: the bosses down this run, for a dungeon's plan)
 	Fog()   -- (a profile's)
+	FogMotion()   -- (2.1.107)
+	Waves()   -- (2.1.98)
+	ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108: the clouds near the world's zoom, and their drift)
+	ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
+	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
+	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
+	Boats.Mini(LayerOn("boats"))   -- (2.1.98: the estimated boats there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
 	AddonPins.MiniRares(true)   -- (2.1.57: another addon's rares off the minimap while RareScanner's stand there)
 	Levels.Mini(true)   -- (2.1.55: the pills and fishing badges there, by the same switches)
 	Layers.Corpse(true)   -- (2.1.65: your corpse on this map and the minimap, as the game's own map has it)
+	HoldPlaces()   -- (2.1.80: the game's quest places switch held on while the objectives layer reads them)
 end
 
 function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
 	if key == "fog" then
 		Fog()
+	elseif key == "fogMotion" then
+		FogMotion()
+	elseif key == "waves" then
+		Waves()
+	elseif key == "clouds" then
+		ns.Clouds.Set(self.db.clouds ~= false)   -- (2.1.108)
+	elseif key == "cloudMotion" then
+		ns.Clouds.Motion(self.db.cloudMotion ~= false)
+	elseif key == "boatsChannel" then
+		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	end
 end
 
@@ -1769,10 +2077,14 @@ function M:OnDisable()
 	TakeHeader(false)
 	Dungeon.Listen(false)
 	Layers.MiniFlights(false)   -- (2.1.50)
+	Layers.MiniSpirits(false)   -- (2.1.92)
+	Boats.Stop()   -- (2.1.98)
+	Boats.Mini(false)
 	Town.Mini(false)   -- (2.1.53)
 	AddonPins.MiniRares(false)   -- (2.1.57)
 	Levels.Mini(false)   -- (2.1.55)
 	Layers.Corpse(false)   -- (2.1.65)
+	HoldPlaces()   -- (2.1.80: the switch given back)
 	if win.frame then
 		Dungeon.Hide()
 	end
@@ -1790,6 +2102,10 @@ SlashCmdList.MELLOMAP = function(msg)
 	local cmd = strtrim(msg or ""):lower()
 	if cmd == "dump" then
 		MelloUI:ShowText("Map", Dump())
+	elseif cmd == "vehicles" then   -- (2.1.98: what the client says of the boats and zeppelins near you; Vehicles)
+		MelloUI:ShowText("Map: vehicles", Vehicles())
+	elseif cmd == "boats" then   -- (2.1.98: what the boat estimates learned and see; MapBoats' Dump)
+		MelloUI:ShowText("Map: boats", Boats.Dump())
 	elseif cmd == "here" then   -- (2.1.52: what lies under the mouse; Here)
 		MelloUI:ShowText("Map: under the mouse", Here())
 	elseif cmd == "share" then

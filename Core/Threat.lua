@@ -34,6 +34,7 @@
 --                      or "DAMAGER" (2.1.53: the nameplates' Threat
 --                      Colours By Role)
 --   Threat.Grouped()   in a party or a raid (solo, threat says nothing new)
+--   Threat.HasPet()    (2.1.102) the player's pet out: it shares the fight's threat (the nameplates' With Your Pet)
 --   Threat.Colour(state) -> r, g, b   gold (the palette's selectedTrim)
 --                      while safe; the fixed meaning colours threatClose
 --                      and threatAggro (MelloUI.Meaning) otherwise
@@ -140,6 +141,10 @@ end
 
 function Threat.Grouped()
 	return Ask(_G.IsInGroup) == true or Ask(_G.IsInRaid) == true
+end
+
+function Threat.HasPet()
+	return Ask(_G.UnitExists, "pet") == true
 end
 
 function Threat.Colour(state)

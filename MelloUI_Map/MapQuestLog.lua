@@ -130,6 +130,7 @@ local TEXT = {
 	abandon = "Abandon",
 	read = "Read", stop = "Stop",
 	readTip = "Read the quest aloud: its description in the quest giver's voice, then the recorded objectives when the voice pack has them (Voice Over). Again: stop.",
+	readSpokenTip = "Play Spoken's recording of this quest. Again: stop.",   -- (2.1.96: Core/Spoken.lua)
 	showTip = "The map goes to where this quest is done (its turn-in once it is ready).",
 	showNone = "This quest has no place on the map.",   -- (2.1.65: a crafting writ, done wherever you craft)
 	routeTip = "Follow this quest: Route shows the way to it. Click again to let it go.",
@@ -192,6 +193,18 @@ end
 local function VoiceOver()
 	local ok, vo = pcall(MelloUI.GetModule, MelloUI, "VoiceOver")
 	return ok and type(vo) == "table" and type(vo.ReadToggle) == "function" and vo or nil
+end
+
+-- (2.1.96; the user picked "Spoken first") the quest read: Spoken's recording where it has one (Core/Spoken.lua),
+-- else Voice Over's reading
+local function SpokenStory(id)
+	local SP = rawget(MelloUI, "Spoken")
+	return SP and SP.Story("quest", id) or false
+end
+
+local function Reading(id)
+	local SP, VO = rawget(MelloUI, "Spoken"), VoiceOver()
+	return (SP and SP.Playing("quest", id)) or (VO and VO.Reading(id)) or false
 end
 
 local function Watched(id)
@@ -267,6 +280,9 @@ local function Read()
 					local e = Entry()
 					e.header, e.id, e.index = false, id, i
 					e.title, e.level = Text(info.title) or "", Finite(info.level)
+					-- (2.1.107: its kind as the game's own log writes it after the title -- "(Dungeon)" --, nil a plain one)
+					local QI = MelloUI.QuestInk
+					e.tag = QI and QI.Tag and QI.Tag(id, true) or nil
 					e.zone = head and head.title or ""
 					e.complete = Ask(Q.IsComplete, id) == true
 					S.quests = S.quests + 1
@@ -571,7 +587,10 @@ end
 local function FillRow(r, e, width)
 	r.id = e.id
 	W.Icon(r.mark, e.complete and "track_handin" or "track_todo")
-	r.title:SetText(e.level and ("[" .. e.level .. "] " .. e.title) or e.title)
+	-- (2.1.107; a player: "add a 'Dungeon' label after quest names ... matching the native in-game quest list") the
+	-- quest's kind after its name, where the game's log has one
+	local name = e.tag and (e.title .. " " .. e.tag) or e.title
+	r.title:SetText(e.level and ("[" .. e.level .. "] " .. name) or name)
 	local QI = MelloUI.QuestInk
 	if QI and QI.RowGem and QI.TierForQuest then
 		QI.RowGem(r, r.title, r.titleSize, QI.TierForQuest(e.id, e.level))
@@ -719,6 +738,38 @@ local RewardEnter = Perf.Shared("OnEnter on the map's quest log rewards", functi
 	GameTooltip:Show()
 end, "script")
 
+-- (2.1.102; Agge on Discord: "Shift-clicking Vanq Sword in questlog ... for my personal bug") a reward's link, as the
+-- game's own quest log has it: the quest's item link (its quest named, as the tooltip's), checked against the reward's
+-- own name (a client that read the game's selected quest instead links nothing wrong); else the item's own link
+local function RewardLink(b)
+	local name = Text(b.name:GetText())
+	local link = Text((Ask(rawget(_G, "GetQuestLogItemLink"), b.kind, b.index, S.selected)))
+	if link and name and link:find("[" .. name .. "]", 1, true) then
+		return link
+	end
+	local item = rawget(_G, "C_Item")
+	if b.itemID and type(item) == "table" then
+		local ok, _, own = pcall(item.GetItemInfo, b.itemID)
+		own = ok and Text(own) or nil
+		if own then
+			return own
+		end
+	end
+	return nil
+end
+
+-- shift: the link into the chat; ctrl: the dressing room (the game's HandleModifiedItemClick, its own reward buttons')
+local RewardClick = Perf.Shared("OnClick on the map's quest log rewards", function(self)
+	if not (self.kind and self.index and S.selected) or not IsModifiedClick() then
+		return
+	end
+	local link = RewardLink(self)
+	local handle = rawget(_G, "HandleModifiedItemClick")
+	if link and type(handle) == "function" then
+		handle(link)
+	end
+end, "script")
+
 local function Reward(i)
 	local b = S.rewards[i]
 	if b then
@@ -742,6 +793,7 @@ local function Reward(i)
 	b.name:SetWordWrap(false)
 	Perf.SetScript(b, "OnEnter", RewardEnter)
 	Perf.SetScript(b, "OnLeave", W.TipLeave)
+	Perf.SetScript(b, "OnClick", RewardClick)
 	S.rewards[i] = b
 	return b
 end
@@ -760,12 +812,12 @@ local function Rewards(id, kind, n, y)
 		y = y + (Finite(S.choose:GetStringHeight()) or 12) + 6
 	end
 	for i = 1, count do
-		local ok, name, texture, amount = pcall(info, i, id)
+		local ok, name, texture, amount, _, _, itemID = pcall(info, i, id)
 		name = ok and Text(name) or nil
 		if name then
 			n = n + 1
 			local b = Reward(n)
-			b.kind, b.index = kind, i
+			b.kind, b.index, b.itemID = kind, i, Finite(itemID)
 			b.icon:SetTexture(Plain(texture) or 134400)
 			amount = Finite(amount)
 			b.count:SetText(amount and amount > 1 and amount or "")
@@ -821,8 +873,8 @@ end
 
 -- Read's label as Voice Over reads (Stop while it reads)
 local function ReadLabel()
-	local VO, b = VoiceOver(), S.buttons.read
-	local reading = VO and VO.Reading() and true or false
+	local b = S.buttons.read
+	local reading = Reading(S.selected) and true or false
 	if reading ~= b.reading then
 		b.reading = reading
 		b.label:SetText(W.Tr(reading and TEXT.stop or TEXT.read))
@@ -832,7 +884,7 @@ end
 local function Buttons(id)
 	local A, B = Acts(), S.buttons
 	local VO = VoiceOver()
-	local canRead = VO and VO.ReadCan() and true or false
+	local canRead = (SpokenStory(id) or (VO and VO.ReadCan(id))) and true or false
 	if B.read:IsShown() ~= canRead then
 		B.read:SetShown(canRead)
 		LayButtons()
@@ -858,10 +910,19 @@ local function FillPage(id)
 	end
 	local P = S.pageParts
 	local y = P.top
+	local back = S.backButton
+	if back then
+		back:SetWidth(T.FOLD + 8 + ceil(Finite(back.text:GetStringWidth()) or 0))   -- (its words in this language)
+	end
 	P.title:SetText(e.title)
 	y = Place(P.title, y, 4)
 	local QI = MelloUI.QuestInk
 	local info = e.level and W.Tr(TEXT.level):format(e.level) or ""
+	-- (2.1.107) the quest's kind beside its level: "Level 42 · Dungeon"
+	local kind = QI and QI.Tag and QI.Tag(id) or nil
+	if kind then
+		info = info ~= "" and (info .. TEXT.sep .. kind) or kind
+	end
 	if e.zone ~= "" then
 		info = info ~= "" and (info .. TEXT.sep .. e.zone) or e.zone
 	end
@@ -1124,6 +1185,8 @@ local ButtonEnter = Perf.Shared("OnEnter on the map's quest page buttons", funct
 	local body = self.tip
 	if self == S.buttons.share and self.icon:IsDesaturated() then
 		body = TEXT.shareOff
+	elseif self == S.buttons.read and SpokenStory(S.selected) then
+		body = TEXT.readSpokenTip
 	end
 	W.ShowTooltip(self, self.label:GetText(), body)
 end, "script")
@@ -1140,8 +1203,10 @@ local ButtonClick = Perf.Shared("OnClick on the map's quest page buttons", funct
 			return
 		end
 	elseif self == B.read then
-		local VO = VoiceOver()
-		if VO then
+		local SP, VO = rawget(MelloUI, "Spoken"), VoiceOver()
+		if SP and SP.Toggle("quest", id) then   -- (Spoken's recording first: its own sound)
+			ReadLabel()
+		elseif VO then
 			VO.ReadToggle(id)   -- (its own sound and line)
 			ReadLabel()
 		end
@@ -1379,6 +1444,12 @@ function Log.Init(win)
 	back.text:SetPoint("LEFT", back.arrow, "RIGHT", 8, 0)
 	Perf.SetScript(back, "OnClick", BackClick)
 	Perf.SetScript(back.arrow, "OnClick", BackClick)
+	-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: back on a quest's Back button "the selection
+	-- highlight becomes significantly larger than the button itself") ONE stop for the pad: the row. Its arrow was a
+	-- second stop under it -- the gold frame round the arrow at first (the A coin on the arrow itself: no free place
+	-- beside it), round the whole row once the focus came back -- and the row was 160 wide whatever its words: now as
+	-- wide as its arrow and words (FillPage)
+	back.arrow.melloPadSkip = true
 	local P = {}
 	P.title = W.Text(page, "GameFontNormalLarge", nil, "selectedTrim")
 	P.info = W.Text(page, "GameFontHighlight", nil, "text")
@@ -2011,6 +2082,26 @@ end
 -- (2.1.58: the pad walks the rail beside the column -- MapGamepad's spec.also)
 function Log.Rail()
 	return S.rail
+end
+
+-- (2.1.115; a controller player's report, 2026-12-03: the D-pad's right from the map skipped the rail's buttons) the
+-- rail's button the focus comes onto from the map: `from` while it is the rail's and shows (the one the focus left
+-- by), else the lit one (the page the column shows), else the first shown
+function Log.PadRailFirst(from)
+	if not S.built then
+		return nil
+	end
+	local first, lit
+	for _, b in ipairs({ S.opener, S.filter, S.door }) do
+		if b and b:IsShown() then
+			if b == from then
+				return b
+			end
+			first = first or b
+			lit = lit or (b.lit and b.lit:IsShown() and b) or nil
+		end
+	end
+	return lit or first
 end
 
 -- (the pad in the column, as the game's quest view: B steps back, Y "More") a page over the quest list showing: a

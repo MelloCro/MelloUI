@@ -384,6 +384,14 @@ MelloUI.Meaning = {
 	combatResource = Hex("#609CE6"),   -- (meaning colour)
 	-- (Your Damage: a spell's hit on an enemy, as the game tells them apart)
 	combatSpell = Hex("#BE96E6"),      -- (meaning colour)
+	-- (2.1.85, Your Damage; the user: "make sure that the damage is colored correctly") a spell's hit on an enemy
+	-- in its school's colour: the game's own combat log hues, lightened to read as text on a dark outline
+	combatHoly = Hex("#FFE68C"),       -- (meaning colour)
+	combatFire = Hex("#FF8A3C"),       -- (meaning colour)
+	combatNature = Hex("#8CE06A"),     -- (meaning colour)
+	combatFrost = Hex("#7FD8FF"),      -- (meaning colour)
+	combatShadow = Hex("#B79CFF"),     -- (meaning colour)
+	combatArcane = Hex("#F2A0FF"),     -- (meaning colour)
 	-- (0.17.1, the swing timers, the user's picks of swing_looks: a melee swing pale -- since 1.2.0 the swing badge's
 	-- strike, Core/SwingBadge.lua; the shot bar's cream went with the bars)
 	swingMelee = Hex("#EFEBE3"),       -- (meaning colour)
@@ -607,6 +615,31 @@ function Safe.ScreenRect(region)
 	return left, bottom, right, top
 end
 
+-- (2.1.106; the user's error 2026-12-01, a target's cast with the Frame Set on: "CastBarPanel.lua:244: 'for' limit must
+-- be a number" -- the cast bar icon's GetNumPoints answered a secret number) A frame's or region's anchors, each
+-- { point, relativeTo, relativePoint, x, y } -- or nil when they cannot be read plainly: no such methods, a call raised,
+-- or the count or any value secret (a unit's bar and the regions on it answer secrets while the unit casts). For an
+-- anchor set that is saved to be put back: one read whole or not at all. No anchors: an empty list.
+function Safe.Points(region)
+	if type(region) ~= "table" or type(region.GetNumPoints) ~= "function" or type(region.GetPoint) ~= "function" then
+		return nil
+	end
+	local okN, n = pcall(region.GetNumPoints, region)
+	n = okN and Safe.Number(n) or nil
+	if not n then
+		return nil
+	end
+	local IsSecret, list = Safe.IsSecret, {}
+	for i = 1, n do
+		local ok, p, rel, rp, x, y = pcall(region.GetPoint, region, i)
+		if not ok or IsSecret(p) or IsSecret(rel) or IsSecret(rp) or IsSecret(x) or IsSecret(y) then
+			return nil
+		end
+		list[i] = { p, rel, rp, x, y }
+	end
+	return list
+end
+
 -- (0.21.0, lifted from Swing Timers' ReadWand for the Personal Display's rails too) the ranged slot's weapon a wand:
 -- its shots are Shoot, with no aim (Swing Timers run them on the melee bar, the Personal Display's seam rail without
 -- the aim's red); false when it is no wand or cannot be read (no item, a secret answer)
@@ -733,6 +766,104 @@ function Safe.CreateFrame(frameType, name, parent, ...)
 	return frame
 end
 
+-- (2.1.81; the controller player's 2.1.79 report, 2026-11-24, read against the game's own source of that build) One
+-- of MelloUI's own controls that stands INSIDE a game window (Discard's button on the loot window, the split box's
+-- half) is a button to the game's pad navigation like the window's own: its walk lists it, the pad's cursor can stand
+-- on it, and from then on the navigation hooks its OnEnable / OnDisable and fires its own events from MelloUI's runs
+-- (SmartNavigation.lua TrackButtonEnabledState) -- which leaves a value in its callback registry that the next game
+-- window's pad footer reads: that window's bindings are written as MelloUI's and a later close is forbidden.
+--   Safe.PadIgnore(frame) -> frame   kept out of the game's pad navigation, it and everything in it, by the game's
+--       own switch for that (SmartNavigation_MarkFrameIgnored: never selected, so never hooked). The game sets the
+--       mark itself, without taint, out of combat only -- in a fight it waits for the fight's end (asked in one, the
+--       game shows its blocked-action line). Asked once a frame; nothing on a client without the navigation
+do
+	local marked = setmetatable({}, { __mode = "k" })    -- [frame] = true: asked for (the mark stays for the session)
+	local waiting = setmetatable({}, { __mode = "k" })   -- [frame] = true: asked in a fight
+	local queued = false
+
+	local function InFight()
+		local api, kinds = rawget(_G, "C_RestrictedActions"), Enum and Enum.AddOnRestrictionType
+		if type(api) == "table" and api.IsAddOnRestrictionActive and kinds and kinds.Combat ~= nil then
+			local ok, on = pcall(api.IsAddOnRestrictionActive, kinds.Combat)
+			if ok and not (issecretvalue and issecretvalue(on)) then
+				return on and true or false
+			end
+		end
+		return InCombatLockdown and InCombatLockdown() and true or false
+	end
+
+	local function Mark(frame)
+		local mark = rawget(_G, "SmartNavigation_MarkFrameIgnored")
+		if type(mark) == "function" then
+			pcall(mark, frame)
+		end
+	end
+
+	local function Flush()
+		queued = false
+		if InFight() then
+			return   -- (asked again at the next PadIgnore; the frames wait)
+		end
+		for frame in pairs(waiting) do
+			waiting[frame] = nil
+			Mark(frame)
+		end
+	end
+	Safe.PadIgnoreFlush = Flush   -- (the tests')
+
+	function Safe.PadIgnore(frame)
+		if type(frame) ~= "table" or marked[frame] or type(rawget(_G, "SmartNavigation_MarkFrameIgnored")) ~= "function" then
+			return frame
+		end
+		marked[frame] = true
+		if InFight() then
+			waiting[frame] = true
+			if not queued and MelloUI.Schedule and MelloUI.Schedule.WhenOutOfCombat then
+				queued = true
+				MelloUI.Schedule:WhenOutOfCombat(Flush, "pad: MelloUI's controls kept out of the game's navigation")
+			end
+			return frame
+		end
+		Mark(frame)
+		return frame
+	end
+end
+
+-- (2.1.90; the controller player's reports on 2.1.89) /mellobug typed into the chat opened the copy window, whose box
+-- took the keyboard from the game's chat line: the chat window's own pad focus then ended inside MelloUI's run (its
+-- footer hidden, the window manager's FrameHidden, three slots of the registries), which the chat line's next open
+-- reads -- its pad buttons MelloUI's from there. In the Gamepad UI a box of MelloUI's takes the keyboard from nothing
+-- or from another of MelloUI's, never from a box of the game's: there the player's own press on it does, a run of the
+-- game's.
+--   Safe.Focus(box) -> true when the box took the keyboard
+do
+	local ours = setmetatable({}, { __mode = "k" })   -- [box] = true: asked here before
+
+	local function Own(frame)
+		if ours[frame] then
+			return true
+		end
+		local ok, name = pcall(frame.GetName, frame)
+		return ok and type(name) == "string" and not (issecretvalue and issecretvalue(name)) and name:find("^MelloUI") ~= nil
+	end
+
+	function Safe.Focus(box)
+		if type(box) ~= "table" or type(box.SetFocus) ~= "function" then
+			return false
+		end
+		ours[box] = true
+		if Safe.GamepadUI() then
+			local get = rawget(_G, "GetCurrentKeyBoardFocus")
+			local ok, held = pcall(get or error)
+			if ok and type(held) == "table" and held ~= box and not Own(held) then
+				return false
+			end
+		end
+		box:SetFocus()
+		return true
+	end
+end
+
 -- The screen as a player names it: its size in pixels and its aspect ratio
 -- ("32:9", "21:9", "16:9", "16:10", "3:2", "4:3", "5:4": the nearest one,
 -- and no label when none is within 4 %, as a triple screen or a 32:10), from
@@ -740,16 +871,10 @@ end
 -- configurator's Your setup and the installer's Screen step. Returns width,
 -- height, label (nil when none is close); nothing while the client does not
 -- say. Makes no table.
-function MelloUI:ScreenInfo()
-	if not GetPhysicalScreenSize then
-		return nil
-	end
-	local ok, w, h = pcall(GetPhysicalScreenSize)
-	if not ok then
-		return nil
-	end
-	w, h = Safe.Number(w), Safe.Number(h)
-	if not (w and h and w > 0 and h > 0) then
+-- (2.1.84) a size's shape by its name -- the nearest of the ratios above, nil when none is within 4 % -- for this
+-- screen (ScreenInfo) and for the screen a profile's places were made for (the configurator's Profiles page)
+function MelloUI:ShapeName(w, h)
+	if not (type(w) == "number" and type(h) == "number" and w > 0 and h > 0) then
 		return nil
 	end
 	-- (the nearest ratio: each bound is half way between two neighbours;
@@ -776,7 +901,22 @@ function MelloUI:ScreenInfo()
 	if off > 0.04 or off < -0.04 then
 		label = nil   -- (nothing close: no label rather than a wrong one)
 	end
-	return w, h, label
+	return label
+end
+
+function MelloUI:ScreenInfo()
+	if not GetPhysicalScreenSize then
+		return nil
+	end
+	local ok, w, h = pcall(GetPhysicalScreenSize)
+	if not ok then
+		return nil
+	end
+	w, h = Safe.Number(w), Safe.Number(h)
+	if not (w and h and w > 0 and h > 0) then
+		return nil
+	end
+	return w, h, self:ShapeName(w, h)
 end
 
 -- The screen as the texts show it: "3440 × 1440 (21:9)" (no label: the size
@@ -1972,6 +2112,8 @@ end
 --   MelloUI:EditingLayout() -> false      Core/EditLayout.lua's own answers
 --       while Edit Layout shows; the plain drags wait meanwhile (not a
 --       "tool"'s)
+--   MelloUI:EditSession() -> nil          (2.1.85) Core/EditLayout.lua's own names the feature whose own session
+--       shows (a mover's opts.session, StartEditLayout's scope); EditingLayout() answers false then
 --   MelloUI:FitOnScreen(frame, extraRects) -> moved, dx, dy
 --       a laid-out frame moved (its points shifted) just enough to be on
 --       the screen, together with extraRects (a frame or a list of frames
@@ -2605,9 +2747,33 @@ do
 	-- touch; idle for an entry that is neither followed nor held
 	--------------------------------------------------------------------------
 
+	--------------------------------------------------------------------------------
+	-- (2.1.109; the user's two recordings, 2026-12-02: with the addon Offhand a game window jumped between two places,
+	-- frame after frame, for as long as it showed) Offhand lays the game's own panels on its two screens and keeps a
+	-- place of its own for each one the player put somewhere: at every SetPoint anybody else gives such a panel it puts
+	-- the panel back -- at once, and once more a frame later (its HookKnownPanelAnchorResets). MelloUI's saved place for
+	-- the same panel does the same, and from 2.1.108 on once more a frame later too (Crowd.Again): each undid the
+	-- other, a frame each. While Offhand spans two screens the game's panels are Offhand's to place
+	-- (Core/Integrations.lua's I.OwnsPanels): MelloUI's saved place for one stands down -- no put-back, no giving way --
+	-- and stays in the store for when Offhand is off. A frame that is no panel of the game's (MelloUI's own windows,
+	-- the bags, every HUD element) keeps its place as ever. The game's registry of its panels is read, never written.
+	--------------------------------------------------------------------------------
+	function MelloUI:YieldsPanel(frame)
+		local I = rawget(self, "Integrations")
+		if not (I and I.OwnsPanels and type(frame) == "table") then
+			return false
+		end
+		local reg = rawget(_G, "UIPanelWindows")
+		local okN, name = pcall(frame.GetName, frame)
+		if not (okN and type(name) == "string" and not Secret(name) and type(reg) == "table" and reg[name] ~= nil) then
+			return false
+		end
+		return I.OwnsPanels() and true or false
+	end
+
 	-- a followed entry put back from the store (its pending place while held)
 	local function Follow(entry)
-		if entry.save or entry.key == nil or not Live(entry) then
+		if entry.save or entry.key == nil or not Live(entry) or MelloUI:YieldsPanel(entry.frame) then
 			return
 		end
 		local pos = MelloUI:GetPosition(entry.key)
@@ -2632,7 +2798,105 @@ do
 		end
 	end
 
-	local OnSetPoint = function(frame)
+	--------------------------------------------------------------------------------
+	-- (2.1.108; Jin on Discord, 2026-12-01: "When trading someone everytime i open character menu the trade menu or
+	-- character menu blocks the other, so for enchanting i have to move weapon to inventory then put it in trade
+	-- window", then "its not just trade menu" -- the dressing room under the character window) The game lays its
+	-- open panels side by side (UIParentPanelManager's slots: one pushed along when the next opens). A panel with a
+	-- saved place went back to it after every one of those layouts -- Mello's layout saves one for the Character
+	-- window -- and stood on its neighbour. Now a saved place gives way while it would cover another of the game's
+	-- open panels: the panel stands where the game just put it (the last SetPoint someone else gave it, Crowd.Note),
+	-- and goes back to its saved place with the next layout that leaves it room. Asked as the game moves it, and once
+	-- more a frame later (the game lays its slots one after the other: the neighbour may not stand yet). Only the
+	-- game's own panels, read through its GetUIPanel (never written, never laid out here); not in an Edit Layout
+	-- session, whose places are the player's hand.
+	--------------------------------------------------------------------------------
+	local Crowd = { SLOTS = { "left", "center", "right", "doublewide" }, MIN = 8, queued = false }
+
+	function Crowd.Note(entry, ...)
+		local n = select("#", ...)
+		local g = entry.game
+		if not g then
+			g = {}
+			entry.game = g
+		end
+		g.n = 0
+		for i = 1, n do
+			local v = select(i, ...)
+			if Secret(v) then
+				return   -- (a place it cannot be given again: none kept)
+			end
+			g[i] = v
+		end
+		g.n = n
+	end
+
+	-- the frame is one of the game's open panels now (in one of its slots)
+	function Crowd.Mine(frame)
+		local get = rawget(_G, "GetUIPanel")
+		if type(get) ~= "function" then
+			return false
+		end
+		for _, key in ipairs(Crowd.SLOTS) do
+			local ok, panel = pcall(get, key)
+			if ok and panel == frame then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- the entry's frame is one of the game's open panels and covers another of them where it stands now
+	function Crowd.On(entry)
+		local frame = entry.frame
+		if not Crowd.Mine(frame) then
+			return false
+		end
+		local get = rawget(_G, "GetUIPanel")
+		local l, b, r, t = MelloUI.Safe.ScreenRect(frame)
+		if not l then
+			return false
+		end
+		for _, key in ipairs(Crowd.SLOTS) do
+			local ok, panel = pcall(get, key)
+			if ok and type(panel) == "table" and panel ~= frame then
+				local l2, b2, r2, t2 = MelloUI.Safe.ScreenRect(panel)
+				if l2 and math.min(r, r2) - math.max(l, l2) > Crowd.MIN and math.min(t, t2) - math.max(b, b2) > Crowd.MIN then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	-- at its saved place the entry covers another panel: back where the game put it. true when it gave way
+	function Crowd.Yield(entry)
+		local g, frame = entry.game, entry.frame
+		if session or not (entry.follow and g and (g.n or 0) > 0) or Held(entry) or Locked(frame) or not Crowd.On(entry)
+			or MelloUI:YieldsPanel(frame) then
+			return false
+		end
+		entry.placing = true
+		local ok = pcall(frame.ClearAllPoints, frame) and pcall(frame.SetPoint, frame, unpack(g, 1, g.n))
+		entry.placing = false
+		return ok
+	end
+
+	-- a frame after the game's layout: every shown panel at its saved place again, the ones that cover a neighbour
+	-- back at the game's (one function, queued once: no closure a layout)
+	function Crowd.Again()
+		Crowd.queued = false
+		for i = 1, #entries do
+			local entry = entries[i]
+			if entry.follow and entry.game and not (entry.moving or entry.placing) and Shown(entry)
+				and Crowd.Mine(entry.frame) then
+				Keep(entry)
+				Crowd.Yield(entry)
+			end
+		end
+	end
+
+	local OnSetPoint = function(frame, ...)
 		local entry = byFrame[frame]
 		if not entry or entry.placing or entry.scaling or entry.moving then
 			return
@@ -2642,7 +2906,19 @@ do
 			if wb then
 				wb("mover: a window put back after the game moved it")
 			end
+			if entry.follow then
+				Crowd.Note(entry, ...)
+			end
 			Keep(entry)
+			-- (a game panel: where it gives way now, and asked again a frame on, the whole layout done; 2.1.109: none
+			-- of it while another addon lays the game's panels, MelloUI:YieldsPanel)
+			if entry.follow and not session and Crowd.Mine(frame) and not MelloUI:YieldsPanel(frame) then
+				Crowd.Yield(entry)
+				if not Crowd.queued and C_Timer and C_Timer.After then
+					Crowd.queued = true
+					C_Timer.After(0, Crowd.Again)
+				end
+			end
 		end
 	end
 
@@ -2976,6 +3252,10 @@ do
 			when = type(opts.when) == "function" and opts.when or nil,
 			waiting = type(opts.waiting) == "function" and opts.waiting or nil,
 			box = type(opts.box) == "function" and opts.box or nil,
+			-- (2.1.85; the user, 2026-11-24, of Combat Text's areas: "that specific feature should have its special
+			-- session in the Edit Layout where only it is shown, nothing else") `session`: an element of one feature's
+			-- own Edit Layout session (MelloUI:StartEditLayout's third value); it has no plate in the common one
+			session = type(opts.session) == "string" and opts.session or nil,
 		}
 		entries[#entries + 1] = entry
 		byFrame[frame] = entry
@@ -3362,6 +3642,11 @@ do
 	-- (Core/EditLayout.lua replaces it: true while Edit Layout shows)
 	function MelloUI:EditingLayout()
 		return false
+	end
+
+	-- (2.1.85; Core/EditLayout.lua replaces it: the feature whose own session shows -- StartEditLayout's scope)
+	function MelloUI:EditSession()
+		return nil
 	end
 
 	--------------------------------------------------------------------------
@@ -4127,13 +4412,18 @@ function MelloUI:ShowText(title, text)
 	local W = MelloUI.Widgets
 	f.onAccept = nil
 	f.accept:Hide()
-	f.hint:SetText(W.Tr("Ctrl+A, Ctrl+C to copy  -  Esc closes"))
 	f.title:SetText(COPY_TITLE .. W.Tr(title or ""))
 	f.text = text or ""
 	f.edit:SetText(f.text)
 	f:Show()
-	f.edit:SetFocus()
-	f.edit:HighlightText()
+	-- (2.1.90: Safe.Focus -- in the Gamepad UI the keyboard is never taken from the game's chat line; the player's click
+	-- on the text takes it, and the box marks all of it then)
+	if Safe.Focus(f.edit) then
+		f.hint:SetText(W.Tr("Ctrl+A, Ctrl+C to copy  -  Esc closes"))
+		f.edit:HighlightText()
+	else
+		f.hint:SetText(W.Tr("Click the text, then Ctrl+C to copy  -  Esc closes"))
+	end
 end
 
 -- An empty box to paste into; Import calls onAccept(text), and the window
@@ -4143,12 +4433,15 @@ function MelloUI:ShowPaste(title, onAccept)
 	local W = MelloUI.Widgets
 	f.onAccept = onAccept
 	f.accept:Show()
-	f.hint:SetText(W.Tr("Ctrl+V to paste  -  Esc closes"))
 	f.title:SetText(COPY_TITLE .. W.Tr(title or ""))
 	f.text = ""
 	f.edit:SetText("")
 	f:Show()
-	f.edit:SetFocus()
+	if Safe.Focus(f.edit) then
+		f.hint:SetText(W.Tr("Ctrl+V to paste  -  Esc closes"))
+	else
+		f.hint:SetText(W.Tr("Click the box, then Ctrl+V to paste  -  Esc closes"))
+	end
 end
 
 function MelloUI:ShowLog(title)
@@ -4658,6 +4951,7 @@ do
 		{ key = "SHAMAN", label = "Shaman" }, { key = "DRUID", label = "Druid" }, { key = "ROGUE", label = "Rogue" },
 		{ key = "MAGE", label = "Mage" }, { key = "WARLOCK", label = "Warlock" }, { key = "HUNTER", label = "Hunter" },
 	}
+	Colours.CLASSES = CLASSES   -- (2.1.84: the game's classes for whoever lists them -- Mail Recipients' class pick)
 	local POWERS = {
 		{ key = "MANA", label = "Mana" }, { key = "RAGE", label = "Rage" }, { key = "ENERGY", label = "Energy" },
 		{ key = "FOCUS", label = "Focus" },
@@ -7083,6 +7377,9 @@ do
 			return false
 		end
 		-- a new character (or its profile deleted): its own copy of what is live
+		-- (2.1.114) told for the session: what the copy holds of another character's own (the reminders' picks from
+		-- before they were each character's, Modules/Widgets.lua's M.Mine) is not this one's to take
+		self.characterNewAtLogin = true
 		local text = saved and profiles[active] or LiveText(self, false, true)
 		if text == nil then
 			return false

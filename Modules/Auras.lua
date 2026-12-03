@@ -1679,6 +1679,58 @@ local function TargetFilter()
 	return M.db.targetOnlyMine and "HARMFUL|PLAYER" or "HARMFUL"
 end
 
+-- (2.1.90; sh4dd0w, Discord 2026-11-26: "the tooltips while mouse overing are all over the place, when target has both
+-- buffs and debuffs. Also the target frame itself gets in the way of hovering a buff/debuff") An aura button always
+-- hands the mouse on to what lies under it (the game's forbidden aspect AlwaysPropagateInput, its children's too). Under
+-- ours lie the game's own row -- invisible, still laid, in its own order (a friend's buffs first) with its own
+-- tooltips -- and the target frame. Two frames of ours take the pointer there, never a click: one over the game's row,
+-- one under ours. They are the target frame's children (an aura container's child would hand the mouse on too), and
+-- nothing is written on a frame of the game.
+-- (2.1.92; the user's login, 2026-11-27: "Error in module 'Auras' (OnEnable): Frame:SetAllPoints(): Anchoring
+-- disallowed as dependent object would inherit forbidden aspects: UntrustedLayoutScriptExecution") An aura container
+-- with a group carries the forbidden aspect UntrustedLayoutScriptExecution, which goes on to whatever is anchored to it
+-- (ours to the game's row, the covers to ours), and the game refuses to anchor a frame that did not take that aspect
+-- when it was made: the covers are made from the game's own template for it (Blizzard_CustomAuraContainer.lua, at
+-- AddForbiddenAspects: "they can inherit DisableUntrustedLayoutScriptsTemplate on those frames at the point of
+-- creation"). A client without that template, or a refused anchor: no covers, the rows as before 2.1.90.
+local TargetCover = {}
+
+function TargetCover.New()
+	local ok, f = pcall(CreateFrame, "Frame", nil, TargetFrame, "DisableUntrustedLayoutScriptsTemplate")
+	if not ok or not f then
+		return nil
+	end
+	if f.SetMouseMotionEnabled then
+		f:SetMouseMotionEnabled(true)   -- (the motion alone: a click goes on to the target frame, as before)
+	end
+	f:Hide()
+	return f
+end
+
+-- game: the game's row; level: just under our buttons, above every button of the game's
+function TargetCover.Lay(on, game, level)
+	if on and not TargetCover.tried then
+		TargetCover.tried = true
+		local own, over = TargetCover.New(), TargetCover.New()
+		if own and over and pcall(own.SetAllPoints, own, targetRows) then
+			TargetCover.own, TargetCover.game = own, over
+		end
+	end
+	local own, over = TargetCover.own, TargetCover.game
+	if not own then
+		return
+	end
+	local covered = false
+	if on then
+		own:SetFrameLevel(level)
+		over:SetFrameLevel(level)
+		over:ClearAllPoints()
+		covered = game and pcall(over.SetAllPoints, over, game) and true or false
+	end
+	own:SetShown(on and true or false)
+	over:SetShown(covered)
+end
+
 local function SetTarget(on)
 	local game = GameTargetRow()
 	if on and not targetRows and TargetFrame then
@@ -1703,8 +1755,191 @@ local function SetTarget(on)
 		end
 		Try(targetRows.SetEnabled, targetRows, on and true or false)
 		targetRows:SetShown(on and true or false)
+		TargetCover.Lay(on and true or false, game, math.max(targetRows:GetFrameLevel() - 1, 0))
 	end
 	Veil(game, on and true or false)
+end
+
+-- (2.1.109; the user's film, 2026-12-01: "On the unitframes, not all debuffs and buffs show their tooltips" -- after a
+-- switch from one target straight to the next, an icon answers with another aura's tooltip or with none; the icons
+-- themselves are right) /melloaura tips: what the game's mouse makes of the target's rows -- every button of ours with
+-- its place as the game tells it, whether the mouse counts as on it, which frames have the mouse and which one owns
+-- the aura tooltip. Typed with the mouse held on an icon. Read only; a secret is told as "secret". /melloaura tips
+-- 1 .. 5: one plain nudge of the rows each, to see which makes the game place its buttons' mouse again.
+do
+	local function Told(v)
+		if Secret(v) then
+			return "secret"
+		elseif type(v) == "number" then
+			return string.format(v == math.floor(v) and "%d" or "%.2f", v)
+		end
+		return tostring(v)
+	end
+
+	-- one call on a frame that may refuse it: its answers, "error" where it threw, nil where there is no such call
+	local function Ask(obj, method, ...)
+		local okF, fn = pcall(function()
+			return obj[method]
+		end)
+		if not okF or type(fn) ~= "function" then
+			return nil
+		end
+		local ok, a, b, c, d = pcall(fn, obj, ...)
+		if not ok then
+			return "error"
+		end
+		return a, b, c, d
+	end
+
+	local function Place(obj)
+		local l, b, w, h = Ask(obj, "GetRect")
+		return string.format("left %s, bottom %s, %s x %s", Told(l), Told(b), Told(w), Told(h))
+	end
+
+	local function Field(t, key)
+		local ok, v = pcall(function()
+			return t[key]
+		end)
+		return ok and v or nil
+	end
+
+	local function Buttons(fn)
+		for _, key in ipairs(targetRows.melloGroups) do
+			local n = Ask(targetRows, "GetAuraGroupFrameCount", key)
+			for i = 1, (type(n) == "number" and not Secret(n)) and n or 0 do
+				local b = Ask(targetRows, "GetAuraGroupFrame", key, i)
+				if type(b) == "table" then
+					fn(b, key, i)
+				end
+			end
+		end
+	end
+
+	local function Lines()
+		local out = {}
+		local function Add(fmt, ...)
+			out[#out + 1] = string.format(fmt, ...)
+		end
+		local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("MelloUI", "Version")
+		local okS, secret = pcall(C_Secrets and C_Secrets.ShouldAurasBeSecret or error)
+		Add("MelloUI %s: the target's rows and the mouse. In a fight: %s; auras secret now: %s", tostring(version),
+			tostring(InCombatLockdown() and true or false), okS and Told(secret) or "?")
+		if not targetRows then
+			Add("The target's rows are not made (Buffs & Debuffs > Target off, or no target frame).")
+			return out
+		end
+		local x, y = GetCursorPosition()
+		local scale = UIParent:GetEffectiveScale()
+		Add("The mouse: %s, %s (the screen's units %s, %s)", Told(x), Told(y), Told(x / scale), Told(y / scale))
+		local game = GameTargetRow()
+		Add("Our rows: shown %s, level %s, scale %s, %s", Told(Ask(targetRows, "IsShown")), Told(Ask(targetRows, "GetFrameLevel")),
+			Told(Ask(targetRows, "GetEffectiveScale")), Place(targetRows))
+		Add("The game's row: %s, alpha %s, level %s, %s", game and "there" or "none", Told(game and Ask(game, "GetAlpha")),
+			Told(game and Ask(game, "GetFrameLevel")), game and Place(game) or "-")
+		for _, c in ipairs({ { "under our rows", TargetCover.own }, { "over the game's row", TargetCover.game } }) do
+			local f = c[2]
+			Add("Our cover %s: %s", c[1], f and string.format("shown %s, level %s, %s", Told(Ask(f, "IsShown")),
+				Told(Ask(f, "GetFrameLevel")), Place(f)) or "not made")
+		end
+		-- who is who, to name the frames the mouse is on
+		local who = { [targetRows] = "our rows", [TargetFrame] = "the target frame" }
+		if game then
+			who[game] = "the game's row"
+		end
+		if TargetCover.own then
+			who[TargetCover.own], who[TargetCover.game] = "our cover under our rows", "our cover over the game's row"
+		end
+		Buttons(function(b, key, i)
+			who[b] = string.format("our %s %d", key, i)
+		end)
+		local okF, foci = pcall(rawget(_G, "GetMouseFoci") or error)
+		local has = {}
+		if okF and type(foci) == "table" then
+			Add("The mouse is on %d frames (the game's list, the topmost first):", #foci)
+			for n, f in ipairs(foci) do
+				has[f] = n
+				Add("  %d. %s (%s, %s)", n, who[f] or "another frame", Told(Ask(f, "GetObjectType")), Told(Ask(f, "GetDebugName")))
+			end
+		else
+			Add("The mouse's frames could not be read.")
+		end
+		local tip = rawget(_G, "AuraButtonTooltip")
+		local owner = tip and Ask(tip, "GetOwner") or nil
+		local line = rawget(_G, "AuraButtonTooltipTextLeft1")
+		Add("The aura tooltip: shown %s, owner %s, first line: %s", Told(tip and Ask(tip, "IsShown")),
+			type(owner) == "table" and (who[owner] or "another frame") or Told(owner), Told(line and Ask(line, "GetText")))
+		local gameLine = rawget(_G, "GameTooltipTextLeft1")
+		Add("The game's tooltip: shown %s, first line: %s", Told(Ask(GameTooltip, "IsShown")), Told(gameLine and Ask(gameLine, "GetText")))
+		Add("Our buttons (those shown, under the mouse or owning the tooltip):")
+		Buttons(function(b, key, i)
+			local shown, over = Ask(b, "IsShown"), Ask(b, "IsMouseOver")
+			local owns = tip and Ask(tip, "IsOwned", b)
+			if not (shown == false and over == false and not has[b] and owns ~= true) then
+				local _, data = Ask(b, "GetAuraInstance")
+				local t = texts[b]
+				Add("  %s %d: shown %s, the mouse on it %s, in the mouse's list %s, owns the tooltip %s; its place %s; its icon %s; its aura %s (id %s)",
+					key, i, Told(shown), Told(over), has[b] and ("yes, " .. has[b]) or "no", Told(owns), Place(b),
+					t and t.edge and Place(t.edge) or "-", Told(type(data) == "table" and Field(data, "name") or nil),
+					Told(type(data) == "table" and Field(data, "auraInstanceID") or nil))
+			end
+		end)
+		for _, filter in ipairs({ "HARMFUL", "HELPFUL" }) do
+			Add("The target's %s auras, as the game lists them:", filter)
+			for i = 1, 40 do
+				local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "target", i, filter)
+				if not ok or type(a) ~= "table" then
+					break
+				end
+				Add("  %d. %s (id %s, spell %s)", i, Told(Field(a, "name")), Told(Field(a, "auraInstanceID")), Told(Field(a, "spellId")))
+			end
+		end
+		return out
+	end
+
+	-- the nudges: each plain (nothing secret in it), on our own container only
+	local NUDGES = {
+		{ "the rows anchored again", function()
+			local game = GameTargetRow()
+			targetRows:ClearAllPoints()
+			if game then
+				targetRows:SetPoint("TOPLEFT", game, "TOPLEFT", 0, 0)
+			else
+				targetRows:SetPoint("TOPLEFT", TargetFrame, "BOTTOMLEFT", 6, -4)
+			end
+		end },
+		{ "the rows hidden and shown", function()
+			targetRows:Hide()
+			targetRows:Show()
+		end },
+		{ "the rows' scale changed a hair", function()
+			local ok, s = pcall(targetRows.GetScale, targetRows)
+			targetRows:SetScale((ok and not Secret(s) and s == 1) and 1.0001 or 1)
+		end },
+		{ "the rows told to read the auras again", function()
+			targetRows:UpdateAllAuras()
+		end },
+		{ "every button sized again", function()
+			local size = targetRows.melloLook.size
+			Buttons(function(b)
+				pcall(b.SetSize, b, size + 0.01, size + 0.01)
+				pcall(b.SetSize, b, size, size)
+			end)
+		end },
+	}
+
+	-- arg: nil / "" the report's lines; "1" .. "5" a nudge, its one line
+	function M.TargetTips(arg)
+		local nudge = NUDGES[tonumber(arg or "") or 0]
+		if not nudge then
+			return Lines()
+		end
+		if not targetRows then
+			return { "The target's rows are not made." }
+		end
+		local ok, err = pcall(nudge[2])
+		return { ok and ("Done: " .. nudge[1] .. ". Hold the mouse on the icons again.")
+			or ("Refused: " .. nudge[1] .. " (" .. tostring(err) .. ").") }
+	end
 end
 
 --------------------------------------------------------------------------------

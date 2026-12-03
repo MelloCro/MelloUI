@@ -36,6 +36,22 @@ local function OwnG(name)
 	return _G[name]
 end
 
+-- MelloUI's bag buttons are secure: defer changes to them until combat ends. Returns true if deferred.
+local function BagsLater(fn, key)
+	if not InCombatLockdown() then
+		return false
+	end
+	local pack = OwnG("MainMenuBarBackpackButton")
+	local ok, protected = pcall(function()
+		return pack ~= nil and pack:IsProtected()
+	end)
+	if ok and protected then
+		MelloUI.Kit:WhenOutOfCombat(fn, key)
+		return true
+	end
+	return false
+end
+
 -- (the same, for a reader that took the game's frame with rawget)
 local function OwnRaw(name)
 	local OB = MelloUI.OwnBars
@@ -80,6 +96,7 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		-- (0.22.0) the split box's mouse wheel and ½ button
 		splitWheel = true,
 		splitHalf = true,
+		craftSeveral = true,   -- (2.1.108: Create Several, the professions window's count for a recipe without reagents)
 		-- (one look, D3: Backpack Kit's until then; Core.lua's MergeSettings
 		-- carries a saved off) the item slots' quality gems and junk grey
 		qualityGems = true,
@@ -121,9 +138,9 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		{ type = "toggle", key = "noticeOutline", name = "Outlined Text",
 		  desc = "An outline on MelloUI's on-screen text: notices, Combat Text, Gains and, with Text Shade on, the zone text and the messages in the middle of the screen. Off: soft text on a dark shadow." },
 		{ type = "header", name = "Combat Text" },
-		{ type = "slider", key = "worldTextScale", name = "Numbers Over Enemies", min = 0.5, max = 3, step = 0.1,
-		  format = function(v) return string.format("%.1fx", v) end, search = "world text scale",
-		  desc = "The size of the game's damage numbers over enemies." },
+		{ type = "slider", key = "worldTextScale", name = "Game Damage Numbers Size", min = 0.5, max = 3, step = 0.1,
+		  format = function(v) return string.format("%.1fx", v) end, search = "world text scale numbers over enemies",
+		  desc = "The size of the game's own damage numbers over enemies (Combat Damage Style: Game)." },
 		-- (0.19.9, L1 of keybind_layout_sketch: Action Bars > Bars > Layout)
 		{ type = "header", name = "Bar Layout" },
 		{ type = "dropdown", key = "barLayoutBar", name = "Which Bar", values = {
@@ -185,6 +202,11 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		{ type = "toggle", key = "splitHalf", name = "Half Button",
 		  search = "split stack half halve",
 		  desc = "A ½ button in the split box that sets half the stack." },
+		-- (2.1.108; Jin on Discord: "cannot do Create All for poisons, have to manually click create every time"; the
+		-- user: "Yes, build it"; Windows > Professions > Behaviour) M.Craft, below
+		{ type = "toggle", key = "craftSeveral", name = "Create Several",
+		  search = "create all poisons reagent economy craft repeat count",
+		  desc = "A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it." },
 		-- (one look, D3: moved from Backpack Kit, the same rows on Windows >
 		-- Bags / Bank / Guild Bank > Look; MelloUI.ItemGems below)
 		{ type = "header", name = "Item Slots" },
@@ -251,6 +273,9 @@ end
 
 local hiddenBy = {}   -- [key] = the frame hidden for it (fr-18: the bag bar's frame may change -- ours or the game's)
 local function UpdateHiddenFrames()
+	if BagsLater(UpdateHiddenFrames, "Tweaks: frames hidden and the bag bar") then
+		return
+	end
 	local db = M.db
 	for key, getter in pairs(HIDE_TARGETS) do
 		local frame = getter()
@@ -329,7 +354,7 @@ end
 -- them (the Backpack panel's painted bag bar): ns.BagSlotOverride returns
 -- true when it has placed them itself.
 local function LayoutBagSlots()
-	if not (slotsAttached and holder) then
+	if not (slotsAttached and holder) or BagsLater(LayoutBagSlots, "Tweaks: the bag slots laid on the bag window") then
 		return
 	end
 	if ns.BagSlotOverride and ns.BagSlotOverride(SlotButtons(), holder) then
@@ -374,7 +399,7 @@ local function FirstBagFrame()
 end
 
 local function PositionBagSlots()
-	if not holder then
+	if not holder or BagsLater(PositionBagSlots, "Tweaks: the bag slots placed under the bag window") then
 		return
 	end
 	if slotsAttached and ns.BagSlotOverride and ns.BagSlotOverride(SlotButtons(), holder) then
@@ -490,6 +515,9 @@ local function DetachBagSlots()
 end
 
 function UpdateBagSlots()
+	if BagsLater(UpdateBagSlots, "Tweaks: the bag slots docked or given back") then
+		return
+	end
 	local db = M.db
 	local want = M.isEnabled and db and db.hideBagBar and db.bagSlotsOnBags and not editModeActive and BagsBar ~= nil
 	if want then
@@ -722,7 +750,7 @@ end
 -- slots back, the arrow hidden, the game's own chain from the backpack laid
 -- again (its pass not run), the frame art on its own anchors
 function Fold.Release()
-	if not Fold.on then
+	if not Fold.on or BagsLater(Fold.Release, "Tweaks: the bag bar's fold let go") then
 		return
 	end
 	Fold.on = false
@@ -746,6 +774,9 @@ function Fold.Release()
 end
 
 function Fold.Apply()
+	if BagsLater(Fold.Apply, "Tweaks: the bag bar's fold laid") then
+		return
+	end
 	if not Fold.Active() then
 		Fold.Release()
 		return
@@ -791,7 +822,7 @@ end, "hook")
 -- The arrow clicked: the slots shown or hidden BEFORE the game's own click
 -- handler sets the CVar and its pass runs, so its dividers come out right
 Fold.PreClick = Perf.Shared("PreClick on the bag bar's arrow", function()
-	if not Fold.on then
+	if not Fold.on or BagsLater(Fold.Apply, "Tweaks: the bag bar's fold laid") then
 		return
 	end
 	local mgr = OwnG("MainMenuBarBagManager")
@@ -956,6 +987,10 @@ function Split.Make(f)
 	local half = W.Button(f, "½", Split.HALF_W, nil, { height = Split.HALF_H, onClick = Split.HalfClick })
 	Perf.HookScript(half, "OnEnter", Split.HalfEnter)
 	Perf.HookScript(half, "OnLeave", W.TipLeave)
+	-- (2.1.81) inside the game's split box: kept out of the game's pad navigation (Core.lua, Safe.PadIgnore)
+	if MelloUI.Safe.PadIgnore then
+		MelloUI.Safe.PadIgnore(half)
+	end
 	Split.half = half
 end
 
@@ -979,6 +1014,219 @@ function Split.Hook()
 	end
 end
 M.Split = Split   -- (the tests')
+
+--------------------------------------------------------------------------------
+-- Create Several (2.1.108; Jin on Discord, 2026-12-01: "cannot do Create All for poisons, have to manually click
+-- create every time"; the user: "Yes, build it"). The game's crafting page shows Create All and its count only for a
+-- recipe its own data marks canCreateMultiple (Blizzard_ProfessionsCrafting.lua, ValidateControls). A recipe that
+-- needs no reagents is not marked so -- a rogue's poisons with the Legacy talent Reagent Economy -- and the page
+-- shows Create alone: one click a poison.
+--
+-- For exactly that recipe -- learned, no recraft, no enchant, no salvage, canCreateMultiple false and no reagent
+-- its schematic requires -- with the game's Create shown and enabled and its Create All hidden, MelloUI stands a count
+-- and a button of its own left of the game's Create: "Create 5". Its click asks the game for that many, by the call
+-- the game's own Create makes (C_TradeSkillUI.CraftRecipe(recipe, count)), from the click itself. Whether the client
+-- repeats a recipe it does not mark so is the client's: not proven outside the game when this was written.
+--
+-- Own frames on the crafting page (nothing of the game's written: its buttons read only, one post-hook on the page's
+-- ValidateControls); made the first time such a recipe shows; kept out of the game's pad navigation. The professions
+-- window is the game's own addon, loaded when first opened: hooked then (ADDON_LOADED), or at once when it is there.
+--------------------------------------------------------------------------------
+do
+	local Craft = { COUNT_W = 34, BUTTON_W = 96, H = 22, GAP = 6, MIN = 2, MAX = 99, count = 5,
+		TEXT = { tip = "Create Several",
+			body = "Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents.",
+			count = "How Many", countBody = "From %d to %d. The mouse wheel changes it." } }
+
+	function Craft.Page()
+		local f = rawget(_G, "ProfessionsFrame")
+		return type(f) == "table" and f.CraftingPage or nil
+	end
+
+	-- a region of the game's read: shown / enabled, nil where it is not there or does not answer plainly
+	function Craft.Is(region, method)
+		if type(region) ~= "table" or type(region[method]) ~= "function" then
+			return nil
+		end
+		local ok, v = pcall(region[method], region)
+		return ok and MelloUI.Safe.Value(v) or nil
+	end
+
+	-- the recipe the page shows when MelloUI's count is for it, else nil
+	function Craft.Recipe()
+		local page = Craft.Page()
+		local form = page and page.SchematicForm
+		local T = rawget(_G, "C_TradeSkillUI")
+		if not (form and type(form.GetRecipeInfo) == "function" and type(T) == "table") then
+			return nil
+		end
+		local ok, info = pcall(form.GetRecipeInfo, form)
+		if not ok or type(info) ~= "table" then
+			return nil
+		end
+		local Plain = MelloUI.Safe.Value
+		local id = Num(info.recipeID)
+		if not id or Plain(info.learned) ~= true or Plain(info.canCreateMultiple) ~= false or Plain(info.isRecraft) == true
+			or Plain(info.isEnchantingRecipe) == true or Plain(info.isSalvageRecipe) == true
+			or Plain(info.isDummyRecipe) == true or Plain(info.isGatheringRecipe) == true then
+			return nil
+		end
+		-- (no reagent its schematic requires: a recipe with reagents the game keeps to one a click is left so)
+		local okS, schematic = pcall(T.GetRecipeSchematic, id, false)
+		local slots = okS and type(schematic) == "table" and schematic.reagentSlotSchematics
+		if okS and slots == nil then
+			return id
+		end
+		if type(slots) ~= "table" then
+			return nil
+		end
+		for _, slot in ipairs(slots) do
+			if type(slot) ~= "table" or (Plain(slot.required) ~= false and (Num(slot.quantityRequired) or 1) > 0) then
+				return nil
+			end
+		end
+		return id
+	end
+
+	function Craft.Word()
+		local word = rawget(_G, "CREATE_PROFESSION")
+		return (type(word) == "string" and word ~= "") and word or "Create"
+	end
+
+	function Craft.Set(n)
+		n = math.floor((Num(n) or Craft.count) + 0.5)
+		Craft.count = math.max(Craft.MIN, math.min(Craft.MAX, n))
+		if Craft.button then
+			Craft.button:SetText(Craft.Word() .. " " .. Craft.count)
+		end
+	end
+
+	Craft.Click = Perf.Shared("OnClick on Create Several", function()
+		local id = Craft.Recipe()
+		local T = rawget(_G, "C_TradeSkillUI")
+		if Craft.box then
+			Craft.box:ClearFocus()
+		end
+		if id and type(T) == "table" and type(T.CraftRecipe) == "function" then
+			pcall(T.CraftRecipe, id, Craft.count)
+		end
+	end, "script")
+
+	Craft.Typed = Perf.Shared("OnTextChanged on Create Several's count", function(box, user)
+		if user then
+			local n = Num(tonumber(box:GetText()))
+			if n then
+				Craft.Set(n)
+			end
+		end
+	end, "script")
+
+	-- (the typing done: the count as it is kept, back in the box)
+	Craft.Done = Perf.Shared("the count's typing done", function(box)
+		box:SetText(tostring(Craft.count))
+		box:ClearFocus()
+	end, "script")
+
+	Craft.Wheel = Perf.Shared("OnMouseWheel over Create Several's count", function(box, delta)
+		Craft.Set(Craft.count + ((Num(delta) or 0) > 0 and 1 or -1) * (IsShiftKeyDown() and 10 or 1))
+		box:SetText(tostring(Craft.count))
+	end, "script")
+
+	Craft.Enter = Perf.Shared("OnEnter on Create Several", function(b)
+		if b == Craft.box then
+			W.ShowTooltip(b, Craft.TEXT.count, W.Tr(Craft.TEXT.countBody):format(Craft.MIN, Craft.MAX))
+		else
+			W.ShowTooltip(b, Craft.TEXT.tip, Craft.TEXT.body)
+		end
+	end, "script")
+
+	-- made the first time a recipe of its kind shows (nothing at login, nothing with the window alone)
+	function Craft.Make(page)
+		if Craft.holder then
+			return
+		end
+		local host = MelloUI.Safe.CreateFrame("Frame", nil, page)
+		host:SetSize(Craft.COUNT_W + Craft.GAP + Craft.BUTTON_W, Craft.H)
+		host:SetPoint("RIGHT", page.CreateButton, "LEFT", -Craft.GAP, 0)
+		local button = W.Button(host, Craft.Word() .. " " .. Craft.count, Craft.BUTTON_W, nil,
+			{ height = Craft.H, onClick = Craft.Click })
+		button:SetPoint("RIGHT", host, "RIGHT", 0, 0)
+		local box = MelloUI.Safe.CreateFrame("EditBox", nil, host, "InputBoxTemplate")
+		box:SetSize(Craft.COUNT_W, Craft.H)
+		box:SetPoint("RIGHT", button, "LEFT", -Craft.GAP, 0)
+		box:SetAutoFocus(false)
+		box:SetNumeric(true)
+		box:SetMaxLetters(2)
+		box:SetJustifyH("CENTER")
+		box:SetText(tostring(Craft.count))
+		box:EnableMouseWheel(true)
+		if W.FlatField then
+			W.FlatField(box)
+		end
+		Perf.SetScript(box, "OnTextChanged", Craft.Typed)
+		Perf.SetScript(box, "OnEnterPressed", Craft.Done)
+		Perf.SetScript(box, "OnEscapePressed", Craft.Done)
+		Perf.SetScript(box, "OnEditFocusLost", Craft.Done)
+		Perf.SetScript(box, "OnMouseWheel", Craft.Wheel)
+		for _, r in ipairs({ box, button }) do
+			Perf.HookScript(r, "OnEnter", Craft.Enter)
+			Perf.HookScript(r, "OnLeave", W.TipLeave)
+			if MelloUI.Safe.PadIgnore then
+				MelloUI.Safe.PadIgnore(r)
+			end
+		end
+		Craft.holder, Craft.button, Craft.box = host, button, box
+	end
+
+	-- shown or not as the page stands now (after each of the game's own passes over its buttons)
+	Craft.Lay = Perf.Shared("ValidateControls on the crafting page (Create Several)", function()
+		local page = Craft.Page()
+		if not page then
+			return
+		end
+		local on = M.isEnabled and M.db ~= nil and M.db.craftSeveral ~= false
+			and Craft.Is(page.CreateButton, "IsShown") == true and Craft.Is(page.CreateButton, "IsEnabled") == true
+			and Craft.Is(page.CreateAllButton, "IsShown") ~= true and Craft.Recipe() ~= nil
+		if on and not Craft.holder then
+			Craft.Make(page)
+		end
+		if Craft.holder then
+			Craft.holder:SetShown(on and true or false)
+		end
+	end, "hook")
+
+	-- the page's own pass hooked, once the professions window is there
+	function Craft.Hook()
+		local page = Craft.Page()
+		if Craft.hooked or not (page and type(page.ValidateControls) == "function") then
+			return Craft.hooked == true
+		end
+		Craft.hooked = true
+		hooksecurefunc(page, "ValidateControls", Craft.Lay)
+		if Craft.frame then
+			Craft.frame:UnregisterEvent("ADDON_LOADED")
+		end
+		Craft.Lay()
+		return true
+	end
+
+	Craft.Loaded = Perf.Shared("ADDON_LOADED (the professions window, for Create Several)", function(_, _, name)
+		if name == "Blizzard_Professions" then
+			Craft.Hook()
+		end
+	end, "script")
+
+	-- at the module's start: hooked at once where the window is loaded, else when it loads
+	function Craft.Listen()
+		if Craft.Hook() or Craft.frame then
+			return
+		end
+		Craft.frame = MelloUI.Safe.CreateFrame("Frame")
+		Craft.frame:RegisterEvent("ADDON_LOADED")
+		Perf.SetScript(Craft.frame, "OnEvent", Craft.Loaded)
+	end
+	M.Craft = Craft
+end
 
 --------------------------------------------------------------------------------
 -- World text scale
@@ -2348,6 +2596,7 @@ function M:OnEnable(db)
 	Level.Listen()
 	XP.Listen()
 	Rep.Listen()
+	M.Craft.Listen()   -- (2.1.108: Create Several, when the professions window is there)
 	Split.Hook()
 end
 
@@ -2387,6 +2636,8 @@ function M:OnSettingChanged(key, value, db)
 		ApplyWorldTextScale(value)
 	elseif key == "splitWheel" or key == "splitHalf" then
 		Split.Lay()
+	elseif key == "craftSeveral" then
+		M.Craft.Lay()
 	elseif key == "levelUp" or key == "levelCard" then
 		Level.Listen()
 		local card = rawget(MelloUI, "LevelCard")

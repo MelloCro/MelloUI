@@ -45,7 +45,7 @@ local Safe = MelloUI.Safe
 local Finite = Safe.Finite
 local W = MelloUI.Widgets
 local pcall, type, ipairs, rawget, math, abs = pcall, type, ipairs, rawget, math, math.abs
-local min, max = math.min, math.max
+local min, max, floor = math.min, math.max, math.floor
 
 local Pad = { on = false, hooked = false }
 ns.Pad = Pad
@@ -60,11 +60,16 @@ local T = {
 	STRIP_H = 20,      -- the strip's least height (it grows to its coins: MelloUI.Gamepad sizes them by screen pixels)
 	PINS = 400,        -- (MapPins' layer over the canvas's root, when the pins are not made yet)
 	OVER_PINS = 60,    -- the crosshair over the pins
-	DEAD = 0.18,       -- the sticks' dead zone
 	-- (2.1.58; a player's feedback, TheLastAlliance, 2026-11-17: "Moving the map crosshair with the analog stick feels
 	-- noticeably sluggish" -- it was 0.6 widths a second on a 1.6 curve: a half tilt gave a fifth of that) faster at
-	-- full tilt and much faster in between, still fine near the middle
-	CURVE = 1.25,      -- their answer past it: fine near the middle, fast at full tilt
+	-- full tilt and much faster in between
+	-- (2.1.111; his report of 2026-12-02: "there appears to be a significant deadzone before the crosshair responds ...
+	-- The native game map responds immediately and provides smoother, more precise movement") no dead zone of MelloUI's
+	-- and the stick's answer straight, as the game's own map cursor takes it (Blizzard_GamepadSoftCursor: its speed is
+	-- the stick's value times its top speed): what the game hands out has been through the pad's own dead zone
+	-- already, and a second one (0.18, then a 1.25 curve) on top made the stick's first stretch do nothing
+	DEAD = 0,          -- the sticks' dead zone of ours: none
+	CURVE = 1,         -- their answer: straight
 	SPEED = 1.0,       -- the crosshair at full tilt: canvas widths a second
 	EDGE = 0.08,       -- the share of the canvas at each edge where the crosshair pushes the map on
 	ZOOM = 3,          -- the right stick at full tilt: the wheel's notches a second
@@ -105,7 +110,8 @@ local function Build(win)
 	local back = CreateFrame("Frame", nil, UIParent)
 	back:EnableMouse(true)   -- (no click falls through to the game's map under it)
 	back:Hide()
-	W.Solid(back, "BACKGROUND", "mainWindow", 1):SetAllPoints(back)
+	back.fill = W.Solid(back, "BACKGROUND", "mainWindow", 1)
+	back.fill:SetAllPoints(back)
 	Pad.back = back
 	-- the crosshair on the canvas: two lines (each on a dark band) and a ring where they meet
 	local cf = win.canvas.frame
@@ -197,31 +203,68 @@ local function Lay(c)
 		return
 	end
 	local cf = c.frame
+	-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: "The vertical and horizontal crosshair lines
+	-- flicker while moving the crosshair") on the screen's pixel grid: a line one UI unit thick is thinner than a screen
+	-- pixel at a UI scale under 1, and laid at any fraction it came and went as it moved. The lines a whole number of
+	-- screen pixels thick (one at least), their dark bands the same each side, all laid at whole pixels from the
+	-- canvas's corner -- and only when the crosshair has moved a pixel
+	local ppu = Pad.ppu
+	if not ppu then
+		local Icons = MelloUI.Icons
+		ppu = Icons and Icons.PixelsPerUnit and Finite(Icons.PixelsPerUnit(x)) or 1
+		if ppu <= 0 then
+			ppu = 1
+		end
+		Pad.ppu = ppu
+	end
+	local sx, sy = floor(px * ppu + 0.5), floor(py * ppu + 0.5)   -- the lines' left and top edges, screen pixels
+	if x:IsShown() and Pad.sx == sx and Pad.sy == sy and Pad.laidAt == ppu then
+		return
+	end
+	Pad.sx, Pad.sy, Pad.laidAt = sx, sy, ppu
+	local u = 1 / ppu
+	local line = max(1, floor(ppu + 0.5))
+	local shade = max(line + 2, floor(T.SHADE * ppu + 0.5))
+	if (shade - line) % 2 == 1 then
+		shade = shade + 1
+	end
+	local off = (shade - line) / 2
+	x.h:SetHeight(line * u)
 	x.h:ClearAllPoints()
-	x.h:SetPoint("LEFT", cf, "TOPLEFT", 0, -py)
-	x.h:SetPoint("RIGHT", cf, "TOPRIGHT", 0, -py)
+	x.h:SetPoint("TOPLEFT", cf, "TOPLEFT", 0, -sy * u)
+	x.h:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, -sy * u)
+	x.hShade:SetHeight(shade * u)
 	x.hShade:ClearAllPoints()
-	x.hShade:SetPoint("LEFT", cf, "TOPLEFT", 0, -py)
-	x.hShade:SetPoint("RIGHT", cf, "TOPRIGHT", 0, -py)
+	x.hShade:SetPoint("TOPLEFT", cf, "TOPLEFT", 0, -(sy - off) * u)
+	x.hShade:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, -(sy - off) * u)
+	x.v:SetWidth(line * u)
 	x.v:ClearAllPoints()
-	x.v:SetPoint("TOP", cf, "TOPLEFT", px, 0)
-	x.v:SetPoint("BOTTOM", cf, "BOTTOMLEFT", px, 0)
+	x.v:SetPoint("TOPLEFT", cf, "TOPLEFT", sx * u, 0)
+	x.v:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", sx * u, 0)
+	x.vShade:SetWidth(shade * u)
 	x.vShade:ClearAllPoints()
-	x.vShade:SetPoint("TOP", cf, "TOPLEFT", px, 0)
-	x.vShade:SetPoint("BOTTOM", cf, "BOTTOMLEFT", px, 0)
+	x.vShade:SetPoint("TOPLEFT", cf, "TOPLEFT", (sx - off) * u, 0)
+	x.vShade:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", (sx - off) * u, 0)
+	local mx, my = (sx + line / 2) * u, (sy + line / 2) * u
 	x.ring:ClearAllPoints()
-	x.ring:SetPoint("CENTER", cf, "TOPLEFT", px, -py)
+	x.ring:SetPoint("CENTER", cf, "TOPLEFT", mx, -my)
 	x.ringShade:ClearAllPoints()
-	x.ringShade:SetPoint("CENTER", cf, "TOPLEFT", px, -py)
+	x.ringShade:SetPoint("CENTER", cf, "TOPLEFT", mx, -my)
 	x:Show()
 end
 
--- the crosshair kept on the canvas (its middle at the first look; within its size, which a new window size moves)
+-- the crosshair kept on the canvas (within its size, which a new window size moves)
+-- (2.1.115; a controller player's report, TheLastAlliance, 2026-12-03: "the crosshair initially appears in the
+-- bottom-right corner instead of the center") in the canvas's middle until the player has moved it. It was the middle
+-- at the FIRST look only -- taken in the quests' view the map opens in, a frame after the window was sized for the
+-- cover, while the canvas still had the size of the window before (its own, the bigger one: a point past the smaller
+-- canvas's middle, down and right), and kept through every size the cover took after (the game's prompts shown, the
+-- map as big as the screen)
 local function Keep(c)
 	if not c.cw then
 		return false
 	end
-	if not Pad.px then
+	if not (Pad.px and Pad.moved) then
 		Pad.px, Pad.py = c.cw / 2, c.ch / 2
 	end
 	Pad.px, Pad.py = min(max(Pad.px, 0), c.cw), min(max(Pad.py, 0), c.ch)
@@ -273,6 +316,8 @@ local function Sticks(lx, ly, rx, ry, dt)
 	dt = Finite(dt) or 0
 	local mx, my = Tilt(lx), Tilt(ly)
 	if mx ~= 0 or my ~= 0 then
+		Pad.byMouse = false   -- (the stick moves the crosshair: it is the map's pointer again -- Pad.Leads)
+		Pad.moved = true      -- (and it stands where the player put it -- Keep)
 		local v = T.SPEED * c.cw * dt
 		local x, y = Pad.px + mx * v, Pad.py - my * v   -- (the stick up: up on the screen, the canvas's y down)
 		-- (past the edge band the crosshair stays and the map moves on under it, as the game's own map cursor does)
@@ -293,12 +338,33 @@ local function Sticks(lx, ly, rx, ry, dt)
 	Lay(c)
 	-- (the pin under the crosshair: its tooltip)
 	hoverIn = hoverIn - dt
-	if hoverIn <= 0 then
+	if hoverIn <= 0 and not Pad.byMouse then
 		hoverIn = T.HOVER
 		M.PadHover(Pad.px, Pad.py)
 	end
 end
 Pad.Sticks = Sticks
+
+-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: "when hovering over a quest icon, the map icons,
+-- tooltips, and yellow quest objective areas begin flickering") ONE pointer on the map at a time. Two looked for the
+-- pin to light: the crosshair (Sticks, above) and the mouse pointer (Map.lua's Hover, while it lies over the map --
+-- with a controller it lies wherever it was left, unseen), and each undid the other ten times a second. The crosshair
+-- leads while the map has the pad in its map view; the mouse takes over when it MOVES, the crosshair again when the
+-- stick moves it. Map.lua's Hover asks with the mouse's canvas point (nil: off the map) -> true: the pin is the
+-- crosshair's, the mouse's look leaves it alone
+function Pad.Leads(x, y)
+	if not (Pad.on and Pad.mode == "map") then
+		return false
+	end
+	x, y = Finite(x), Finite(y)
+	if x and y then
+		if Pad.mouseX and (abs(x - Pad.mouseX) > 0.5 or abs(y - Pad.mouseY) > 0.5) then
+			Pad.byMouse = true
+		end
+		Pad.mouseX, Pad.mouseY = x, y
+	end
+	return not Pad.byMouse
+end
 
 -- a key of the map's (MelloUI.Gamepad's key button, the name bound to it); in the quests' view the D-pad, A and the
 -- tabs are MelloUI.Gamepad's navigation's, the rest come here
@@ -309,7 +375,11 @@ local function Press(name, down, dir)
 	end
 	if name == "QUESTS" then
 		if down then
-			Mode("quests")
+			-- (2.1.115; the same report: "pressing Right on the D-pad once appears to register twice, skipping the three
+			-- intermediate buttons and moving the selection directly to the quest list ... Navigating in the opposite
+			-- direction works correctly") the D-pad's right from the map lands on the rail beside it, as its left from
+			-- the rail lands on the map: on the button it left from, else the one of the page the column shows
+			Mode("quests", nil, true)
 		end
 		return
 	elseif name == "BACK" then
@@ -326,6 +396,7 @@ local function Press(name, down, dir)
 		return
 	elseif name == "EDGE" then
 		if dir == "LEFT" then
+			Pad.railAt = MelloUI.Gamepad.Current()   -- (the rail's button the focus leaves from: back onto it)
 			Mode("map")   -- (the column's left edge: the map beside it, the game's "Map" on the D-pad's left)
 		end
 		return
@@ -363,7 +434,7 @@ local function Press(name, down, dir)
 		c:Out()
 	elseif name == "ME" then
 		if M.PadMe() then
-			Pad.px, Pad.py = c.cw / 2, c.ch / 2   -- (on you as the map comes to rest)
+			Pad.px, Pad.py, Pad.moved = c.cw / 2, c.ch / 2, false   -- (on you as the map comes to rest)
 			Lay(c)
 		end
 	elseif name == "PIN" then
@@ -423,8 +494,9 @@ local function Spec(mode, nav)
 		walk = mode == "quests" or nil }
 end
 
--- a view (and in the quests' one the column's page: "log", the default; "layers", the map's options)
-Mode = function(mode, page)
+-- a view (and in the quests' one the column's page: "log", the default; "layers", the map's options; `rail`: the
+-- focus onto the rail beside the column first -- the D-pad's right from the map)
+Mode = function(mode, page, rail)
 	if not Pad.on or (Pad.mode == mode and not page) then
 		return
 	end
@@ -453,6 +525,12 @@ Mode = function(mode, page)
 		Lay(c)
 	end
 	if nav then
+		-- (2.1.115: from the map, the rail's button at once -- the rail stands there already; laid again below once
+		-- the column has come out, which moves the window)
+		local onRail = rail and M.PadRailFirst(Pad.railAt) or nil
+		if onRail then
+			G.Focus(onRail, nav)
+		end
 		-- (the page laid and faded in: the focus on its first entry, as the game's quest view opens -- unless the
 		-- player has moved it meanwhile)
 		local was = G.Current()
@@ -460,7 +538,7 @@ Mode = function(mode, page)
 			if Pad.mode ~= "quests" or Pad.nav ~= nav or G.Current() ~= was then
 				return
 			end
-			local first = M.PadFirst()
+			local first = onRail or M.PadFirst()
 			if first then
 				G.Focus(first, nav)
 			end
@@ -527,6 +605,20 @@ Place = function(game, f)
 	p.cx, p.cy = (l + r) / 2 / fs, (b + t) / 2 / fs
 	f:ClearAllPoints()
 	f:SetPoint("CENTER", UIParent, "BOTTOMLEFT", p.cx, p.cy)
+	-- (2.1.111; a controller player's report, TheLastAlliance, 2026-12-02: "gray bars appear along the left or right
+	-- sides of the map" -- the panel is as wide as the GAME's window, MelloUI's with its quest log folded is narrower)
+	-- the panel's colour only as wide as the map window, which follows it as it widens; the panel itself still takes
+	-- the mouse over the whole of the game's window. The game's map is unseen under it (Unseen), so nothing of it
+	-- needs the colour at the sides. The map as big as the screen: the colour over all of it, as picked
+	local fill = back.fill
+	fill:ClearAllPoints()
+	if Pad.full then
+		fill:SetAllPoints(back)
+	else
+		fill:SetPoint("LEFT", f, "LEFT", 0, 0)
+		fill:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+		fill:SetHeight((t - b) / bs)
+	end
 end
 
 -- the game's map unseen while covered: its alpha 0 (its own kept to give back), written again only when the game set
@@ -582,6 +674,7 @@ local Back_OnUpdate = Shared("OnUpdate on MelloUI Map's cover of the game's map 
 		end
 		if placeIn <= 0 or moved then
 			placeIn = T.PLACE
+			Pad.ppu = nil   -- (the crosshair's pixel size read again: the UI scale may have changed)
 			if moved and p then
 				p.f = nil   -- (laid again even where the game's rects did not move)
 			end
@@ -611,6 +704,7 @@ function Pad.On()
 	Pad.HookWindow(f)
 	Pad.on = true
 	Pad.px, Pad.py, Pad.placed, Pad.mode, Pad.nav, Pad.full = nil, nil, nil, nil, nil, nil
+	Pad.byMouse, Pad.mouseX, Pad.mouseY, Pad.ppu, Pad.moved, Pad.railAt = false, nil, nil, nil, nil, nil
 	-- a strata over the game's map and over the layer the game's map has over it (the Quest List's page there)
 	local strata = Up(Up(game:GetFrameStrata()))
 	Pad.strata = f:GetFrameStrata()
@@ -639,7 +733,7 @@ local function Uncover(f)
 	Pad.strip:Hide()
 	Through(false)
 	Seen()
-	Pad.px, Pad.py, Pad.mode, Pad.nav, Pad.full = nil, nil, nil, nil, nil
+	Pad.px, Pad.py, Pad.mode, Pad.nav, Pad.full, Pad.moved, Pad.railAt = nil, nil, nil, nil, nil, nil, nil
 	local M = ns.Map
 	if M then
 		M.PadHover(nil)

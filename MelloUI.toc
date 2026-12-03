@@ -2,7 +2,7 @@
 ## Title: |cff9b8cffMello|rUI
 ## Notes: Module based UI tweaks for World of Warcraft: Forever. Type /mello to configure.
 ## Author: Mello
-## Version: 2.1.79
+## Version: 2.1.115
 ## SavedVariables: MelloUIDB, MelloUIVoiceLines, MelloUIRoutes, MelloUIRoadRecords, MelloUIQuestPlaces, MelloUIQuestRecord
 ## SavedVariablesPerCharacter: MelloUIFights, MelloUIQuestOffers, MelloUIChatHistory
 ## OptionalDeps: LibSharedMedia-3.0, AHledger
@@ -14,7 +14,9 @@
 
 Core\Core.lua
 Core\Integrations.lua
+Core\Spoken.lua
 Core\Perf.lua
+Core\PublicAPI.lua
 Core\Schedule.lua
 Core\SharedMedia.lua
 Core\Companions.lua
@@ -103,6 +105,7 @@ Modules\OwnMicroMenu.lua
 Modules\OwnPadBars.lua
 Modules\MaxDps.lua
 Modules\ManaRise.lua
+Modules\CanIMogIt.lua
 Modules\DarkMode.lua
 Modules\Fonts.lua
 Modules\ClassIcons.lua
@@ -130,6 +133,7 @@ Modules\MeterHistory.lua
 Modules\MeterRaid.lua
 Modules\SwingTimers.lua
 Modules\CastMarks.lua
+Modules\CastBars.lua
 Modules\PartyMarkers.lua
 Modules\RolePicker.lua
 Modules\MailRecipients.lua

@@ -80,22 +80,66 @@ local T = {
 	ARROW_FILE = "Interface\\Minimap\\MinimapArrow",  -- (if the atlas is missing)
 	-- the stack (MapPins' layer order): the places under the group, the group under the player; (2.1.65) your corpse
 	-- over the group, as the game's own map stacks it (Blizzard_WorldMap.lua: PIN_FRAME_LEVEL_CORPSE after the group's)
-	ORDER = { towns = 7, names = 8, places = 9, entrances = 10, transports = 12, flights = 14, quests = 20, gossip = 26,
+	SPIRITS_AGAIN = 5,       -- (2.1.92) ... their list asked again this often while Questie's is not ready yet
+	-- (2.1.107: areas, MapAreas' names inside a zone, under every mark as the zone names are)
+	ORDER = { towns = 7, names = 8, areas = 8, places = 9, entrances = 10, cavemouths = 11, transports = 12, spirits = 13,
+		flights = 14, boats = 15, quests = 20,   -- (2.1.98: boats, MapBoats' estimated ones, over their docks)
+		gossip = 26,
 		route = 30, waypoint = 32, group = 40, corpse = 45, player = 50 },
 	GOSSIP_ICON = "chat_general",   -- a guard's directions: the speech bubble (the game's gossip icon in MapAddonPins too)
 	MEMBER_SIZE = 16,        -- a party member's class pin (the user, 2026-10-20: "in the theme", "enough just in the color")
 	PIN_GOAL = "goal_pin",   -- the game's waypoint, while Route is off
-	NAMES_FROM = 1.15,       -- (M2) the zone names from a continent's zoom ...
+	NAMES_FROM = 1,          -- (M2) the zone names from (2.1.98, pick A: "the world shows zone names and capitals") the world's zoom ...
 	NAMES_TO = 6.5,          -- ... to a zone's (closer, the zone's own art names its places)
-	NAME_SHADE = 0.6,        -- the soft shade under a name
-	NAME_GAP = 6,            -- px kept free round a name
+	-- (2.1.98; the user, 2026-11-28: "we need to redesign how the map zone names and levels are shown", then the pick
+	-- "A and 4" of worldmap_sketch/density -- A, Atlas: small capitals in the title face, a soft halo, no plate; the
+	-- level range small under it in its difficulty colour) the halo: a faint shade round the name and its text's
+	-- shadow (NAME_HALO of innerPanel, NAME_SHADOW its offset)
+	NAME_SHADE = 0.3,
+	NAME_FEATHER = 8,
+	NAME_HALO = 0.9,
+	NAME_SHADOW = 1,
+	NAME_GAP = 3,            -- px kept free beside a name (2.1.98: 3, the names step aside before they give way) ...
+	NAME_PAD = 1,            -- ... and above and below it
 	LEVEL_GAP = 0,           -- (2.1.55) px between a zone's name and its level line under it
-	LEVEL_H = 13,            -- ... the line's height in the names' room
-	PLACES_FROM = 1.15,      -- the flight masters (2.1.0: and the towns) from a continent's zoom on (the world's: too many)
+	LEVEL_H = 8,             -- ... the line's height in the names' room
+	-- the names' size by the zoom ("we need to tune the Font sizes to not take that much space"): NAME_SMALL of the
+	-- face at the world's and a continent's zoom, NAME_FULL from a zone's (NAME_FULL_AT); the level line LEVEL_SCALE
+	-- of its small face at every zoom. (The user, 2026-11-28: "many zone names dont even appear" -- at the sketch's
+	-- size, 0.69 / 0.81 of the 17-unit title face, a continent's zoom on the user's map left out a third of the names:
+	-- smaller than the sketch now, and stepping aside; seen in game, "Looks good")
+	NAME_SMALL = 0.49,
+	NAME_FULL = 0.58,
+	NAME_FULL_AT = 2.5,
+	LEVEL_SCALE = 0.71,
+	-- (2.1.98) where a name's own place is taken: these places round it in turn (a share of its room's half width,
+	-- of its room's height), the first free one; none free: left out at that zoom (the last ones far enough to clear
+	-- a mark standing on its point)
+	NAME_STEPS = { { 0, 0 }, { 0, -0.5 }, { 0, 0.5 }, { -0.6, 0 }, { 0.6, 0 }, { -0.5, -0.5 }, { 0.5, -0.5 },
+		{ -0.5, 0.5 }, { 0.5, 0.5 }, { 0, -1.2 }, { 0, 1.2 }, { 0, -1.6 }, { 0, 1.6 } },
+	PLACES_FROM = 1.15,      -- the towns, (2.1.98) the doors and the docks from a continent's zoom on (the world's: too many)
+	-- (2.1.98; the user, 2026-11-28: "we are still suffering ... with all of the different icons on the map", then the pick
+	-- "A and 3" of worldmap_sketch/marks: the world shows the zone names and the capitals, a continent the doors, the docks
+	-- and the towns too, a zone the flight masters and the caves too) the flight masters from a zone's zoom on
+	FLIGHTS_FROM = 2.5,
+	-- (2.1.98, pick 4 of worldmap_sketch/density: "close in adds caves and town services") the caves and the spirit
+	-- healers from here on (MapPins' CLOSE_FROM: the town marks' too)
+	CLOSE_FROM = 6,
 	PIN_SIZE = 18,
-	-- (2.1.0, qu-01: the user's pick W1, "every kind at 16 px") the docks and the doors from the world's zoom on; pins of
-	-- one kind that touch become one (MapPins' merge: the docks of one harbour within DOCK_MERGE px)
+	-- (2.1.0, qu-01: the user's pick W1, "every kind at 16 px"; 2.1.98: from a continent's zoom on) pins of one kind that
+	-- touch become one (MapPins' merge: the docks of one harbour within DOCK_MERGE px)
 	PLACE_SIZE = 16,
+	-- (2.1.98; the user, 2026-11-28: "make sure that the icon sizes are matched") every bare mark -- the doors, the
+	-- docks, the flight masters, the town marks' mailbox (MapTownMarks), each its picture fitted to the same share of
+	-- its square (Tools/cut_bare_marks.py) -- at the bare rares' and chests' size (Core/RareScannerLook.lua: its 26 px
+	-- pin less its plate); on the minimap at theirs too, 13 (MINI_FLIGHT, MapTownMarks' MINI)
+	MARK_SIZE = 18,
+	-- (2.1.98; the user, 2026-11-28: "add cave entrance marks too", then their pick "Dark arch") a cave's mouth's mark
+	-- (mark_<this>: the door's arch with a dark mouth), from a zone's zoom
+	CAVE_MARK = "cave",
+	-- (2.1.97) two doors of one dungeon in the data are one door within this many yards (Blackfathom Deeps' and
+	-- Blackrock Depths' pairs, some 15 apart); farther, each its own pin (Uldaman's side door, Maraudon's, Dire Maul's)
+	DOOR_SAME = 100,
 	DOCK_MERGE = 12,
 	-- (P2) a capital: a slate disc in a gold rim, its name beside it; a town the same, smaller. Drawn as the sketch drew
 	-- it, from the set's badge disc (sharp at every size): the gold disc, the slate core RIM px in, a dark EDGE px out
@@ -118,6 +162,10 @@ local T = {
 	NEW_ALPHA = 0.45,        -- a flight master you have not learned
 	TRANSPORT_ICON = { "pin_boat", "pin_zeppelin", "pin_portal", "pin_tram", "pin_zeppelin" },   -- (5: an airship, qu-03)
 	ENTRANCE_ICON = { "pin_dungeon", "pin_raid" },
+	-- (2.1.98) each kind's bare mark (mark_<kind>: Tools/cut_bare_marks.py); a kind without one (the portal, the tram)
+	-- keeps its pin picture
+	TRANSPORT_MARK = { "boat", "zeppelin", nil, nil, "zeppelin" },
+	ENTRANCE_MARK = { "dungeon", "raid" },
 	-- the client's FlightPathFaction (Neutral 0, Horde 1, Alliance 2) and the data's faction (0 both, 1 Alliance, 2 Horde)
 	CLIENT_SIDE = { Horde = 1, Alliance = 2 },
 	DATA_SIDE = { Alliance = 1, Horde = 2 },
@@ -130,6 +178,8 @@ local floor = math.floor
 
 local TEXT = {
 	notLearned = "Not learned yet",
+	caveMouth = "Cave entrance",   -- (2.1.98: a cave's mouth, MapData.caveMouths)
+	spirit = "Spirit Healer",   -- (2.1.92: a graveyard the client names none for)
 	yourPin = "Your pin",
 	yourPinHint = "Shift-click: share it in the chat\nCtrl-right-click on the map: take it away",
 	corpse = "Corpse",   -- (2.1.65: where the game's own CORPSE is missing)
@@ -346,11 +396,20 @@ local function Icon(name, alpha, tip, lift, size)
 		lift = lift and name or nil }
 end
 
+-- (2.1.98; the user, 2026-11-28: "take the current icons that we had, remove the background and border, to make them
+-- cleaner like we did with rare icons and chests") a kind's mark: the pin's own picture without its disc or frame
+-- (mark_<kind>: MelloUI's cut from its round picture, Oldschool's from its square one, Default the game's own), every
+-- kind's thing fitted alike and drawn at MARK_SIZE, its own dark shade round it (the lift, as the bare rares' skull)
+local function Mark(kind, alpha, tip)
+	local name = "mark_" .. kind
+	return { icon = T.ICONS .. name, size = T.MARK_SIZE, alpha = alpha, tip = tip, sub = 1, lift = name }
+end
+
 -- flights
 local function FlightTip(pin)
 	return pin.data, pin.spec.alpha and TEXT.notLearned or nil
 end
-local FLIGHT, FLIGHT_NEW = Icon("svc_flight", nil, FlightTip), Icon("svc_flight", T.NEW_ALPHA, FlightTip)
+local FLIGHT, FLIGHT_NEW = Mark("flight", nil, FlightTip), Mark("flight", T.NEW_ALPHA, FlightTip)
 
 local function Flights()
 	local pins, side = S.pins, Side()
@@ -394,6 +453,129 @@ local function Flights()
 	end
 end
 
+-- (2.1.92; the user, 2026-11-27: "Spirit Healer Locations are not shown on the MelloUI Map") the spirit healers: the
+-- client's own graveyards of each zone (C_DeathInfo.GetGraveyardsForMap -- what the game's own map shows them from,
+-- its SelectableGraveyardDataProvider), in MelloUI's spirit healer picture, the graveyard's name on hover, from a
+-- zone's zoom on (2.1.98: close in, T.CLOSE_FROM). Read once a session, as the map first opens: they do not move. The Travel group's
+-- Spirit healers switch (Map.lua); the minimap wears them by the same switch (Layers.MiniSpirits)
+local function SpiritTip(pin)
+	return pin.data
+end
+local SPIRIT = Icon("svc_spirit", nil, SpiritTip)
+
+-- the client's own graveyards of every zone under the world map (C_Map.GetMapChildrenInfo, as Core/QuestObjectives.lua's
+-- scan, so the minimap needs no open map)
+local function ClientSpirits(add)
+	local api, maps, kinds = rawget(_G, "C_DeathInfo"), rawget(_G, "C_Map"), rawget(_G, "Enum")
+	if not (type(api) == "table" and api.GetGraveyardsForMap and type(maps) == "table" and maps.GetMapChildrenInfo) then
+		return
+	end
+	local zone = type(kinds) == "table" and type(kinds.UIMapType) == "table" and kinds.UIMapType.Zone or 3
+	local root = 947
+	if maps.GetFallbackWorldMapID then
+		local okR, id = pcall(maps.GetFallbackWorldMapID)
+		root = okR and Finite(id) or root
+	end
+	local okZ, zones = pcall(maps.GetMapChildrenInfo, root, zone, true)
+	for _, info in ipairs(okZ and type(zones) == "table" and zones or EMPTY) do
+		local map = type(info) == "table" and Finite(info.mapID) or nil
+		local ok, list = false, nil
+		if map then
+			ok, list = pcall(api.GetGraveyardsForMap, map)
+		end
+		for _, g in ipairs(ok and type(list) == "table" and list or EMPTY) do
+			local id = type(g) == "table" and Finite(g.graveyardID) or nil
+			local x, y = XY(type(g) == "table" and g.position or nil)
+			if id and x then
+				add("g" .. id, map, x, y, Text(g.name))
+			end
+		end
+	end
+end
+
+-- (the user in game, 2026-11-27: "Spirit Healer checkbox still does nothing" -- this client lists no graveyards outside
+-- a battleground) Questie's spirit healers: its townsfolk list of your side's (Questie.db.char.townsfolk["Spirit
+-- Healer"], built a few seconds after the login: Townsfolk.lua) at their spawns (QuestieDB's, by Questie's area ids:
+-- ZoneDB's uiMap). true once read; false while Questie is not there or not ready yet
+local function QuestieSpirits(add)
+	local Q, L = rawget(_G, "Questie"), rawget(_G, "QuestieLoader")
+	local char = type(Q) == "table" and type(Q.db) == "table" and type(Q.db.char) == "table" and Q.db.char or nil
+	local ids = char and type(char.townsfolk) == "table" and char.townsfolk["Spirit Healer"] or nil
+	if type(ids) ~= "table" or type(L) ~= "table" or type(L.ImportModule) ~= "function" then
+		return false
+	end
+	local okD, DB = pcall(L.ImportModule, L, "QuestieDB")
+	local okZ, ZoneDB = pcall(L.ImportModule, L, "ZoneDB")
+	if not (okD and type(DB) == "table" and type(DB.QueryNPCSingle) == "function" and okZ and type(ZoneDB) == "table"
+		and type(ZoneDB.GetUiMapIdByAreaId) == "function") then
+		return false
+	end
+	local side = UnitFactionGroup and Text((UnitFactionGroup("player"))) or nil
+	local mine = side == "Alliance" and "A" or side == "Horde" and "H" or nil
+	for _, id in pairs(ids) do
+		local okF, friendly = pcall(DB.QueryNPCSingle, id, "friendlyToFaction")
+		friendly = okF and Text(friendly) or nil
+		local okS, spawns = pcall(DB.QueryNPCSingle, id, "spawns")
+		if okS and type(spawns) == "table" and (not friendly or friendly == "AH" or friendly == mine) then
+			local okN, name = pcall(DB.QueryNPCSingle, id, "name")
+			for area, list in pairs(spawns) do
+				local okM, map = pcall(ZoneDB.GetUiMapIdByAreaId, ZoneDB, area)
+				map = okM and Finite(map) or nil
+				for i, p in ipairs(map and type(list) == "table" and list or EMPTY) do
+					local x, y = type(p) == "table" and Finite(p[1]) or nil, type(p) == "table" and Finite(p[2]) or nil
+					if x and y and x >= 0 and y >= 0 then
+						add("q" .. tostring(id) .. ":" .. tostring(area) .. ":" .. i, map, x / 100, y / 100,
+							okN and Text(name) or nil)
+					end
+				end
+			end
+		end
+	end
+	return true
+end
+
+-- every spirit healer, once a session: { id, map, x, y, name } on its map -- the client's graveyards, else Questie's.
+-- While neither has any yet (Questie not ready: its list is built after the login) nothing is kept and the list is
+-- asked again, at most every T.SPIRITS_AGAIN seconds
+local spiritList, spiritAsked = nil, nil
+local function SpiritList()
+	if spiritList then
+		return spiritList
+	end
+	local now = GetTime and GetTime() or 0
+	if spiritAsked and now - spiritAsked < T.SPIRITS_AGAIN then
+		return EMPTY
+	end
+	spiritAsked = now
+	local list, seen = {}, {}
+	local function add(id, map, x, y, name)
+		if not seen[id] then
+			seen[id] = true
+			list[#list + 1] = { id = id, map = map, x = x, y = y, name = name }
+		end
+	end
+	ClientSpirits(add)
+	local ready = #list > 0 or QuestieSpirits(add) or not rawget(_G, "QuestieLoader")
+	if ready then
+		spiritList = list
+	end
+	return list
+end
+Layers.SpiritList = SpiritList   -- (the minimap's, and the tests')
+
+-- the map's spirit healers laid; true once the list is the session's (laid again at each open until then)
+local function Spirits()
+	local pins = S.pins
+	pins:Clear("spirits")
+	for _, g in ipairs(SpiritList()) do
+		local pin = pins:SetAt("spirits", g.id, g.map, g.x, g.y, SPIRIT)
+		if pin then
+			pin.data = g.name or W.Tr(TEXT.spirit)
+		end
+	end
+	return spiritList ~= nil
+end
+
 -- (2.1.50; the user, 2026-11-13: "do the flight masters too" -- the rule: the minimap wears what the big map wears)
 -- the flight masters on the minimap as this map lays them: MelloUI's flight picture, one not learned yet paler (FLIGHT,
 -- FLIGHT_NEW), named on hover, exactly while this map's Flight masters layer is on (the Map module on) -- on Route's
@@ -432,7 +614,7 @@ local function MiniFlightMark(i, frame)
 		f:SetFrameLevel(frame:GetFrameLevel() + 1)   -- (under the quest marks)
 		f.icon = f:CreateTexture(nil, "ARTWORK")
 		f.icon:SetAllPoints(f)
-		W.Icon(f.icon, "svc_flight")
+		W.Icon(f.icon, "mark_flight")   -- (2.1.98: the map's bare mark, as the big map wears it)
 		if f.SetMouseClickEnabled then
 			f:EnableMouse(true)
 			f:SetMouseClickEnabled(false)
@@ -515,23 +697,134 @@ function Layers.MiniFlights(on)
 	end
 end
 
+-- (2.1.92) the spirit healers on the minimap as this map lays them, by its Spirit healers switch (the Map module on),
+-- on Route's minimap layer as the flight masters: the graveyards in Route's yards a continent (the map's list,
+-- Route.ToYards), the ones inside the minimap, named on hover. The list made at the first draw, not at login
+local MINI_SPIRIT = { OWNER = "Map spirit healers", SIZE = 13 }
+local spiritMini = { marks = {}, n = 0, byCont = nil }
+Layers.spiritMini = spiritMini
+
+local function MiniSpiritEnter(f)
+	local P = MelloUI.Look and MelloUI.Look.TipPalette and MelloUI.Look.TipPalette() or MelloUI.Palette
+	local t = P.text
+	GameTooltip:SetOwner(f, "ANCHOR_CURSOR")
+	GameTooltip:SetText(f.name or W.Tr(TEXT.spirit), t[1], t[2], t[3])
+	GameTooltip:Show()
+end
+
+local function MiniSpiritMark(i, frame)
+	local f = spiritMini.marks[i]
+	if not f then
+		f = CreateFrame("Frame", nil, frame)
+		f:SetFrameLevel(frame:GetFrameLevel() + 1)   -- (under the quest marks, as the flight masters)
+		f.icon = f:CreateTexture(nil, "ARTWORK")
+		f.icon:SetAllPoints(f)
+		W.Icon(f.icon, "svc_spirit")
+		if f.SetMouseClickEnabled then
+			f:EnableMouse(true)
+			f:SetMouseClickEnabled(false)
+			f:SetScript("OnEnter", MiniSpiritEnter)
+			f:SetScript("OnLeave", MiniFlightLeave)
+			f:SetScript("OnHide", MiniFlightLeave)
+		end
+		spiritMini.marks[i] = f
+	end
+	return f
+end
+
+-- the graveyards in Route's yards, a list a continent (made once: the map's list read through Route.ToYards)
+local function MiniSpiritList(cont)
+	if not spiritMini.byCont then
+		local R, by = MelloUI.Route, {}
+		local list = SpiritList()
+		if not spiritList then
+			return EMPTY   -- (Questie's list not ready yet: asked again, SpiritList's own pace)
+		end
+		for _, g in ipairs(list) do
+			local ok, c, x, y = pcall(R.ToYards, g.map, g.x, g.y)
+			c, x, y = ok and Finite(c) or nil, ok and Finite(x) or nil, ok and Finite(y) or nil
+			if c and x and y then
+				by[c] = by[c] or {}
+				by[c][#by[c] + 1] = { x = x, y = y, name = g.name }
+			end
+		end
+		spiritMini.byCont = by
+	end
+	return spiritMini.byCont[cont] or EMPTY
+end
+
+-- Route's minimap layer's tick (cont nil: hidden)
+function Layers.MiniSpiritsDraw(cont, round, R, RX, RY)
+	local Route = MelloUI.Route
+	local frame = Route.MinimapFrame()
+	local n = 0
+	if cont and frame then
+		local Offset, m = Route.MinimapOffset, MINI_SPIRIT.SIZE / 2
+		for _, p in ipairs(MiniSpiritList(cont)) do
+			local gx, gy = Offset(p.x, p.y)
+			local on
+			if round then
+				on = gx * gx + gy * gy <= (R - m) * (R - m)
+			else
+				on = math.abs(gx) <= RX - m and math.abs(gy) <= RY - m
+			end
+			if on then
+				n = n + 1
+				local f = MiniSpiritMark(n, frame)
+				f.name = p.name
+				Route.MarkPlace(f, MINI_SPIRIT.SIZE, frame, "CENTER", gx, gy)
+			end
+		end
+	end
+	for i = n + 1, spiritMini.n do
+		spiritMini.marks[i]:Hide()
+	end
+	spiritMini.n = n
+end
+
+-- (Map.lua: its OnEnable and OnDisable, its Spirit healers switch) the minimap's spirit healers wanted or not
+function Layers.MiniSpirits(on)
+	local R = MelloUI.Route
+	if type(R) == "table" and type(R.WantMinimap) == "function" and type(R.ToYards) == "function" then
+		R.WantMinimap(MINI_SPIRIT.OWNER, on and Layers.MiniSpiritsDraw or nil)
+	end
+end
+
 -- transports: one pin a dock, every way from it on hover (2.1.0: docks that touch, every way from each, the harbour
 -- named once)
 local tipLines = {}
+-- (2.1.98, MapBoats) a way's line with its boat's estimate ("Boat to Ratchet: Next one in about 2:10"), and the
+-- estimate's source (the freshest of the dock's, said once at the end)
+local function WayLine(d, j, line)
+	local Boats = ns.Boats
+	local est, src = nil, nil
+	if Boats and type(d.rows) == "table" and d.rows[j] then
+		est, src = Boats.DockLine(d.rows[j])
+	end
+	line = W.Tr(line)
+	return est and W.Tr("%s: %s"):format(line, est) or line, src
+end
 local function DockTip(pin)
 	if not pin.members then
-		local lines = {}
-		for _, line in ipairs(pin.data.lines or EMPTY) do
-			lines[#lines + 1] = W.Tr(line)
+		local lines, source = {}, nil
+		for j, line in ipairs(pin.data.lines or EMPTY) do
+			local src
+			lines[#lines + 1], src = WayLine(pin.data, j, line)
+			source = source or src
 		end
+		lines[#lines + 1] = source
 		return W.Tr(pin.data.title), table.concat(lines, "\n")
 	end
 	wipe(tipLines)
+	local source
 	for _, m in ipairs(pin.members) do
 		local d = m.data
 		local other = type(d) == "table" and d.title ~= pin.data.title and d.title
-		for _, line in ipairs(type(d) == "table" and d.lines or EMPTY) do
-			line = other and W.Tr("%s: %s"):format(W.Tr(other), W.Tr(line)) or W.Tr(line)
+		for j, line in ipairs(type(d) == "table" and d.lines or EMPTY) do
+			local src
+			line, src = WayLine(d, j, line)
+			source = source or src
+			line = other and W.Tr("%s: %s"):format(W.Tr(other), line) or line
 			local said = false
 			for _, l in ipairs(tipLines) do
 				if l == line then
@@ -544,6 +837,7 @@ local function DockTip(pin)
 			end
 		end
 	end
+	tipLines[#tipLines + 1] = source
 	tipLines[#tipLines + 1] = W.Tr(TEXT.spread)   -- (its click glides in until they part, as a door's and a quest's)
 	return W.Tr(pin.data.title), table.concat(tipLines, "\n")
 end
@@ -551,11 +845,13 @@ local transportSpec = {}
 local function TransportSpec(kind)
 	local spec = transportSpec[kind]
 	if not spec then
-		spec = Icon(T.TRANSPORT_ICON[kind], nil, DockTip, true, T.PLACE_SIZE)
+		spec = T.TRANSPORT_MARK[kind] and Mark(T.TRANSPORT_MARK[kind], nil, DockTip)
+			or Icon(T.TRANSPORT_ICON[kind], nil, DockTip, true, T.PLACE_SIZE)
 		transportSpec[kind] = spec
 	end
 	return spec
 end
+Layers.TransportSpec = TransportSpec   -- (2.1.98: MapBoats' boats wear their docks' mark)
 
 local function Transports()
 	local pins, side, data = S.pins, Side(), Data()
@@ -570,7 +866,7 @@ local function Transports()
 				local key = floor(wx * 4) .. ":" .. floor(wy * 4)
 				local dock = docks[key]
 				if not dock then
-					dock = { title = row[4], lines = {}, kind = kind }
+					dock = { title = row[4], lines = {}, rows = {}, kind = kind }   -- (2.1.98: rows, MapBoats')
 					docks[key] = dock
 					local pin = pins:Set("transports", key, wx, wy, TransportSpec(kind))
 					if pin then
@@ -578,6 +874,7 @@ local function Transports()
 					end
 				end
 				dock.lines[#dock.lines + 1] = row[3]
+				dock.rows[#dock.rows + 1] = row
 			end
 		end
 	end
@@ -714,8 +1011,7 @@ local function EntranceClick(pin, button)
 	end
 end
 
-local ENTRANCE = { Icon(T.ENTRANCE_ICON[1], nil, EntranceTip, true, T.PLACE_SIZE),
-	Icon(T.ENTRANCE_ICON[2], nil, EntranceTip, true, T.PLACE_SIZE) }
+local ENTRANCE = { Mark(T.ENTRANCE_MARK[1], nil, EntranceTip), Mark(T.ENTRANCE_MARK[2], nil, EntranceTip) }
 ENTRANCE[1].click, ENTRANCE[2].click = EntranceClick, EntranceClick
 -- (with the Quest List: its own entrance tooltip, the quests done there with it)
 local function EntranceSpec(kind)
@@ -734,6 +1030,19 @@ local function DoorKey(name)
 	return (name:lower():gsub("^the ", ""))
 end
 
+-- (2.1.97; the user, standing at Uldaman's side door: "on my location is the side entrance to Uldaman - Hall of the
+-- Keepers") a door of the data already laid under its name: on the same continent within T.DOOR_SAME yards. One pin a
+-- name hid every second door of a dungeon (2.1.54's rule against the Hall of Thanes' two names for one door)
+local function DoorLaid(laid, row)
+	for _, r in ipairs(type(laid) == "table" and laid or EMPTY) do
+		local dx, dy = (r[4] or 0) - (row[4] or 0), (r[5] or 0) - (row[5] or 0)
+		if r[3] == row[3] and dx * dx + dy * dy < T.DOOR_SAME * T.DOOR_SAME then
+			return true
+		end
+	end
+	return false
+end
+
 local function Entrances()
 	local pins, data = S.pins, Data()
 	pins:Clear("entrances")
@@ -742,12 +1051,16 @@ local function Entrances()
 	local mine = T.DATA_SIDE[Side()]
 	for _, row in ipairs(data and data.entrances or EMPTY) do
 		local id, name, kind, side = row[1], row[2], row[9], row[10]
-		if name and not seen[DoorKey(name)] and ENTRANCE[kind] and (not (side and mine) or side == 0 or side == mine) then
+		local key = name and DoorKey(name)
+		if name and not DoorLaid(seen[key], row) and ENTRANCE[kind] and (not (side and mine) or side == 0 or side == mine) then
 			local wx, wy = WorldPoint(row[3], row[4], row[5])
 			if wx then
-				seen[DoorKey(name)] = true
+				local laid = seen[key] or {}
+				seen[key] = laid
+				laid[#laid + 1] = row
 				local lv = data.dungeonLevel and data.dungeonLevel[id]
-				local pin = pins:Set("entrances", name, wx, wy, EntranceSpec(kind))
+				-- (the first door its name, each other "name#2" ...: its own pin; its name the dungeon's)
+				local pin = pins:Set("entrances", #laid == 1 and name or (name .. "#" .. #laid), wx, wy, EntranceSpec(kind))
 				if pin then
 					pin.data = { name = name, kind = kind, levels = lv and (lv[1] or 0) > 0 and lv or nil, dungeonID = id,
 						source = "data" }
@@ -802,9 +1115,9 @@ end
 
 local CAPITAL = { icon = T.ICONS .. T.SEAL, size = T.CAPITAL_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC,
 	rim = T.CAPITAL_RIM, disc = T.SEAL_DARK, edge = T.SEAL_EDGE, label = true, tip = PlaceTip, sub = 1,
-	own = T.CAPITAL_OWN }
+	own = T.CAPITAL_OWN, plain = true }   -- (2.1.98, pick A: the seal in every look, no look's own picture)
 local TOWN = { icon = T.ICONS .. T.SEAL, size = T.TOWN_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC, rim = T.TOWN_RIM,
-	disc = T.SEAL_DARK, edge = T.SEAL_EDGE, tip = PlaceTip, sub = 1, own = T.TOWN_OWN }
+	disc = T.SEAL_DARK, edge = T.SEAL_EDGE, tip = PlaceTip, sub = 1, own = T.TOWN_OWN, plain = true }
 
 -- (qu-04) a capital's seal with its city's emblem (one spec a capital; the plain seal for a name with none)
 local capitals = {}
@@ -910,6 +1223,31 @@ function Layers.GossipChanged()
 	end
 end
 
+-- (2.1.98; the user: "add cave entrance marks too") the caves' mouths (MapData.caveMouths: the terrain's holes inside
+-- each cave, Tools/build_map_data.py; none by a dungeon's door), each a cave's mark at its place on its world map's
+-- terrain-tile grid (MapData.minimap, as the caves' own pictures), from a zone's zoom, with the caves' switch
+local function MouthTip()
+	return W.Tr(TEXT.caveMouth)
+end
+
+local MOUTH
+local function CaveMouths()
+	local pins, data, c = S.pins, ns.MapData, S.canvas
+	pins:Clear("cavemouths")
+	MOUTH = MOUTH or Mark(T.CAVE_MARK, nil, MouthTip)
+	for mapID, list in pairs(data and data.caveMouths or EMPTY) do
+		local g = data.minimap and data.minimap[mapID]
+		if g and c and c.W then
+			for i = 1, #list - 1, 2 do
+				local x, y = Finite(list[i]), Finite(list[i + 1])
+				if x and y then
+					pins:Set("cavemouths", mapID .. ":" .. i, (g.x + x * g.w) * c.W, (g.y + y * g.h) * c.H, MOUTH)
+				end
+			end
+		end
+	end
+end
+
 -- the window opened: the places laid (the data's once; the flights each time: learned ones change)
 function Layers.Open()
 	if not S.pins then
@@ -921,6 +1259,10 @@ function Layers.Open()
 		Transports()
 		Entrances()
 		Places()
+		CaveMouths()
+	end
+	if not S.spirits then
+		S.spirits = Spirits()   -- (2.1.92: until Questie's list is there, at each open)
 	end
 	Flights()
 	Gossip()
@@ -1032,20 +1374,31 @@ end
 
 local NAMES = { list = {}, boxes = {} }
 
+local Capitals = ns.Pins.Capitals   -- (2.1.98, pick A: the names in capitals; the capitals' names too)
+
+-- (2.1.98, pick A) the halo: the text's shadow, by the palette
+local function Halo(fs)
+	W.Paint(fs, "innerPanel", "shadow", T.NAME_HALO)
+	fs:SetShadowOffset(T.NAME_SHADOW, -T.NAME_SHADOW)
+end
+
 local function NameOf(p)
 	local label = NAMES.list[p]
 	if label then
 		return label
 	end
 	local frame = NAMES.frame
-	local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	-- (2.1.98, pick A: the sketch's dark edge round each letter -- the game's outlined face, its title face kept)
+	local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLargeOutline")
 	local Kit = MelloUI.Kit
 	if Kit and Kit.TitleFont then
 		Kit:TitleFont(fs, true)
 	end
 	W.Paint(fs, "text", "text")
-	fs:SetText(p.name)
-	local band = MelloUI.Shade and MelloUI.Shade:Band(frame, { colour = "innerPanel", alpha = T.NAME_SHADE, feather = 14 })
+	Halo(fs)
+	fs:SetText(Capitals(p.name))
+	local band = MelloUI.Shade and MelloUI.Shade:Band(frame, { colour = "innerPanel", alpha = T.NAME_SHADE,
+		feather = T.NAME_FEATHER })
 	if band then
 		band:Anchor(fs, 2, 1)
 		band:SetShown(false)
@@ -1057,21 +1410,22 @@ local function NameOf(p)
 	return label
 end
 
--- (2.1.55) the level line under a name: made the first time a zone shows one, in the names' face, smaller
+-- (2.1.55) the level line under a name: made the first time a zone shows one; (2.1.98, pick A) in the small body
+-- face, at one size, with the names' halo
 local function LevelLine(label)
 	local lv = label.lv
 	if not lv then
-		lv = NAMES.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-		local Kit = MelloUI.Kit
-		if Kit and Kit.TitleFont then
-			Kit:TitleFont(lv, true)
+		lv = NAMES.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmallOutline")
+		if lv.SetTextScale then
+			lv:SetTextScale(T.LEVEL_SCALE)
 		end
+		Halo(lv)
 		lv:SetPoint("TOP", label.fs, "BOTTOM", 0, -T.LEVEL_GAP)
 		lv:Hide()
 		label.lv = lv
 		-- (the names' soft shade under it too: seen in the real client, the red line was hard to read on the painting)
 		local band = MelloUI.Shade and MelloUI.Shade:Band(NAMES.frame, { colour = "innerPanel", alpha = T.NAME_SHADE,
-			feather = 14 })
+			feather = T.NAME_FEATHER })
 		if band then
 			band:Anchor(lv, 2, 1)
 			band:SetShown(false)
@@ -1079,6 +1433,21 @@ local function LevelLine(label)
 		label.lvBand = band
 	end
 	return lv
+end
+
+-- (2.1.98) the names' size at zoom z (a share of the face: NAME_SMALL, from a zone's zoom NAME_FULL)
+local function NameScale(z)
+	return z < T.NAME_FULL_AT and T.NAME_SMALL or T.NAME_FULL
+end
+
+-- a name at size s, written only when it changed (its level line keeps its one size)
+local function ScaleName(label, s)
+	if label.s ~= s then
+		label.s = s
+		if label.fs.SetTextScale then
+			label.fs:SetTextScale(s)
+		end
+	end
 end
 
 -- the line's text and colour for this view (nil: none), shown or hidden with the name
@@ -1122,6 +1491,79 @@ local function HideName(label)
 	end
 end
 
+-- a name's room at size s: half its width and height (with the gap kept free round it) and its level line's reach
+-- down under it
+local function NameRoom(label, s, lvText)
+	return label.w * s / 2 + T.NAME_GAP, label.h * s / 2 + T.NAME_PAD, lvText and T.LEVEL_H or 0
+end
+
+-- (2.1.98) a box clear of the first n of boxes
+local function Clear(boxes, n, x0, y0, x1, y1)
+	for i = 1, n do
+		local b = boxes[i]
+		if not (x1 < b[1] or x0 > b[3] or y1 < b[2] or y0 > b[4]) then
+			return false
+		end
+	end
+	return true
+end
+
+-- (2.1.98; the user, 2026-11-28: "many zone names dont even appear") a name of room hw, hh, down laid at its point
+-- (x, y) or the first free place round it (NAME_STEPS): first a place clear of the marks too (soft, nSoft: the map's
+-- marks shown, MapPins' markBoxes), else one clear of the other names only (a mark over it then); its box added after
+-- the first n boxes; hands back the new count and the place (nil where none is free). (2.1.107, MapAreas) `strict`: a
+-- place clear of the marks or none -- an area's name never stands on a mark; `steps`: its own places round its point
+local function LayName(boxes, n, x, y, hw, hh, down, soft, nSoft, strict, steps)
+	local tall = 2 * hh + down
+	local first = (soft and nSoft > 0) and 1 or 2
+	for pass = first, strict and first or 2 do
+		for _, step in ipairs(steps or T.NAME_STEPS) do
+			local px, py = x + step[1] * hw, y + step[2] * tall
+			local x0, y0, x1, y1 = px - hw, py - hh, px + hw, py + hh + down
+			if Clear(boxes, n, x0, y0, x1, y1) and (pass == 2 or Clear(soft, nSoft, x0, y0, x1, y1)) then
+				n = n + 1
+				local b = boxes[n]
+				if not b then
+					b = {}
+					boxes[n] = b
+				end
+				b[1], b[2], b[3], b[4] = x0, y0, x1, y1
+				return n, px, py
+			end
+		end
+	end
+	return n, nil, nil
+end
+Layers.LayName, Layers.Halo = LayName, Halo   -- (2.1.107: MapAreas lays and letters its names as the zones' are)
+
+-- (2.1.98, pick 4 of worldmap_sketch/density: "zone names win over minor marks") the zone names' boxes at scale k
+-- and zoom z for MapPins' Apart (Pins.nameBoxes: a minor mark gives way where a name stands): the names of the
+-- canvas's cull box laid among themselves as Labels lays them (LayName), in the canvas's whole pixels: the boxes
+-- ({ x0, y0, x1, y1 } each) and their count; none past the names' zooms
+local nameBoxes = {}
+function Layers.NameBoxes(k, z)
+	local c = S.canvas
+	if not (c and c.places and NAMES.frame and c.box[1]) or z > T.NAMES_TO then
+		return nameBoxes, 0
+	end
+	local on = z >= T.NAMES_FROM
+	local Levels = ns.Levels
+	local scale = NameScale(z)
+	local box, n = c.box, 0
+	for _, p in ipairs(c.places) do
+		local at = p.label
+		if at and (on or p.isle) then
+			local wx, wy = p.left + at[1] * p.w, p.top + at[2] * p.h
+			if wx > box[1] and wx < box[3] and wy > box[2] and wy < box[4] then
+				local label = NameOf(p)
+				local hw, hh, down = NameRoom(label, scale, Levels and Levels.Line(p.id))
+				n = LayName(nameBoxes, n, wx * k, wy * k, hw, hh, down)
+			end
+		end
+	end
+	return nameBoxes, n
+end
+
 function Layers.Labels()
 	local c, pins = S.canvas, S.pins
 	if not (c and c.places and c.cx and pins) then
@@ -1136,6 +1578,7 @@ function Layers.Labels()
 	local to = c.z <= T.NAMES_TO
 	local on = c.z >= T.NAMES_FROM and to
 	local Levels = ns.Levels   -- (2.1.55: MapLevels.lua, loaded after this file)
+	local scale = NameScale(c.z)
 	local k = c.k1 * c.z
 	local x0, y0 = c.cx - c.cw / (2 * k), c.cy - c.ch / (2 * k)
 	local boxes, n = NAMES.boxes, 0
@@ -1168,24 +1611,13 @@ function Layers.Labels()
 				if Levels then
 					lvText, lr, lg, lb = Levels.Line(p.id)
 				end
-				local down = lvText and T.LEVEL_H or 0
-				local hw, hh = label.w / 2 + T.NAME_GAP, label.h / 2 + 2
-				for i = 1, n do
-					local b = boxes[i]
-					if not (x + hw < b[1] or x - hw > b[3] or y + hh + down < b[2] or y - hh > b[4]) then
-						fits = false
-						break
-					end
-				end
+				ScaleName(label, scale)
+				local hw, hh, down = NameRoom(label, scale, lvText)
+				local px, py
+				n, px, py = LayName(boxes, n, x, y, hw, hh, down, pins.markBoxes, pins.nMarks or 0)
+				fits = px ~= nil
 				if fits then
-					n = n + 1
-					local b = boxes[n]
-					if not b then
-						b = {}
-						boxes[n] = b
-					end
-					b[1], b[2], b[3], b[4] = x - hw, y - hh, x + hw, y + hh + down
-					label.fs:SetPoint("CENTER", frame, "TOPLEFT", x, -y)
+					label.fs:SetPoint("CENTER", frame, "TOPLEFT", px, -py)
 					if not label.shown then
 						label.shown = true
 						label.fs:Show()
@@ -1200,6 +1632,10 @@ function Layers.Labels()
 				HideName(label)
 			end
 		end
+	end
+	-- (2.1.107) the area names after the zones': among the same boxes, each clear of every mark too (MapAreas.lua)
+	if ns.Areas then
+		ns.Areas.Labels(c, pins, boxes, n, k, x0, y0)
 	end
 end
 
@@ -1544,13 +1980,22 @@ end
 function Layers.Init(canvas, pins)
 	S.canvas, S.pins = canvas, pins
 	ArrowLook()
-	-- (2.1.0, W1) the doors, the docks and the capitals from the world's zoom on, kept apart (MapPins); the towns and
-	-- the flight masters from a continent's
-	pins:Layer("entrances", T.ORDER.entrances, { merge = T.PLACE_SIZE, nudge = true })
-	pins:Layer("transports", T.ORDER.transports, { merge = T.DOCK_MERGE, nudge = true })
+	-- (2.1.0, W1) the capitals from the world's zoom on, kept apart (MapPins); (2.1.98, pick A) the doors, the docks and
+	-- the towns from a continent's, the flight masters from a zone's
+	pins:Layer("entrances", T.ORDER.entrances, { minZ = T.PLACES_FROM, merge = T.PLACE_SIZE, nudge = true })
+	pins:Layer("transports", T.ORDER.transports, { minZ = T.PLACES_FROM, merge = T.DOCK_MERGE, nudge = true })
 	pins:Layer("places", T.ORDER.places, { maxZ = T.NAMES_TO, nudge = true })
 	pins:Layer("towns", T.ORDER.towns, { minZ = T.PLACES_FROM, maxZ = T.NAMES_TO, nudge = true })
-	pins:Layer("flights", T.ORDER.flights, { minZ = T.PLACES_FROM })
+	-- (2.1.98, pick 4: a flight master gives way to a capital, a door or a dock where they would touch, counted on its
+	-- badge)
+	pins:Layer("flights", T.ORDER.flights, { minZ = T.FLIGHTS_FROM, yield = true })
+	-- (2.1.98, pick 4 of worldmap_sketch/density: the caves and the spirit healers close in only, giving way to a more
+	-- important mark -- counted on its badge -- and to a zone's name)
+	pins:Layer("cavemouths", T.ORDER.cavemouths, { minZ = T.CLOSE_FROM, merge = T.MARK_SIZE, yield = true,
+		under = true })
+	pins:Layer("spirits", T.ORDER.spirits, { minZ = T.CLOSE_FROM, yield = true, under = true })
+	pins.nameBoxes = Layers.NameBoxes
+	pins.nameScale = NameScale   -- (2.1.98, pick A: the capitals' names at the zone names' size)
 	pins:Layer("route", T.ORDER.route)
 	pins:Layer("gossip", T.ORDER.gossip)
 	pins:Layer("group", T.ORDER.group)

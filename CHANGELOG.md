@@ -1,5 +1,277 @@
 # Changelog
 
+## 2.1.115
+
+- Controller, map: D-pad Right from the map now lands on the buttons beside the quest log first, the same way going left does, instead of jumping straight into the quest list.
+- Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A. Your own marker is placed only where there is no quest icon.
+- Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.
+- Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair. A routes to them now, and the crosshair shows their tooltip.
+
+## 2.1.114
+
+- Action Bars: a pet ability you keep on your own bars (Growl, Blood Pact and the like) shows the autocast sparkle, and a right-click switches its autocast on or off, the same as on the pet bar.
+- Personal Display: new switch Follow Your Jump (Unit & Group Frames > Personal > Behaviour). Off, the bars and the Shield Column stay still when you jump.
+- Reminders: what you pick is each character's own now: Which Buffs, Buffs By Name, Which Tracking, Track By Name and Which Enchants. A new character starts with empty lists instead of a copy of another character's, and loading a profile no longer changes them.
+- Reminders: in Which Enchants, pointing at an enchant in a slot's list shows its tooltip, so you can see what it does before you pick it.
+- Reminders: new switch Enchant Marks (on). On the character window, each gear slot an enchant goes on has a small cog: click it to pick that slot's enchant right there. A slot with a pick shows a tick while its enchant is on and a cross while it is missing.
+- Fixed: pressing a pet key in combat could end in a blocked action from the pet bar, reported from a battleground.
+- Fixed: with MelloUI's map on, clicking a quest in the Quest Tracker (MelloUI's or Questie's) could open the game's own map and quest log next to MelloUI's. Only MelloUI's map opens now.
+- Fixed (controller): after closing the map, a stick could do nothing until it was let go once. The map now waits until the game has seen both sticks at rest before it takes them, and in its quest view both sticks stay the game's, so you can walk there.
+
+## 2.1.113
+
+- Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards, like a merchant or loot window whose buttons the game refused.
+
+## 2.1.112
+
+- Fixed: the target's and the focus's portrait was missing since 2.1.109, in the Modern and the Oldschool look.
+- Unit Frames: the mirrored target and focus frames of 2.1.109 are switched off for now. Both frames are back on their 2.1.108 layout; the mirrored one returns once it shows the portrait in the game.
+
+## 2.1.111
+
+- Fixed (controller): after you picked the map on the Start wheel and closed it with B, a stick could do nothing until you let go of it once, and the next wheel ignored its first push. MelloUI's map no longer keeps the stick's return to its middle from the game.
+- Controller, map: the crosshair answers at once. MelloUI's own dead zone and curve are gone, so it moves the way the game's own map cursor does, at the faster speed.
+- Fixed (controller, map): the crosshair's lines flickered while it moved.
+- Fixed (controller, map): icons, tooltips and quest areas flickered while the unseen mouse pointer lay over the map. The crosshair is the pointer until you move the mouse.
+- Fixed (controller, map): gray bars stood beside the map when it was narrower than the game's map window, as with the quest log folded.
+- Fixed (controller, quest log): after scrolling with the right stick the selection could jump to a button beside the quest log, and LB / RB could move onto the tabs.
+- Fixed (controller, quest log): on a quest's page Down from Back goes to the quest's buttons, and Back has one highlight, as wide as its words.
+- Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.
+
+## 2.1.110
+
+- Bank: Deposit and Take Out each have a small arrow next to them. A click on it opens that button's list of kinds, so the list no longer hides behind a right-click. The right-click still works.
+- Fixed (guild bank): Deposit Items and Take Out Items stood on the start of the tab's Remaining Daily Withdrawals line. They are at the top left of the guild bank now, level with the search box.
+
+## 2.1.109
+
+- Fixed (Offhand): with Offhand on two screens, a game window that had a saved place in MelloUI jumped between two places for as long as it was open, or opened partly off the screen. The game's own windows now stand where Offhand puts them while it spans two screens. The places MelloUI saved for them are kept for when Offhand is off.
+- Bank: Deposit By Kind. The bank and the guild bank get two buttons. Deposit moves every stack of the kinds you ticked from your bags into the bank, Take Out moves its own ticked kinds back out. Right-click a button to pick its kinds: reagents, each type of trade goods (Cloth, Leather, Herb and the rest), gems and recipes, and the bag window's other kinds one step in. Deposit starts with the crafting materials ticked, Take Out with none. Its switch is on the Windows page with the bank picked.
+- Unit Frames: the target and focus frames are now the exact mirror of the player frame in the Modern and Oldschool looks: the same frame from the other side, with the portrait, the bars and the name in the same places. Before, they followed the game's own target layout, which sits a little higher and is slightly smaller than the player's. The Default look keeps the game's own frames.
+
+## 2.1.108
+
+- Map: the open sea is drawn by its depths: lighter water over a shelf round every coast, darker the farther from land. The sea no longer ends in a box round each continent.
+- Map: zoomed all the way out, a few clouds drift over the map and a bank of cloud lies along its edges. Both leave as you zoom in. Map Clouds switches them (the Map page), Animated Clouds their drift (the Animations page).
+- Fixed: a game window with a saved place landed on top of a second open one. Mello's layout saves a place for the Character window, so it covered the trade window or the dressing room and you could not drag an item across. A saved place now gives way while it would cover another open window, and the game sets the two side by side.
+- Restock: with the Legacy talent Reagent Economy your class reagents (Flash Powder, runes, symbols, seeds, ankhs and the like) are no longer counted or asked for. Their lines in the list say not needed.
+- Professions: Create Several. A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button beside the game's Create, as the game offers no Create All for it. Its switch is on the Windows page with the professions window picked.
+- Quest Tracker: Quest Kind shows a quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP). Its switch is under Quest Tracker, Behaviour.
+- Fixed (Oldschool): a nameplate's level badge that you moved or resized in the Nameplate Designer stayed pinned to the painted frame, and only its number slid out of place. It now moves and grows as you place it.
+
+## 2.1.107
+
+- Nameplates: Cast Timer shows the seconds left on a cast at the right end of the nameplate's cast bar. Off at first: switch it on for enemies, friendly NPCs or friendly players on their Cast bar tab.
+- Controller: a Lua error from any addon no longer ends in blocked controller buttons. While the controller UI is on, MelloUI keeps errors out of the game's error window, says so in chat and lists them in /mellobug.
+- Controller: when buttons do get blocked, /mellobug now says for each of the last key sets the game made whether it was still the game's own, so a report names what broke them.
+- Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).
+- Map: Fog Of War works on the painted map. Places you haven't explored lie under dark, drifting fog, and the fog blows away from a place when you discover it. Animated Fog on the Animations page keeps it still.
+- Map: area names. Inside a zone the map names its areas again, the places the game's exploration counts. One you haven't explored stands dimmer, and no name sits on a mark. Area names on the map's layers page switches them.
+- Action Bars: an experience or reputation bar fitted to the action bars beside it is fitted by its frame's outer edges now, so the frame ends where the buttons end. Before, the bar alone was fitted and its frame stood out past the buttons.
+- Mello's layout: a new arrangement. The unit frames stand in the top-left corner, your buffs and debuffs right above the action bars, and action bars 3 and 4 either side of the main bars. A new setup gets it; the layout you have stays until you fit Mello's layout again.
+- Mello's layout fits more screens. Where it is drawn too wide for a screen, the layout and MelloUI's own bars now shrink together until they fit: 16:10 screens, 1920 x 1080 at larger UI scales and several smaller sizes that ended with overlapping parts before.
+- Fixed: an error at quest progress lines in languages that number the words of those lines.
+- Fixed: a saved or exported profile carried the controller bars' mark of the character it was made on.
+
+## 2.1.106
+
+- Reminders: Buffs By Name, under Quality of Life > Reminders. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs reminds you when it is missing. Every rank counts, an item is reminded while you carry one, and a click uses it.
+- Reminders: a weapon's oil, sharpening stone or poison can be typed into Buffs By Name too. Pick the hand it goes on (main hand, off hand or both): Weapon Buffs then reminds you about that one on that hand, and a click puts it on the right weapon.
+- Reminders: Your Buffs no longer asks for a buff that cannot go on with one you have. Only one plain intellect, stamina, spirit, strength or agility buff stays on at a time, whether from a scroll, an elixir or a class buff such as Arcane Intellect: with one on, the others of that stat are not asked.
+- Reminders: Track By Name now says when a typed name is not a tracking your character knows.
+- Fixed: an error when your target cast a spell with Oldschool's Frame Set on.
+
+## 2.1.105
+
+- Reminders: every reminder by your portrait now sits in one place, under Quality of Life > Reminders: Your Buffs, Which Buffs, Weapon Buffs, Well Fed, Bags Almost Full, Talent Points and Tracking (they were on the Widgets tab).
+- Reminders: Track By Name adds any tracking you know by its name or spell ID for the Tracking reminder to watch.
+- Reminders: Gear Enchants, off at first. In Which Enchants, set for each gear slot the enchant it should have (any enchant, or the one you pick), and a reminder shows when an item you wear is missing it.
+- Reminders: Weapon Buffs (was Weapon Poisons & Oils) reminds you about a shaman's weapon imbues too (Rockbiter, Flametongue, Frostbrand and Windfury Weapon), as it does sharpening stones, weightstones, oils and poisons. A click casts it again.
+- Fixed: Find Treasure was missing from Which Tracking. Trackings the game lists without a spell, and known ones it leaves out of its list, show there now.
+
+## 2.1.104
+
+- Map: the painted map draws narrow roads whole: the climb from Mulgore's north-west fields is there, and roads no longer break into dashes where they thin. The trails across the plateau west of Mulgore, the roads through Deadwind Pass and down to Karazhan, Stonetalon's road down to the Barrens, the path from Hearthglen in the Western Plaguelands, Stranglethorn's jungle trails, the Shimmering Flats' racetrack, Dun Morogh's roads across the snow and Silithus' road are drawn too, like roads. Zephras Isle floats in the sky: clouds round its cliffs, the rock beneath it and its shadow on the sea far below, with its pier, floating islets and airship towers drifting beside it, no square of sea round it anymore. Zooming in and out is smoother: the map keeps the detail it just showed ready, so it no longer blinks or loads again when you zoom back, and Zephras Isle no longer flickers. Swamp water (Dustwallow Marsh, Un'Goro Crater, the Swamp of Sorrows, the Wetlands, Desolace) is drawn dark, as the game draws it, instead of pale lines that looked like roads. Up close, town walls, fences and gates now show with the buildings, such as the walls round Powderfuse Port in Riverglades, and so do the docks of the boat between Steamwheedle Port and Powderfuse Port, Forever's other new piers along the Riverglades coast, Forever's own walls, tents, walkways, watchtower and the bridge of the hex-tower town in Riverglades, and the camps and small buildings all over the map: tents, huts, ogre mounds, tauren windbreaks, windmills, farmhouses, flight master roosts, battlements, ruins, shipwrecks and the thorn walls round Razorfen, each in its own shape.
+- Map: hold Shift over a quest objective's mark for the quest's details (its level, the dungeon it is in, who takes it back and where, its place in its chain and the quest after it), as Questie's own icons do. Without Shift the tooltip says so. On MelloUI's map and on the game's.
+- Reminders: a new Tracking reminder tells you when none of your trackings is on, such as Find Minerals or Find Herbs, and turns it back on with a click. It is off at first: switch it on under Reminders > Widgets, where Which Tracking picks the ones it watches (the gathering ones at first).
+- Fixed: a reminder or widget you click to cast (a missing buff) lights up as big as its ring again when you point at it, and square reminders in the Oldschool look (New Mail and the like) glow and light up square instead of round. So do the service buttons under the minimap in the Oldschool look.
+- Fixed: in the Oldschool look the mouseover glow on a raid frame fits the frame again after the raid frames change size, instead of a smaller box at its top left.
+- Fixed: on the Oldschool configurator's parchment, the lists inside Which Buffs and the Personal Display's Tracked Spells are written in dark ink and readable, and Which Buffs' switches show whether each buff is on.
+- Fixed: with the target of target moved in Edit Layout, the game's own target of target portrait no longer stays behind at its old spot.
+- Controller: the /mellobug report is now short enough to paste into one comment: one line per blocked action and its way, each session's findings once. /mellobug full still shows everything. It also catches the moment the controller's buttons stop being the game's own, with what ran just before, so the next report can name the cause.
+
+## 2.1.103
+
+- DoesItDiePlus: its damage and healing numbers, its Trigger Glow and its range dimming now show on MelloUI's action bars, the controller's display buttons too (before, it only reached the game's own buttons, which MelloUI's bars hide). On the Addons page, with its own switch.
+- DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction on MelloUI's unit frames, group frames and mana bar too.
+- Can I Mog It?: its transmog marks on the items in MelloUI's bag window and bank (before, only on the game's own bags, which MelloUI's window replaces). On the Addons page, with its own switch.
+- Other addons can now find MelloUI's action bars, unit frames, group frames and bag window through MelloUI_API, instead of the game's hidden ones. For addon authors: API.md in the addon's folder and on GitHub, linked at the bottom of the Addons page's Compatibility tab.
+
+## 2.1.102
+
+- Nameplates: With Your Pet (Nameplates, the enemies' Threat tab). Your pet counts as a group, so the threat line and the threat colours show in your solo fights while your pet is out: you see the mobs about to leave your pet for you, and the ones that have.
+- Logging out with Route on is quicker. What you walked in a session that never asked Route for a way is kept as it is and added to Route's roads the next time they are built, instead of building all of them while the game logs you out. And only the continents you walked on are worked out again.
+- Fixed: shift-clicking a quest's reward in the map's quest log now links it in chat, and ctrl-click tries it on, as in the game's own quest log.
+
+## 2.1.101
+
+- Fight History: it now shows everything the game's own meter records. Taken and Deaths sit next to Damage and Healing, and More holds absorbs, interrupts, dispels, avoidable damage and damage to enemies. Click anyone for their spells, in one fight or over the whole run. Deaths shows who died, when, killed by what, and what hit them. No more switching MelloUI's meter off to look into a fight.
+- Fixed: quest items in the Quest Tracker can be used in a fight now. While you fight, the list holds still (no scrolling or reordering) so every item stays where you see it.
+- Fixed: a name hidden for friendly NPCs in the Nameplate Designer (your pet's too) no longer comes back after a fight or when you revive your pet.
+
+## 2.1.100
+
+- Bags: the currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of MelloUI's bag window, with their count, and pointing at one shows its tooltip. Windows > Look > Currencies turns them off.
+
+## 2.1.99
+
+- Map: boat and zeppelin times get more accurate over time. MelloUI measures each route's loop from your rides and other MelloUI players' and keeps it, so a boat seen hours ago is still placed right. A time that may be off says by how much, and a less sure time no longer replaces a better one.
+
+## 2.1.98
+
+- Map: Kalimdor, the Eastern Kingdoms and Zephras Isle are painted anew from the game's own world. Every coast, river, road, forest, rock and town is where it really is, and the map stays sharp from the whole world down to a village. Forests open up along roads, rivers, buildings, dungeon entrances and caves, and every building, bridge, dock and pier shows the game's own picture of it, sharp up close: Booty Bay's harbour, Stormwind's streets and canals, Thandol Span.
+- Map: Painted map on the map's layers page switches back to the game's own map art.
+- Map: calmer marks. The whole world shows zone names and capitals only, dungeons, docks and towns join in at a continent, flight masters at a zone, and caves, spirit healers and town services only when zoomed in close. Where two marks would touch, the more important one stays and a small number on it counts the ones behind it. Zone names win over the small marks. Dungeons, raids, docks, flight masters and mailboxes show their picture without its round or square frame, all at the size of the rares and chests.
+- Map: a town's services gather into one mark with its three most common kinds and a count, until you zoom right in. Point at it for the list, click it to zoom in.
+- Map: zone and city names are in small capitals with a dark edge and a soft glow instead of a dark band, smaller when zoomed out, and the level range sits small under a zone's name in its difficulty colour. A name whose spot is taken by another name or a mark moves aside instead of disappearing, so far more zones are named when zoomed out.
+- Map: the boat and zeppelin lines are short fading starts out of each dock. Point at a dock to see its whole routes.
+- Map: boats and zeppelins show where they should be right now, sailing their routes with a small clock on them, and each dock shows when the next one comes in or how long until it leaves. The game doesn't tell addons where they are, so MelloUI learns each one's timing when you ride it, when a zeppelin master calls out an arrival, and from your party, your guild and other MelloUI players (Map > Share Boat Times, and Boat Times From Every MelloUI Player, which joins a chat channel named MelloUI). Boats and zeppelins (estimated) on the map's layers page switches them off.
+- Map: water wears its own colour from the game's data: Felwood's fel green, lava in Searing Gorge, Burning Steppes and on Fire Plume Ridge, Un'Goro's tar pits, swamps, hot springs and sandy pools.
+- Map: close in, the waves along the coasts roll in toward the shore. Animations > Travel > Animated Waves keeps them still.
+- Map: cave entrances are marked when zoomed in close, with the Caves switch on the map's layers page.
+- Fixed: with Spoken narrating as you logged in, Voice Over could show an error ("attempt to index field 'db'").
+
+## 2.1.97
+
+- Route: type /way 45.2 63.8 to be shown the way to that point of your zone's map, or /way Westfall 45.2 63.8 for another zone (also /route 45.2 63.8). With TomTom installed, /way stays TomTom's, and Route follows its arrow as before.
+- Route: coordinates people post in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. Route > Clickable Coordinates In Chat switches it off.
+- Fixed: a dungeon's other entrance far from its first had no pin on MelloUI's map, such as Uldaman's side entrance to the Hall of the Keepers. Every entrance shows now, Maraudon's, Dire Maul's and Gnomeregan's too.
+
+## 2.1.96
+
+- Spoken: MelloUI works with Spoken, the voice-over addon for quests, books, zones and bosses. While Spoken reads quests, MelloUI's Voice Over stays quiet for quest dialogue and NPC greetings, and for books while Spoken reads those.
+- Spoken: MelloUI's Voice Over widget is one of Spoken's narrator styles, "MelloUI". Spoken offers it once (it is also in Spoken's settings); picked, Spoken's lines show in the widget with the speaker's face, the ring and its buttons.
+- Spoken: Read on the quest log plays Spoken's recording of the quest where it has one. The Quest Tracker's right-click menu has Play Voice-Over, and Dungeon Info's dungeon and boss pages have a Story button for Spoken's stories.
+- Spoken is on the Addons page, with its own switch.
+- Fixed: Read on the quest log read nothing for a quest the voice pack has no recording of while Read Unvoiced Lines was off. It reads it now: that setting is for the dialog that plays by itself.
+
+## 2.1.95
+
+- Unit Frames: the Target of Target can be moved on its own in Edit Layout (Target of Target). Until you move it, it stays at the target frame as before.
+- Unit Frames: Detach Cast Bar (Unit Frames > Target > Layout) puts your target's cast bar on its own, to move anywhere in Edit Layout (Target Cast Bar). It shows the same casts as the game's bar, which is hidden while it is on. Off by default.
+
+## 2.1.94
+
+- Fixed: with MelloUI's action bars, using an item in the game's bags could fail with "MelloUI tried to call UseContainerItem()", often after visiting the bank. The bag bar now opens bags through the game's own buttons. During combat, bag bar layout changes wait until the fight ends.
+
+## 2.1.93
+
+- Fixed: in a German game, both buttons of the question before abandoning a quest said "Abbrechen". The one that abandons it says "Quest abbrechen" now (Abandon Quest in English), the game's own words, in the question and in the Quest Tracker's right-click menu.
+
+## 2.1.92
+
+- Fixed: since 2.1.90, Buffs & Debuffs could stop at login with "Anchoring disallowed ... UntrustedLayoutScriptExecution" when the target's buffs and debuffs were on. Your nameplates' auras were then not MelloUI's, and the game's own row under the target frame stayed seen beneath MelloUI's.
+- Fixed: in the Minimal chat view, clicking the language's name on the line you type in did nothing, and the view's scroll bar could not be dragged. The game's own chat window lies hidden under the view, and its scroll bar, resize grip and other buttons still caught the mouse there; they no longer do, and the language switch sits above the line you type in. A click on the name also no longer closes an empty line before the game's menu can open.
+- Map: spirit healers are on MelloUI's map and the minimap (Map Layers > Travel > Spirit healers, on). Their places come from Questie, or from the game where it lists them. The Spirit healers row under HandyNotes is gone: its plugin had none to show.
+- Map: a Rares switch in Map Layers, under HandyNotes, for the rares a HandyNotes plugin such as HandyNotes: WoW Forever puts on the map and the minimap. On as before.
+- Map: chests are drawn as MelloUI's chest icon alone, without the round plate, like the rares: a HandyNotes plugin's (such as HandyNotes: WoW Forever's) and RareScanner's, on the map and the minimap, in every look. An opened chest is faded.
+- Fixed: flight masters showed twice on MelloUI's map with HandyNotes: WoW Forever, its own icon beside MelloUI's. While Flight masters is on in Map Layers, only MelloUI's show.
+- Fixed (Oldschool, with MelloUI's map off): a quest found with the quest log's search would not open when clicked, and its title moved down a little with each click. While a search was typed in, the log kept rebuilding its list under the mouse; it no longer does.
+- Fixed: a Lua error at login, "Texture already has the maximum number of mask textures (3)", from the game's party frames, for example after a cinematic. Bar Textures took every mask slot of their bars, and the game could not add its own again; it always keeps one free now.
+
+## 2.1.91
+
+- Chat: the Minimal chat view lets you switch the language you speak. While you type, the language's name stands at the right end of the line; click it for the game's chat menu, with Language, emotes and macros in it. It shows for a character who speaks more than one language.
+
+## 2.1.90
+
+- Buffs & Debuffs: hovering a buff or debuff under the target frame shows that aura's own tooltip again. On a target with both, the pointer also reached the game's hidden icons under MelloUI's, so another aura's tooltip showed, and the target frame lit up as if the pointer were on it.
+- Controller: MelloUI's copy window (/mellobug, /mellolog) no longer takes the keyboard from the game's chat line. With the Gamepad UI on that could leave the game refusing pad actions later. Click the text to select it.
+- Controller: /mellobug now says where the game's pad buttons first stopped being the game's own.
+
+## 2.1.89
+
+- Map: on a battleground's map, hover a group member's dot to see who it is. Their name shows at the pointer in their class colour, and every name when several dots lie together, as on the game's own map.
+- Quest Tracker: its scroll bar works with the mouse now. Drag the thumb or click the bar to scroll the list; it only showed where you were before.
+- Chat: the Minimal chat view has a scroll bar at its right edge while a tab holds more lines than fit. Drag it to go back through the chat; the wheel works as before.
+- Discard: hold Shift at a vendor and the button sells the cheapest stack of everything, also what it would keep because the auction pays more (with AHledger). The tooltip names what Shift would sell and follows the key.
+
+## 2.1.88
+
+- Nameplates: Class Coloured Player Names. Players' names on their nameplates in their class colour, with one switch for enemy players (Nameplates > Enemies, the Name part) and one for friendly players (Nameplates > Friendly players, the Name part). Both are off by default. NPCs keep the game's colours, and your own class colours from Look > Colours are used when you picked any.
+
+## 2.1.87
+
+- Nameplates: an enemy player's name no longer shows twice over itself after you target them (their first name over their full name). It happened with Show Names As on a short form and the name moved in the Nameplate Designer, and stayed until the plate left the screen.
+- Nameplates: a name you hide in the Nameplate Designer is now hidden on players shown by a short name too, and the shade behind it goes with it.
+
+## 2.1.86
+
+- Combat Text: Healing Numbers look like healing now, not like a hit on your friend. A heal has a + before its number, swells in softly and floats up with a soft light in the healing colour behind it. No white flash, no streak and no shake, and a crit heal gets a ring of that light in place of the crit hit's effect.
+- Combat Text: in a group, the numbers of your weapon swings no longer go missing after you healed someone.
+
+## 2.1.85
+
+- Combat Text: clearer names. Combat Text Style is now Personal Combat Text Style, and Your Damage is Combat Damage Style. The Text section has one size for each: Personal Combat Text Size (it was Text Around You, on Look > Fonts) and Combat Damage Size. Game Damage Numbers Size (it was Numbers Over Enemies) sizes the game's own numbers and no longer changes MelloUI's.
+- Combat Text: Personal Combat Text Style has the same three new looks for the text around your character: Pop, Slam and Stamp, with an effect of their own for a crit you take and a crit heal. Lanes, Feed and Classic are still there.
+- Combat Text: with Pop, Slam or Stamp each kind of line has its own area: Damage Taken, Healing, Procs and Resources. Edit Position (Quality of Life > Combat Text) opens Edit Layout with only these four: drag one to move it, use the wheel to size its text. They are not in the normal Edit Layout.
+- Combat Text: Combat Damage Style is redone to land harder. Three new looks replace Rise, Beside, Fan and Stack: Pop (a hit lands above the plate with a hard pop), Slam (thrown out of the plate on an arc) and Stamp (a tidy column beside the plate). Hits are on screen about half as long. If you used Rise, Beside or Fan you now have Pop; Stack became Stamp.
+- Combat Text: your crits have an effect of their own in each look: a flash with a ring and rays (Pop), a gold slash with sparks (Slam), a bar of light with a ring on the plate (Stamp). With Reduce Motion the number just appears and fades.
+- Combat Text: Combat Damage In Groups (a test: try it and tell us how it goes). In a group MelloUI now shows your own hits in its look too, told from everyone else's by the game's combat log. It needs the Combat Log's filter on My actions, and your pet's hits are not shown in a group. Off: the game's own numbers in a group, as before.
+- Combat Text: Healing Numbers. With a Combat Damage Style on, your heals show in the same look too, at the nameplate of the friend you heal, in place of the game's own healing numbers. It needs friendly nameplates shown and the Combat Log's filter on My actions. Where MelloUI cannot draw them (friendly nameplates off, or inside dungeons and raids, where the game keeps friendly nameplates to itself) the game's own healing numbers show as before.
+- Combat Text: damage over time ticks are small and have a lane of their own at the plate's end, so they no longer crowd your hits.
+- Combat Text: Number Outline (Thick, Thin or None) for your damage numbers. Thick is the default. None brings back the soft shade behind them.
+- Combat Text: a spell's hit is in its school's colour: fire orange, frost blue, nature green, shadow violet, holy pale gold, arcane pink. Weapon hits stay white and their crits gold.
+- Oldschool: the Borders tab is shorter. Nameplate Border and Level Orb are gone: your Frame Set draws the nameplates' frame and the level badge, so those two rows no longer changed what you see. The shortcut to the Minimap's Square Border is gone from that tab too; the setting itself is on the Minimap page.
+
+## 2.1.84
+
+- Configurator: on Unit & Group Frames, Nameplates, Bars and Minimap a frame's tab now shows everything it has in one scroll: the frame's own settings first, then each part's under its own heading. Before, only one part's settings showed at a time.
+- Configurator: click a part on the preview or in the Parts list and the page jumps to that part's settings and outlines them. A click on the frame's tab goes back to the top.
+- Configurator: beside a preview the Parts are a list, with a Show switch on the parts you can hide. That switch is now the one place for a part's Show; the Show row inside each part's settings is gone. On Bars the Parts line stays under the preview while you scroll.
+- Unit frames: Hide PvP Badge, Hide Status Glow and Hide Combat Flash are now the Show switches of PvP badge, Status glow and Combat glow in that list. They work the other way round: on means shown. Your settings are kept.
+- Configurator: a feature's switch is in one place now, a bar on top of its tab with its name and what it does. Before it sat in the page's header, in a tab's first row or inside a frame's own settings. With the switch off the tab says what off means.
+- Configurator: the side list shows every page without scrolling. Home, Edit Layout, Profiles, Addons and Supporters are icon buttons above the search box (their names are in their tooltips), and Look is the first entry under The look. Buffs & Debuffs and Chat are entries of Frames and bars, and Quality of Life of Quests and travel.
+- Configurator: a dot beside each page in the side list shows whether its features are on, partly on or off.
+- Home: a What's new line that is about a setting opens it with a click. An arrow marks those lines, and Back to Home beside the tabs brings you back.
+- Configurator: parts with nothing to set are no longer listed: the cast bar's Icon, Spell text and Timer, and the action bars' Keybind text.
+- Oldschool: the line under a designer's preview is in dark ink. It was hard to read on the parchment.
+- Quality of Life: four tabs in place of twelve: Automation, On screen, Reminders and widgets, and Tooltip. Each is one scroll with every helper under its own switch, and Jump to takes you to one. Role Picker is a helper of its own under Automation.
+- Profiles: the page is four cards: This character, Profiles, Share and Import. Import reads a pasted string first and says what it holds and the screen it was made for before you take it. Copy the string shares this character's profile as it is now.
+- Configurator: on Unit & Group Frames, Nameplates, Bars and Minimap a frame's and a part's own line is the strong one now (gold, larger, one rule under it), and the sections under it are small labels. Before, every section had its own gold title and rule.
+- Mail Recipients: the list beside Send Mail is redone. Every name has its class picture and its level, a friend who is playing has a green dot, and the list scrolls with a bar.
+- Mail Recipients: groups of your own. Pinned is the first; the group button on a name puts it in a group or makes a new one, and any name goes in: your own character, a friend's, someone you wrote to. The cog on a group renames, moves or deletes it.
+- Mail Recipients: your characters show their two professions, and the Professions view lists who has which, best skill first. A character's professions are noted when it logs in or stands at a mailbox, and the one you are on is in that view too. Point at a profession icon to see its name and skill.
+- Mail Recipients: what you type in To narrows the list, and looks through your guild and friends list too (Guild And Friends While Typing). Typing a profession finds its characters.
+- Mail Recipients: Recent, the last five names you sent a letter to (Recent Names, on by default).
+- Fixed in Mail Recipients: characters you had deleted stayed in the list. They move to Hidden at the list's foot by themselves, the bin on a name takes any name off, and Hidden brings one back.
+- Fixed in Mail Recipients: a character whose class MelloUI did not know was white, like a Priest. It has a ? now and a dimmer name; click the ? to pick the class. The class is also learned when that character logs in, or from your guild.
+- Fixed in Mail Recipients: a character was never noted (no class, level or professions) when the game gave no realm name during its sessions and it had not been noted before.
+- Fixed in Mail Recipients: two of your characters with the same first name shared one entry, so each login wrote over the other's class, level and professions. Each has its own now; log in once on each.
+- Fixed: with Hide At Full Health on, a friendly nameplate at full health still showed the mouseover highlight round its hidden bar. The highlight is hidden with the bar now.
+- Blocked actions report (/mellobug): with a controller, it also says when the game's controller code ran from inside MelloUI's own code, with the way there, and which control the pad's cursor stood on when the game's controller values first changed.
+
+## 2.1.83
+
+- Nameplates: the designer has three kinds of plate now, each with its own preview, places and sizes: Enemies, Friendly NPCs and Friendly players. Before, what you set under Enemies (a moved name, its size, the plate's size, the health numbers, the cast bar) was laid on friendly plates too. Friendly plates start at the game's own layout: if you had moved or resized parts, your friendly plates go back to it with this update, and you set them in their own tab.
+- Nameplates: the Friendly players preview shows a friendly player's plate with the Party Markers medallion over its name.
+- New: Hide At Full Health for friendly nameplates (Nameplates > Friendly NPCs or Friendly players > Health bar). At full health only the name shows; the health bar and its level badge show as soon as they are hurt, and go again once they are back at full health.
+
+## 2.1.82
+
+- Fixed: with Nearest Turn In on (the check mark in the quest tracker's header), the navigation jumped back to a quest ready to hand in within a second, whatever you had just chosen: a step of a guide such as RestedXP, your own map pin (it vanished), or the way to your corpse. Nearest Turn In now waits while you are on one of those, and follows the nearest quest to hand in again once it is gone.
+
+## 2.1.81
+
+- Fixed (controller): with the game's Gamepad UI on, a click on a name or a link in MelloUI's chat opened the game's menu, its chat line or its item window from MelloUI's own code, and the game then blocked the controller's buttons ("MelloUI has been blocked ..."). With a controller MelloUI no longer opens those. A link still shows its tooltip under the pointer; whispers and the player menu go through the game's own chat button. The quest tracker's links follow the same rule.
+- Fixed (controller): MelloUI's own buttons inside the game's windows (Discard on the loot window and the bags, the half on the split box, the recipients on the mail window) are kept out of the game's controller navigation. Its cursor could land on them, which could end in blocked buttons too.
+- The blocked-actions report (/mellobug) names more of what led to a block with a controller.
+
+## 2.1.80
+
+- Fixed: without Questie, some quests in your log got no mark or area on MelloUI's map and the minimap. MelloUI reads the game's quest places from every zone now, as the game's own map shows them, and again when they arrive after a login or a quest taken. With Questie, the same fills in the quests Questie has no places for. /qlmap game lists what the game gives for each quest in your log.
+- Fixed: the game hands out all quest places only while its option Show Quest POIs & Blobs (Options > Preset) is on, and MelloUI itself turned that option off to hide the game's blue quest markers. MelloUI keeps it on now while its quest marks are on, and Hide The Game's Quest Areas (Quest List > Map) hides the game's own markers and areas on the game's map by itself. Your own setting comes back when you turn MelloUI's quest marks off.
+
 ## 2.1.79
 
 - Fixed: Profession Cooldowns showed a notice for every transmute when the transmute cooldown was over, though they all share one cooldown. Recipes of one profession whose cooldowns end together now give one notice ("Transmute ready"), and one click clears it.

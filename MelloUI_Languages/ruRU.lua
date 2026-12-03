@@ -35,6 +35,12 @@ Lang:Add("ruRU", {
 	["Poison"] = "Яд", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "Предмет взят", -- draft
+	-- GroupMoment
+	["MelloUI Players"] = "Игроки MelloUI", -- draft
+	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Сообщает другим игрокам MelloUI в вашей группе, что вы тоже пользуетесь MelloUI. Его момент на странице «Анимации» показывается, когда один из них присоединяется к вам.", -- draft
+	["Spot a fellow MelloUI player the moment they join."] = "Узнайте игрока MelloUI, как только он присоединится.", -- draft
+	["MelloUI Player Joins"] = "Игрок MelloUI в группе", -- draft
+	["When someone who uses MelloUI joins your group, your portraits meet at the MelloUI seal for a moment with their name, then it flies into their party frame. Once a player in six hours."] = "Когда к вашей группе присоединяется игрок с MelloUI, ваши портреты на мгновение встречаются у печати MelloUI с его именем, а затем улетают в его рамку группы. Раз в шесть часов на игрока.", -- draft
 	-- UIModifications
 	["UI Modifications"] = "Изменения интерфейса", -- draft
 	["The painted reskin and most of MelloUI's interface changes: fonts, Dark Mode, chat, tooltips, buffs, bar textures and more."] = "Рисованный рескин и большинство изменений интерфейса от MelloUI: шрифты, тёмный режим, чат, подсказки, эффекты, текстуры полос и не только.", -- draft
@@ -104,19 +110,12 @@ Lang:Add("ruRU", {
 	["Gilded Stone"] = "Позолоченный камень", -- draft
 	["Forged Iron"] = "Кованое железо", -- draft
 	["Carved Wood"] = "Резное дерево", -- draft
-	["Nameplate Border"] = "Рамка индикаторов здоровья", -- draft
-	["The frame around the nameplates' health bars."] = "Рамка полос здоровья индикаторов здоровья.", -- draft
-	["Ornate"] = "Узорная", -- draft
 	["Round Border"] = "Круглая рамка", -- draft
 	["The rim around round icons: passive spells, window rings and the Services bar's buttons."] = "Окантовка круглых значков: пассивные заклинания, кольца окон и кнопки панели Услуг.", -- draft
 	["Gem ring"] = "Кольцо с самоцветами", -- draft
 	["Four diamond studs"] = "Четыре ромбовидные заклёпки", -- draft
 	["Plain heavy ring"] = "Простое толстое кольцо", -- draft
 	["Stone ring"] = "Каменное кольцо", -- draft
-	["Level Orb"] = "Сфера уровня", -- draft
-	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Значок уровня на рамках юнитов и индикаторах здоровья. Уже показанные рамки меняются после /reload.", -- draft
-	["Kit orb"] = "Сфера набора", -- draft
-	["Stone badge"] = "Каменный значок", -- draft
 	["Aura Border"] = "Рамка эффектов", -- draft
 	["The rim around MelloUI's buff and debuff icons. Debuff colours stay."] = "Окантовка значков положительных и отрицательных эффектов MelloUI. Цвета отрицательных эффектов сохраняются.", -- draft
 	["Plain black edge"] = "Простой чёрный край", -- draft
@@ -584,8 +583,6 @@ Lang:Add("ruRU", {
 	["Outlined Text"] = "Текст с контуром", -- draft
 	["An outline on MelloUI's on-screen text: notices, Combat Text, Gains and, with Text Shade on, the zone text and the messages in the middle of the screen. Off: soft text on a dark shadow."] = "Контур у экранного текста MelloUI: уведомлений, текста боя, находок и, с «Тенью текста», названия зоны и сообщений в середине экрана. Выкл.: мягкий текст на тёмной тени.", -- draft
 	["Combat Text"] = "Текст боя", -- draft
-	["Numbers Over Enemies"] = "Числа над врагами", -- draft
-	["The size of the game's damage numbers over enemies."] = "Размер чисел урона игры над противниками.", -- draft
 	["Bar Layout"] = "Раскладка панелей", -- draft
 	["Which Bar"] = "Какая панель", -- draft
 	["The bar the rows below set: its rows, icons, icon size and padding. MelloUI's own action bars change at once; the stance and pet bars (and the game's bars with UI Modifications off) are saved into your active Edit Mode layout once you let a slider go, and show after a /reload."] = "Панель, которую настраивают строки ниже: её ряды, значки, размер и отступы. Собственные панели действий MelloUI меняются сразу; панели стоек и питомца (и панели игры без изменений интерфейса) сохраняются в активную раскладку режима редактирования, когда вы отпускаете ползунок, и видны после /reload.", -- draft
@@ -622,6 +619,8 @@ Lang:Add("ruRU", {
 	["In the split box (Shift-click a stack), the mouse wheel changes the amount; hold Shift for steps of ten."] = "В окне разделения (Shift-щелчок по стопке) колесо мыши меняет количество; с Shift — шагами по десять.", -- draft
 	["Half Button"] = "Кнопка половины", -- draft
 	["A ½ button in the split box that sets half the stack."] = "Кнопка ½ в окне разделения, задающая половину стопки.", -- draft
+	["Create Several"] = "Создать несколько", -- draft
+	["A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it."] = "Рецепт, которому не нужны реагенты, например яд с талантом наследия Reagent Economy, получает в окне профессий число и вторую кнопку «Создать». Сама игра не предлагает для него «Создать все».", -- draft
 	["Item Slots"] = "Ячейки предметов", -- draft
 	["Quality Gems"] = "Самоцветы качества", -- draft
 	["A small gem on each item in your bags and bank, in the item's quality colour."] = "Маленький самоцвет на каждом предмете в сумках и банке, цветом его качества.", -- draft
@@ -687,7 +686,7 @@ Lang:Add("ruRU", {
 	["A round button on the minimap's edge that opens the list of the nearest services. /services does the same."] = "Круглая кнопка на краю мини-карты, открывающая список ближайших услуг. /services делает то же.", -- draft
 	-- Reminders
 	["Reminders"] = "Напоминания", -- draft
-	["A round button by your portrait for errands: restock, mail, repairs and trainers. Click it for a route there."] = "Круглая кнопка у портрета для дел: пополнение, почта, ремонт и учителя. Щелчок прокладывает маршрут.", -- draft
+	["A round button by your portrait: errands, buffs, weapon buffs and tracking to keep up. Click it to go there or put it back on."] = "Круглая кнопка у портрета: дела, баффы, усиления оружия и выслеживание. Нажмите, чтобы пойти туда или нанести снова.", -- draft
 	["Supplies, mail, repairs and training: a gentle nudge beside your portrait, never a nag."] = "Припасы, почта, ремонт и обучение: мягкий намёк у портрета, никогда не нытьё.", -- draft
 	["New Mail"] = "Новая почта", -- draft
 	["Reminds you when mail is waiting."] = "Напоминает, когда ждёт почта.", -- draft
@@ -779,14 +778,25 @@ Lang:Add("ruRU", {
 	["You have talent points to spend."] = "У вас есть очки талантов.", -- draft
 	["Well Fed Ending"] = "Конец «Сытости»", -- draft
 	["Well Fed has two minutes left."] = "«Сытости» осталось две минуты.", -- draft
-	["Weapon Poisons & Oils"] = "Яды и масла для оружия", -- draft
-	["A poison, oil or sharpening stone on your weapon has run out or is ending. Click to put it back on."] = "Яд, масло или точильный камень на оружии закончились или заканчиваются. Щелчок наносит снова.", -- draft
+	["Weapon Buffs"] = "Усиления оружия", -- draft
+	["A sharpening stone, weightstone, oil, poison or a shaman's weapon imbue on your weapon has run out or is ending. Click to put it back on."] = "Точильный камень, грузик, масло, яд или чары оружия шамана на вашем оружии закончились или заканчиваются. Нажмите, чтобы нанести снова.", -- draft
 	["Your Buffs"] = "Ваши положительные эффекты", -- draft
 	["One of your own buffs is missing on you. Click to cast it."] = "На вас нет одного из ваших эффектов. Щелчок применяет его.", -- draft
 	["Your Buffs On The Group"] = "Ваши эффекты на группе", -- draft
 	["Group members are missing a buff you can cast. Click to cast it on them."] = "У членов группы нет эффекта, который вы можете дать. Щелчок применяет его на них.", -- draft
 	["Which Buffs"] = "Какие эффекты", -- draft
 	["Your class's buffs, each with a switch for its reminder on you and one for the group. All on at first."] = "Положительные эффекты вашего класса, у каждого переключатель напоминания для вас и для группы. Сначала все включены.", -- draft
+	["Buffs By Name"] = "Эффекты по названию", -- draft
+	["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it. For a weapon's oil, stone or poison, pick the hand it goes on. Up to 50."] = "Введите положительный эффект или предмет, который его даёт, например свиток, эликсир или еду, и «Ваши положительные эффекты» будет следить и за ним. Учитывается любой ранг. О предмете напоминает, пока он есть в сумках, а щелчок использует его. Для масла, камня или яда для оружия выберите руку. Не более 50.", -- draft
+	["Which Tracking"] = "Какое выслеживание", -- draft
+	["Track By Name"] = "Отслеживать по названию", -- draft
+	["Type a tracking's name (or its spell ID) for the reminder to watch with the ones picked above, such as one the list does not show."] = "Введите название выслеживания (или ID заклинания), чтобы напоминание следило за ним вместе с выбранными выше, например за тем, которого нет в списке.", -- draft
+	["Gear Enchants"] = "Чары снаряжения", -- draft
+	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "На надетом предмете нет чар, заданных для его ячейки в «Какие чары».", -- draft
+	["Which Enchants"] = "Какие чары", -- draft
+	["Enchant Marks"] = "Метки чар", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "В окне персонажа метка на каждой ячейке снаряжения, на которую накладываются чары: шестерёнка, пока вы не выбрали чары, затем галочка, пока они на месте, и крестик, пока их нет. Нажмите метку, чтобы выбрать или сменить чары этой ячейки.", -- draft
+	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "Каждая ячейка снаряжения с чарами, которые на ней должны быть: любые или выбранные вами. Сначала не проверяется.", -- draft
 	-- Discard
 	["Discard"] = "Выбросить", -- draft
 	["A button on the bag and loot windows that throws away your cheapest grey or white junk to free a slot (sells it at a vendor)."] = "Кнопка на окнах сумок и добычи, которая выбрасывает ваш самый дешёвый серый или белый хлам, чтобы освободить ячейку (у торговца продаёт его).", -- draft
@@ -858,7 +868,7 @@ Lang:Add("ruRU", {
 	["Fight Summary"] = "Итог боя", -- draft
 	["After a fight, a short summary in the widget column: your damage, DPS and rank. Click it for the full fight."] = "После боя — краткий итог в колонке виджетов: ваш урон, DPS и место. Щелчок показывает весь бой.", -- draft
 	["Fight History"] = "История боёв", -- draft
-	["A window with every fight of this session: damage, healing and your spells. Opens from the chat's buttons."] = "Окно со всеми боями этой сессии: урон, исцеление и ваши заклинания. Открывается кнопками чата.", -- draft
+	["A window with every fight of this session: damage, healing, damage taken, deaths, interrupts and more, and anyone's spells. Opens from the chat's buttons."] = "Окно со всеми боями этой сессии: урон, исцеление, полученный урон, смерти, прерывания и другое, а также заклинания любого. Открывается кнопками чата.", -- draft
 	["Fights Kept"] = "Хранить боёв", -- draft
 	["How many fights the history keeps. It starts empty at each login."] = "Сколько боёв хранит история. При каждом входе начинается пустой.", -- draft
 	-- SwingTimers
@@ -1138,6 +1148,8 @@ Lang:Add("ruRU", {
 	["The whole plate's width: the health bar and the level badge's room beside it."] = "Ширина всего индикатора: полоса здоровья и место для значка уровня рядом.", -- draft
 	["Plate Height"] = "Высота индикатора", -- draft
 	["The health bar's height."] = "Высота полосы здоровья.", -- draft
+	["Cast Timer"] = "Таймер заклинания", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on enemy nameplates."] = "Оставшиеся секунды применения заклинания у правого края полосы заклинания на индикаторах здоровья противников.", -- draft
 	["Health Text Size"] = "Размер текста здоровья", -- draft
 	["The size of the health numbers on the nameplates. Game's: the size the game gives them, the name's."] = "Размер чисел здоровья на индикаторах. Игра: размер, который задаёт игра, как у имени.", -- draft
 	["Percent Beside The Bar"] = "Процент рядом с полосой", -- draft
@@ -1161,6 +1173,8 @@ Lang:Add("ruRU", {
 	["The size of the quest marker."] = "Размер метки задания.", -- draft
 	["Threat Line"] = "Линия угрозы", -- draft
 	["In group fights, a thin line on an enemy's bar showing how close it is to turning on you. For tanks, it turns red when you lose a mob."] = "В групповом бою тонкая линия на полосе противника показывает, насколько он близок к тому, чтобы переключиться на вас. Для танков она краснеет, когда вы теряете противника.", -- draft
+	["With Your Pet"] = "С питомцем", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "Ваш питомец считается группой: линия угрозы и цвета угрозы видны в ваших боях, пока питомец призван, и в одиночку тоже. Вы видите врагов, готовых бросить питомца ради вас, и тех, кто уже бросил.", -- draft
 	["Combo Points"] = "Приёмы серии", -- draft
 	["Rogues and cat druids: your combo points on your target's nameplate."] = "Разбойники и друиды в облике кошки: ваши приёмы серии на индикаторе здоровья цели.", -- draft
 	["Combo Point Size"] = "Размер приёмов серии", -- draft
@@ -1170,6 +1184,7 @@ Lang:Add("ruRU", {
 	["Swing Badge"] = "Значок ударов", -- draft
 	["Swing Badge Size"] = "Размер значка удара", -- draft
 	["The size of your swing timer's weapon badge on your target's nameplate, or over the Personal Display."] = "Размер значка оружия вашего таймера ударов на индикаторе здоровья вашей цели или над личной панелью.", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on these nameplates."] = "Оставшиеся секунды применения заклинания у правого края полосы заклинания на этих индикаторах здоровья.", -- draft
 	-- PlateImpact
 	["Impact Effects"] = "Эффекты попаданий", -- draft
 	["Your target's nameplate reacts to the fight: hits flash, crits glow, interrupted casts shatter."] = "Индикатор здоровья цели реагирует на бой: попадания вспыхивают, криты светятся, прерванные заклинания разлетаются.", -- draft
@@ -1235,6 +1250,8 @@ Lang:Add("ruRU", {
 	["Mirrors the party frames for a party on the right of the screen: portraits on the right."] = "Отражает рамки группы для группы справа на экране: портреты справа.", -- draft
 	["Druid Forms"] = "Облики друида", -- draft
 	["For a druid: one more row under your power bar, split in two, shows the two powers it does not show right now. Energy and rage in caster form, mana and rage in cat form, mana and energy in bear form. Their numbers follow Bar Values."] = "Для друида: ещё одна строка под вашей полосой ресурса, разделённая надвое, показывает два ресурса, которых она сейчас не показывает. Энергия и ярость в обычном облике, мана и ярость в облике кошки, мана и энергия в облике медведя. Их числа следуют настройке «Значения на полосах».", -- draft
+	["Detach Cast Bar"] = "Отделить полосу заклинаний", -- draft
+	["Your target's cast bar on its own, away from the target frame. Move it in Edit Layout (Target Cast Bar)."] = "Полоса заклинаний вашей цели отдельно от рамки цели. Перемещайте её в «Изменить раскладку» (Полоса заклинаний цели).", -- draft
 	["Names"] = "Имена", -- draft
 	["Name Font"] = "Шрифт имён", -- draft
 	["The font of names on the unit frames and party portraits. Shared: the interface font."] = "Шрифт имён на рамках юнитов и портретах группы. Общая: шрифт интерфейса.", -- draft
@@ -1388,6 +1405,8 @@ Lang:Add("ruRU", {
 	["Forget"] = "Забыть", -- draft
 	["Bank by Kind"] = "Банк по видам", -- draft
 	["Your bank sorted by the same kinds as your bags. Off: the game's grid."] = "Банк по тем же видам, что и сумки. Выкл.: сетка игры.", -- draft
+	["Deposit By Kind"] = "Вклад по видам", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Стрелка рядом с кнопкой выбирает её виды.", -- draft
 	["Recent Lasts"] = "Срок «Недавнего»", -- draft
 	["How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes."] = "Сколько новые предметы остаются в «Недавних»: до закрытия сумок, пока не наведёте, или 5 минут.", -- draft
 	["Until The Bags Close"] = "Пока сумки не закрыты", -- draft
@@ -1403,6 +1422,7 @@ Lang:Add("ruRU", {
 	["The Reagent Bag's items among your bags' kinds in one view, its slots in its own colour and its free slots in an Empty slot of their own, instead of on its own side tab."] = "Предметы сумки реагентов среди видов ваших сумок в одном виде, её ячейки своего цвета, а свободные ячейки в отдельной ячейке «Пусто», вместо её собственной боковой вкладки.", -- draft
 	["Special Bags"] = "Особые сумки", -- draft
 	["Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "Предметы в особой сумке (сумка шахтера, сумка травника, подсумок, колчан...) окрашены в цвет этой сумки, а внизу окна перечислены эти сумки и насколько они заполнены.", -- draft
+	["The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip."] = "Валюты, отмеченные «Показывать в рюкзаке» на вкладке валют игры, видны внизу слева в окне сумок вместе с количеством. Наведите на валюту, чтобы увидеть подсказку.", -- draft
 	["Sort Items By"] = "Сортировать предметы по", -- draft
 	["How items are ordered inside each kind."] = "Как упорядочены предметы внутри вида.", -- draft
 	["Quality"] = "Качество", -- draft
@@ -1450,7 +1470,7 @@ Lang:Add("ruRU", {
 	["How solid the tracker's background is. At 0% its lines stand on the world, as the game's tracker's do."] = "Насколько плотный фон у отслеживания заданий. При 0% его строки лежат прямо на мире, как у отслеживания игры.", -- draft
 	["Scroll Step"] = "Шаг прокрутки", -- draft
 	["How far one turn of the mouse wheel scrolls."] = "Насколько прокручивает один щелчок колёсика мыши.", -- draft
-	["A quest's usable item beside it. Click to use it out of combat."] = "Используемый предмет задания рядом с ним. Щелчок использует его вне боя.", -- draft
+	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "Используемый предмет задания рядом с ним. Щелчок использует его, и в бою тоже: тогда список замирает, чтобы предметы оставались под мышью.", -- draft
 	["Progress Motion"] = "Анимация хода", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "Счётчики прокручиваются к новому числу, выполненные задачи получают галочку, выполненное задание вспыхивает.", -- draft
 	["Nearest First"] = "Сначала ближайшие", -- draft
@@ -1460,6 +1480,8 @@ Lang:Add("ruRU", {
 	["How far each quest is, beside its name. Needs Route."] = "Расстояние до каждого задания рядом с названием. Нужен Route.", -- draft
 	["Quest XP"] = "Опыт за задание", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "Опыт, который каждое задание даёт на вашем уровне, рядом с его названием (значение игры; на максимальном уровне нет).", -- draft
+	["Quest Kind"] = "Тип задания", -- draft
+	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Тип задания после его названия, как его пишет журнал заданий игры: (Подземелье), (Элита), (Рейд) или (PvP).", -- draft
 	["Turn-in Line"] = "Строка сдачи", -- draft
 	["A finished quest says who takes it and where."] = "Выполненное задание показывает, кто его принимает и где.", -- draft
 	["Reset Position"] = "Сброс позиции", -- draft
@@ -1531,7 +1553,19 @@ Lang:Add("ruRU", {
 	["Map Coordinates"] = "Координаты на карте", -- draft
 	["Your coordinates in the line under the map, and the mouse's while it is over the map."] = "Ваши координаты в строке под картой и координаты курсора, пока он над картой.", -- draft
 	["Fog Of War"] = "Туман войны", -- draft
-	["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "Неисследованные места скрыты на карте, как на карте мира в игре, пока вы туда не дойдёте. Выкл.: они видны бледно.", -- draft
+	["Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows."] = "Места, которые вы ещё не исследовали, скрыты на карте тёмным туманом, пока вы туда не придёте. Выкл.: видна вся карта.", -- draft
+	["Animated Fog"] = "Живой туман", -- draft
+	["With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out."] = "Когда «Туман войны» включён, туман на карте плывёт и рассеивается над местом, когда вы его открываете. Выкл.: он неподвижен и просто исчезает.", -- draft
+	["Map Clouds"] = "Облака на карте", -- draft
+	["With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in."] = "Когда карта отдалена до конца, над ней плывут редкие облака, а по краям лежит облачная гряда. При приближении они исчезают.", -- draft
+	["Animated Clouds"] = "Движение облаков", -- draft
+	["The clouds on the map drift slowly. Off: they stay still."] = "Облака на карте медленно плывут. Выкл.: они стоят на месте.", -- draft
+	["Animated Waves"] = "Живые волны", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "На нарисованной карте вблизи волны у берегов накатывают на берег. Выключено: волны неподвижны.", -- draft
+	["Share Boat Times"] = "Делиться расписанием кораблей", -- draft
+	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "Расписание кораблей и дирижаблей, которое ты узнаёшь в поездках, уходит твоей группе и гильдии, а их расписание приходит тебе, чтобы карта показывала и те корабли, на которых ты ещё не плавал.", -- draft
+	["Boat Times From Every MelloUI Player"] = "Расписание кораблей от всех игроков MelloUI", -- draft
+	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI в фоне подключается к каналу чата MelloUI, чтобы обмениваться расписанием кораблей и дирижаблей со всеми игроками MelloUI. Он виден в списке каналов. Выкл.: MelloUI покидает его.", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "Панель персонажа", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "Окно персонажа в рисованном наборе: каменная рамка, ободки ячеек, обрамлённые панели и характеристики, всё в раскладке игры.", -- draft
@@ -1808,6 +1842,8 @@ Lang:Add("ruRU", {
 	["Arrival"] = "Прибытие", -- draft
 	["Arrived Within (yards)"] = "Прибытие в пределах (м)", -- draft
 	["How close you must get for the route to end."] = "Насколько близко нужно подойти, чтобы маршрут завершился.", -- draft
+	["Clickable Coordinates In Chat"] = "Кликабельные координаты в чате", -- draft
+	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "Координаты в чате, например 45.2 63.8 или 45, 63, становятся ссылкой: щелчок показывает путь туда. Можно также ввести /way 45.2 63.8.", -- draft
 	["Flights"] = "Полёты", -- draft
 	["Flight Map Help"] = "Помощь на карте полётов", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "У распорядителя полётов показывает, куда летит маршрут и сколько длится полёт.", -- draft
@@ -1823,10 +1859,6 @@ Lang:Add("ruRU", {
 	["Minimal"] = "Минимальный", -- draft
 	["Channel List As Icons"] = "Список каналов значками", -- draft
 	["The Minimal Chat View's channel list shows only its icons, leaving more room for the messages. Point at an icon for its name. The small handle on the list's edge does the same."] = "Список каналов минимального вида чата показывает только значки и оставляет больше места сообщениям. Наведите курсор на значок, чтобы увидеть название. Маленькая ручка на краю списка делает то же самое.", -- draft
-	["One Line Per Message"] = "Одна строка на сообщение", -- draft
-	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "Минимальный вид чата показывает каждое сообщение в одну строку: время, канал, имя и текст в порядке самого игрового чата. Выкл.: имя над сообщением.", -- draft
-	["Tab Switches Channel"] = "Tab переключает канал", -- draft
-	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "Пока вы печатаете, Tab переходит к следующему чату, в котором можно говорить: Сказать, Группа, Рейд, Подземелье, Гильдия, затем ваши каналы. Shift-Tab возвращает назад, текст остаётся. Подсказки имён, адресаты шёпота и слэш-команды сохраняют свой Tab.", -- draft
 	["The chat's background: Dark, the game's own, none, or one shared by a SharedMedia addon."] = "Фон чата: тёмный, игровой, без фона или фон, которым делится аддон SharedMedia.", -- draft
 	["Set The Background Opacity"] = "Задать непрозрачность фона", -- draft
 	["Every chat window uses the same background opacity. Off: each keeps its own."] = "Все окна чата с одинаковой прозрачностью фона. Выкл.: у каждого своя.", -- draft
@@ -1856,28 +1888,21 @@ Lang:Add("ruRU", {
 	["Removes the brackets around the short tags."] = "Убирает скобки вокруг коротких меток.", -- draft
 	["Chat Timestamps"] = "Время в чате", -- draft
 	["The time before each chat line, or None for no time. It is the game's own Chat Timestamps setting, and both chat views follow it."] = "Время перед каждой строкой чата или «Нет» без времени. Это собственная настройка игры «Время в чате», и оба вида чата следуют ей.", -- draft
+	["One Line Per Message"] = "Одна строка на сообщение", -- draft
+	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "Минимальный вид чата показывает каждое сообщение в одну строку: время, канал, имя и текст в порядке самого игрового чата. Выкл.: имя над сообщением.", -- draft
+	["Tab Switches Channel"] = "Tab переключает канал", -- draft
+	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "Пока вы печатаете, Tab переходит к следующему чату, в котором можно говорить: Сказать, Группа, Рейд, Подземелье, Гильдия, затем ваши каналы. Shift-Tab возвращает назад, текст остаётся. Подсказки имён, адресаты шёпота и слэш-команды сохраняют свой Tab.", -- draft
 	["Whisper Popup Window"] = "Всплывающее окно шёпота", -- draft
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "Каждый шёпот открывает маленькое окно для этого человека с полем ответа. Шёпот по-прежнему виден в чате.", -- draft
 	-- CombatText
 	["The text around your character in a fight (damage taken, heals, procs) in MelloUI's look, or the game's own."] = "Текст вокруг персонажа в бою (полученный урон, исцеление, срабатывания) в стиле MelloUI или игры.", -- draft
 	["Your hits taken, heals and procs in MelloUI's soft look, or the game's own text."] = "Полученные удары, исцеление и срабатывания в мягком облике MelloUI или текст игры.", -- draft
-	["Combat Text Style"] = "Стиль текста боя", -- draft
-	["How the text around your character is shown. Game: the game's own. Lanes: damage taken left, healing right. Feed: one column over your portrait. Classic: one stream over your head."] = "Как показан текст вокруг персонажа. Игра: игровой. Дорожки: полученный урон слева, исцеление справа. Лента: колонка над портретом. Классика: поток над головой.", -- draft
 	["Game (Blizzard)"] = "Игра (Blizzard)", -- draft
 	["Lanes: round your character"] = "Дорожки: вокруг персонажа", -- draft
 	["Feed: over your portrait"] = "Лента: над портретом", -- draft
 	["Classic: one stream, restyled"] = "Классика: один поток, по-новому", -- draft
-	["Your Damage"] = "Ваш урон", -- draft
-	["How your damage numbers over enemies look. Game: the game's own. Rise, Beside, Fan or Stack: MelloUI's, shown solo; in a group the game's show."] = "Как выглядят ваши числа урона над противниками. Игра: игровые. Подъём, Сбоку, Веер или Стопка: числа MelloUI в одиночной игре; в группе — игровые.", -- draft
-	["Rise: up from the enemy"] = "Подъём: вверх от врага", -- draft
-	["Beside: up from the plate's side"] = "Сбоку: вверх от края индикатора", -- draft
-	["Fan: up, left and right"] = "Веер: вверх, влево и вправо", -- draft
-	["Stack: a column beside the enemy"] = "Стопка: колонка рядом с врагом", -- draft
-	["Your Damage Size"] = "Размер «Вашего урона»", -- draft
-	["The size of your damage numbers over enemies."] = "Размер ваших чисел урона над противниками.", -- draft
 	["Plays sample lines in the chosen style."] = "Проигрывает примеры строк в выбранном стиле.", -- draft
 	["a short burst in the chosen style"] = "короткая серия в выбранном стиле", -- draft
-	["Text Around You"] = "Текст вокруг вас", -- draft
 	["The size of the text around your character. Crits are a third bigger."] = "Размер текста вокруг персонажа. Криты на треть крупнее.", -- draft
 	["Notices In Title Font"] = "Оповещения шрифтом заголовков", -- draft
 	["Procs and auras in the title font. Off: the text font."] = "Срабатывания и ауры шрифтом заголовков. Выкл.: шрифтом текста.", -- draft
@@ -2072,7 +2097,6 @@ Lang:Add("ruRU", {
 	["Your big defensive cooldowns (Shield Wall, Evasion, Ice Block...) as icons above the health bar."] = "Ваши большие защитные восстановления («Глухая оборона», «Ускользание», «Ледяная глыба»...) значками над полосой здоровья.", -- draft
 	["Tracked Spells"] = "Отслеживаемые заклинания", -- draft
 	["Tick your class's spells to see them in a row under the bars while they last on you, each with its seconds. Nothing is ticked at first."] = "Отметьте заклинания своего класса, чтобы видеть их в ряду под полосами, пока они действуют на вас, с секундами. Сначала ничего не отмечено.", -- draft
-	["Track By Name"] = "Отслеживать по названию", -- draft
 	["Type a buff or debuff's name (or its spell ID) to see it in the Tracked Spells row while it lasts on you, like a talent's proc. In a fight the game tells only some spells; those it keeps hidden show out of a fight."] = "Введите название (или ID заклинания) положительного или отрицательного эффекта, чтобы видеть его в ряду отслеживаемых заклинаний, пока он действует на вас, например эффект таланта. В бою игра сообщает только о некоторых заклинаниях; скрытые показываются вне боя.", -- draft
 	["Percent And Spell Text"] = "Процент и текст заклинания", -- draft
 	["Health and power percent, spell names and times."] = "Процент здоровья и энергии, названия и время заклинаний.", -- draft
@@ -2095,6 +2119,8 @@ Lang:Add("ruRU", {
 	["The size of the Big Cooldowns' icons."] = "Размер значков больших восстановлений.", -- draft
 	["Follow Camera Zoom"] = "Следовать зуму камеры", -- draft
 	["The display stays by your character as you zoom the camera."] = "Панель остаётся у персонажа при приближении и отдалении камеры.", -- draft
+	["Follow Your Jump"] = "Следовать прыжку", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "Полосы и Колонка щита поднимаются вместе с персонажем, когда вы прыгаете. Выкл.: они остаются на месте.", -- draft
 	["Cast Motion"] = "Движение заклинания", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "Полоса заклинания раскрывается, вспыхивает при успехе и падает при прерывании.", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "Здоровье, отнятое ударом, миг светится перед тем, как уйти.", -- draft
@@ -2208,7 +2234,6 @@ Lang:Add("ruRU", {
 	["The look"] = "Облик", -- draft
 	["Frames and bars"] = "Рамки и полосы", -- draft
 	["Quests and travel"] = "Задания и путешествия", -- draft
-	["Quality of life"] = "Удобство", -- draft
 	["Bars 1-8, stance, pet, possess, totem"] = "Панели 1–8 и прочие", -- draft
 	["Backdrops And Shadows"] = "Подложки и тени", -- draft
 	["Button"] = "Кнопка", -- draft
@@ -2261,7 +2286,6 @@ Lang:Add("ruRU", {
 	["Tray"] = "Лоток", -- draft
 	["MelloUI Minimap"] = "Мини-карта MelloUI", -- draft
 	["The game's nameplates: pick a kind, click a part of it, change it."] = "Индикаторы здоровья игры: выберите вид, щёлкните по его части, измените её.", -- draft
-	["Enemies' and NPCs' plates"] = "Индикаторы врагов и NPC", -- draft
 	["Enemies"] = "Враги", -- draft
 	["Health bar"] = "Полоса здоровья", -- draft
 	["Health number"] = "Число здоровья", -- draft
@@ -2273,7 +2297,6 @@ Lang:Add("ruRU", {
 	["Your debuffs"] = "Ваши отрицательные эффекты", -- draft
 	["The game's auras"] = "Эффекты игры", -- draft
 	["Swing badge"] = "Значок ударов", -- draft
-	["A class medallion over friendly players' names, in the open world"] = "Медальон класса над именами дружественных игроков, в открытом мире", -- draft
 	["Friendly players"] = "Дружественные игроки", -- draft
 	["Medallion"] = "Медальон", -- draft
 	["Role ring"] = "Кольцо роли", -- draft
@@ -2282,8 +2305,8 @@ Lang:Add("ruRU", {
 	["Oldschool"] = "Олдскул", -- draft
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "Собственные настройки рисованного облика, хранящиеся здесь, пока рисованный облик не станет своей модификацией.", -- draft
 	["Profiles"] = "Профили", -- draft
+	["Automation"] = "Автоматизация", -- draft
 	["Quality of Life"] = "Удобство", -- draft
-	["The small helpers, a tab each: the vendor, your restock list and quests done for you, the text in the middle of the screen, the reminders and widgets, FPS / latency and the tooltip."] = "Маленькие помощники, по вкладке: торговец, ваш список пополнения и задания, выполняемые за вас, текст в центре экрана, напоминания и виджеты, FPS / задержка и подсказка.", -- draft
 	["Every frame: the debuff glow"] = "Все рамки: свечение при эффектах", -- draft
 	["All frames"] = "Все рамки", -- draft
 	["Unit & Group Frames"] = "Рамки юнитов", -- draft
@@ -2420,9 +2443,8 @@ Lang:Add("ruRU", {
 	["Tooltip Border"] = "Рамка подсказок", -- draft
 	["Only while the health bar shows (Hide Health Bar off)"] = "Только при видимой полосе здоровья", -- draft
 	["MelloUI Combat Text"] = "Текст боя MelloUI", -- draft
-	["Only while MelloUI draws Your Damage"] = "Только пока MelloUI рисует «Ваш урон»", -- draft
-	["Only for the Lanes, Feed and Classic styles"] = "Только для стилей «Дорожки», «Лента» и «Классика»", -- draft
 	["Only for the Lanes style"] = "Только для стиля «Дорожки»", -- draft
+	["Only for the Lanes, Feed and Classic styles"] = "Только для стилей «Дорожки», «Лента» и «Классика»", -- draft
 	["Only while the Player Frame fades"] = "Только пока гаснет рамка игрока", -- draft
 	["Only with the Personal Display on"] = "Только с включённым личным дисплеем", -- draft
 	["Hidden (Hide This Bar)"] = "Скрыта («Скрыть эту панель»)", -- draft
@@ -2460,7 +2482,6 @@ Lang:Add("ruRU", {
 	["Only with the Whisper Popup Window"] = "Только со «Всплывающим окном шёпота»", -- draft
 	["Map Width"] = "Ширина карты", -- draft
 	["Painted Skin (Quest Log)"] = "Рисованный облик (журнал заданий)", -- draft
-	["Minimap Square Border"] = "Квадратная рамка мини-карты", -- draft
 	["Chat Font"] = "Шрифт чата", -- draft
 	["Chat On Parchment Size"] = "Размер чата на пергаменте", -- draft
 	["Header Size"] = "Размер заголовков", -- draft
@@ -2476,45 +2497,31 @@ Lang:Add("ruRU", {
 	["The people who help keep MelloUI going."] = "Люди, благодаря которым MelloUI продолжает развиваться.", -- draft
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
-	["MelloUI Player Joins"] = "Игрок MelloUI в группе", -- draft
-	["When someone who uses MelloUI joins your group, your portraits meet at the MelloUI seal for a moment with their name, then it flies into their party frame. Once a player in six hours."] = "Когда к вашей группе присоединяется игрок с MelloUI, ваши портреты на мгновение встречаются у печати MelloUI с его именем, а затем улетают в его рамку группы. Раз в шесть часов на игрока.", -- draft
-	["MelloUI Players"] = "Игроки MelloUI", -- draft
-	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Сообщает другим игрокам MelloUI в вашей группе, что вы тоже пользуетесь MelloUI. Его момент на странице «Анимации» показывается, когда один из них присоединяется к вам.", -- draft
-	["Spot a fellow MelloUI player the moment they join."] = "Узнайте игрока MelloUI, как только он присоединится.", -- draft
-	["%s uses MelloUI too"] = "%s тоже пользуется MelloUI", -- draft
-	["%s and %s use MelloUI too"] = "%s и %s тоже пользуются MelloUI", -- draft
-	["%s, %s and %s use MelloUI too"] = "%s, %s и %s тоже пользуются MelloUI", -- draft
-	["%d players in your group use MelloUI"] = "Игроков в группе с MelloUI: %d", -- draft
-	["Now in your group"] = "Теперь в вашей группе", -- draft
-	["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "Время восстановления профессий: рецепты с общим временем восстановления, как трансмутации, дают одно уведомление, когда оно истекает.", -- draft
-	["Minimap without Questie: the game's blue quest circles give way to MelloUI's marks."] = "Миникарта без Questie: синие круги заданий игры уступают место меткам MelloUI.", -- draft
-	["Map: with MelloUI's map off, the game's world map shows MelloUI's quest areas without Questie too."] = "Карта: при выключенной карте MelloUI карта мира игры тоже показывает области заданий MelloUI без Questie.", -- draft
-	["Services bar and minimap frame: no more blocked actions when an addon's minimap button changes in a fight."] = "Панель услуг и рамка миникарты: больше никаких заблокированных действий, когда кнопка миникарты аддона меняется в бою.", -- draft
-	["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "Геймпад: прозрачность фона больше не трогает скрытые окна чата игры при минимальном виде чата.", -- draft
-	["French: many more settings and messages are translated (thanks to woofix)."] = "Французский: переведено гораздо больше настроек и сообщений (спасибо woofix).", -- draft
-	["Map and minimap without Questie: your quests show the game's own areas and points, in MelloUI's look."] = "Карта и миникарта без Questie: ваши задания показывают области и точки самой игры в стиле MelloUI.", -- draft
-	["Easter egg added."] = "Добавлена пасхалка.", -- draft
-	["Damage meter: with MelloUI's meter off, the game's own meter can be moved in Edit Layout again."] = "Счётчик урона: когда счётчик MelloUI выключен, счётчик самой игры снова можно двигать в Edit Layout.", -- draft
-	["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Индикаторы: дружеские индикаторы, показывающие только имя, больше не получают рамку индикатора при наведении.", -- draft
-	["Chat: channels other addons use in the background no longer show up as tabs in the Minimal view."] = "Чат: каналы, которые другие аддоны используют в фоне, больше не появляются вкладками в минимальном виде.", -- draft
-	["Chat: One Line Per Message puts the time, channel, name and words on one line in the Minimal view."] = "Чат: «Одна строка на сообщение» выводит время, канал, имя и текст в одну строку в минимальном виде.", -- draft
-	["Chat: Tab Switches Channel moves to the next chat you can speak in while you type."] = "Чат: «Tab переключает канал» во время набора переходит к следующему чату, в котором можно говорить.", -- draft
-	["Chat: Short Channel Tags shorten channel names in every game language, in both chat views."] = "Чат: короткие метки каналов сокращают названия каналов на любом языке игры, в обоих видах чата.", -- draft
-	["Map: quests Questie has no places for show the game's own quest area and marker, in MelloUI's look."] = "Карта: задания, для которых у Questie нет мест, показывают область задания и метку самой игры в стиле MelloUI.", -- draft
-	["Personal Display: its own preview on the Personal tab. Drag the cast bar, text, swing badge or cooldowns to move them."] = "Личный дисплей: свой предпросмотр на вкладке «Личный». Перетащите полосу заклинаний, текст, значок ударов или восстановления, чтобы переместить их.", -- draft
-	["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "Карта: на поле боя его базы, башни и лагеря показывают, кто ими владеет, как на карте самой игры.", -- draft
-	["Nameplate Designer: the health number and the percent move and size on their own, and the names have a size."] = "Конструктор индикаторов: число здоровья и процент перемещаются и меняют размер отдельно, а у имён есть размер.", -- draft
-	["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "Индикаторы: значок удара встаёт за процентом, когда тот стоит рядом с полосой.", -- draft
-	["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur: пока его свечение включено, блики сбора «Искр добычи» уступают ему место.", -- draft
-	["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2: у каждой руды и каждой травы теперь свой значок на карте и миникарте.", -- draft
-	["Nameplate Designer: the preview wears the look your plates wear, the Oldschool frame set and Dark Mode too."] = "Конструктор индикаторов: превью выглядит как ваши индикаторы, в том числе с набором рамок Oldschool и тёмным режимом.", -- draft
-	["ManaRise: its mana, rage and energy fill now shows on MelloUI's action bars."] = "ManaRise: заполнение маной, яростью и энергией теперь видно на панелях команд MelloUI.", -- draft
-	["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "Индикаторы: «Размер текста здоровья» уменьшает числа здоровья, а «Процент рядом с полосой» оставляет число в полосе.", -- draft
-	["Nameplate Designer: drag the health numbers anywhere on the plate, size them, or hide them."] = "Конструктор индикаторов: перетаскивайте числа здоровья в любое место индикатора, меняйте их размер или скрывайте их.", -- draft
-	["Personal Display: Number On The Bars, Percent Beside shows your health and power amounts in the middle of the bars."] = "Личная панель: «Число на полосах, процент рядом» показывает значения здоровья и ресурса в середине полос.", -- draft
-	["Personal Display: Text Size and Text Colour for all of its text."] = "Личная панель: размер и цвет для всего её текста.", -- draft
-	["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "Карта: «Только отслеживаемые задания» и «Только выбранное задание» сразу меняют открытую карту.", -- draft
-	["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "Китайский текст: заголовки нужного размера и китайские иероглифы вместо квадратов.", -- draft
+	["Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone."] = "Карта: открытое море нарисовано по глубине: светлее у берегов и темнее вдали. Рамки вокруг каждого континента больше нет.", -- draft
+	["Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in."] = "Карта: когда она отдалена до конца, над ней плывут редкие облака, а по краям лежит облачная гряда. При приближении они исчезают.", -- draft
+	["Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room."] = "Исправлено: окно игры с сохранённым местом больше не ложится поверх второго открытого окна, например окно персонажа поверх окна обмена или примерочной.", -- draft
+	["Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for."] = "Restock: с талантом наследия Reagent Economy классовые реагенты больше не считаются и не запрашиваются.", -- draft
+	["Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button."] = "Профессии: рецепт, которому не нужны реагенты, например яд с Reagent Economy, получает число и вторую кнопку «Создать».", -- draft
+	["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name."] = "Список заданий: «Тип задания» показывает (Подземелье), (Элита), (Рейд) или (PvP) после названия задания.", -- draft
+	["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "Исправлено (Oldschool): значок уровня на индикаторе здоровья перемещается и меняет размер так, как его размещает конструктор индикаторов.", -- draft
+	["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "Индикаторы здоровья: «Таймер заклинания» показывает оставшиеся секунды у края полосы заклинания (сначала выключен, на вкладке полосы заклинаний).", -- draft
+	["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "Контроллер: ошибка Lua в любом аддоне больше не приводит к заблокированным кнопкам контроллера. Пока включён интерфейс контроллера, MelloUI не пускает ошибки в окно ошибок игры и перечисляет их в /mellobug.", -- draft
+	["Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP)."] = "Карта: журнал заданий показывает тип задания после названия, как журнал самой игры: (Подземелье), (Элитное), (Рейд) или (PvP).", -- draft
+	["Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them."] = "Карта: «Туман войны» работает на нарисованной карте. Неисследованные места скрыты тёмным плывущим туманом, который рассеивается, когда вы их открываете.", -- draft
+	["Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark."] = "Карта: у областей внутри зоны снова есть названия, бледнее там, где вы не были, и никогда поверх метки.", -- draft
+	["Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included."] = "Панели команд: полоса опыта или репутации, подогнанная под панели команд, заканчивается там же, где кнопки, вместе с рамкой.", -- draft
+	["Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again."] = "Раскладка Mello: новое расположение (рамки юнитов слева вверху, баффы и дебаффы над панелями, панели 3 и 4 по бокам от основных), которое подходит для большего числа экранов. Ваша останется прежней, пока вы не подгоните её заново.", -- draft
+	["Fixed: an error at quest progress lines in some languages."] = "Исправлено: ошибка в строках прогресса заданий на некоторых языках.", -- draft
+	["Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing."] = "Напоминания: «Эффекты по названию». Введите положительный эффект или предмет, который его даёт, например свиток, эликсир или еду, и «Ваши положительные эффекты» сообщит, когда его нет.", -- draft
+	["Every rank of it counts, an item is reminded while you carry one, and a click uses it."] = "Учитывается любой ранг, о предмете напоминает, пока он есть в сумках, а щелчок использует его.", -- draft
+	["Weapon oils, stones and poisons can be typed there too, each with the hand it goes on: main hand, off hand or both."] = "Масла, камни и яды для оружия тоже можно ввести там и выбрать для каждого руку: правую, левую или обе.", -- draft
+	["Your Buffs no longer asks for a buff that cannot go on with one you have: one intellect, stamina, spirit, strength or agility buff stays on at a time."] = "«Ваши положительные эффекты» больше не просит эффект, который не действует вместе с уже имеющимся: одновременно держится только один эффект на интеллект, выносливость, дух, силу или ловкость.", -- draft
+	["Fixed: an error when your target cast a spell with Oldschool's Frame Set on."] = "Исправлено: ошибка, когда ваша цель применяла заклинание при включённом «Наборе рамок» Oldschool.", -- draft
+	["Reminders: every reminder by your portrait now sits under Quality of Life > Reminders: buffs, weapon, Well Fed, bags, talents and tracking."] = "Напоминания: все напоминания у портрета теперь в разделе Удобство > Напоминания: баффы, оружие, Сытость, сумки, таланты и выслеживание.", -- draft
+	["Reminders: Track By Name adds any tracking by its name or spell ID."] = "Напоминания: «Отслеживать по названию» добавляет любое выслеживание по названию или ID заклинания.", -- draft
+	["Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot."] = "Напоминания: «Чары снаряжения» (сначала выключено) сообщают, когда на надетом предмете нет чар, заданных для его ячейки.", -- draft
+	["Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons."] = "Усиления оружия: теперь и чары оружия шамана, наряду с точильными камнями, грузиками, маслами и ядами.", -- draft
+	["Fixed: Find Treasure was missing from Which Tracking."] = "Исправлено: в «Какое выслеживание» не было Поиска сокровищ.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
 	["open or close this window"] = "открыть или закрыть это окно", -- draft
@@ -2559,6 +2566,8 @@ Lang:Add("ruRU", {
 	["the Voice Over window back to its place"] = "окно Voice Over обратно на место", -- draft
 	["the route, its road data and your flight points"] = "маршрут, его данные дорог и ваши точки полёта", -- draft
 	["stop the route"] = "остановить маршрут", -- draft
+	["the way to that point of your zone's map"] = "путь к этой точке на карте вашей зоны", -- draft
+	["the same in another zone (with TomTom: /route)"] = "то же в другой зоне (с TomTom — /route)", -- draft
 	["the list of the nearest services"] = "список ближайших услуг", -- draft
 	["route to the nearest one, e.g. /services repair"] = "маршрут к ближайшей, например /services repair", -- draft
 	["your Restock List: what to keep in your bags"] = "ваш «Список пополнения»: что держать в сумках", -- draft
@@ -2653,13 +2662,11 @@ Lang:Add("ruRU", {
 	["Delete"] = "Удалить", -- draft
 	["share string of '%s' (%d characters)"] = "строка для передачи «%s» (символов: %d)", -- draft
 	["Could not share '%s': %s."] = "Не удалось поделиться «%s»: %s.", -- draft
-	["This character: %s      Default on a fresh install: %s"] = "Этот персонаж: %s      По умолчанию при новой установке: %s", -- draft
 	["Profile '%s' saved."] = "Профиль «%s» сохранён.", -- draft
-	["Type a name for the imported profile first, then click Import as."] = "Сначала введите имя для импортируемого профиля, затем нажмите «Импортировать как».", -- draft
-	["paste a MelloUI profile string for '%s'"] = "вставьте строку профиля MelloUI для «%s»", -- draft
+	["No profiles yet. Type a name above and save the current settings."] = "Профилей пока нет. Введите имя выше и сохраните текущие настройки.", -- draft
+	["Share"] = "Поделиться", -- draft
 	["Not imported: %s."] = "Не импортировано: %s.", -- draft
 	["Profile '%s' imported (%d settings). Load it from the list to use it."] = "Профиль «%s» импортирован (настроек: %d). Загрузите его из списка, чтобы использовать.", -- draft
-	["No profiles yet. Type a name above and save the current settings."] = "Профилей пока нет. Введите имя выше и сохраните текущие настройки.", -- draft
 	["Search options"] = "Поиск параметров", -- draft
 	["Nothing found. Try another word."] = "Ничего не найдено. Попробуйте другое слово.", -- draft
 	["%d more. Type more letters to narrow it down."] = "Ещё %d. Введите больше букв, чтобы сузить поиск.", -- draft
@@ -2870,10 +2877,10 @@ Lang:Add("ruRU", {
 	["Your target"] = "Ваша цель", -- draft
 	["The Nameplates switch is off: the game's own plate, none of MelloUI's parts on it."] = "Переключатель индикаторов здоровья выключен: собственный индикатор игры, без частей MelloUI.", -- draft
 	["Click a part to pick it; its settings open beside it."] = "Щёлкните по части, чтобы выбрать её; её настройки откроются рядом.", -- draft
-	["Its buffs"] = "Его баффы", -- draft
 	["Raid marker"] = "Метка рейда", -- draft
-	["Elite icon"] = "Значок элиты", -- draft
 	["Level badge"] = "Значок уровня", -- draft
+	["Its buffs"] = "Его баффы", -- draft
+	["Elite icon"] = "Значок элиты", -- draft
 	-- MelloUI_GroupFrames/GroupFrames.lua
 	["The aura's own icon, its time as a sweep."] = "Собственный значок эффекта, время — затемнением по кругу.", -- draft
 	["Draining Icon"] = "Убывающий значок", -- draft
@@ -2967,6 +2974,12 @@ Lang:Add("ruRU", {
 	["Click-casting on MelloUI's frames"] = "Заклинания по щелчку на рамках MelloUI", -- draft
 	["its click-casting"] = "его заклинания по щелчку", -- draft
 	["its bags"] = "его сумки", -- draft
+	["Spoken speaks first: MelloUI's Voice Over stays quiet for quests and NPC greetings while Spoken's quests are on, and for books while its readables are on."] = "Spoken говорит первым: озвучка MelloUI молчит для заданий и приветствий NPC, пока включены задания Spoken, и для книг, пока включены его тексты.", -- draft
+	["Read on the quest log plays Spoken's recording of the quest where it has one. The Quest Tracker's right-click menu and Dungeon Info's dungeon and boss pages play its stories too."] = "«Читать» в журнале заданий включает запись Spoken, если она есть. Меню правого клика в отслеживании заданий и страницы подземелий и боссов в Dungeon Info тоже включают его истории.", -- draft
+	["Spoken offers MelloUI as its narrator style once (also in its settings): picked, its lines show in MelloUI's Voice Over widget."] = "Spoken один раз предлагает MelloUI стилем рассказчика (также в его настройках): если выбрать, его реплики показываются в виджете озвучки MelloUI.", -- draft
+	["Its voices first; its stories from the quest log, tracker and Dungeon Info"] = "Сначала его голоса; его истории из журнала, отслеживания и Dungeon Info", -- draft
+	["its API"] = "его API", -- draft
+	["its stories"] = "его истории", -- draft
 	["Its fonts, bar textures, backgrounds and borders in MelloUI's lists, and those of any pack that shares them."] = "Его шрифты, текстуры полос, фоны и рамки в списках MelloUI, а также из любого пакета, который ими делится.", -- draft
 	["Its sounds in Custom Sounds' Your Sounds lists, your own files too (the MelloUI_MySounds guide)."] = "Его звуки в списках «Ваши звуки» («Свои звуки»), в том числе ваши файлы (руководство MelloUI_MySounds).", -- draft
 	["Its fonts, textures and sounds in MelloUI's lists"] = "Его шрифты, текстуры и звуки в списках MelloUI", -- draft
@@ -3004,16 +3017,23 @@ Lang:Add("ruRU", {
 	["Not shown (RareScanner adds them)"] = "Не показываются (их добавляет RareScanner)", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "Собственная функция MelloUI уступает место, пока включён переключатель Polestar", -- draft
 	["Polestar's switch for it is off"] = "Переключатель Polestar для этого выключен", -- draft
+	-- Core/Core.lua
+	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "Щёлкните по тексту, затем Ctrl+C, чтобы скопировать  -  Esc закрывает", -- draft
+	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "Щёлкните по полю, затем Ctrl+V, чтобы вставить  -  Esc закрывает", -- draft
 	-- Core/Preview.lua
 	["In a fight"] = "В бою", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "Маршрут после боя", -- draft
+	-- Core/GroupMoment.lua
+	["%s uses MelloUI too"] = "%s тоже пользуется MelloUI", -- draft
+	["%s and %s use MelloUI too"] = "%s и %s тоже пользуются MelloUI", -- draft
+	["%s, %s and %s use MelloUI too"] = "%s, %s и %s тоже пользуются MelloUI", -- draft
+	["%d players in your group use MelloUI"] = "Игроков в группе с MelloUI: %d", -- draft
+	["Now in your group"] = "Теперь в вашей группе", -- draft
 	-- Core/Config.lua
 	["Loading…"] = "Загрузка…", -- draft
-	["Share"] = "Поделиться", -- draft
 	["Set default"] = "Сделать стандартным", -- draft
 	["built in"] = "встроенный", -- draft
-	["A profile is every setting of every module. Each character uses its own: a new character starts with a copy of the one last used, and your changes are saved into it as you play, at every logout and /reload. Load puts another profile on this character (its own again goes back to how it was last saved); Save current as makes a new one for it. A profile leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "Профиль — это все настройки всех модулей. У каждого персонажа свой: новый персонаж начинает с копии последнего использованного, а ваши изменения сохраняются в него по ходу игры, при каждом выходе и /reload. «Загрузить» ставит этому персонажу другой профиль (повторная загрузка его собственного возвращает к последнему сохранению); «Сохранить текущие как» создаёт для него новый. Профиль не включает ваш Тёмный режим и то, что принадлежит персонажам: известные им точки полёта, настройки игры, которые MelloUI взял на время, и шаги, сделанные один раз. Профиль, отмеченный по умолчанию, применяется, когда MelloUI запускается совсем без настроек, например при новой установке. «Поделиться» даёт строку, чтобы передать профиль, а «Импортировать как» добавляет её. Профили, которые идут с MelloUI, всегда здесь.", -- draft
 	["Save current as"] = "Сохранить текущие как", -- draft
 	["Import as"] = "Импортировать как", -- draft
 	["Plays the sound you picked."] = "Проигрывает выбранный звук.", -- draft
@@ -3045,6 +3065,7 @@ Lang:Add("ruRU", {
 	["Installed"] = "Установлен", -- draft
 	["Missing one?"] = "Чего-то не хватает?", -- draft
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "Попросите о нём в канале запросов аддонов в Discord MelloUI:", -- draft
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "Пишете аддон? MelloUI_API подскажет ему, какие панели и рамки MelloUI показывает вместо игровых:", -- draft
 	["Who does what"] = "Кто что делает", -- draft
 	["Job"] = "Задача", -- draft
 	["Done by"] = "Выполняет", -- draft
@@ -3054,11 +3075,75 @@ Lang:Add("ruRU", {
 	["Both"] = "Оба", -- draft
 	["Show its own arrow too"] = "Показывать и его собственную стрелку", -- draft
 	["Its arrow stays on screen beside MelloUI's World Marker while Route follows it. Off: only the World Marker points the way."] = "Его стрелка остаётся на экране рядом с мировым маркером MelloUI, пока Route следует за ним. Выкл.: путь указывает только мировой маркер.", -- draft
+	-- Modules/Tweaks.lua
+	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Создаёт по этому рецепту столько раз, сколько указано рядом. Игра не предлагает «Создать все» для рецепта без реагентов.", -- draft
+	["How Many"] = "Сколько", -- draft
+	["From %d to %d. The mouse wheel changes it."] = "От %d до %d. Колесо мыши меняет число.", -- draft
 	-- Modules/Widgets.lua
+	["Main hand"] = "Правая рука", -- draft
+	["%s: %s is missing"] = "%s: %s отсутствует", -- draft
 	["%s and %d more"] = "%s и ещё %d", -- draft
+	["Add by name"] = "Добавить по названию", -- draft
+	["a tracking spell you know"] = "известное вам выслеживание", -- draft
+	["Spell name or ID"] = "Название или ID заклинания", -- draft
+	["+ Add"] = "+ Добавить", -- draft
+	["by its name"] = "по названию", -- draft
+	["not a tracking you know. For a buff, use Buffs By Name."] = "это не известное вам выслеживание. Для эффекта используйте «Эффекты по названию».", -- draft
+	["a buff, or an item you carry that gives one"] = "эффект или предмет в сумках, который его даёт", -- draft
+	["Buff, item or spell ID"] = "Эффект, предмет или ID", -- draft
+	["the buff %s, any rank, while you carry one"] = "эффект «%s», любой ранг, пока предмет есть в сумках", -- draft
+	["the buff %s, any rank"] = "эффект «%s», любой ранг", -- draft
+	["the buff %s, any rank, while you carry one and no other %s buff is on"] = "эффект «%s», любой ранг, пока предмет есть в сумках и нет другого эффекта («%s»)", -- draft
+	["the buff %s, any rank, while no other %s buff is on"] = "эффект «%s», любой ранг, пока нет другого эффекта («%s»)", -- draft
+	["no item of this name in your bags: watched as a buff's name"] = "предмета с таким названием в сумках нет: отслеживается как название эффекта", -- draft
+	["on your weapon, while you carry one (Weapon Buffs)"] = "на вашем оружии, пока предмет есть в сумках («Усиления оружия»)", -- draft
+	["Both hands"] = "Обе руки", -- draft
+	["That one is in the list already."] = "Это уже есть в списке.", -- draft
+	["The list is full: %d at most."] = "Список заполнен: не более %d.", -- draft
+	["That item puts no buff on you."] = "Этот предмет не даёт вам положительного эффекта.", -- draft
+	["No spell has that ID."] = "Заклинания с таким ID нет.", -- draft
+	["Enchants"] = "Чары", -- draft
+	["%s: no enchant"] = "%s: нет чар", -- draft
+	["%s: %s missing"] = "%s: нет «%s»", -- draft
+	["%d items miss their enchant"] = "На %d предметах нет чар", -- draft
+	["Put the enchant back on, or ask an enchanter."] = "Наложите чары снова или попросите зачарователя.", -- draft
+	["Not checked"] = "Не проверять", -- draft
+	["Any enchant"] = "Любые чары", -- draft
+	["Now: %s"] = "Сейчас: %s", -- draft
+	["Now: no enchant"] = "Сейчас: нет чар", -- draft
+	["Nothing worn there"] = "Там ничего не надето", -- draft
+	["The one on it now"] = "Те, что сейчас", -- draft
+	["an enchant"] = "чары", -- draft
+	["Applied: %s"] = "На месте: %s", -- draft
+	["Click: pick this slot's enchant."] = "Щелчок: выбрать чары этой ячейки.", -- draft
+	["Right-click: the reminder settings."] = "Правый щелчок: настройки напоминаний.", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "Текущий УВС", -- draft
 	["Current HPS"] = "Текущее ИВС", -- draft
+	-- Modules/MeterHistory.lua
+	["Taken"] = "Получено", -- draft
+	["Deaths"] = "Смерти", -- draft
+	["Absorbs"] = "Поглощения", -- draft
+	["Interrupts"] = "Прерывания", -- draft
+	["Dispels"] = "Рассеивания", -- draft
+	["Avoidable"] = "Избегаемый", -- draft
+	["Avoidable Damage Taken"] = "Избегаемый полученный урон", -- draft
+	["Enemy Damage Taken"] = "Урон по противникам", -- draft
+	["«  Everyone"] = "«  Все", -- draft
+	["Back to everyone"] = "Назад ко всем", -- draft
+	["Click: their spells"] = "Щелчок: заклинания", -- draft
+	["Click: what hit them"] = "Щелчок: что по нему попало", -- draft
+	["%s  ·  %s  ·  #%d of %d"] = "%s  ·  %s  ·  #%d из %d", -- draft
+	["died at %s"] = "погиб на %s", -- draft
+	["died %d times"] = "погиб %d раз", -- draft
+	["Killed by %s"] = "Убит: %s", -- draft
+	["What hit %s"] = "Что попало по %s", -- draft
+	["%s over"] = "%s сверх", -- draft
+	["No one died in this fight."] = "В этом бою никто не погиб.", -- draft
+	["Nothing of this kind in this fight."] = "В этом бою такого не было.", -- draft
+	["No spells of this kind."] = "Нет заклинаний этого вида.", -- draft
+	["Not recorded for this fight: the fights from now on keep it."] = "Для этого боя не записано: бои с этого момента сохраняют это.", -- draft
+	["Everyone's spells are kept for the newest %d fights."] = "Заклинания всех хранятся для %d последних боёв.", -- draft
 	-- Modules/DemonGrimoires.lua
 	["Demon Grimoires: nothing noted yet. Summon each demon once."] = "Гримуары демонов: пока ничего не записано. Призовите каждого демона один раз.", -- draft
 	["Known"] = "Известно", -- draft
@@ -3071,15 +3156,71 @@ Lang:Add("ruRU", {
 	["Every sound Custom Sounds plays, yours to change: MelloUI's sound, the game's own, none, or any sound from SharedMedia, your own files included. A pick plays in every skin. Add your own files with the guide:"] = "Любой звук, который играют «Свои звуки», можно сменить: звук MelloUI, звук игры, тишина или любой звук из SharedMedia, включая ваши файлы. Выбор звучит в любом облике. Свои файлы добавьте по руководству:", -- draft
 	-- Modules/BagWindow.lua
 	["The bag window's options: its kinds and its layout (Windows > Bags)."] = "Настройки окна сумок: его типы и раскладка (Окна > Сумки).", -- draft
+	["Deposit"] = "Положить", -- draft
+	["Take Out"] = "Забрать", -- draft
+	["Deposit Items"] = "Положить предметы", -- draft
+	["Take Out Items"] = "Забрать предметы", -- draft
+	["Deposit moves these kinds"] = "«Положить» переносит эти виды", -- draft
+	["Take Out moves these kinds"] = "«Забрать» переносит эти виды", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "Переносит все стопки отмеченных видов из сумок в этот банк.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "Переносит все стопки отмеченных видов из этого банка в сумки.", -- draft
+	["Right-click: pick the kinds."] = "ПКМ: выбрать виды.", -- draft
+	["Other Kinds"] = "Другие виды", -- draft
+	["Other Trade Goods"] = "Другие хозяйственные товары", -- draft
+	["No kind is ticked. Click the arrow next to the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните стрелку рядом с кнопкой, чтобы выбрать виды.", -- draft
+	["Click to pick the kinds."] = "Щёлкните, чтобы выбрать виды.", -- draft
+	["Nothing of the ticked kinds to move."] = "Нет предметов отмеченных видов для переноса.", -- draft
+	["Deposited %d stacks."] = "Положено стопок: %d.", -- draft
+	["Took out %d stacks."] = "Забрано стопок: %d.", -- draft
+	["%d stacks stayed: no room."] = "Осталось стопок: %d, нет места.", -- draft
 	-- Modules/QuestTracker.lua
+	["Stop Voice-Over"] = "Озвучка: стоп", -- draft
+	["Play Voice-Over"] = "Озвучка: играть", -- draft
 	["Back a step"] = "На шаг назад", -- draft
+	-- MelloUI_Map/MapLayers.lua
+	["Cave entrance"] = "Вход в пещеру", -- draft
+	-- MelloUI_Map/MapBoats.lua
+	["%s (estimate)"] = "%s (примерно)", -- draft
+	["Arrives in %s in about %s"] = "Прибывает в %s примерно через %s", -- draft
+	["In the dock, leaves in about %s"] = "У причала, отходит примерно через %s", -- draft
+	["Next one in about %s"] = "Следующий примерно через %s", -- draft
+	["leaves %s"] = "отход %s", -- draft
+	["in %s"] = "через %s", -- draft
+	["Estimated from your ride %s ago."] = "Оценка по твоей поездке %s назад.", -- draft
+	["Estimated from the zeppelin master's call %s ago."] = "Оценка по объявлению распорядителя дирижаблей %s назад.", -- draft
+	["Estimated from %s's time, %s ago."] = "Оценка по данным %s, %s назад.", -- draft
+	["It may be off by up to %s."] = "Может ошибаться до %s.", -- draft
+	["a moment"] = "мгновение", -- draft
+	["%d min"] = "%d мин", -- draft
+	["%d h"] = "%d ч", -- draft
+	-- MelloUI_Map/MapTownMarks.lua
+	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "Все задания", -- draft
+	["Level %d"] = "Уровень %d", -- draft
+	["Play Spoken's recording of this quest. Again: stop."] = "Включает запись Spoken для этого задания. Ещё раз: стоп.", -- draft
 	["This quest has no place on the map."] = "У этого задания нет места на карте.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Все задания этой зоны в отслеживании заданий: щёлкните, чтобы показать их все там или убрать их все", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Все ваши задания в отслеживании заданий: щёлкните, чтобы показать их все там или убрать их все", -- draft
+	-- MelloUI_QuestList/QuestListObjectives.lua
+	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
+	["Inside %s"] = "В подземелье %s", -- draft
+	["Turn in to %s, %s"] = "Сдать: %s, %s", -- draft
+	["Turn in to %s"] = "Сдать: %s", -- draft
+	["Part %d of %d of its chain"] = "Часть %d из %d цепочки", -- draft
+	["Next: %s"] = "Далее: %s", -- draft
+	-- MelloUI_Route/Route.lua
+	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: нет зоны с названием \"%s\". Напишите название как на карте или уберите его для зоны, где вы находитесь.", -- draft
+	["Route: those coordinates are not a place Route can go to."] = "Route: эти координаты — не место, куда Route может проложить путь.", -- draft
+	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: введите /way 45.2 63.8 для места на карте вашей зоны или /way Elwynn Forest 45.2 63.8.", -- draft
 	-- MelloUI_Route/Guides.lua
 	["%s - step %s"] = "%s — шаг %s", -- draft
+	-- MelloUI_Chat/ChatView.lua
+	["Click for the game's chat menu: the languages you speak, emotes and macros."] = "Щёлкните, чтобы открыть меню чата игры: языки, на которых вы говорите, эмоции и макросы.", -- draft
+	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
+	["Story"] = "История", -- draft
+	["Spoken tells this dungeon's story. Again: stop."] = "Spoken рассказывает историю этого подземелья. Ещё раз: стоп.", -- draft
+	["Spoken tells this boss's story. Again: stop."] = "Spoken рассказывает историю этого босса. Ещё раз: стоп.", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "Чьи", -- draft
@@ -3095,13 +3236,13 @@ Lang:Add("ruRU", {
 	["Its type's colour"] = "Цвет его вида", -- draft
 	["My colour"] = "Мой цвет", -- draft
 	-- MelloUI_PersonalDisplay/PersonalDisplay.lua
-	["Spell name or ID"] = "Название или ID заклинания", -- draft
 	["The Personal Display is off: switch it on to see it here."] = "Личный дисплей выключен: включите его, чтобы увидеть здесь.", -- draft
 	-- Kept: English still in the addon's code that the collector does not list (data drawn at run time, a chat line)
 	-- kept: Core/Config.lua
 	["Compatibility"] = "Совместимость", -- draft
 	["This profile's action bars, experience bar, bags and micro menu follow MelloUI's Edit Mode layout, which this character does not use yet. Use it on this character too?"] = "Панели команд, полоса опыта, сумки и микроменю этого профиля следуют раскладке режима редактирования MelloUI, которую этот персонаж ещё не использует. Использовать её и на этом персонаже?", -- draft
 	["credits thanks github curseforge bug report problem issue links voice pack slash commands"] = "благодарности авторы ссылки ошибка сообщить проблема голосовой пакет команды credits thanks github curseforge bug report issue voice pack slash commands", -- draft
+	["paste a MelloUI profile string for '%s'"] = "вставьте строку профиля MelloUI для «%s»", -- draft
 	-- kept: Core/SupportersHall.lua
 	["code"] = "код", -- draft
 	["translations"] = "переводы", -- draft
@@ -3112,8 +3253,8 @@ Lang:Add("ruRU", {
 	["Back to the game's place"] = "Вернуть на место игры", -- draft
 	["The game's scores, timers and objectives at the top of the screen (battlegrounds, world events)."] = "Счёт, таймеры и цели игры вверху экрана (поля боя, мировые события).", -- draft
 	["Totem & minion timers"] = "Таймеры тотемов и прислужников", -- draft
-	-- kept: Modules/MailRecipients.lua
-	["online"] = "в сети", -- draft
+	-- kept: Modules/CastBars.lua
+	["Target Cast Bar"] = "Полоса заклинаний цели", -- draft
 	-- kept: Modules/Sparkles.lua
 	["Mine"] = "Мои", -- draft
 	-- kept: Modules/CustomSounds.lua
@@ -3124,8 +3265,19 @@ Lang:Add("ruRU", {
 	["Forward a step"] = "На шаг вперёд", -- draft
 	["Skip this step"] = "Пропустить этот шаг", -- draft
 	["No earlier step to show here."] = "Здесь нет предыдущего шага для показа.", -- draft
+	-- kept: MelloUI_Map/Map.lua
+	["Boats and zeppelins (estimated)"] = "Корабли и дирижабли (примерно)", -- draft
+	["Painted map"] = "Нарисованная карта", -- draft
+	-- kept: MelloUI_Oldschool/Modules/KitPainted.lua
+	["Ornate"] = "Узорная", -- draft
+	["Nameplate Border"] = "Рамка индикаторов здоровья", -- draft
+	["The frame around the nameplates' health bars."] = "Рамка полос здоровья индикаторов здоровья.", -- draft
 	-- kept: MelloUI_Oldschool/Modules/KitBordersPainted.lua
 	["Winged border"] = "Крылатая рамка", -- draft
+	["Kit orb"] = "Сфера набора", -- draft
+	["Stone badge"] = "Каменный значок", -- draft
+	["Level Orb"] = "Сфера уровня", -- draft
+	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Значок уровня на рамках юнитов и индикаторах здоровья. Уже показанные рамки меняются после /reload.", -- draft
 	["Portrait Ring"] = "Кольцо портрета", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "Настройка", -- draft
@@ -3134,6 +3286,8 @@ Lang:Add("ruRU", {
 	["Shows the next step here, back up to RestedXP's own step."] = "Показывает здесь следующий шаг, вплоть до собственного шага RestedXP.", -- draft
 	-- kept: MelloUI_Chat/ChatView.lua
 	["The game's combat log filter: what the Combat Log tab shows."] = "Фильтр журнала боя игры: что показывает вкладка «Журнал боя».", -- draft
+	-- kept: MelloUI_VoiceOver/VoiceOver.lua
+	["Spoken's lines in MelloUI's Voice Over widget: the speaker's face, name and words, a ring as the line plays, and its buttons. Move it with Edit Layout."] = "Реплики Spoken в виджете озвучки MelloUI: лицо, имя и слова говорящего, кольцо, пока звучит реплика, и его кнопки. Перемещайте его в «Изменить раскладку».", -- draft
 })
 
 -- No longer in the addon (kept for a line that comes back; never loaded):
@@ -3166,6 +3320,7 @@ Lang:Add("ruRU", {
 -- stale: ["A batch you craft: which one of how many, a ring for each item, and Stop on hover."] = "Серия, которую вы изготавливаете: какой из скольких, кольцо на каждый предмет и «Стоп» при наведении.", -- draft
 -- stale: ["A button on the bag window that frees a slot: it throws away the grey or white junk item worth least (at a vendor it sells it). Never food, drink, potions, scrolls, conjured items, crafting materials, quest items, reagents, ammunition, keys, white gear or anything on your Restock list. A white item asks first."] = "Кнопка на окне сумок, освобождающая ячейку: выбрасывает самый дешёвый серый или белый хлам (у торговца продаёт). Никогда еду, питьё, зелья, свитки, сотворённые предметы, материалы для изготовления, предметы для заданий, реагенты, боеприпасы, ключи, белое снаряжение и ничего из «Списка пополнения». Белый предмет сначала спрашивает.", -- draft
 -- stale: ["A class medallion above every party member's friendly nameplate, with a ring in their role's colour. In the open world; inside instances the game keeps friendly nameplates to itself."] = "Медальон класса над дружественным индикатором здоровья каждого участника группы, с кольцом цвета его роли. В открытом мире; в подземельях игра оставляет дружественные индикаторы себе.", -- draft
+-- stale: ["A class medallion over friendly players' names, in the open world"] = "Медальон класса над именами дружественных игроков, в открытом мире", -- draft
 -- stale: ["A coloured ring around the medallion for the member's assigned role: green healer, blue tank, red damage. Only when the group has roles set (the group finder sets them; a party can set them by hand)."] = "Цветное кольцо вокруг медальона по назначенной участнику роли: зелёный — лекарь, синий — танк, красный — урон. Только если в группе заданы роли (их задаёт поиск группы; группа может задать их вручную).", -- draft
 -- stale: ["A cooldown's icon lights up while you press the action button with its spell, as the button does (Action Buttons)."] = "Значок способности светится, пока вы нажимаете кнопку действия с её заклинанием, как и сама кнопка («Кнопки действий»).", -- draft
 -- stale: ["A count going up rolls over to its new number as a soft light runs along its line; a finished objective gets a tick drawn in its dash's place; a finished quest's last count rolls first, then a light runs over its title, its mark turns over to the hand-in ? and its turn-in line comes in. Off: the lines change at once, with their dashes. Not with Reduce Motion."] = "Растущий счётчик перекатывается на новое число, пока по строке пробегает мягкий свет; выполненная цель получает галочку на месте тире; у выполненного задания сначала перекатывается последний счётчик, затем свет пробегает по названию, его метка переворачивается в «?» сдачи и появляется строка сдачи. Выкл.: строки меняются сразу, с тире. Не при «Меньше движения».", -- draft
@@ -3199,6 +3354,7 @@ Lang:Add("ruRU", {
 -- stale: ["A preview of the bar's layout. Changes show after a /reload."] = "Предпросмотр раскладки панели. Изменения видны после /reload.", -- draft
 -- stale: ["A profession cooldown ready again (a transmute, mooncloth, the salt shaker). MelloUI learns it when you open that profession."] = "Время восстановления профессии снова готово (трансмутация, луноткань, солонка). MelloUI узнаёт его, когда вы открываете эту профессию.", -- draft
 -- stale: ["A profile is a copy of every setting of every module. It leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once; loading a profile never touches those. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Load asks before it replaces your settings. Profiles you save here are kept with your settings; Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "Профиль — это копия всех настроек всех модулей. В него не входят ваш тёмный режим и то, что принадлежит персонажам: известные им точки полёта, позаимствованные MelloUI настройки игры и разовые шаги; загрузка профиля этого никогда не трогает. Отмеченный как стандартный применяется, когда MelloUI запускается совсем без настроек, например при новой установке. «Загрузить» спрашивает, прежде чем заменить ваши настройки. Сохранённые здесь профили хранятся вместе с настройками; «Поделиться» даёт строку, чтобы передать профиль, а «Импортировать как» приносит его. Профили, поставляемые с MelloUI, всегда здесь.", -- draft
+-- stale: ["A profile is every setting of every module. Each character uses its own: a new character starts with a copy of the one last used, and your changes are saved into it as you play, at every logout and /reload. Load puts another profile on this character (its own again goes back to how it was last saved); Save current as makes a new one for it. A profile leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "Профиль — это все настройки всех модулей. У каждого персонажа свой: новый персонаж начинает с копии последнего использованного, а ваши изменения сохраняются в него по ходу игры, при каждом выходе и /reload. «Загрузить» ставит этому персонажу другой профиль (повторная загрузка его собственного возвращает к последнему сохранению); «Сохранить текущие как» создаёт для него новый. Профиль не включает ваш Тёмный режим и то, что принадлежит персонажам: известные им точки полёта, настройки игры, которые MelloUI взял на время, и шаги, сделанные один раз. Профиль, отмеченный по умолчанию, применяется, когда MelloUI запускается совсем без настроек, например при новой установке. «Поделиться» даёт строку, чтобы передать профиль, а «Импортировать как» добавляет её. Профили, которые идут с MelloUI, всегда здесь.", -- draft
 -- stale: ["A quest ready to turn in says who takes it and where, for example: Turn in: Gryan Stoutmantle, Sentinel Hill."] = "Задание, готовое к сдаче, говорит, кто его примет и где, например: Сдать: Гриан Стаутмантл, Сторожевой холм.", -- draft
 -- stale: ["A quest tracker in the game's tracker's place that scrolls with the mouse wheel, so every watched quest can be reached."] = "Отслеживание заданий на месте игрового, прокручиваемое колёсиком мыши, чтобы можно было добраться до каждого отслеживаемого задания.", -- draft
 -- stale: ["A quest with a time limit: a ring for its whole time and the time left."] = "Задание с ограничением по времени: кольцо всего времени и оставшееся время.", -- draft
@@ -3235,6 +3391,7 @@ Lang:Add("ruRU", {
 -- stale: ["Action Bar 1 without the game's bar art (its frame, dividers and the art of empty slots), like the other bars: MelloUI ticks Edit Mode's own Hide Bar Art for it. Only on your own Edit Mode layouts: a preset such as Modern can't be changed. Shows after a /reload. Off: the art back on the layouts MelloUI changed (or set it yourself in Edit Mode)."] = "Панель команд 1 без оформления игры (рамка, разделители и оформление пустых ячеек), как и другие панели: MelloUI ставит для неё флажок «Скрыть оформление панели» режима редактирования. Только в ваших собственных раскладках режима редактирования: готовую раскладку вроде «Современной» изменить нельзя. Видно после /reload. Выкл.: оформление возвращается в раскладках, которые изменил MelloUI (или задайте это сами в режиме редактирования).", -- draft
 -- stale: ["Action Bar 1. Its keys work while it is faded. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Панель команд 1. Её клавиши работают, пока она погашена. «Всегда»: никогда не гаснет. «В бою»: гаснет вне боя, возвращается в бою. «При наведении»: погашена всё время, видна, пока вы на неё указываете.", -- draft
 -- stale: ["Action Bars: class flyouts such as the hunter's Aspects, the warrior's stances and the druid's forms open on MelloUI's action bars, and their spells cast."] = "Панели команд: классовые выпадающие меню, такие как духи охотника, стойки воина и облики друида, открываются на панелях команд MelloUI, и их заклинания применяются.", -- draft
+-- stale: ["Action Bars: items in the game's bags can be used again after opening the bags with MelloUI's bag bar."] = "Панели команд: предметы в сумках игры снова можно использовать после открытия сумок через панель сумок MelloUI.", -- draft
 -- stale: ["Action Bars: the game's hidden stance, pet and possess bars no longer take clicks where they stood once MelloUI's bars are moved (thanks, Baine)."] = "Панели команд: скрытые панели стоек, питомца и контроля игры больше не перехватывают щелчки на прежнем месте после перемещения панелей MelloUI (спасибо, Baine).", -- draft
 -- stale: ["Action bars and minimap: backdrops and MelloUI's square minimap for everyone, no painted skin needed; the round painted map is Oldschool's."] = "Панели команд и мини-карта: подложки и квадратная мини-карта MelloUI для всех, без рисованного облика; круглая рисованная карта — в Oldschool.", -- draft
 -- stale: ["Action bars, stance and pet bars, micro menu, bag bar, experience and reputation bars in the kit."] = "Панели команд, стоек и питомца, микроменю, панель сумок, индикаторы опыта и репутации в наборе.", -- draft
@@ -3277,7 +3434,6 @@ Lang:Add("ruRU", {
 -- stale: ["Attach To The Player Frame"] = "Прикрепить к рамке игрока", -- draft
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "Атаки мимо вас: промахи, уклонения, парирования, блоки, поглощения, сопротивления и невосприимчивость.", -- draft
 -- stale: ["Attunements"] = "Допуски", -- draft
--- stale: ["Automation"] = "Автоматизация", -- draft
 -- stale: ["BUFFS by spell (yours and your group's)"] = "ЭФФЕКТЫ по заклинанию (ваши и группы)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "Окно сумок: надетая экипировка, брошенная на ячейку «+», попадает в свободную ячейку. Раньше она надевалась обратно.", -- draft
 -- stale: ["Bags by Kind"] = "Сумки по видам", -- draft
@@ -3287,20 +3443,26 @@ Lang:Add("ruRU", {
 -- stale: ["Bags, Fight History and the Restock list: drag the title bar to move them and the grip in a corner to size them (the bags: the columns), like the map."] = "Сумки, история боёв и список пополнения: перетащите заголовок, чтобы переместить их, и уголок, чтобы изменить размер (у сумок — число столбцов), как у карты.", -- draft
 -- stale: ["Bags: items in MelloUI's bag window no longer get blocked with \"MelloUI took an action reserved for the Blizzard UI\": its item buttons are never made during a fight."] = "Сумки: предметы в окне сумок MelloUI больше не блокируются с ошибкой «MelloUI took an action reserved for the Blizzard UI»: его кнопки предметов никогда не создаются во время боя.", -- draft
 -- stale: ["Bags: items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "Сумки: предметы в особой сумке (сумка шахтера, сумка травника, подсумок, колчан...) окрашены в цвет этой сумки, а внизу окна перечислены эти сумки и насколько они заполнены.", -- draft
+-- stale: ["Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off."] = "Сумки: наведите на валюту, чтобы увидеть подсказку. Окна > Вид > Валюты выключает их.", -- draft
 -- stale: ["Bags: the Bags by Kind switch is now called MelloUI Bag Window, which is what it turns on and off."] = "Сумки: переключатель «Сумки по типу» теперь называется «Окно сумок MelloUI» — именно его он и включает и выключает.", -- draft
+-- stale: ["Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts."] = "Сумки: валюты с отметкой «Показывать в рюкзаке» видны внизу слева в окне сумок вместе с количеством.", -- draft
 -- stale: ["Bags: the new Reagent Bag With The Bags option shows the Reagent Bag's items in your bags' one view, its slots in lime and its free slots counted in an Empty slot of their own."] = "Сумки: новая настройка «Сумка реагентов вместе с сумками» показывает предметы сумки реагентов в общем виде ваших сумок, её ячейки цвета лайма, а свободные ячейки считаются в отдельной ячейке «Пусто».", -- draft
 -- stale: ["Bags: with Baganator, Bagnon, ArkInventory or BetterBags installed, MelloUI's bag window steps aside, so B opens one bag window. The Addons page lists them, each with its switch."] = "Сумки: если установлен Baganator, Bagnon, ArkInventory или BetterBags, окно сумок MelloUI уступает место, и B открывает одно окно сумок. Страница «Аддоны» перечисляет их, у каждого свой переключатель.", -- draft
 -- stale: ["Bags: your own kinds can hold several rules: an item matching any one of them goes in the kind (one Profession Tool kind for mining picks and fishing poles)."] = "Сумки: в своих видах теперь может быть несколько правил; предмет, подходящий под любое из них, попадает в вид (один вид «Инструмент профессии» для кирок и удочек).", -- draft
 -- stale: ["Bar Texture (Look)"] = "Текстура полос (Облик)", -- draft
 -- stale: ["Bars: the switches for the shadow behind your action bars now sit under Backdrops And Shadows, and the search finds them."] = "Панели: переключатели тени за панелями команд теперь находятся в разделе «Подложки и тени», и поиск их находит.", -- draft
+-- stale: ["Beside: up from the plate's side"] = "Сбоку: вверх от края индикатора", -- draft
 -- stale: ["Blocked actions report (/mellobug): with a controller, it also watches the game's controller navigation."] = "Отчёт о заблокированных действиях (/mellobug): с геймпадом он также следит за навигацией геймпада в игре.", -- draft
 -- stale: ["Blocked actions report (/mellobug): with a controller, it notes what first changed the game's controller values."] = "Отчёт о заблокированных действиях (/mellobug): с геймпадом он отмечает, что первым изменило значения геймпада в игре.", -- draft
 -- stale: ["Browns with gold bevels"] = "Коричневые с золотыми фасками", -- draft
 -- stale: ["Buckles and plate for armour, a steel slide for weapons, jewellery ticks for rings, necks and trinkets; straps loosening when something is taken off."] = "Пряжки и латы для доспехов, скольжение стали для оружия, звон украшений для колец, ожерелий и аксессуаров; ослабляющиеся ремни, когда что-то снимается.", -- draft
 -- stale: ["Buff, debuff and crowd control icons on nameplates. While Buffs & Debuffs puts your debuffs on enemy nameplates, those icons are MelloUI's own and show their own time: this switch does not reach them."] = "Значки положительных, отрицательных эффектов и контроля на индикаторах здоровья. Пока «Баффы и дебаффы» выводит ваши отрицательные эффекты на индикаторы здоровья врагов, эти значки принадлежат MelloUI и показывают своё время: этот переключатель до них не дотягивается.", -- draft
 -- stale: ["Buffs & Debuffs: a page of its own. Buffs and debuffs stand apart, each with its own size and rows; pick an Anchor, and Free ones show in Edit Layout at once."] = "Баффы и дебаффы: отдельная страница. Они стоят раздельно, у каждых свой размер и ряды; выберите привязку, а свободные сразу видны в «Изменить раскладку».", -- draft
+-- stale: ["Buffs & Debuffs: fixed an error at login since 2.1.90 that left the nameplates' auras and the target's rows half set up."] = "Баффы и дебаффы: исправлена ошибка при входе с версии 2.1.90, из-за которой ауры на индикаторах здоровья и ряды цели настраивались лишь наполовину.", -- draft
+-- stale: ["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "Баффы и дебаффы: при наведении на бафф или дебафф цели снова показывается его собственная подсказка, а не чужая.", -- draft
 -- stale: ["Buttons, checkboxes, tabs and scroll arrows: light clicks, a heavy one for Okay/Accept, a latch releasing for Cancel, Quit and abandoning a quest."] = "Кнопки, флажки, вкладки и стрелки прокрутки: лёгкие щелчки, тяжёлый для «ОК/Принять», отпущенная защёлка для «Отмена», «Выйти» и отказа от задания.", -- draft
 -- stale: ["Calendar, clock, help, channels"] = "Календарь, часы, помощь, каналы", -- draft
+-- stale: ["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: его метки трансмогрификации теперь видны на предметах в окне сумок и банке MelloUI.", -- draft
 -- stale: ["Cast Bar Border"] = "Рамка индикатора заклинаний", -- draft
 -- stale: ["Cast Marks (off until turned on): your latency hatched at the end of each cast, and a mark for each tick of a channel."] = "Отметки заклинаний (выключены, пока вы их не включите): ваша задержка заштрихована в конце каждого заклинания и отметка для каждого такта.", -- draft
 -- stale: ["Channel the recorded lines play on; its volume slider in the game's sound settings controls them."] = "Канал, в котором играют записанные строки; ими управляет его ползунок громкости в параметрах звука игры.", -- draft
@@ -3316,21 +3478,30 @@ Lang:Add("ruRU", {
 -- stale: ["Chat tweaks"] = "Доработки чата", -- draft
 -- stale: ["Chat with a controller: pick Chat on the game's ring menu, then LB / RB switch tabs and the D-pad or the right stick scrolls."] = "Чат с контроллером: выберите «Чат» в кольцевом меню игры, затем LB / RB переключают вкладки, а крестовина или правый стик прокручивают текст.", -- draft
 -- stale: ["Chat: Chat View (Minimal) -- one dark panel, round tabs on a rail, each line under its sender, channel and time; a row of round buttons below."] = "Чат: вид чата («Минимальный») — одна тёмная панель, круглые вкладки на полосе, каждая строка под отправителем, каналом и временем; ряд круглых кнопок внизу.", -- draft
+-- stale: ["Chat: One Line Per Message puts the time, channel, name and words on one line in the Minimal view."] = "Чат: «Одна строка на сообщение» выводит время, канал, имя и текст в одну строку в минимальном виде.", -- draft
 -- stale: ["Chat: Parchment now works with the Game Windows chat view too, in all three skins: the chat windows on parchment, their lines in dark ink."] = "Чат: пергамент теперь работает и с видом чата «Окна игры», во всех трёх обликах: окна чата на пергаменте, строки тёмными чернилами.", -- draft
+-- stale: ["Chat: Short Channel Tags shorten channel names in every game language, in both chat views."] = "Чат: короткие метки каналов сокращают названия каналов на любом языке игры, в обоих видах чата.", -- draft
+-- stale: ["Chat: Tab Switches Channel moves to the next chat you can speak in while you type."] = "Чат: «Tab переключает канал» во время набора переходит к следующему чату, в котором можно говорить.", -- draft
 -- stale: ["Chat: a Chat Timestamps option on the Chat page sets the game's own chat timestamps, None hides them; the Minimal Chat View follows it."] = "Чат: настройка «Время в чате» на странице чата задаёт собственное время сообщений игры, «Нет» скрывает его; минимальный вид чата следует ей.", -- draft
 -- stale: ["Chat: a Copy Chat button shows at the chat's top right corner while your mouse is on it; it opens the tab's lines in a window to copy, each with its time."] = "Чат: пока мышь над чатом, в его правом верхнем углу появляется кнопка «Копировать чат»; она открывает строки вкладки в окне для копирования, каждую со временем.", -- draft
 -- stale: ["Chat: a Copy button on the whisper windows puts the whole conversation in a window to copy, links and long messages included."] = "Чат: кнопка «Копировать» в окнах шёпота помещает весь разговор в окно для копирования, включая ссылки и длинные сообщения.", -- draft
+-- stale: ["Chat: channels other addons use in the background no longer show up as tabs in the Minimal view."] = "Чат: каналы, которые другие аддоны используют в фоне, больше не появляются вкладками в минимальном виде.", -- draft
+-- stale: ["Chat: clicking the language's name on the line you type in opens the chat menu now."] = "Чат: щелчок по названию языка в строке ввода теперь открывает меню чата.", -- draft
+-- stale: ["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "Чат: в виде «Минимальный» щёлкните по названию языка в строке ввода, чтобы сменить язык, на котором вы говорите.", -- draft
 -- stale: ["Chat: more room for your messages: smaller text, a taller chat and whisper window, more space round the lines and bubbles."] = "Чат: больше места для сообщений: мельче текст, выше чат и окно шёпота, больше простора вокруг строк и пузырей.", -- draft
 -- stale: ["Chat: more room for your messages: smaller text, a taller chat and whisper window, more space round the lines and bubbles; your text size stays after a /reload."] = "Чат: больше места для сообщений: текст мельче, окна чата и шёпота выше, больше простора вокруг строк и пузырей; размер текста сохраняется после /reload.", -- draft
 -- stale: ["Chat: right-click a person in the whisper window to remove that conversation, or all of them; they are gone from the saved history too."] = "Чат: щёлкните правой кнопкой по собеседнику в окне шёпота, чтобы удалить этот разговор или все сразу; они исчезают и из сохранённой истории.", -- draft
 -- stale: ["Chat: the Combat Log tab has the game's two filters back as tabs over its lines, My actions and What happened to me?"] = "Чат: у вкладки «Журнал боя» снова есть два фильтра игры вкладками над строками: «Мои действия» и «Что со мной случилось?».", -- draft
 -- stale: ["Chat: the Minimal Chat View's channel list folds to its icons (the small handle on its edge, or Channel List As Icons on the Chat page), leaving more room for the messages."] = "Чат: список каналов минимального вида чата сворачивается до значков (маленькая ручка на его краю или «Список каналов значками» на странице «Чат»), оставляя больше места сообщениям.", -- draft
 -- stale: ["Chat: the Minimal chat takes clicks again (its lines, links and the Copy Chat button); since 2.1.24 a hidden chat window could cover it."] = "Чат: минимальный чат снова принимает щелчки (строки, ссылки и кнопка «Копировать чат»); с версии 2.1.24 его могло закрывать скрытое окно чата.", -- draft
+-- stale: ["Chat: the Minimal chat view has a scroll bar while a tab holds more lines than fit."] = "Чат: у минимального вида чата есть полоса прокрутки, когда во вкладке больше строк, чем помещается.", -- draft
+-- stale: ["Chat: the Minimal view's scroll bar can be dragged now."] = "Чат: полосу прокрутки вида «Минимальный» теперь можно перетаскивать.", -- draft
 -- stale: ["Chat: the short channel tags (G, P, R ...) wear the game's own chat colours, and with Short Channel Tags on the Minimal Chat View's headers show only the tag."] = "Чат: короткие метки каналов (G, P, R ...) окрашены в собственные цвета чата игры, а с «Короткими метками каналов» заголовки минимального вида чата показывают только метку.", -- draft
 -- stale: ["Chat: the whisper window lists every conversation the first time it opens after logging in, not only the first two."] = "Чат: окно шёпота показывает все разговоры при первом открытии после входа в игру, а не только первые два.", -- draft
 -- stale: ["Chat: the whisper window now keeps your Battle.net friends' conversations over a logout too, and answering still reaches them after you log in again."] = "Чат: окно шёпота теперь сохраняет и разговоры с друзьями Battle.net после выхода, а ответы доходят до них и после нового входа.", -- draft
 -- stale: ["Chat: the whisper window now stays on top of other windows, like the map and the bags, while it is open."] = "Чат: окно шёпота теперь остаётся поверх других окон, например карты и сумок, пока оно открыто.", -- draft
 -- stale: ["Chat: with the Minimal Chat View, the Combat Log tab now shows your fights as they happen, and closing the game's combat log filters no longer dumps old fight lines into it."] = "Чат: в минимальном виде чата вкладка «Журнал боя» теперь показывает бои по ходу, а закрытие фильтров журнала боя игры больше не вываливает в неё старые строки.", -- draft
+-- stale: ["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "Китайский текст: заголовки нужного размера и китайские иероглифы вместо квадратов.", -- draft
 -- stale: ["Choose how MelloUI starts. Nothing changes until you install, and you can go back right after."] = "Выберите, как стартует MelloUI. Ничего не изменится до установки, и сразу после можно вернуться.", -- draft
 -- stale: ["Class and reaction colours, the health bar and placement of tooltips. The dark backdrop only applies while the tooltip reskin is off."] = "Цвета класса и отношения, полоса здоровья и расположение подсказок. Тёмный фон действует, только пока облик подсказок выключен.", -- draft
 -- stale: ["Class icons in portraits"] = "Значки классов на портретах", -- draft
@@ -3340,12 +3511,32 @@ Lang:Add("ruRU", {
 -- stale: ["Colour of the health bars: the unit frames', the nameplates' and your party and raid frames' (Group Frames). Blizzard bakes the green into its artwork, so the module has to colour flat textures itself. By health shades the bar from your full health colour through the half one to the low one, and keeps doing so in combat. My Colour is one colour of yours. An NPC's nameplate keeps the game's own colour (its reaction and threat) with every choice but By health. On the party and raid frames Class and Class / reaction are the class colour."] = "Цвет полос здоровья: на рамках, индикаторах здоровья и ваших рамках группы и рейда («Рамки группы»). Blizzard впекает зелёный в оформление, поэтому модулю приходится самому окрашивать плоские текстуры. «По здоровью» переводит полосу от вашего цвета полного здоровья через цвет половины к цвету низкого и продолжает в бою. «Мой цвет» — один ваш цвет. Индикатор здоровья NPC сохраняет цвет игры (его отношение и угрозу) при любом выборе, кроме «По здоровью». На рамках группы и рейда «Класс» и «Класс / отношение» дают цвет класса.", -- draft
 -- stale: ["Colour the border of unit tooltips by class (players) or reaction (NPCs)."] = "Окрашивает рамку подсказок юнитов по классу (игроки) или отношению (NPC).", -- draft
 -- stale: ["Colour the tooltip health bar by class or reaction instead of green."] = "Окрашивает полосу здоровья в подсказке по классу или отношению вместо зелёного.", -- draft
+-- stale: ["Combat Text Style"] = "Стиль текста боя", -- draft
+-- stale: ["Combat Text: Combat Damage Style (it was Your Damage) redone. Pick Pop, Slam or Stamp: snappier hits, and crits that land with a flash."] = "Текст боя: «Стиль боевого урона» (раньше «Ваш урон») переделан. Выберите Pop, Slam или Stamp: удары резче, а криты падают со вспышкой.", -- draft
+-- stale: ["Combat Text: Healing Numbers look like healing now: a + before the number, floating up with a soft light, no hit effects."] = "Текст боя: числа исцеления теперь выглядят как исцеление: + перед числом, оно плавно поднимается с мягким светом, без эффектов удара.", -- draft
+-- stale: ["Combat Text: Healing Numbers. Your heals on friends in the same look, at their nameplate."] = "Текст боя: числа исцеления. Ваше исцеление союзников в том же стиле, у их индикатора здоровья.", -- draft
+-- stale: ["Combat Text: Number Outline for your damage numbers, and spell hits in their school's colour."] = "Текст боя: обводка чисел урона, а урон от заклинаний в цвете своей школы.", -- draft
+-- stale: ["Combat Text: Pop, Slam and Stamp for the text around your character too. Edit Position moves and sizes each kind's area."] = "Текст боя: Pop, Slam и Stamp теперь и для текста вокруг персонажа. Edit Position перемещает область каждого вида и меняет её размер.", -- draft
+-- stale: ["Combat Text: Your Damage redone. Pick Pop, Slam or Stamp: snappier hits, and crits that land with a flash."] = "Текст боя: «Ваш урон» переделан. Выберите Pop, Slam или Stamp: удары резче, а криты падают со вспышкой.", -- draft
 -- stale: ["Combat Text: an aura that comes and goes every few seconds (Demonic Knowledge with your pet) is shown once."] = "Текст боя: аура, появляющаяся и исчезающая каждые несколько секунд («Демоническое знание» с питомцем), показывается один раз.", -- draft
+-- stale: ["Combat Text: in a group, your weapon swings' numbers no longer go missing after you healed someone."] = "Текст боя: в группе числа ваших ударов оружием больше не пропадают после того, как вы кого-то исцелили.", -- draft
+-- stale: ["Combat Text: your own damage in MelloUI's look in groups too (a test), and ticks in a small lane of their own."] = "Текст боя: ваш урон в оформлении MelloUI теперь и в группе (тест), а тики идут отдельной маленькой дорожкой.", -- draft
 -- stale: ["Combat, frames and tooltips"] = "Бой, рамки и подсказки", -- draft
 -- stale: ["Compact raid frames, group borders and totems in the kit."] = "Компактные рамки рейда, рамки групп и тотемы в наборе.", -- draft
 -- stale: ["Configurator: Animations, Buffs & Debuffs, Map and Supporters have icons of their own in every skin."] = "Настройки: у «Анимаций», «Баффов и дебаффов», «Карты» и «Поддержавших» свои значки в каждом облике.", -- draft
 -- stale: ["Configurator: Unit & Group Frames, Nameplates, Bars and Minimap are designers: pick a frame, then a part, drag names and values; a new Automation page."] = "Конфигуратор: «Рамки юнитов и группы», «Индикаторы здоровья», «Панели» и «Мини-карта» стали конструкторами: выберите рамку, затем часть, перетаскивайте имена и значения; новая страница «Автоматизация».", -- draft
+-- stale: ["Configurator: a frame's and a part's own line is the strong one now, its sections small labels under it."] = "Настройки: собственная строка рамки и части теперь выделена, а её разделы стоят под ней маленькими подписями.", -- draft
+-- stale: ["Configurator: a frame's tab now shows all of its parts' settings in one scroll. Click a part to jump to its settings."] = "Настройки: вкладка рамки теперь показывает параметры всех её частей в одном списке с прокруткой. Щёлкните по части, чтобы перейти к её параметрам.", -- draft
 -- stale: ["Configurator: a new Addons page lists the addons MelloUI works with: what it does with each, their links, who does which job, and a switch to stop MelloUI using one."] = "Настройки: новая страница «Аддоны» показывает аддоны, с которыми работает MelloUI: что он делает с каждым, их ссылки, кто какую работу выполняет, и переключатель, чтобы MelloUI перестал использовать аддон.", -- draft
+-- stale: ["Configurator: each feature's switch is now a bar on top of its tab, with its name and what it does."] = "Настройки: переключатель каждой функции теперь стоит на полосе вверху её вкладки, с названием и тем, что она делает.", -- draft
+-- stale: ["Configurator: the Parts are a list beside the preview, with a Show switch on the parts you can hide."] = "Настройки: части показаны списком рядом с предпросмотром, с переключателем «Показывать» у тех частей, которые можно скрыть.", -- draft
+-- stale: ["Configurator: the side list shows every page at once, with a dot for on, partly on or off. Home, Edit Layout, Profiles, Addons and Supporters are icon buttons above it."] = "Настройки: боковой список показывает все страницы сразу, с точкой: включено, включено частично или выключено. Главная, Изменить раскладку, Профили, Аддоны и Спонсоры стали кнопками со значками над ним.", -- draft
+-- stale: ["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "Геймпад: прозрачность фона больше не трогает скрытые окна чата игры при минимальном виде чата.", -- draft
+-- stale: ["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "Контроллер: кнопки MelloUI в окнах добычи, разделения стопки и почты игры не попадают под курсор контроллера.", -- draft
+-- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "Контроллер: окно копирования MelloUI больше не забирает клавиатуру у строки чата игры. Щёлкните по тексту, чтобы выделить его.", -- draft
+-- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "Контроллер: ошибка Lua в любом аддоне больше не приводит к заблокированным кнопкам контроллера. Пока включён интерфейс контроллера, MelloUI не пускает ошибки в окно ошибок игры и перечисляет их в /mellobug.", -- draft
+-- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Контроллер: ссылки и имена в чате MelloUI больше не открывают окна игры, из-за чего блокировались кнопки контроллера.", -- draft
+-- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Геймпад: отчёт /mellobug теперь помещается в один комментарий; /mellobug full по-прежнему показывает всё.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "Контроллер: крестовина пропускает кнопку закрытия и вкладки окна (B закрывает, LB / RB переключают вкладки), а щелчок мышью по кнопке MelloUI под игровым меню закрывает меню.", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "Контроллер: жёлтый указатель игры больше не показывается поверх окон MelloUI, а подсказки кнопок выровнены по центру и читаются лучше.", -- draft
 -- stale: ["Cooldown Timers: Numbers In Fights can hide the game's countdown in fights, and Sweep Darkness makes the sweep darker."] = "Таймеры восстановления: «Цифры в бою» могут скрыть отсчёт игры в бою, а «Темнота заливки» делает заливку темнее.", -- draft
@@ -3355,6 +3546,7 @@ Lang:Add("ruRU", {
 -- stale: ["Custom Sounds: a new Your Sounds tab changes any sound, Level Up and Rare Alert included, to another of MelloUI's, the game's own, none, or a SharedMedia sound, your own files too."] = "Свои звуки: новая вкладка «Ваши звуки» меняет любой звук, включая повышение уровня и оповещение о редких, на другой звук MelloUI, звук игры, тишину или звук из SharedMedia, в том числе ваши собственные файлы.", -- draft
 -- stale: ["Cut the speech off when you change target."] = "Обрывает речь, когда вы меняете цель.", -- draft
 -- stale: ["Cut the speech off when you close the dialog. Off by default so the NPC keeps talking while you walk away."] = "Обрывает речь, когда вы закрываете диалог. По умолчанию выкл., чтобы NPC продолжал говорить, пока вы уходите.", -- draft
+-- stale: ["Damage meter: with MelloUI's meter off, the game's own meter can be moved in Edit Layout again."] = "Счётчик урона: когда счётчик MelloUI выключен, счётчик самой игры снова можно двигать в Edit Layout.", -- draft
 -- stale: ["Dark Mode on the unit frames: player, target, focus, pet, party, boss and target of target."] = "Тёмный режим на рамках юнитов: игрок, цель, фокус, питомец, группа, босс и цель цели.", -- draft
 -- stale: ["Dark Mode: an action button's gold frame for an active stance or a queued spell stays bright, as do its pressed, hover and out-of-range frames; only the plain frames darken."] = "Тёмный режим: золотая рамка кнопки действия для активной стойки или заклинания в очереди остаётся яркой, как и рамки нажатия, наведения и «вне досягаемости»; темнеют только обычные рамки.", -- draft
 -- stale: ["Dark Mode: gold words no longer darken with it, like the MelloUI button in the Game Menu, the chat's headers and the map's quest counts; only the frames and backgrounds darken."] = "Тёмный режим: золотой текст больше не затемняется вместе с ним, например кнопка MelloUI в меню игры, заголовки чата и счётчики заданий на карте; затемняются только рамки и фоны.", -- draft
@@ -3374,9 +3566,13 @@ Lang:Add("ruRU", {
 -- stale: ["Dims the whole interface. Icons and text keep their colours."] = "Затемняет весь интерфейс. Значки и текст сохраняют свои цвета.", -- draft
 -- stale: ["Dims the whole interface: MelloUI's windows and frames, the game's own art and the painted reskin. Icons and text keep their colours."] = "Затемняет весь интерфейс: окна и рамки MelloUI, графику игры и рисованный рескин. Значки и текст сохраняют свои цвета.", -- draft
 -- stale: ["Discard: answering Discard now throws a white item away. Before, the game refused it every time and the chat said so. An item the game itself keeps is passed over."] = "Выбросить: ответ «Выбросить» теперь выбрасывает белый предмет. Раньше игра каждый раз отказывала, и чат сообщал об этом. Предмет, который игра сама оставляет, пропускается.", -- draft
+-- stale: ["Discard: hold Shift at a vendor to sell the cheapest stack of everything, also what the auction pays more for."] = "Выбросить: удерживайте Shift у торговца, чтобы продать самую дешёвую стопку из всего, включая то, за что аукцион платит больше.", -- draft
 -- stale: ["Distance from the bottom edge of the screen."] = "Расстояние от нижнего края экрана.", -- draft
 -- stale: ["Distance from the right edge of the screen."] = "Расстояние от правого края экрана.", -- draft
 -- stale: ["Do not show tooltips for units while in combat."] = "Не показывает подсказки юнитов в бою.", -- draft
+-- stale: ["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: его Trigger Glow и затемнение вне досягаемости там тоже работают. У него свой переключатель на странице аддонов.", -- draft
+-- stale: ["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: его прогноз заклинаний, метки DoT, щиты и прогноз лечения теперь видны на рамках юнитов и группы MelloUI.", -- draft
+-- stale: ["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: его числа урона и лечения теперь видны на панелях действий MelloUI, и на панелях геймпада тоже.", -- draft
 -- stale: ["Down a column then the next column across, or across a row then the next row down."] = "Вниз по столбцу, затем следующий столбец, или вдоль ряда, затем следующий ряд вниз.", -- draft
 -- stale: ["Draw the nearby part of the route on the minimap."] = "Рисует ближайшую часть маршрута на мини-карте.", -- draft
 -- stale: ["Draw the route to the waypoint on the world map, and its destination as a flag in a gold ring. A stretch where no road is known is a paler, straight guess."] = "Рисует маршрут к путевой точке на карте мира и цель — флагом в золотом кольце. Участок без известной дороги — более бледная прямая догадка.", -- draft
@@ -3394,6 +3590,7 @@ Lang:Add("ruRU", {
 -- stale: ["Dungeon Info: with DungeonJournal installed, its loot lists show too."] = "Сведения о подземельях: с установленным DungeonJournal видны и его списки добычи.", -- draft
 -- stale: ["Each frame's height (the game's raid frame: 36)."] = "Высота каждой рамки (рамка рейда игры: 36).", -- draft
 -- stale: ["Each frame's width (the game's raid frame: 72)."] = "Ширина каждой рамки (рамка рейда игры: 72).", -- draft
+-- stale: ["Easter egg added."] = "Добавлена пасхалка.", -- draft
 -- stale: ["Edit Layout opened from the configurator brings you back to your page when you leave it."] = "Edit Layout, открытый из конфигуратора, при выходе возвращает вас на вашу страницу.", -- draft
 -- stale: ["Edit Layout, bags and groups: more windows move without the reskin; quality gems and junk on every slot; party and raid frames keep their own places and indicators."] = "«Изменить раскладку», сумки и группы: больше окон двигается без рисованного облика; самоцветы качества и хлам в каждой ячейке; рамки группы и рейда хранят свои места и индикаторы.", -- draft
 -- stale: ["Edit Layout, the map, Dungeon Info and the installer bring you back to your settings page; Dark Mode leaves it alone."] = "«Изменить раскладку», карта, «Сведения о подземельях» и установщик возвращают на вашу страницу настроек; тёмный режим её не трогает.", -- draft
@@ -3412,6 +3609,7 @@ Lang:Add("ruRU", {
 -- stale: ["Edit Mode already keeps %d account layouts, the most it can. Delete one in Edit Mode, or switch the layout off on the Screen step."] = "В режиме редактирования уже хранится %d раскладок учётной записи — максимум. Удалите одну в режиме редактирования или выключите раскладку на шаге «Экран».", -- draft
 -- stale: ["Effects: bolder heals and cooldowns across the whole frame; Buff Landings in each school's colour; a threat halo (untick Hide Combat Flash)."] = "Эффекты: исцеления и восстановления ярче по всей рамке; прибытие баффов в цвете их школы; ореол угрозы (снимите «Скрыть боевую вспышку»).", -- draft
 -- stale: ["Elites, rares, rare elites and bosses stand out: a metal line over the name with a crest on it. Gold with a crown and wings for an elite, silver with a star for a rare, silver with a gold star and wings for a rare elite, and red-bronze scrollwork with a skull, winged at both ends, for a boss. The plate itself keeps its look."] = "Элита, редкие, редкие элитные и боссы выделяются: металлическая линия над именем с гербом. Золото с короной и крыльями для элиты, серебро со звездой для редкого, серебро с золотой звездой и крыльями для редкого элитного и красно-бронзовые завитки с черепом, крылатые с обоих концов, для босса. Сама табличка сохраняет свой облик.", -- draft
+-- stale: ["Enemies' and NPCs' plates"] = "Индикаторы врагов и NPC", -- draft
 -- stale: ["Escape goes one step at a time; Settings Window Scale on Look sizes this window; helper texts are full size."] = "Escape идёт по шагу; «Масштаб окна настроек» в «Облике» задаёт размер окна; подсказки — полным размером.", -- draft
 -- stale: ["Escape in the configurator goes one step at a time: an open list or panel, a picked part, the search, then the window."] = "Escape в конфигураторе идёт по шагу: открытый список или панель, выбранная часть, поиск, затем окно.", -- draft
 -- stale: ["Escape in the configurator goes one step at a time; its side list starts with Home and has a thin scroll bar."] = "Escape в конфигураторе идёт по шагу; боковой список начинается с «Главной» и имеет тонкую полосу прокрутки.", -- draft
@@ -3437,6 +3635,7 @@ Lang:Add("ruRU", {
 -- stale: ["Fade: Action Bar 8"] = "Угасание: панель команд 8", -- draft
 -- stale: ["Fade: Stance & Pet Bar"] = "Угасание: панель стоек и питомца", -- draft
 -- stale: ["Fading"] = "Угасание", -- draft
+-- stale: ["Fan: up, left and right"] = "Веер: вверх, влево и вправо", -- draft
 -- stale: ["Features"] = "Функции", -- draft
 -- stale: ["Features are off: switch them on in /mello."] = "Функции выключены: включите их в /mello.", -- draft
 -- stale: ["Features on: %s"] = "Включённые функции: %s", -- draft
@@ -3444,8 +3643,11 @@ Lang:Add("ruRU", {
 -- stale: ["Features stay off; switch them on in /mello any time"] = "Функции остаются выключены; включите их в /mello в любое время", -- draft
 -- stale: ["Fewer empty places: tiny tabs joined, Dungeon Info now on Map, windows without settings unlisted; empty bars show slots."] = "Меньше пустых мест: крошечные вкладки объединены, «Сведения о подземельях» теперь в «Карте», окна без настроек убраны; пустые панели показывают ячейки.", -- draft
 -- stale: ["Fewer empty places: tiny tabs joined, windows without settings unlisted; empty bars show their slots while you set up."] = "Меньше пустых мест: крошечные вкладки объединены, окна без настроек убраны из списка; пустые панели показывают ячейки, пока вы настраиваете.", -- draft
+-- stale: ["Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies."] = "История боёв: вкладки Получено и Смерти, а в «Ещё» — поглощения, прерывания, рассеивания, избегаемый урон и урон по противникам.", -- draft
+-- stale: ["Fight History: click anyone for their spells, and see who died, to what, and what hit them."] = "История боёв: щёлкните любого, чтобы увидеть его заклинания, и кто погиб, от чего и что по нему попало.", -- draft
 -- stale: ["Fill texture for every bar whose own Bar Texture is Shared (each sits with its bars, on their own page). Custom files go into MelloUI\\Media\\Textures and are listed in Media\\CustomTextures.lua."] = "Текстура заливки каждой полосы, у которой собственная «Текстура полос» — «Общая» (каждая находится рядом со своими полосами, на их странице). Свои файлы кладите в MelloUI\\Media\\Textures и перечисляйте в Media\\CustomTextures.lua.", -- draft
 -- stale: ["Fixed (Oldschool): popups that ask you to type, such as renaming a hunter pet, show their text box again."] = "Исправлено (Oldschool): окна, где нужно ввести текст, например переименование питомца охотника, снова показывают поле ввода.", -- draft
+-- stale: ["Fixed a Lua error from the game's party frames at login (mask textures)."] = "Исправлена ошибка Lua рамок группы игры при входе (текстуры масок).", -- draft
 -- stale: ["Fixed: Holy Nova and Prayer of Mending show their heal effect on your party frames, at every rank."] = "Исправлено: Кольцо света и Молитва восстановления показывают эффект исцеления на рамках группы, на любом ранге.", -- draft
 -- stale: ["Fixed: Holy Nova, Prayer of Mending, Holy Shock, Earth Shield and Healing Rain show their heal effect, at every rank."] = "Исправлено: Кольцо света, Молитва восстановления, Шок небес, Щит земли и Целительный ливень показывают эффект исцеления на любом ранге.", -- draft
 -- stale: ["Fixed: Holy Shock, Earth Shield and Healing Rain show theirs too; Holy Shock cast at an enemy shows nothing on your frame."] = "Исправлено: Шок небес, Щит земли и Целительный ливень тоже показывают свой; Шок небес по врагу ничего не показывает на вашей рамке.", -- draft
@@ -3468,6 +3670,7 @@ Lang:Add("ruRU", {
 -- stale: ["Fixed: on Oldschool's frames the power bar keeps a small gap under the health bar, and the target's lines up with it."] = "Исправлено: на рамках Oldschool полоса ресурса держит небольшой зазор под полосой здоровья, а у цели она выровнена по ней.", -- draft
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "Исправлено: рамки группы, рейда и другие рамки теперь показывают пустые полосы здоровья и ресурса у мёртвых игроков и духов.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "Исправлено: метки квестодателей на карте MelloUI больше не выглядят растянутыми жёлтыми пятнами.", -- draft
+-- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Исправлено: напоминания, виджеты и кнопки услуг под миникартой подсвечиваются в полный размер и своей формой, а подсветка рамок рейда при наведении снова совпадает с рамкой.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "Исправлено: вкладки рюкзака и сумки для реагентов рядом с окном сумок снова показывают свои значки.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "Исправлено: настройка «Имена» теперь работает в минимальном виде чата и в окне шёпота.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "Исправлено: мировой маркер на шаге гида рядом с вами; классовые задания в списке заданий; качество предметов и повторяющиеся боссы в «Сведениях о подземельях».", -- draft
@@ -3487,9 +3690,12 @@ Lang:Add("ruRU", {
 -- stale: ["Frames: Hide Heal Numbers on your portrait; party: Flip Horizontally, Mouseover Highlight, raid frames wear Raid's look and stay in place when you switch."] = "Рамки: «Скрыть числа исцеления» на портрете; группа: «Отразить по горизонтали», «Подсветка при наведении», рамки рейда носят облик «Рейда» и остаются на месте при смене.", -- draft
 -- stale: ["Frames: Hide Heal Numbers on your portrait; party: Flip Horizontally, Mouseover Highlight, the meter's numbers in a tab on each frame, Raid's look in raid frames."] = "Рамки: «Скрыть числа исцеления» на портрете; группа: «Отразить по горизонтали», «Подсветка при наведении», числа измерителя во вкладке у каждой рамки, облик «Рейда» у рамок рейда.", -- draft
 -- stale: ["Frames: Hide Heal Numbers on your portrait; the meter's numbers in a tab on your frame and each party frame; party: Flip, Mouseover Highlight, Raid's look in raid frames."] = "Рамки: «Скрыть числа исцеления» на портрете; числа измерителя во вкладке у вашей рамки и у каждой рамки группы; группа: «Отразить», «Подсветка при наведении», облик «Рейда» у рамок рейда.", -- draft
+-- stale: ["French: many more settings and messages are translated (thanks to woofix)."] = "Французский: переведено гораздо больше настроек и сообщений (спасибо woofix).", -- draft
 -- stale: ["Fresh start"] = "С чистого листа", -- draft
+-- stale: ["Friendly nameplates: Hide At Full Health shows only the name until they are hurt."] = "Дружественные индикаторы здоровья: «Скрывать при полном здоровье» показывает только имя, пока они не ранены.", -- draft
 -- stale: ["Full experience"] = "Полный набор", -- draft
 -- stale: ["Game menu"] = "Меню игры", -- draft
+-- stale: ["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2: у каждой руды и каждой травы теперь свой значок на карте и миникарте.", -- draft
 -- stale: ["GatherMate2: its herbs, veins, fishing pools and treasures in MelloUI's own icons, on the map and the minimap."] = "GatherMate2: его травы, жилы, косяки рыбы и сокровища в собственных значках MelloUI, на карте и миникарте.", -- draft
 -- stale: ["Give every chat window the same background opacity, kept in your profile. Off, each window keeps the opacity set in its tab's menu."] = "Даёт каждому окну чата одинаковую непрозрачность фона, хранимую в вашем профиле. Выкл.: каждое окно сохраняет непрозрачность, заданную в меню его вкладки.", -- draft
 -- stale: ["Glowing Bars now lights MelloUI's own action bars and stance bar in every skin, instead of the hidden game bars underneath."] = "Glowing Bars теперь подсвечивает собственные панели команд и панель стоек MelloUI в любом облике, а не скрытые под ними панели игры.", -- draft
@@ -3523,6 +3729,7 @@ Lang:Add("ruRU", {
 -- stale: ["Hides the red flash around unit frames in combat."] = "Скрывает красную вспышку вокруг рамок юнитов в бою.", -- draft
 -- stale: ["Hold it as you talk to a giver to see its dialog as usual: nothing is accepted or handed in there."] = "Удерживайте её, разговаривая с тем, кто даёт задание, чтобы увидеть диалог как обычно: там ничего не принимается и не сдаётся.", -- draft
 -- stale: ["Home latency in milliseconds."] = "Домашняя задержка в миллисекундах.", -- draft
+-- stale: ["Home: a What's new line with an arrow opens the setting it is about. Back to Home brings you back."] = "Главная: строка «Что нового» со стрелкой открывает настройку, о которой в ней говорится. «Назад: Главная» возвращает обратно.", -- draft
 -- stale: ["How a character's name is written, everywhere at once: the player, target, focus, pet, party and raid frames, the nameplates, the chat and whisper windows, and the name over your own head (the game's own setting for it: only First name leaves out the surname there). A character with no surname shows the name it has; in the chat the name is still a link to the player. Names over other players' heads without a nameplate are the engine's and have no setting."] = "Как пишется имя персонажа, везде сразу: рамки игрока, цели, фокуса, питомца, группы и рейда, индикаторы здоровья, окна чата и шёпота и имя над вашей головой (собственная настройка игры: фамилию там опускает только «Имя»). Персонаж без фамилии показывает то имя, что есть; в чате имя по-прежнему ссылка на игрока. Имена над другими игроками без индикатора здоровья рисует движок, настройки для них нет.", -- draft
 -- stale: ["How big the Big Cooldowns' icons above the health bar are. Their seconds keep the display's text size."] = "Насколько велики значки «Крупных способностей» над полосой здоровья. Их секунды сохраняют размер текста дисплея.", -- draft
 -- stale: ["How big the item slots are (37 is the game's own size)."] = "Насколько велики ячейки предметов (37 — размер игры).", -- draft
@@ -3562,6 +3769,7 @@ Lang:Add("ruRU", {
 -- stale: ["How the parchment looks wherever it shows: the sheets switched on below, and the quest log, quest and spell book pages. Burnt paper: warm paper with burnt edges, big pages with curled corners. Classic vellum: the vellum with painted brush-stroke edges from before 0.20.1."] = "Как выглядит пергамент везде, где он показан: листы, включённые ниже, и страницы журнала заданий, заданий и книги заклинаний. Обожжённая бумага: тёплая бумага с обожжёнными краями, большие страницы с загнутыми углами. Классический пергамент: пергамент с краями, нарисованными кистью, как до 0.20.1.", -- draft
 -- stale: ["How the raid's frames are grouped: by raid group (1 to 8), by role, by class, or one list."] = "Как группируются рамки рейда: по группе рейда (1–8), по роли, по классу или одним списком.", -- draft
 -- stale: ["How the route is drawn on the world map and the minimap: red beads in gold rings, one pale gold line, or short pale gold dashes. The destination is a flag in a gold ring either way."] = "Как рисуется маршрут на карте мира и мини-карте: красные бусины в золотых кольцах, одна бледно-золотая линия или короткие бледно-золотые штрихи. Цель в любом случае — флаг в золотом кольце.", -- draft
+-- stale: ["How the text around your character is shown. Game: the game's own. Lanes: damage taken left, healing right. Feed: one column over your portrait. Classic: one stream over your head."] = "Как показан текст вокруг персонажа. Игра: игровой. Дорожки: полученный урон слева, исцеление справа. Лента: колонка над портретом. Классика: поток над головой.", -- draft
 -- stale: ["How the value is written."] = "Как записывается значение.", -- draft
 -- stale: ["How thick your share is on the race bar's line (its pins and labels keep their size). Also in Edit Layout: right-click the race bar."] = "Насколько толста ваша доля на линии полосы гонки (её метки и подписи сохраняют размер). Также в «Изменить раскладку»: правый щелчок по полосе гонки.", -- draft
 -- stale: ["How wide the bars are; the weapon's rim hangs left of them and the seconds right of them. Also in Edit Layout (right-click a bar there)."] = "Насколько широки полосы; ободок оружия висит слева от них, секунды — справа. Также в «Изменить раскладку» (правый щелчок по полосе там).", -- draft
@@ -3569,6 +3777,7 @@ Lang:Add("ruRU", {
 -- stale: ["How wide the map is. The round map is as tall as it is wide, and its painted ring grows and shrinks with it. The square map's border and the zone name keep their size, the Services buttons too (smaller only on a map too narrow for them), and the Quest Tracker under the map follows its width. Edit Mode's minimap Size no longer sizes the map while the Minimap Kit is on."] = "Насколько широка карта. Круглая карта столь же высока, сколь широка, и её рисованное кольцо растёт и сжимается вместе с ней. Рамка квадратной карты и название зоны сохраняют размер, кнопки «Услуг» тоже (меньше только на слишком узкой для них карте), а отслеживание заданий под картой следует её ширине. «Размер» мини-карты в режиме редактирования больше не задаёт размер карты, пока включён набор мини-карты.", -- draft
 -- stale: ["How wide the race bar is. Also in Edit Layout: right-click the race bar."] = "Насколько широка полоса гонки. Также в «Изменить раскладку»: правый щелчок по полосе гонки.", -- draft
 -- stale: ["How wide the tracker is when it does not match the minimap's width (at least 60). Edit Mode's: as wide as the game's tracker. The grip in its bottom-left corner sets width and height by dragging (only the height while it matches the minimap)."] = "Ширина отслеживания, когда оно не повторяет ширину мини-карты (не меньше 60). «Из режима редактирования»: как ширина отслеживания игры. Ручка в левом нижнем углу задаёт ширину и высоту перетаскиванием (только высоту, пока оно повторяет мини-карту).", -- draft
+-- stale: ["How your damage numbers over enemies look. Game: the game's own. Rise, Beside, Fan or Stack: MelloUI's, shown solo; in a group the game's show."] = "Как выглядят ваши числа урона над противниками. Игра: игровые. Подъём, Сбоку, Веер или Стопка: числа MelloUI в одиночной игре; в группе — игровые.", -- draft
 -- stale: ["How your heals look. By Class: Holy for priests and paladins, Nature for druids, Water for shamans (Holy for anyone else). Water: water circles your cast bar, a winding stream throws off droplets, a splash lands; a shield is a water bubble, a heal to full a geyser. Holy: gold sparks spiral into your spell's icon, a gold comet flies, a white flash and a burst of rays land, rune marks linger round the frame. Nature: green and gold ribbons circle your cast bar, ribbons fly shedding leaves, leaves burst and rise. Quiet: your cast bar's fill glows, a thin thread of light flies, the frame's border flares. Each kind lands its own way in each look: a heal over time sinks in, a shield wraps the frame in a barrier, protection puts a crest over it, a heal to full raises a column of light, a resurrection lights the fallen one's frame."] = "Как выглядит ваше исцеление. «По классу»: «Свет» для жрецов и паладинов, «Природа» для друидов, «Вода» для шаманов («Свет» для остальных). «Вода»: вода кружит у индикатора заклинаний, извилистый поток роняет капли, приземляется всплеск; щит — водяной пузырь, полное исцеление — гейзер. «Свет»: золотые искры спиралью уходят в значок заклинания, летит золотая комета, приземляются белая вспышка и всплеск лучей, руны задерживаются вокруг рамки. «Природа»: зелёные и золотые ленты кружат у индикатора заклинаний, ленты летят, роняя листья, листья взрываются и поднимаются. «Тихо»: заливка индикатора заклинаний светится, летит тонкая нить света, рамка вспыхивает. Каждый вид приземляется по-своему в каждом облике: периодическое исцеление впитывается, щит окутывает рамку барьером, защита ставит над ней герб, полное исцеление поднимает столб света, воскрешение озаряет рамку павшего.", -- draft
 -- stale: ["Icon frames and bar backgrounds of the Essential, Utility and Buff cooldown viewers."] = "Рамки значков и фон полос у окон основных, вспомогательных способностей и положительных эффектов.", -- draft
 -- stale: ["Icons stay smooth and sharp at every size and UI scale: each one is drawn from a copy made for its size on your screen."] = "Значки остаются гладкими и чёткими при любом размере и масштабе: каждый рисуется из копии под его размер на экране.", -- draft
@@ -3630,35 +3839,62 @@ Lang:Add("ruRU", {
 -- stale: ["Load all of the reskin's artwork during the loading screen, so a window opened for the first time after a reload shows its art at once instead of a moment later. Keeps about 13 MB of artwork in memory for the whole session, including for windows you never open. Off: each piece loads the first time a window needs it."] = "Загружает всю графику облика во время экрана загрузки, чтобы окно, впервые открытое после перезагрузки, сразу показывало оформление, а не мгновением позже. Держит около 13 МБ графики в памяти всю сессию, в том числе для окон, которые вы никогда не открываете. Выкл.: каждая часть загружается, когда она впервые нужна окну.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen."] = "Профиль, сделанный для другого экрана, при загрузке предлагает Подогнать под этот экран.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen; Gains keeps its place on a wide screen."] = "Профиль для другого экрана предлагает «Подогнать под этот экран»; «Получено» остаётся на месте на широком экране.", -- draft
+-- stale: ["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Выход из игры с Route стал быстрее: пройденный путь сохраняется и добавляется к дорогам Route в следующий раз.", -- draft
 -- stale: ["Loot All Key: one key takes everything from the loot window (Windows > Loot windows)."] = "Клавиша «Забрать всё»: одна клавиша забирает всё из окна добычи (Окна > Окна добычи).", -- draft
 -- stale: ["Loot rolls in a window of their own: every pick and number, and the item flies to the winner."] = "Розыгрыши добычи в отдельном окне: каждый выбор и каждое число, а предмет летит к победителю.", -- draft
+-- stale: ["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur: пока его свечение включено, блики сбора «Искр добычи» уступают ему место.", -- draft
 -- stale: ["Made-up members where your party frames stand, this list's indicators on them, until the preview ends. Out of combat only."] = "Выдуманные участники там, где ваши рамки группы, с индикаторами этого списка, до конца предпросмотра. Только вне боя.", -- draft
 -- stale: ["Made-up members where your raid frames stand, your indicators on them, until the preview ends. Out of combat only."] = "Выдуманные участники там, где ваши рамки рейда, с вашими индикаторами, до конца предпросмотра. Только вне боя.", -- draft
 -- stale: ["Mail Recipients: a button beside the mailbox's To field lists your characters and your Battle.net friends' characters; a click fills in the name."] = "Получатели почты: кнопка рядом с полем «Кому» у почтового ящика показывает ваших персонажей и персонажей друзей Battle.net; щелчок вписывает имя.", -- draft
+-- stale: ["Mail Recipients: deleted characters leave the list by themselves, and an unknown class is a ? you can click, not a white name."] = "Mail Recipients: удалённые персонажи сами уходят из списка, а неизвестный класс теперь знак «?», по которому можно щёлкнуть, а не белое имя.", -- draft
 -- stale: ["Mail Recipients: no realm behind your own characters any more when the game names none."] = "Получатели почты: больше никакого игрового мира за вашими персонажами, когда игра его не называет.", -- draft
+-- stale: ["Mail Recipients: redone. Groups of your own, your characters' professions, Recent, and a search as you type in To."] = "Mail Recipients: переделано. Свои группы, профессии ваших персонажей, «Недавние» и поиск по мере ввода в поле «Кому».", -- draft
 -- stale: ["Mail Recipients: the button beside To opens a list beside the Send Mail window. Friends unfold their characters in place, and it stays open or closed as you left it."] = "Получатели почты: кнопка рядом с полем «Кому» открывает список рядом с окном отправки письма. Персонажи друга раскрываются на месте, а список остаётся открытым или закрытым, как вы его оставили.", -- draft
 -- stale: ["Mail: an empty subject takes the name of the first item you attach."] = "Почта: пустая тема получает название первого вложенного предмета.", -- draft
 -- stale: ["Mana, rage, energy and focus you gain (+12 Rage)."] = "Мана, ярость, энергия и концентрация, которые вы получаете (+12 ярости).", -- draft
+-- stale: ["ManaRise: its mana, rage and energy fill now shows on MelloUI's action bars."] = "ManaRise: заполнение маной, яростью и энергией теперь видно на панелях команд MelloUI.", -- draft
+-- stale: ["Map and minimap without Questie: your quests show the game's own areas and points, in MelloUI's look."] = "Карта и миникарта без Questie: ваши задания показывают области и точки самой игры в стиле MelloUI.", -- draft
 -- stale: ["Map with Questie: Shift over a quest icon opens its full tooltip at once, and letting go folds it again."] = "Карта с Questie: Shift над значком задания сразу раскрывает полную подсказку, а если отпустить, сворачивает её снова.", -- draft
 -- stale: ["Map with a controller: the D-pad reaches the buttons beside the quest list, Marker on your pin removes it, the crosshair is faster, and the mouse on its X closes the game's map too."] = "Карта с контроллером: крестовина достаёт до кнопок рядом со списком заданий, «Метка» на вашей метке убирает её, перекрестье движется быстрее, а закрытие карты мышью закрывает и карту игры.", -- draft
 -- stale: ["Map's quest log: Show on a quest with no place on the map, such as a crafting writ, says so instead of doing nothing."] = "Журнал заданий карты: «Показывать» для задания без места на карте, например ремесленного заказа, теперь сообщает об этом, а не молчит.", -- draft
 -- stale: ["Map's quest log: a tracked box on each zone and an All quests box put many quests in the Quest Tracker at once."] = "Журнал заданий карты: флажок у каждой зоны и флажок «Все задания» сразу добавляют много заданий в отслеживание.", -- draft
+-- stale: ["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "Карта: Калимдор, Восточные королевства и остров Зефрас заново нарисованы по самому миру игры, чёткие при любом масштабе.", -- draft
 -- stale: ["Map: Krol'dok Stronghold's entrance (levels 40-45) shows in the Riverglades, at the cave west of the fortress, and Route takes you there."] = "Карта: вход в Крепость Крол'док (уровни 40-45) показан в Лесоречье, у пещеры к западу от крепости, и Route ведёт вас туда.", -- draft
+-- stale: ["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "Карта: «Только отслеживаемые задания» и «Только выбранное задание» сразу меняют открытую карту.", -- draft
+-- stale: ["Map: Painted map on the map's layers page brings back the game's map art."] = "Карта: «Нарисованная карта» на странице слоёв карты возвращает рисунок карты из игры.", -- draft
 -- stale: ["Map: Questie's flight master icons stay hidden while the map's Flight masters layer shows MelloUI's own."] = "Карта: значки распорядителей полётов Questie скрыты, пока слой карты «Распорядители полётов» показывает собственные значки MelloUI.", -- draft
+-- stale: ["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "Карта: остров Зефрас парит в облаках, плавное масштабирование, больше дорог и троп, болотная вода тёмная, как в игре, стены, шатры, хижины и руины вблизи.", -- draft
 -- stale: ["Map: a Fog Of War option keeps the places you haven't explored hidden on the map, as on the game's own world map, until you walk there."] = "Карта: параметр «Туман войны» скрывает на карте неисследованные места, как на карте мира в игре, пока вы туда не дойдёте.", -- draft
 -- stale: ["Map: a Map Coordinates option shows your coordinates in the line under the map, and the mouse's while it is over the map."] = "Карта: параметр «Координаты на карте» показывает ваши координаты в строке под картой и координаты курсора, пока он над картой.", -- draft
+-- stale: ["Map: a Rares switch in Map Layers for the rares of HandyNotes plugins."] = "Карта: переключатель «Редкие» в слоях карты для редких существ из плагинов HandyNotes.", -- draft
+-- stale: ["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "Карта: подсказка корабля показывает, насколько может ошибаться его время. Менее точное время больше не заменяет лучшее.", -- draft
+-- stale: ["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "Карта: время кораблей и дирижаблей становится точнее, чем больше людей на них ездит, а измеренный круг сохраняется навсегда.", -- draft
+-- stale: ["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "Карта: линии кораблей — короткие начала от каждой пристани. Наведите на пристань, чтобы увидеть маршруты целиком.", -- draft
+-- stale: ["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "Карта: корабли и дирижабли там, где они должны быть сейчас, по твоим поездкам и данным других игроков MelloUI, с расписанием у причалов.", -- draft
+-- stale: ["Map: chests show MelloUI's chest icon alone, like the rares, from HandyNotes plugins too."] = "Карта: сундуки показаны одним значком сундука MelloUI, как и редкие существа, в том числе из плагинов HandyNotes.", -- draft
 -- stale: ["Map: drag the grip in its bottom-right corner to size the map (the quest log beside it keeps its size), and drag its title bar to move it, no Edit Layout needed."] = "Карта: потяните за уголок в правом нижнем углу, чтобы изменить размер карты (журнал заданий рядом сохраняет свой размер), и перетащите заголовок, чтобы переместить её, без редактора раскладки.", -- draft
+-- stale: ["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "Карта: показываются все входы подземелья, например боковой вход в Ульдаман.", -- draft
+-- stale: ["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "Карта: меньше меток при отдалении, метки больше не громоздятся друг на друга, услуги города собраны в одну.", -- draft
+-- stale: ["Map: flight masters no longer show twice with HandyNotes: WoW Forever."] = "Карта: распорядители полётов больше не показываются дважды с HandyNotes: WoW Forever.", -- draft
+-- stale: ["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "Карта: удерживайте Shift над целью задания, чтобы увидеть подробности, уровень, кому сдать и цепочку, как у значков Questie.", -- draft
+-- stale: ["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "Карта: на поле боя его базы, башни и лагеря показывают, кто ими владеет, как на карте самой игры.", -- draft
 -- stale: ["Map: inside a battleground, the map shows you, your group and the battleground's flags."] = "Карта: на поле боя карта показывает вас, вашу группу и флаги поля боя.", -- draft
+-- stale: ["Map: on a battleground's map, hover a group member's dot to see their name."] = "Карта: на карте поля боя наведите курсор на точку участника группы, чтобы увидеть его имя.", -- draft
 -- stale: ["Map: quest areas that touch now show one outline instead of a stack of rings; each objective keeps its marks where it is done, and hovering a mark shows its own area inside."] = "Карта: соприкасающиеся области заданий теперь показываются одним контуром вместо стопки колец; отметки каждой цели остаются там, где она выполняется, а при наведении на отметку внутри видна её собственная область.", -- draft
+-- stale: ["Map: quests Questie has no places for show the game's own quest area and marker, in MelloUI's look."] = "Карта: задания, для которых у Questie нет мест, показывают область задания и метку самой игры в стиле MelloUI.", -- draft
+-- stale: ["Map: spirit healers on the map and the minimap (Map Layers > Travel)."] = "Карта: целители душ на карте и миникарте (Слои карты > Путешествия).", -- draft
 -- stale: ["Map: the first time you open the map after logging in, it shows your current zone (a city's own map in a city) instead of the whole world."] = "Карта: при первом открытии карты после входа в игру она показывает вашу текущую зону (в городе — его собственную карту), а не весь мир.", -- draft
 -- stale: ["Map: the land between zones is painted in, Ahn'Qiraj and west of Dun Morogh among it; coastal zones reach the coast."] = "Карта: земли между зонами дорисованы, включая Ан'Киродж и запад Дун Морога; прибрежные зоны доходят до берега.", -- draft
 -- stale: ["Map: the painted map stays as you zoom in; the minimap ground only fades in over it up close. The wheel zooms smoothly, and a drag glides on."] = "Карта: рисованная карта остаётся при приближении; земля мини-карты проступает поверх лишь вблизи. Колесо приближает плавно, а перетаскивание продолжает скользить.", -- draft
+-- stale: ["Map: water in its true colours, waves rolling in, cave entrances marked."] = "Карта: вода в своих настоящих цветах, набегающие волны, отмеченные входы в пещеры.", -- draft
+-- stale: ["Map: with MelloUI's map off, the game's world map shows MelloUI's quest areas without Questie too."] = "Карта: при выключенной карте MelloUI карта мира игры тоже показывает области заданий MelloUI без Questie.", -- draft
 -- stale: ["Map: with Questie installed, its objective icons (swords, sacks ...) no longer show over MelloUI's quest areas and marks; MelloUI now knows Questie's icons by their kind, not their picture."] = "Карта: если установлен Questie, его значки целей (мечи, мешки ...) больше не показываются поверх собственных областей и отметок заданий MelloUI; теперь MelloUI узнаёт значки Questie по их виду, а не по картинке.", -- draft
 -- stale: ["Map: with Questie, its quest ! and ? on MelloUI's map are bigger and follow the Icon Size slider, and a click near one starts the route there."] = "Карта: с Questie его значки заданий ! и ? на карте MelloUI стали крупнее и следуют ползунку «Размер значков», а щелчок рядом со значком прокладывает маршрут к нему.", -- draft
 -- stale: ["Map: with RareScanner and a HandyNotes plugin that also marks rares, a rare is no longer marked twice. RareScanner's mark is the one, on MelloUI's map and the minimap."] = "Карта: с RareScanner и плагином HandyNotes, который тоже отмечает редких существ, редкое существо больше не отмечается дважды. Остаётся метка RareScanner — на карте MelloUI и на миникарте.", -- draft
 -- stale: ["Map: with RareScanner installed, its rares, treasures and events show on MelloUI's map as MelloUI's icons on a plate; the rim shows if you just saw one, haven't found it yet or are done."] = "Карта: если установлен RareScanner, его редкие существа, сокровища и события показываются на карте MelloUI значками MelloUI на плашке; ободок показывает, видели ли вы его только что, ещё не нашли или уже закончили.", -- draft
 -- stale: ["Map: without RareScanner, a HandyNotes plugin's rares wear MelloUI's rare seal too, on the map and the minimap."] = "Карта: без RareScanner редкие существа плагина HandyNotes тоже получают печать редких существ MelloUI — на карте и на миникарте.", -- draft
 -- stale: ["Map: your quest log and the Quest List beside it (L), search, a pin to share in chat, layer switches; Questie, HandyNotes and GatherMate2 pins on it too."] = "Карта: журнал заданий и «Список заданий» рядом (L), поиск, метка, которой можно поделиться в чате, переключатели слоёв; метки Questie, HandyNotes и GatherMate2 тоже на ней.", -- draft
+-- stale: ["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "Карта: названия зон мелкими заглавными с мягким свечением, уровни мелко под ними.", -- draft
 -- stale: ["Maps and Route: the entrance of Excavation Site: Wetlands now sits at the dwarves' dig camp east of Whelgar's Excavation Site, where its portal stands."] = "Карты и маршрут: вход в Excavation Site: Wetlands теперь в лагере раскопок дворфов к востоку от раскопок Вельгара, где стоит его портал.", -- draft
 -- stale: ["Maps: quest givers and turn-ins in Stormwind, Light's Hope Chapel, Lakeshire and Mulgore now sit where they stand (Sprite Jumpsprocket in the Dwarven District), as the route shows."] = "Карты: те, кто выдаёт и принимает задания в Штормграде, часовне Последней Надежды, Озёрном крае и Мулгоре, теперь отмечены там, где они стоят (Sprite Jumpsprocket в Квартале Дворфов), как показывает маршрут.", -- draft
 -- stale: ["Mark every known quest giver on the zone map with a ! or ? coloured by what you can do there. Hover for the quests, click to track the giver. The List tab's choices apply to the pins too: where quests start (for quests not taken yet), the other faction's and other classes' quests, the levels above yours, and Events (a holiday's givers show while the list shows Events or the quest is in your log)."] = "Отмечает каждого известного дающего задания на карте зоны знаком ! или ?, окрашенным по тому, что вы можете там сделать. Наведите, чтобы увидеть задания, щёлкните, чтобы отслеживать. Выбор на вкладке «Список» действует и на метки: где начинаются задания (для ещё не взятых), задания другой фракции и других классов, уровни выше вашего и «События» (дающие задания праздника видны, пока список показывает «События» или задание в журнале).", -- draft
@@ -3673,6 +3909,7 @@ Lang:Add("ruRU", {
 -- stale: ["Mello's modules and their settings"] = "Модули Mello и их настройки", -- draft
 -- stale: ["MelloUI is free for everyone and always will be. These are the people who help keep it going. Thank you, all of you!"] = "MelloUI бесплатен для всех и всегда будет бесплатным. Это люди, которые помогают ему развиваться. Спасибо вам всем!", -- draft
 -- stale: ["MelloUI is set up."] = "MelloUI настроен.", -- draft
+-- stale: ["MelloUI keeps the game's option Show Quest POIs & Blobs on while its quest marks are on: the game gives all quest places only with it."] = "MelloUI держит игровую настройку Show Quest POIs & Blobs включённой, пока включены её метки заданий: только с ней игра сообщает все места заданий.", -- draft
 -- stale: ["MelloUI's Quest Tracker on a parchment sheet, its text in dark ink. Works with the reskin on or off."] = "Отслеживание заданий MelloUI на листе пергамента, текст тёмными чернилами. Работает с включённым или выключенным обликом.", -- draft
 -- stale: ["MelloUI's Quest Tracker. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Отслеживание заданий MelloUI. «Всегда»: никогда не гаснет. «В бою»: гаснет вне боя, возвращается в бою. «При наведении»: погашена всё время, видна, пока вы на неё указываете.", -- draft
 -- stale: ["MelloUI's additions to the game's nameplates: the large CC icon, quest markers, the threat line, combo points and name shading."] = "Дополнения MelloUI к индикаторам здоровья: большой значок контроля, метки заданий, линия угрозы, приёмы серии и тень имён.", -- draft
@@ -3688,7 +3925,9 @@ Lang:Add("ruRU", {
 -- stale: ["MelloUI's windows show Cyrillic, Chinese and Korean names in the game's letters instead of boxes; buttons grow to fit a longer label."] = "Окна MelloUI показывают кириллические, китайские и корейские имена буквами игры, а не квадратиками; кнопки растут под более длинную подпись.", -- draft
 -- stale: ["Micro menu: moved to a place of its own, it no longer jumps back (after a vehicle, or when the action bar shows again), and its Edit Layout size now applies to the buttons."] = "Микроменю: перенесённое на своё место, оно больше не прыгает обратно (после транспорта или когда снова появляется панель действий), а его размер из редактора макета теперь применяется к кнопкам.", -- draft
 -- stale: ["Mind Control and other possessions: the pet bar with the controlled creature's abilities stays on screen."] = "Контроль над разумом и другие виды одержимости: панель питомца со способностями подчинённого существа остаётся на экране.", -- draft
+-- stale: ["Minimap Square Border"] = "Квадратная рамка мини-карты", -- draft
 -- stale: ["Minimap ring, zone text header, day/night indicator frame, tracking, calendar, zoom and addon buttons."] = "Кольцо мини-карты, заголовок названия зоны, рамка индикатора дня/ночи, отслеживание, календарь, масштаб и кнопки модификаций.", -- draft
+-- stale: ["Minimap without Questie: the game's blue quest circles give way to MelloUI's marks."] = "Миникарта без Questie: синие круги заданий игры уступают место меткам MelloUI.", -- draft
 -- stale: ["Minimap: RareScanner's icons on the minimap wear the same look."] = "Мини-карта: значки RareScanner на мини-карте выглядят так же.", -- draft
 -- stale: ["Minimap: a Minimap Coordinates option shows your coordinates under the minimap, and the mouse's in gold while it is over the minimap. It takes the place of Hide Minimap Coordinates."] = "Мини-карта: параметр «Координаты мини-карты» показывает ваши координаты под мини-картой и координаты курсора золотым цветом, пока он над мини-картой. Он заменяет «Скрыть координаты мини-карты».", -- draft
 -- stale: ["Minimap: quest areas that touch show one outline there too, and hovering a quest mark lifts it and shows its own area, as on the map."] = "Мини-карта: соприкасающиеся области заданий и там показываются одним контуром, а при наведении на отметку задания она приподнимается и показывает свою область, как на карте.", -- draft
@@ -3704,6 +3943,9 @@ Lang:Add("ruRU", {
 -- stale: ["Move the chat input box above the chat window and its tabs instead of below it."] = "Ставит поле ввода чата над окном чата и его вкладками, а не под ними.", -- draft
 -- stale: ["Move the crowd-control icon from the right side of the nameplate to above the name and enlarge it. Requires Blizzard's Crowd Control nameplate aura option to be on."] = "Переносит значок контроля с правой стороны индикатора здоровья наверх, над имя, и увеличивает его. Нужен включённый параметр Blizzard об эффектах контроля на индикаторах здоровья.", -- draft
 -- stale: ["Name and glow tweaks on the unit frames, the party's levels and the names' soft bands (they step aside where the reskin covers them)."] = "Доработки имён и подсветки на рамках, уровни группы и мягкие полосы имён (они отходят в сторону там, где их закрывает облик).", -- draft
+-- stale: ["Nameplate Designer: drag the health numbers anywhere on the plate, size them, or hide them."] = "Конструктор индикаторов: перетаскивайте числа здоровья в любое место индикатора, меняйте их размер или скрывайте их.", -- draft
+-- stale: ["Nameplate Designer: the health number and the percent move and size on their own, and the names have a size."] = "Конструктор индикаторов: число здоровья и процент перемещаются и меняют размер отдельно, а у имён есть размер.", -- draft
+-- stale: ["Nameplate Designer: the preview wears the look your plates wear, the Oldschool frame set and Dark Mode too."] = "Конструктор индикаторов: превью выглядит как ваши индикаторы, в том числе с набором рамок Oldschool и тёмным режимом.", -- draft
 -- stale: ["Nameplate Tweaks"] = "Доработки индикаторов", -- draft
 -- stale: ["Nameplate Tweaks is off: the game's own plate, none of MelloUI's parts on it."] = "Доработки индикаторов здоровья выключены: индикатор игры, без частей MelloUI.", -- draft
 -- stale: ["Nameplate health and cast bars in the kit."] = "Полосы здоровья и заклинаний индикаторов здоровья в наборе.", -- draft
@@ -3713,12 +3955,22 @@ Lang:Add("ruRU", {
 -- stale: ["Nameplates designer: drag the name, CC icon, quest icon and swing badge anywhere on the plate; parts sharing a spot are outlined red."] = "Конструктор индикаторов: перетаскивайте имя, значок контроля, значок задания и значок удара в любое место индикатора; элементы на одном месте обводятся красным.", -- draft
 -- stale: ["Nameplates designer: the elite icon is a part of its own to drag, size or hide; moving the raid marker no longer takes the elite icon and the enemy's buffs with it."] = "Конструктор индикаторов здоровья: значок элиты стал отдельной частью, которую можно перетащить, изменить в размере или скрыть; перемещение метки рейда больше не тянет за собой значок элиты и положительные эффекты противника.", -- draft
 -- stale: ["Nameplates designer: your plate size and the parts you placed stay after a /reload, on the plates already on screen too."] = "Конструктор индикаторов: размер индикаторов и расставленные вами части сохраняются после /reload, в том числе на индикаторах, которые уже на экране.", -- draft
+-- stale: ["Nameplates: Class Coloured Player Names. Players' names in their class colour, a switch each for enemy and friendly players."] = "Индикаторы здоровья: имена игроков в цвете класса. Имена игроков в цвете их класса, отдельный переключатель для врагов и для союзников.", -- draft
+-- stale: ["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "Индикаторы здоровья: у дружественных НИП и дружественных игроков свой предпросмотр, свои положения и размеры. Настройки вкладки «Враги» больше не меняют дружественные индикаторы.", -- draft
+-- stale: ["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "Индикаторы: «Размер текста здоровья» уменьшает числа здоровья, а «Процент рядом с полосой» оставляет число в полосе.", -- draft
 -- stale: ["Nameplates: Only My Debuffs for your debuffs on enemy nameplates (on by default)."] = "Индикаторы здоровья: «Только мои ослабления» для ваших ослаблений на вражеских индикаторах (включено по умолчанию).", -- draft
+-- stale: ["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Индикаторы здоровья: С питомцем показывает линию и цвета угрозы в одиночных боях, пока ваш питомец призван.", -- draft
+-- stale: ["Nameplates: a name hidden in the Nameplate Designer stays hidden on players shown by a short name too."] = "Индикаторы здоровья: имя, скрытое в конструкторе индикаторов, остаётся скрытым и у игроков с коротким именем.", -- draft
+-- stale: ["Nameplates: a targeted enemy player's name no longer shows twice over itself (first name over full name)."] = "Индикаторы здоровья: имя выбранного в цель вражеского игрока больше не отображается дважды поверх себя (имя поверх полного имени).", -- draft
+-- stale: ["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Индикаторы: дружеские индикаторы, показывающие только имя, больше не получают рамку индикатора при наведении.", -- draft
+-- stale: ["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Индикаторы здоровья: имена, скрытые для дружественных НИП, и имя вашего питомца тоже, остаются скрытыми после боя или воскрешения.", -- draft
 -- stale: ["Nameplates: the combo points can be moved with a horizontal and a vertical offset."] = "Индикаторы здоровья: приёмы серии можно сдвигать по горизонтали и по вертикали.", -- draft
 -- stale: ["Nameplates: the nameplate preview shows the enemy's name centred above the bar, as the plates do."] = "Индикаторы здоровья: в предпросмотре индикатора имя противника стоит по центру над полосой, как на самих индикаторах.", -- draft
 -- stale: ["Nameplates: the swing badge shows in the nameplate preview, with a Swing Badge Size setting from 50 to 200 %."] = "Индикаторы здоровья: значок удара показан в предпросмотре индикатора, его размер настраивается от 50 до 200 %.", -- draft
+-- stale: ["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "Индикаторы: значок удара встаёт за процентом, когда тот стоит рядом с полосой.", -- draft
 -- stale: ["Nameplates: your debuffs on enemy nameplates no longer show a clock sweep, and their numbers are coloured by the time left, red under 5 seconds."] = "Индикаторы здоровья: ваши ослабления на вражеских индикаторах больше не показывают часы, а их числа окрашиваются по оставшемуся времени, красным при менее 5 секунд.", -- draft
 -- stale: ["Names in chat"] = "Имена в чате", -- draft
+-- stale: ["Nearest Turn In no longer takes the navigation back from your own map pin, a guide's step or the way to your corpse."] = "«Ближайшая сдача» больше не перехватывает навигацию у вашей метки на карте, шага гайда и пути к вашему телу.", -- draft
 -- stale: ["New motion: Big Cooldowns, quest progress, Level Up, crits, combo points, reminders, the zone's name, reputation gains; Impact Effects reach your target frame."] = "Новое движение: большие восстановления, прогресс заданий, новый уровень, криты, приёмы серии, напоминания, название зоны, рост репутации; эффекты попаданий доходят до рамки цели.", -- draft
 -- stale: ["New power lights ahead of the bar, which grows into it; a big gain sparks at its edge (energy's steady ticks do not)."] = "Новый ресурс подсвечивается впереди полосы, и она дорастает до него; большое получение искрит на краю (ровные тики энергии — нет).", -- draft
 -- stale: ["New: Detach From Portrait on the Reminders page gives the reminder button its own place, moved in Edit Layout."] = "Новое: «Отделить от портрета» на странице «Напоминания» даёт кнопке напоминаний собственное место; перемещается в «Изменить раскладку».", -- draft
@@ -3726,6 +3978,7 @@ Lang:Add("ruRU", {
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "Новое: «Отдельные отрицательные эффекты» на странице положительных эффектов: у ваших отрицательных эффектов своё место и ряды.", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "Новое: переключатель панелей действий на странице «Панели».", -- draft
 -- stale: ["No Edit Mode change"] = "Без изменений в режиме редактирования", -- draft
+-- stale: ["No kind is ticked. Right-click the button to pick the kinds."] = "Ни один вид не отмечен. Щёлкните кнопку правой кнопкой, чтобы выбрать виды.", -- draft
 -- stale: ["No longer used: the swing timers have a round rim and a flat bar and wear no frame, so this changes nothing."] = "Больше не используется: у таймеров удара круглая окантовка и плоская полоса без рамки, так что это ничего не меняет.", -- draft
 -- stale: ["No names here yet. They show up with each MelloUI update."] = "Здесь пока нет имён. Они появляются с каждым обновлением MelloUI.", -- draft
 -- stale: ["No reskin, features on"] = "Без облика, функции включены", -- draft
@@ -3733,6 +3986,7 @@ Lang:Add("ruRU", {
 -- stale: ["Not with Attach To The Player Frame"] = "Не с креплением к рамке игрока", -- draft
 -- stale: ["Nudge the text down (negative) or up (positive)."] = "Сдвигает текст вниз (отрицательное) или вверх (положительное).", -- draft
 -- stale: ["Nudge the text left (negative) or right (positive) from where Blizzard places its own bar text."] = "Сдвигает текст влево (отрицательное) или вправо (положительное) от места, где Blizzard ставит собственный текст полосы.", -- draft
+-- stale: ["Numbers Over Enemies"] = "Числа над врагами", -- draft
 -- stale: ["Off Hand Bar"] = "Полоса левой руки", -- draft
 -- stale: ["Off-hand bar"] = "Полоса левой руки", -- draft
 -- stale: ["Oldschool party frames: the level badge and its border are drawn over the portrait's ring. The ring cut across the badge before."] = "Рамки группы в стиле Oldschool: значок уровня и его рамка рисуются поверх кольца портрета. Раньше кольцо проходило поверх значка.", -- draft
@@ -3741,6 +3995,7 @@ Lang:Add("ruRU", {
 -- stale: ["Oldschool's action bars keep their painted frames; Default's player frame stays sharp when scaled up."] = "Панели действий Oldschool сохраняют нарисованные рамки; рамка игрока Default остаётся чёткой при увеличении.", -- draft
 -- stale: ["Oldschool: new frames for the unit frames, cast bar, Personal Display, nameplates and chat, in three sets to pick from under Borders > Frame Set: Gilded Stone, Forged Iron and Carved Wood."] = "Oldschool: новые рамки для рамок юнитов, индикатора заклинаний, личного дисплея, индикаторов здоровья и чата — три набора на выбор в разделе Рамки > Набор рамок: Позолоченный камень, Кованое железо и Резное дерево.", -- draft
 -- stale: ["Oldschool: progress bars wear your Frame Set's own frame in place of the bracket with diamond caps, and list rows are calm lines on a dark ground in place of thick gold bars."] = "Олдскул: полосы прогресса носят рамку вашего Набора рамок вместо скобы с ромбами, а строки списков стали спокойными линиями на тёмном фоне вместо толстых золотых полос.", -- draft
+-- stale: ["Oldschool: the Borders tab is shorter. Nameplate Border and Level Orb are gone: your Frame Set draws both."] = "Oldschool: вкладка «Рамки» стала короче. «Рамка индикаторов здоровья» и «Сфера уровня» убраны: и то, и другое рисует ваш Набор рамок.", -- draft
 -- stale: ["Oldschool: the painted look no longer switches off after an update when CurseForge brings MelloUI before MelloUI_Oldschool; any Oldschool from the same 2.1 series fits."] = "Oldschool: рисованный вид больше не отключается после обновления, если CurseForge привозит MelloUI раньше MelloUI_Oldschool; подходит любой Oldschool из той же серии 2.1.", -- draft
 -- stale: ["Oldschool: the quest animations wear your Frame Set: the icon in the set's ring, the words on a plaque of the set's frame, in painted light."] = "Олдскул: анимации заданий носят ваш Набор рамок: значок в кольце набора, слова на табличке из его рамки, в нарисованном свете.", -- draft
 -- stale: ["On a quest's tooltip in the Quest List, name your other characters who have done the quest or have it in their quest log. A character is noted each time it logs out; /mello alts lists them and forgets a deleted one."] = "В подсказке задания в «Списке заданий» называет ваших других персонажей, выполнивших задание или имеющих его в журнале. Персонаж записывается при каждом выходе; /mello alts перечисляет их и забывает удалённого.", -- draft
@@ -3754,6 +4009,7 @@ Lang:Add("ruRU", {
 -- stale: ["One short line in the upper third of the screen when MelloUI has news for you: a route set or finished, a service remembered, a dungeon's quests listed. It fades after a few seconds. Move it in Edit Layout."] = "Одна короткая строка в верхней трети экрана, когда у MelloUI есть для вас новости: маршрут задан или пройден, услуга запомнена, задания подземелья перечислены. Она гаснет через несколько секунд. Переместите её в «Изменить раскладку».", -- draft
 -- stale: ["Only for the Dark background"] = "Только для «Тёмного» фона", -- draft
 -- stale: ["Only when attached to the frame"] = "Только при прикреплении к рамке", -- draft
+-- stale: ["Only while MelloUI draws Your Damage"] = "Только пока MelloUI рисует «Ваш урон»", -- draft
 -- stale: ["Only with the Minimal Chat View (Chat Tweaks on) or the painted chat (its Painted Skin, the reskin on)"] = "Только с «Минимальным» видом или рисованным чатом", -- draft
 -- stale: ["Only with the cast bars' Painted Skin"] = "Только с рисованным обликом индикаторов заклинаний", -- draft
 -- stale: ["Only with the unit frames' Painted Skin"] = "Только с рисованным обликом рамок", -- draft
@@ -3769,6 +4025,7 @@ Lang:Add("ruRU", {
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for all, icons and text untouched."] = "Параметры: описания короче и проще; «Угасание» перечисляет всё, что угасает (рамка фокуса, FPS тоже); «Тёмный режим»: одна яркость для всего, значки и текст не затронуты.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for the whole UI, icons and text untouched."] = "Настройки: короче и понятнее описания; «Затухание» перечисляет всё, что тускнеет (рамка фокуса, FPS тоже); тёмный режим: одна яркость для всего интерфейса, значки и текст не трогаются.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS); Dark Mode: one Brightness for all of MelloUI, all switches on its tab, new: Windows."] = "Параметры: описания короче и проще; «Угасание» перечисляет всё, что угасает (рамка фокуса, FPS); «Тёмный режим»: одна яркость для всего MelloUI, все переключатели на его вкладке, новое: «Окна».", -- draft
+-- stale: ["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "Другие аддоны теперь сами находят панели действий, рамки юнитов и группы и сумки MelloUI через MelloUI_API.", -- draft
 -- stale: ["Out of range, too far away, too close."] = "Вне досягаемости, слишком далеко, слишком близко.", -- draft
 -- stale: ["Outbid, sold, won and expired at the auction house, in one list. Click it for the way to the nearest mailbox."] = "Перебитые ставки, продажи, выигрыши и истёкшие лоты аукционного дома в одном списке. Нажмите, чтобы увидеть путь к ближайшему почтовому ящику.", -- draft
 -- stale: ["Parchment and dark mode"] = "Пергамент и тёмный режим", -- draft
@@ -3782,11 +4039,14 @@ Lang:Add("ruRU", {
 -- stale: ["Personal Display: Click Through, so Clique stops casting when you drag the camera over the bars."] = "Личный дисплей: клики насквозь, чтобы Clique не произносил заклинания, когда вы двигаете камеру над полосами.", -- draft
 -- stale: ["Personal Display: Druid Forms. For a druid, two slim bars under the power bar show the powers of the other forms."] = "Личный дисплей: Облики друида. У друида две тонкие полосы под полосой ресурса показывают ресурсы других обликов.", -- draft
 -- stale: ["Personal Display: Mana Regen Pause. After a spell costs you mana, a light runs along the power bar for the five seconds your mana does not regenerate."] = "Личный дисплей: Пауза восстановления маны. После заклинания, потратившего ману, по полосе ресурса бежит свет те пять секунд, пока мана не восстанавливается.", -- draft
+-- stale: ["Personal Display: Number On The Bars, Percent Beside shows your health and power amounts in the middle of the bars."] = "Личная панель: «Число на полосах, процент рядом» показывает значения здоровья и ресурса в середине полос.", -- draft
 -- stale: ["Personal Display: Over The Personal Display puts the swing badge centred above the display instead of on your target's nameplate."] = "Личная панель: «Над личной панелью» ставит значок удара по центру над панелью, а не на индикатор здоровья вашей цели.", -- draft
 -- stale: ["Personal Display: Percent Position puts the health and power percents on the bars, like Druid Forms' numbers."] = "Личный дисплей: «Положение процентов» ставит проценты здоровья и энергии на полосы, как числа «Обликов друида».", -- draft
+-- stale: ["Personal Display: Text Size and Text Colour for all of its text."] = "Личная панель: размер и цвет для всего её текста.", -- draft
 -- stale: ["Personal Display: Track By Name (Big Cooldowns' tab): type any buff or debuff, like Fingers of Frost, to see it in the Tracked Spells row while it lasts on you."] = "Личная панель: «Отслеживать по названию» (вкладка «Большие перезарядки»): введите любой положительный или отрицательный эффект, например «Ледяные пальцы», чтобы видеть его в ряду отслеживаемых заклинаний, пока он на вас.", -- draft
 -- stale: ["Personal Display: Tracked Spells (Big Cooldowns' tab): tick your class's spells, like Weakened Soul or Renew, to see them under the bars while they last on you."] = "Личная панель: отслеживаемые заклинания (вкладка больших восстановлений) — отметьте заклинания своего класса, например Weakened Soul или Renew, чтобы видеть их под полосами, пока они действуют на вас.", -- draft
 -- stale: ["Personal Display: Tracked Spells, on Big Cooldowns' tab: tick your class's spells (Weakened Soul, Power Word: Shield, Renew, Forbearance...) to see them in a row under the bars while they last on you, with their seconds."] = "Личная панель: отслеживаемые заклинания на вкладке больших восстановлений — отметьте заклинания своего класса (Weakened Soul, Power Word: Shield, Renew, Forbearance...), чтобы видеть их в ряду под полосами, пока они действуют на вас, с секундами.", -- draft
+-- stale: ["Personal Display: its own preview on the Personal tab. Drag the cast bar, text, swing badge or cooldowns to move them."] = "Личный дисплей: свой предпросмотр на вкладке «Личный». Перетащите полосу заклинаний, текст, значок ударов или восстановления, чтобы переместить их.", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their seconds drawn and coloured as on your debuffs on the nameplates (shown even with Percent And Spell Text off)."] = "Личный индикатор: большие перезарядки — квадратные значки в золотой рамке индикатора, их секунды выглядят и окрашены так же, как у ваших эффектов на индикаторах здоровья (даже при выключенном «Тексте процентов и заклинаний»).", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their time a gold line draining under each icon, with the seconds (shown even with Percent And Spell Text off)."] = "Личный индикатор: большие перезарядки — квадратные значки в золотой рамке индикатора, их время — золотая линия, убывающая под каждым значком, с секундами (даже при выключенном «Тексте процентов и заклинаний»).", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their time a thin line draining inside each icon, with the seconds."] = "Личный индикатор: большие перезарядки — квадратные значки в золотой рамке индикатора, их время — тонкая линия, убывающая внутри каждого значка, с секундами.", -- draft
@@ -3797,6 +4057,7 @@ Lang:Add("ruRU", {
 -- stale: ["Pet, their targets, Party portraits"] = "Питомец, их цели, портреты группы", -- draft
 -- stale: ["Pick \"%s\" first."] = "Сначала выберите «%s».", -- draft
 -- stale: ["Pick an indicator above, or add one."] = "Выберите индикатор выше или добавьте новый.", -- draft
+-- stale: ["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "Неисследованные места скрыты на карте, как на карте мира в игре, пока вы туда не дойдёте. Выкл.: они видны бледно.", -- draft
 -- stale: ["Play a sound when a rare is spotted."] = "Играет звук, когда замечен редкий враг.", -- draft
 -- stale: ["Play the recorded lines of the voice pack, MelloUI_VoicePack (a separate download in two parts that replaces the old pack), when it has one for the quest, greeting or page; the rest is read with text-to-speech unless Read Unvoiced Lines is off. Tick the pack in the addon list; it loads when needed."] = "Проигрывает записанные строки пакета голосов MelloUI_VoicePack (отдельная загрузка из двух частей, заменяющая старый пакет), если у него есть запись для задания, приветствия или страницы; остальное читается синтезом речи, если не выключено «Читать неозвученные строки». Отметьте пакет в списке модификаций; он загружается, когда нужен.", -- draft
 -- stale: ["Player, pet, target and focus cast bars in the kit."] = "Индикаторы заклинаний игрока, питомца, цели и фокуса в наборе.", -- draft
@@ -3817,20 +4078,31 @@ Lang:Add("ruRU", {
 -- stale: ["Previews: a dragged part stays inside; indicators: right-click to remove, spell groups to drag onto your frame (heals over time, defensives ...)."] = "Предпросмотры: перетащенная часть остаётся внутри; индикаторы: правый щелчок убирает, группы заклинаний можно перетащить на рамку (периодические исцеления, защитные...).", -- draft
 -- stale: ["Print the repair cost, the gold gained from selling junk and what Restock bought for you."] = "Пишет стоимость ремонта, золото за проданный хлам и то, что купило для вас «Пополнение».", -- draft
 -- stale: ["Procs and auras in the title font, as the window titles. Off: in the text font, as the numbers."] = "Срабатывания и эффекты шрифтом заголовков, как заголовки окон. Выкл.: шрифтом текста, как числа.", -- draft
+-- stale: ["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "Время восстановления профессий: рецепты с общим временем восстановления, как трансмутации, дают одно уведомление, когда оно истекает.", -- draft
 -- stale: ["Profiles: a /reload or a login no longer switches your Edit Mode layout back to Modern; your character keeps the layout you picked."] = "Профили: /reload или вход больше не возвращают раскладку режима редактирования к «Современной»; персонаж сохраняет выбранную вами раскладку.", -- draft
 -- stale: ["Profiles: a profile now carries your Edit Mode layout too, so the action bars, bags and every frame you moved stand in the same place on every character that uses it."] = "Профили: теперь профиль хранит и вашу раскладку режима редактирования, так что панели команд, сумки и каждая перемещённая рамка стоят на том же месте у каждого персонажа, который его использует.", -- draft
 -- stale: ["Profiles: each character now keeps its own profile and gets it back at login, so setting up an alt no longer changes your main. A new character starts with a copy of the one last used."] = "Профили: теперь у каждого персонажа свой профиль, который возвращается при входе, так что настройка альта больше не меняет основного персонажа. Новый персонаж начинает с копии последнего использованного.", -- draft
+-- stale: ["Profiles: four cards. Import says what a string holds and the screen it was made for before you take it."] = "Профили: четыре карточки. Импорт показывает, что содержит строка и для какого экрана она сделана, прежде чем вы её примете.", -- draft
 -- stale: ["Profiles: your changes are saved into your character's profile as you play, at every logout and /reload, so loading it later never brings back an older copy."] = "Профили: ваши изменения сохраняются в профиль персонажа по ходу игры, при каждом выходе и /reload, так что загрузка профиля позже никогда не вернёт старую копию.", -- draft
 -- stale: ["Pulse, then steady"] = "Пульс, потом ровно", -- draft
+-- stale: ["Quality of Life: four tabs in place of twelve, each helper under its own switch. Jump to takes you to one."] = "Удобства: четыре вкладки вместо двенадцати, каждый помощник под своим переключателем. «Перейти к» ведёт к нужному.", -- draft
+-- stale: ["Quality of life"] = "Удобство", -- draft
 -- stale: ["Quest Moments: the item picked up animation stays longer. Its icon and count stay two seconds before it flies to your tracker."] = "Моменты заданий: анимация взятого предмета держится дольше. Значок и счёт стоят две секунды, прежде чем улететь в список заданий.", -- draft
 -- stale: ["Quest Tracker: Header Text Size"] = "Отслеживание заданий: размер заголовка", -- draft
+-- stale: ["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name. Off at first."] = "Список заданий: «Тип задания» показывает (Подземелье), (Элита), (Рейд) или (PvP) после названия задания. Сначала выключено.", -- draft
 -- stale: ["Quest Tracker: Text Size"] = "Отслеживание заданий: размер текста", -- draft
+-- stale: ["Quest Tracker: its scroll bar works with the mouse now. Drag it or click it to scroll the list."] = "Отслеживание заданий: полоса прокрутки теперь работает с мышью. Перетащите её или щёлкните по ней, чтобы прокрутить список.", -- draft
+-- stale: ["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "Список заданий: предметы заданий можно использовать в бою. Список замирает до конца боя.", -- draft
 -- stale: ["Quest areas: smooth gold areas that follow the spawns, on both maps and the minimap; their marks pop in, lift, ring on progress and tick off."] = "Области заданий: мягкие золотые области по местам появления, на обеих картах и мини-карте; их метки выскакивают, поднимаются, звенят при прогрессе и отмечаются.", -- draft
+-- stale: ["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "Журнал заданий: «Читать» снова читает задание без записи, даже при выключенном «Читать неозвученные реплики».", -- draft
+-- stale: ["Quest log: a quest found with its search opens on click again (Oldschool)."] = "Журнал заданий: найденное поиском задание снова открывается по щелчку (Oldschool).", -- draft
+-- stale: ["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "Журнал заданий: Shift-щелчок по награде даёт ссылку в чат, Ctrl-щелчок примеряет её.", -- draft
 -- stale: ["Questie's of the same kind hidden"] = "Значки Questie того же вида скрыты", -- draft
 -- stale: ["Questie: every version of its database is read now, older and newer ones too."] = "Questie: теперь читается любая версия его базы данных, и более старые, и более новые.", -- draft
 -- stale: ["Questing with Questie: no more hitch each time an item is picked up, a kill counts or a quest is finished."] = "Задания с Questie: больше нет рывка каждый раз, когда подобран предмет, засчитано убийство или выполнено задание.", -- draft
 -- stale: ["Quests, travel and your group"] = "Задания, путешествия и ваша группа", -- draft
 -- stale: ["Quests: the Quest Tracker in the chat's look with the game's clicks, round marks, one gem per title, short Quest List and map tips; Parchment is its own switch."] = "Задания: отслеживание заданий в облике чата со щелчками игры, круглые метки, по самоцвету на название, короткие подсказки «Списка заданий» и карты; у «Пергамента» свой переключатель.", -- draft
+-- stale: ["Quests: the button that abandons a quest says Abandon Quest now. In German it said the same as Cancel."] = "Задания: кнопка отказа от задания теперь называется «Отказаться от задания». На немецком на ней было то же, что на «Отмена».", -- draft
 -- stale: ["Race bar: a new choice, Your Pick, shows damage, healing and threat as rows, one under the other. Auto stays the default and stays one row."] = "Полоса гонки: новый вариант «Свой выбор» показывает урон, исцеление и угрозу строками, одна под другой. «Авто» остаётся по умолчанию и остаётся одной строкой.", -- draft
 -- stale: ["Raid Frames: indicators for %s"] = "Рамки рейда: индикаторы для %s", -- draft
 -- stale: ["Rare Alert: a rare RareScanner finds comes up in MelloUI's Rare Alert with its place; RareScanner's own alert button is switched off once, switch it on in RareScanner to keep it."] = "Оповещение о редких: редкое существо, найденное RareScanner, появляется в оповещении о редких MelloUI с его местом; собственная кнопка оповещения RareScanner один раз выключается, включите её снова в RareScanner, чтобы оставить.", -- draft
@@ -3853,6 +4125,7 @@ Lang:Add("ruRU", {
 -- stale: ["Remind you when your gear is wearing out. Broken gear goes to the top of the list."] = "Напоминает, когда снаряжение изнашивается. Сломанное снаряжение идёт в начало списка.", -- draft
 -- stale: ["Reminders & Widgets"] = "Напоминания и виджеты", -- draft
 -- stale: ["Reminders: Which Buffs (Widgets tab): switch single buffs off, each with its own switch for you and one for the group, so you are only reminded about the ones you want."] = "Напоминания: «Какие эффекты» (вкладка «Виджеты»): отключайте эффекты по одному, у каждого свой переключатель для вас и для группы, чтобы напоминания были только о нужных.", -- draft
+-- stale: ["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "Напоминания: новое напоминание «Выслеживание» (сначала выключено) сообщает, когда Поиск минералов, Поиск трав или другое выслеживание выключено.", -- draft
 -- stale: ["Remove the gold and bronze colours so the art becomes grey before it is darkened."] = "Убирает золотые и бронзовые цвета, чтобы оформление стало серым перед затемнением.", -- draft
 -- stale: ["Repair all equipped and carried items when a merchant that can repair is opened."] = "Чинит все надетые и носимые предметы, когда открывается торговец, умеющий чинить.", -- draft
 -- stale: ["Repair your gear and sell junk automatically at a merchant."] = "Автоматически чинит снаряжение и продаёт хлам у торговца.", -- draft
@@ -3866,6 +4139,7 @@ Lang:Add("ruRU", {
 -- stale: ["Restock List: now a catalogue by kind (drink, food, ammo, potions, elixirs, scrolls, poisons, reagents) with a search: tick each item to keep and set how many."] = "Список пополнения: теперь каталог по видам (напитки, еда, боеприпасы, зелья, эликсиры, свитки, яды, реагенты) с поиском: отметьте каждый предмет, который нужно держать, и укажите количество.", -- draft
 -- stale: ["Restock: Shopping List Below gives the shop's list a share of its own, so it can open sooner than the reminder comes up."] = "Пополнение: «Список покупок ниже» даёт списку у торговца собственную долю, и он может открыться раньше напоминания.", -- draft
 -- stale: ["Restock: hunters can keep pet food by diet (meat, fish, bread, cheese, fruit, fungus), and the list holds 40 lines."] = "Пополнение: охотники могут держать корм для питомца по рациону (мясо, рыба, хлеб, сыр, фрукты, грибы), а список вмещает 40 строк.", -- draft
+-- stale: ["Rise: up from the enemy"] = "Подъём: вверх от врага", -- draft
 -- stale: ["Role Picker: entering a dungeon in a group, your class's roles drop in above your character. One click sets yours, and it can remember it for the next ones."] = "Выбор роли: при входе в подземелье в группе роли вашего класса падают над персонажем. Один щелчок задаёт вашу, и он может запомнить её для следующих.", -- draft
 -- stale: ["Round borders are sharp at small sizes: the Services buttons' and Round Border styles' rings are solid, not dotted."] = "Круглые рамки чёткие в малом размере: кольца кнопок «Услуг» и стилей «Круглой рамки» сплошные, а не пунктирные.", -- draft
 -- stale: ["Route follows Follow The Arrow, Azeroth Pilot Reloaded, TomTom's arrow and Guidelime through it, as it follows RestedXP. Several guides on? MelloUI asks which to keep."] = "Route следует Follow The Arrow, Azeroth Pilot Reloaded, стрелке TomTom и Guidelime так же, как RestedXP. Включено несколько гидов? MelloUI спросит, какой оставить.", -- draft
@@ -3876,10 +4150,12 @@ Lang:Add("ruRU", {
 -- stale: ["Route: Loading navigation... shows a loading bar, and the roads take about 20 MB less memory; notices show above the world map."] = "Route: «Загрузка навигации...» показывает полосу загрузки, а дороги занимают примерно на 20 МБ меньше; уведомления видны над картой мира.", -- draft
 -- stale: ["Route: a Follow Guide Addons switch (Route > General) turns off showing RestedXP's and other guides' steps in the Quest Tracker."] = "Маршрут: переключатель «Следовать аддонам-гайдам» (Маршрут > Общие) отключает показ шагов RestedXP и других гайдов в отслеживании заданий.", -- draft
 -- stale: ["Route: a route to a place the roads don't reach starts at once; one such spot no longer blocks routes to the other continent."] = "Route: маршрут туда, куда не ведут дороги, начинается сразу; такое место больше не блокирует маршруты на другой континент.", -- draft
+-- stale: ["Route: coordinates in chat become a link. Click one for the way there."] = "Route: координаты в чате становятся ссылкой. Нажмите на неё, чтобы увидеть путь.", -- draft
 -- stale: ["Route: following a guide such as Polestar no longer gets stuck leading to an earlier step until a /reload when the game refuses a step's map pin."] = "Маршрут: при следовании гайду вроде Polestar он больше не застревает на прежнем шаге до /reload, когда игра отказывается ставить метку шага на карте.", -- draft
 -- stale: ["Route: routes to the other continent are found faster and show Loading navigation... with its bar while they are."] = "Route: маршруты на другой континент находятся быстрее и показывают «Загрузка навигации...» с полосой.", -- draft
 -- stale: ["Route: shorter ways over open ground, out of rough hills and capitals' cliffs, never turned round mid-walk; the World Marker shows the way and follows RestedXP Guides."] = "Маршрут: короче по открытой местности, в обход крутых холмов и утёсов столиц, без разворотов посреди пути; мировой маркер показывает путь и следует гайдам RestedXP.", -- draft
 -- stale: ["Route: the service buttons (Repair, Innkeeper, Flight Master ...) route to the nearest one at once again."] = "Route: кнопки услуг (Ремонт, Хозяин таверны, Распорядитель полетов...) снова сразу ведут к ближайшему.", -- draft
+-- stale: ["Route: type /way 45.2 63.8 to be shown the way there."] = "Route: введите /way 45.2 63.8, чтобы увидеть путь туда.", -- draft
 -- stale: ["Scale of the game tooltip, the comparison tooltips beside it and a linked item's tooltip."] = "Масштаб подсказки игры, подсказок сравнения рядом с ней и подсказки предмета по ссылке.", -- draft
 -- stale: ["Screen Text"] = "Текст на экране", -- draft
 -- stale: ["Search finds your own words too (color, alpha, hotkey, hp, castbar, absorb); the row it opens is ringed in gold."] = "Поиск находит и ваши слова (color, alpha, hotkey, hp, castbar, absorb); открытая строка обводится золотом.", -- draft
@@ -3888,6 +4164,7 @@ Lang:Add("ruRU", {
 -- stale: ["Separate Debuffs"] = "Отдельные отрицательные эффекты", -- draft
 -- stale: ["Service buttons under the minimap; they move with the minimap in Edit Mode. Groups: one row of group buttons as wide as the map; click one to open its services with their distances, then click a service to route to the nearest one by road. All Buttons: two rows with an icon for every service; click one to route there. Right-click stops the route. A grey button has none known on this continent yet. With the square minimap and \"Merge With Services\" on (the Minimap page, Services), the buttons sit inside the minimap's frame."] = "Кнопки услуг под мини-картой; в режиме редактирования они двигаются вместе с мини-картой. «Группы»: один ряд кнопок групп шириной с карту; нажмите одну, чтобы открыть её услуги с расстояниями, затем нажмите услугу, чтобы проложить путь по дорогам к ближайшей. «Все кнопки»: два ряда со значком для каждой услуги; нажмите один, чтобы проложить путь. Правый щелчок останавливает маршрут. Серая кнопка пока не знает ни одной на этом континенте. С квадратной мини-картой и включённым «Слить с услугами» (страница «Мини-карта», «Услуги») кнопки стоят внутри рамки мини-карты.", -- draft
 -- stale: ["Service icons under the minimap that route you to the nearest repair, mailbox, innkeeper, flight master, auction house, bank, trainer, barber or transmogrifier."] = "Значки услуг под мини-картой, ведущие к ближайшему ремонту, почтовому ящику, хозяину таверны, распорядителю полётов, аукционному дому, банку, наставнику, парикмахеру или трансмогрификатору.", -- draft
+-- stale: ["Services bar and minimap frame: no more blocked actions when an addon's minimap button changes in a fight."] = "Панель услуг и рамка миникарты: больше никаких заблокированных действий, когда кнопка миникарты аддона меняется в бою.", -- draft
 -- stale: ["Services: Trays Slide Out -- a group's list slides out from the minimap column like a drawer, and back in."] = "Услуги: «Выезжающие лотки» — список группы выезжает из колонки мини-карты, как ящик, и заезжает обратно.", -- draft
 -- stale: ["Services: the AddOns group finds every addon's minimap button, not only LibDBIcon's."] = "Услуги: группа «Модификации» находит каждую кнопку мини-карты модификаций, не только LibDBIcon.", -- draft
 -- stale: ["Services: the AddOns group finds every addon's minimap button, not only LibDBIcon's; map pins and the game's own buttons stay on the map."] = "Услуги: группа «Модификации» находит каждую кнопку мини-карты модификаций, не только LibDBIcon; метки на карте и кнопки игры остаются на карте.", -- draft
@@ -3930,7 +4207,11 @@ Lang:Add("ruRU", {
 -- stale: ["Someone summons you: where to, the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "Вас призывают: куда, оставшееся время и «Принять» или «Отказаться» при наведении. Окно игры тем временем прозрачно и пропускает щелчки.", -- draft
 -- stale: ["Space between the name / debuff row and the crowd-control icon."] = "Расстояние между строкой имени / отрицательных эффектов и значком контроля.", -- draft
 -- stale: ["Spell groups for every class: one layout for all your characters; a spell you switch off is your class's own tweak."] = "Группы заклинаний для каждого класса: одна раскладка для всех ваших персонажей; выключенное заклинание — настройка только вашего класса.", -- draft
+-- stale: ["Spoken: MelloUI works with it. While it reads quests, MelloUI's Voice Over stays quiet."] = "Spoken: MelloUI работает с ним. Пока он читает задания, озвучка MelloUI молчит.", -- draft
+-- stale: ["Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget."] = "Spoken: выберите MelloUI стилем рассказчика, чтобы видеть его реплики в виджете озвучки.", -- draft
+-- stale: ["Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info."] = "Spoken: включайте его записи из журнала заданий, меню отслеживания и Dungeon Info.", -- draft
 -- stale: ["Spot"] = "Место", -- draft
+-- stale: ["Stack: a column beside the enemy"] = "Стопка: колонка рядом с врагом", -- draft
 -- stale: ["Star the items you want: a loot roll for one shines gold and lights Need. Pick Up Quests: Route takes you to all of a dungeon's quests in the fastest order."] = "Отметьте звёздочкой нужные предметы: розыгрыш одного из них светится золотом и выделяет «Мне это нужно». «Взять задания»: Route проведёт ко всем заданиям подземелья самым быстрым путём.", -- draft
 -- stale: ["Supplies, mail, repairs and training: a gentle nudge beside your portrait, never a nag. With the widgets for loot rolls, summons and the rest, and the FPS / latency readout."] = "Припасы, почта, ремонт и обучение: мягкий намёк у портрета, никогда не нытьё. С виджетами розыгрыша добычи, призывов и прочего, и показателем FPS / задержки.", -- draft
 -- stale: ["Supporters page: the names now hang on three animated banners, one for each tier, with MelloUI's Patreon and Discord in a copy box."] = "Страница поддержавших: имена теперь висят на трёх анимированных знамёнах, по одному на уровень, а Patreon и Discord MelloUI — в окне для копирования.", -- draft
@@ -3944,8 +4225,12 @@ Lang:Add("ruRU", {
 -- stale: ["Swing timer: Swing Ring Width (Thin, Medium, Thick) and Swing Ring Colour options for the ring that fills round the swing badge; the part still to fill is now a dark track, easier to see."] = "Таймер ударов: параметры «Ширина кольца удара» (Тонкое, Среднее, Толстое) и «Цвет кольца удара» для кольца, заполняющегося вокруг значка; ещё не заполненная часть теперь тёмная дорожка, её лучше видно.", -- draft
 -- stale: ["Take the tour"] = "Экскурсия", -- draft
 -- stale: ["Take this indicator off the list (this spec only)."] = "Убрать этот индикатор из списка (только для этой специализации).", -- draft
+-- stale: ["Target of Target: move it on its own in Edit Layout."] = "Цель цели: теперь перемещается отдельно в «Изменить раскладку».", -- draft
+-- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "Цель: «Отделить полосу заклинаний» выносит полосу заклинаний вашей цели отдельно, её можно поставить куда угодно в «Изменить раскладку».", -- draft
+-- stale: ["Text Around You"] = "Текст вокруг вас", -- draft
 -- stale: ["Text height relative to the icon size."] = "Высота текста относительно размера значка.", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "Размер текста. По умолчанию следует шрифту текстовых индикаторов игры (и модулю «Шрифты»).", -- draft
+-- stale: ["That buff is in the list already."] = "Этот эффект уже есть в списке.", -- draft
 -- stale: ["The Fight History window: every fight of this session, grouped by run, with the damage, healing and your spells of each. It opens from its button in the chat's button column and from the summary. It takes the place of the game's meter windows."] = "Окно «История боёв»: каждый бой этой сессии, по забегам, с уроном, исцелением и вашими заклинаниями в каждом. Открывается своей кнопкой в колонке кнопок чата и из итога. Заменяет окна счетчика урона игры.", -- draft
 -- stale: ["The HUD"] = "HUD", -- draft
 -- stale: ["The MelloUI button sits inside the Game Menu, under Options; a Supporters page under Profiles thanks the people who keep MelloUI going."] = "Кнопка MelloUI теперь в игровом меню, под «Настройками»; страница «Поддержка» в «Профилях» благодарит тех, кто поддерживает MelloUI.", -- draft
@@ -4131,6 +4416,7 @@ Lang:Add("ruRU", {
 -- stale: ["The size of Your Damage's numbers over the enemies (Rise, Beside, Fan and Stack), whatever the text around you. 70% by default."] = "Размер чисел «Вашего урона» над врагами («Подъём», «Сбоку», «Веер» и «Стопка»), каким бы ни был текст вокруг вас. По умолчанию 70%.", -- draft
 -- stale: ["The size of each combo point, as a share of the health bar's height."] = "Размер каждого приёма серии как доля высоты полосы здоровья.", -- draft
 -- stale: ["The size of the bar's buttons. 100% is the game's own size."] = "Размер кнопок панели. 100% — размер игры.", -- draft
+-- stale: ["The size of the game's damage numbers over enemies."] = "Размер чисел урона игры над противниками.", -- draft
 -- stale: ["The size of the numbers over the enemies and the ones you heal: the game's own, and Your Damage's when MelloUI draws them (one or the other shows). 1.0 is the game's size."] = "Размер чисел над врагами и над теми, кого вы лечите: собственных чисел игры и «Вашего урона», когда их рисует MelloUI (видны одни или другие). 1.0 — размер игры.", -- draft
 -- stale: ["The size of the quest titles and the section headers (the headers in the Fonts module's title face, which draws them larger); the objectives are one size smaller. The Fonts' Titles & headers size does not change it."] = "Размер названий заданий и заголовков разделов (заголовки — шрифтом заголовков модуля «Шрифты», который рисует их крупнее); цели на размер меньше. «Размер заголовков» в «Шрифтах» его не меняет.", -- draft
 -- stale: ["The size of the soft shade behind the combat text, the text over you and Your Damage alike. 100% is the notices' shade; less hugs the numbers closer; 0% shows none."] = "Размер мягкой тени за текстом боя — и над вами, и у «Вашего урона». 100% — тень оповещений; меньше — плотнее к числам; 0% — без тени.", -- draft
@@ -4138,11 +4424,13 @@ Lang:Add("ruRU", {
 -- stale: ["The size of the tracker's title, Objectives (in the Fonts module's title face, which draws it larger). The Fonts' Titles & headers size does not change it."] = "Размер заголовка отслеживания, «Задачи» (шрифтом заголовков модуля «Шрифты», который рисует его крупнее). «Размер заголовков» в «Шрифтах» его не меняет.", -- draft
 -- stale: ["The size of your buff and debuff icons under the player frame, in pixels (the target's are 22 by default). The rows keep one width, so a smaller size fits more in a row."] = "Размер значков ваших эффектов под рамкой игрока в пикселях (у цели по умолчанию 22). Ряды сохраняют одну ширину, поэтому меньший размер вмещает больше в ряд.", -- draft
 -- stale: ["The size of your buff and debuff icons, in pixels: MelloUI's own rows while Your Buffs And Debuffs shows them, else the game's buff and debuff bars (saved into your Edit Mode layout in its own steps of 3 pixels, shown after a reload; 30 is the game's size)."] = "Размер значков ваших положительных и отрицательных эффектов в пикселях: ряды MelloUI, пока их показывает «Ваши положительные и отрицательные эффекты», иначе панели эффектов игры (сохраняется в вашей раскладке режима редактирования шагами по 3 пикселя, видно после перезагрузки; 30 — размер игры).", -- draft
+-- stale: ["The size of your damage numbers over enemies."] = "Размер ваших чисел урона над противниками.", -- draft
 -- stale: ["The size of your debuff icons on enemy nameplates, in pixels."] = "Размер значков ваших отрицательных эффектов на индикаторах здоровья врагов в пикселях.", -- draft
 -- stale: ["The size of your swing timer's weapon badge on your target's nameplate."] = "Размер значка оружия вашего таймера ударов на индикаторе здоровья вашей цели.", -- draft
 -- stale: ["The size of your target's debuff and buff icons under its frame, in pixels. The rows keep one width, so a smaller size fits more in a row."] = "Размер значков эффектов вашей цели под её рамкой в пикселях. Ряды сохраняют одну ширину, поэтому меньший размер вмещает больше в ряд.", -- draft
 -- stale: ["The skill's new value and its cap after its name, such as 57 / 80."] = "Новое значение навыка и его предел после названия, например 57 / 80.", -- draft
 -- stale: ["The small buttons for the game's windows. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Маленькие кнопки окон игры. «Всегда»: никогда не гаснет. «В бою»: гаснет вне боя, возвращается в бою. «При наведении»: погашена всё время, видна, пока вы на неё указываете.", -- draft
+-- stale: ["The small helpers, a tab each: the vendor, your restock list and quests done for you, the text in the middle of the screen, the reminders and widgets, FPS / latency and the tooltip."] = "Маленькие помощники, по вкладке: торговец, ваш список пополнения и задания, выполняемые за вас, текст в центре экрана, напоминания и виджеты, FPS / задержка и подсказка.", -- draft
 -- stale: ["The soft glow around the button: a gentle pulse for a few seconds, then steady; always steady; or none. It brightens when you are close to where the reminder sends you."] = "Мягкое свечение вокруг кнопки: несколько секунд мягкая пульсация, потом ровно; всегда ровно; или нет. Ярче, когда вы рядом с местом, куда ведёт напоминание.", -- draft
 -- stale: ["The speaker's animated 3D face in the widget. Off: the book."] = "Анимированное 3D-лицо говорящего в виджете. Выкл.: книга.", -- draft
 -- stale: ["The square map, its zone header and the Services bar in one frame: the zone name on the frame's top rail, and under the map a divider rail named Services over the Services bar (with the row of group buttons, the clock beside the zone name). For the square shape with the window frame or the single rail."] = "Квадратная карта, её заголовок зоны и панель «Услуги» в одной рамке: название зоны на верхней планке рамки, а под картой разделительная планка «Услуги» над панелью «Услуги» (с рядом кнопок групп, часы рядом с названием зоны). Для квадратной формы с рамкой окна или одинарной планкой.", -- draft
@@ -4164,11 +4452,15 @@ Lang:Add("ruRU", {
 -- stale: ["The whisper popup on a parchment sheet, its text in dark ink."] = "Всплывающее окно шёпота на листе пергамента, текст тёмными чернилами.", -- draft
 -- stale: ["The whole map in the window frame."] = "Вся карта в рамке окна.", -- draft
 -- stale: ["The workbench when an item is crafted."] = "Верстак, когда предмет изготовлен.", -- draft
+-- stale: ["This character: %s      Default on a fresh install: %s"] = "Этот персонаж: %s      По умолчанию при новой установке: %s", -- draft
 -- stale: ["Three numbers on top of your frame: the sword this fight's damage per second, the hourglass this run's, the cross your healing per second. Live in a fight, the last fight's after it. Move them in Edit Layout (Your Values)."] = "Три числа над вашей рамкой: меч — урон в секунду в этом бою, песочные часы — в этом забеге, крест — ваше исцеление в секунду. В бою вживую, после — последнего боя. Переместите их в «Изменить раскладку» («Ваши значения»).", -- draft
 -- stale: ["Titles, headers, dialog names, mail and book text, and the kit's title face on the painted plates; a Font Style puts it back to 100% (its faces bring their own correction). Not the Quest Tracker's title and section headers or Combat Text's notices: they have sizes of their own."] = "Заголовки, шапки, имена в диалогах, текст писем и книг и шрифт заголовков набора на рисованных табличках; стиль шрифтов возвращает его на 100% (его начертания несут свою поправку). Не заголовок и заголовки разделов отслеживания заданий и не оповещения «Текста боя»: у них свои размеры.", -- draft
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "Подсказка: выбор рамки для тёмного фона: тёмная, игровая, без рамки или рамка SharedMedia. Фоны SharedMedia работают для подсказок, чата и рамок группы и рейда.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "Подсказки окрашивают гильдии, фракции, уровни и цели заданий. Резервной копии макросов больше нет: игра сама хранит ваши настройки.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "Подсказки: с Questie и Polestar цели задания у существа больше не показываются дважды. Остаются строки Questie, а собственная строка MelloUI на предмете тоже уступает Questie.", -- draft
+-- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Щёлкните кнопку правой кнопкой, чтобы выбрать её виды.", -- draft
+-- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "Введите положительный эффект или предмет, который его даёт, например свиток, эликсир или еду, и «Ваши положительные эффекты» будет следить и за ним. Учитывается любой ранг. О предмете напоминает, пока он есть в сумках, а щелчок использует его.", -- draft
+-- stale: ["Type a name for the imported profile first, then click Import as."] = "Сначала введите имя для импортируемого профиля, затем нажмите «Импортировать как».", -- draft
 -- stale: ["UI Shade now covers the Personal Display, with its own switch and the Shade Strength slider."] = "Тень интерфейса теперь охватывает личный дисплей, с отдельным переключателем и ползунком силы тени.", -- draft
 -- stale: ["Under 35% health the health bar turns ember."] = "Ниже 35% здоровья полоса здоровья становится угольной.", -- draft
 -- stale: ["Unit Frame Bars: Font Size"] = "Полосы рамок: размер шрифта", -- draft
@@ -4176,7 +4468,10 @@ Lang:Add("ruRU", {
 -- stale: ["Unit Frame Tweaks"] = "Доработки рамок", -- draft
 -- stale: ["Unit Frames, Nameplates and Action Bars: each switch now turns off everything MelloUI shows there, the rest keeps working."] = "Рамки юнитов, индикаторы здоровья и панели действий: каждый переключатель теперь отключает всё, что MelloUI там показывает, остальное продолжает работать.", -- draft
 -- stale: ["Unit Frames: XP Gain -- the stretch of the experience bar you just gained lights up as a light runs along it."] = "Рамки: «Получение опыта» — только что полученный отрезок индикатора опыта загорается, пока по нему пробегает свет.", -- draft
+-- stale: ["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "Рамки юнитов: если цель цели перемещена, игровой портрет больше не остаётся на старом месте.", -- draft
+-- stale: ["Unit frames: PvP badge, Status glow and Combat glow are shown and hidden with their Show switch in the Parts list."] = "Рамки юнитов: значок PvP, свечение состояния и свечение боя показываются и скрываются переключателем «Показывать» в списке частей.", -- draft
 -- stale: ["Use No reskin"] = "Использовать «Без облика»", -- draft
+-- stale: ["Weapon Buffs watches that one."] = "За этим уже следит «Усиления оружия».", -- draft
 -- stale: ["What a button shows inside its rim where it has no icon."] = "Что кнопка показывает внутри своего ободка там, где у неё нет значка.", -- draft
 -- stale: ["What a hit takes from your health stays lit a moment, then drains away."] = "То, что удар отнял у здоровья, мгновение светится, а затем утекает.", -- draft
 -- stale: ["What an empty bag slot shows inside its rim. Both are chosen with pictures on Windows > Bags. The slots' rim is the Button Border (Oldschool > Borders, every window's)."] = "Что пустая ячейка сумки показывает внутри ободка. Оба выбираются по картинкам в Окна > Сумки. Ободок ячеек — «Рамка кнопок» (Oldschool > Рамки, каждого окна).", -- draft
@@ -4235,10 +4530,13 @@ Lang:Add("ruRU", {
 -- stale: ["Windows framed in gold, snapped ones sharing one rim; the widget column's rows on gold cards, in motion; new class portraits; the Personal Display in gold and in motion."] = "Окна в золотых рамках, пристыкованные делят одну; строки колонки виджетов на золотых карточках, в движении; новые портреты классов; Личная панель в золоте и в движении.", -- draft
 -- stale: ["With Heal Effects on (Frame Effects > Heals): the light of a heal you cast gathers at your character's middle instead of on the cast bar, and flies from there to the party or raid frame of the one you heal. It follows the display's place and the camera's zoom."] = "При включённых «Эффектах исцеления» (Эффекты рамок > Исцеление): свет произносимого вами исцеления собирается в середине персонажа, а не на индикаторе заклинаний, и летит оттуда к рамке группы или рейда того, кого вы лечите. Он следует месту дисплея и зуму камеры.", -- draft
 -- stale: ["With a choice of rewards: take the one with the highest item level over what you wear in its slot, among those you can use; when none is better, the one that sells for the most."] = "При выборе награды: берёт ту, у которой уровень предмета выше всего над тем, что у вас в этой ячейке, среди тех, что вы можете использовать; если лучше нет — самую дорогую при продаже.", -- draft
+-- stale: ["Without Questie: quests that had no mark or area on the map and the minimap show now."] = "Без Questie: задания, у которых не было метки и области на карте и миникарте, теперь отображаются.", -- draft
 -- stale: ["World Marker: off screen, its arrow rides an oval round the middle of the screen, as the game's own focus marker does."] = "Мировой маркер: за пределами экрана его стрелка движется по овалу вокруг центра экрана, как собственный маркер фокуса игры.", -- draft
 -- stale: ["World Marker: on a quest it stands on the game's own point, at its real height, even when you look down from a hill."] = "Мировой маркер: у задания он стоит на собственной точке игры, на её настоящей высоте, даже когда вы смотрите с холма.", -- draft
 -- stale: ["Write these lines in the chat instead of showing them on the screen. They show there even while Chat Notices is off."] = "Пишет эти строки в чат вместо показа на экране. Там они видны, даже если «Оповещения в чате» выключены.", -- draft
 -- stale: ["You are reminded when a line drops below this share of its amount: at 50 %, a line of 20 water reminds you at 9. At a shop it is bought back up to the full amount. The reminder needs Reminders on; the Restock List marks the low lines either way."] = "Напоминание приходит, когда строка опускается ниже этой доли своего количества: при 50 % строка из 20 воды напомнит на 9. У торговца она докупается до полного количества. Напоминанию нужны включённые «Напоминания»; «Список пополнения» в любом случае отмечает строки, где мало.", -- draft
+-- stale: ["Your Damage"] = "Ваш урон", -- draft
+-- stale: ["Your Damage Size"] = "Размер «Вашего урона»", -- draft
 -- stale: ["Your UI and bars stay. MelloUI's features switch on."] = "Ваш интерфейс и панели остаются. Функции MelloUI включаются.", -- draft
 -- stale: ["Your addons' minimap buttons (Questie and the others that put a round button on the minimap's edge) taken off the minimap and gathered into one more group in the Services row, AddOns: click it for a list of them. A click on an addon there is that addon's own (left, right or middle), and pointing at it shows its own tooltip. Only with Button Layout's Groups. Off: the buttons go back on the minimap."] = "Кнопки мини-карты ваших модификаций (Questie и другие, что ставят круглую кнопку на край мини-карты) снимаются с мини-карты и собираются в ещё одну группу ряда услуг, «Модификации»: нажмите её, чтобы увидеть их список. Щелчок по модификации там — щелчок самой модификации (левый, правый или средний), а наведение показывает её собственную подсказку. Только с «Группами» в «Раскладке кнопок». Выкл.: кнопки возвращаются на мини-карту.", -- draft
 -- stale: ["Your aura indicators on the frames. Off: the frames show none."] = "Ваши индикаторы эффектов на рамках. Выкл.: рамки их не показывают.", -- draft
@@ -4288,7 +4586,9 @@ Lang:Add("ruRU", {
 -- stale: ["Your unit, party and raid frames, the experience bars and the bag bar are MelloUI's own: placed by Edit Layout and your profiles."] = "Ваши рамки юнитов, группы и рейда, полосы опыта и панель сумок — собственные MelloUI: их размещают «Изменить раскладку» и ваши профили.", -- draft
 -- stale: ["Your whole setup under one name. Save it, load it, or make it the default for a fresh install."] = "Вся ваша настройка под одним именем. Сохраните, загрузите или сделайте её стандартной для новой установки.", -- draft
 -- stale: ["Zephras Isle on the map, with its airship trails."] = "Zephras Isle на карте, с путями её воздушных кораблей.", -- draft
+-- stale: ["a buff of this name"] = "эффект с таким названием", -- draft
 -- stale: ["boss and target of target"] = "боссы и цель цели", -- draft
+-- stale: ["online"] = "в сети", -- draft
 -- stale: ["the level-up: your XP bar's light and the notice"] = "новый уровень: свет полосы опыта и оповещение", -- draft
 -- stale: ["the level-up: your XP bar's light, the notice and the Level Up Card"] = "новый уровень: свет полосы опыта, оповещение и карточка уровня", -- draft
 -- stale: ["the nameplates' debuffs"] = "отрицательные эффекты индикаторов здоровья", -- draft

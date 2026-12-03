@@ -78,7 +78,11 @@ local H = {
 	LIST_W = 236, ROW = 34, HEAD = 22, RUN_ROW = 40,
 	LEDGER_ROW = 28, LEDGER_MAX = 8, SPELL_ROW = 17, SPELLS_SHORT = 4,
 	FACE = 24, FACE_X = 2, FACE_IN = 0.09, TEXT_UP = 4, GAP = 6, RAIL_DOWN = 7.5, SHARE = 3, SPELL_X = 160, SPELL_W = 110,
-	TAB_W = 96, BUTTON = 32, ART = 26,
+	TAB_W = 72, BUTTON = 32, ART = 26,   -- (2.1.101: five tabs, TAB_W from 96; More as wide as its kind's name)
+	MORE_PAD = 24, ARROW_W = 10, ARROW_H = 8, SUB_SIZE = 10, TAB_GAP = 4, TAB_MIN = 52,
+	PAPER_BAND = 0.45,   -- (2.1.101) a selected row's band on the parchment: this share of its own (0.55) alpha
+	-- (2.1.101) what hit someone who died: the names wider (a spell and who cast it), the rail shorter, at the right
+	HIT_RAIL = 70, HIT_END = 70, HIT_GAP = 10,
 	GRAB = 56, CLOSE_X = 20, CLOSE_Y = 33, BRAND_MID = 17,
 }
 -- (the ledger's faces: the kit rim's whole-UI shade partner, the windows' area)
@@ -99,8 +103,35 @@ local TEXT = {
 	empty = "No fights yet. Each fight you are in shows here when it ends.",
 	damage = "Damage",
 	healing = "Healing",
-	spells = "Your spells",
 	spellsHead = "Your spells",
+	-- (2.1.101, the user's pick A of fight_history_sketch) the tabs past Damage and Healing, More's kinds (their short
+	-- names on the tab, the game's in its list), a kind's name in a player's head line
+	taken = "Taken",
+	deaths = "Deaths",
+	more = "More",
+	absorbs = "Absorbs",
+	interrupts = "Interrupts",
+	dispels = "Dispels",
+	avoidable = "Avoidable",
+	avoidableLong = "Avoidable Damage Taken",
+	enemy = "Enemies",
+	enemyLong = "Enemy Damage Taken",
+	takenLong = "Damage Taken",
+	everyone = "\194\171  Everyone",
+	everyoneTip = "Back to everyone",
+	clickTip = "Click: their spells",
+	clickDeath = "Click: what hit them",
+	playerLine = "%s  \194\183  %s  \194\183  #%d of %d",
+	diedAt = "died at %s",
+	diedTimes = "died %d times",
+	killedBy = "Killed by %s",
+	whatHit = "What hit %s",
+	over = "%s over",
+	noDeaths = "No one died in this fight.",
+	noKind = "Nothing of this kind in this fight.",
+	noPlayerSpells = "No spells of this kind.",
+	notKept = "Not recorded for this fight: the fights from now on keep it.",
+	spellsKept = "Everyone's spells are kept for the newest %d fights.",
 	won = "fight won",
 	lost = "you died",
 	noSpells = "No spells of yours in this fight.",
@@ -185,10 +216,23 @@ end
 -- hidden under the paper's own torn edge (both looks); the shell's title, on
 -- the paper in the modern look (the brand row heads the list column), in
 -- dark ink as the rest (the painted look's title on its plate: plain)
+-- (2.1.101; the user, 2026-11-29, of the Fight History on the parchment: "this is also unreadable when selected") a
+-- selected row's band lighter on the paper, so the dark ink reads on it: its own alpha (the mark's paint keeps it,
+-- Look.Mark), the palette's selection colour as it is
+local function PaperBand(tex, on)
+	tex:SetAlpha(on and H.PAPER_BAND or 1)
+end
+
 local function Sheet(on)
 	local body, sh = win.body, win.shell
 	if not (body and sh) then
 		return
+	end
+	for _, slot in ipairs(win.slots) do
+		PaperBand(slot.sel, on)
+	end
+	if win.runRow then
+		PaperBand(win.runRow.sel, on)
 	end
 	local edges = body.panelEdges
 	for i = 1, #edges do
@@ -276,6 +320,7 @@ local function NewSlot(parent)
 	Look.Mark(sel, "selected", "selectedTab", 0.55)
 	sel:SetAllPoints(slot)
 	sel:Hide()
+	PaperBand(sel, InkOn())
 	slot.sel = sel
 	local hover = slot:CreateTexture(nil, "BACKGROUND")
 	Look.Mark(hover, "hover", "hover", 0.35)
@@ -413,34 +458,125 @@ end, "script")
 -- The right side: the head line, the tabs, the ledger, your spells
 --------------------------------------------------------------------------------
 
--- the rows a selection shows on a tab: { n, c, me, value, rate } best first
+-- (2.1.101; sh4dd0w on Discord: "make your Fight Summary window more functional, effectively copying the game's
+-- damage meter", the user's pick A of BuildData/output/fight_history_sketch) the tabs Damage, Healing, Taken, Deaths
+-- and More (its list: Absorbs, Interrupts, Dispels, Avoidable Damage Taken, Enemy Damage Taken; the tab then wears the
+-- chosen one's short name); a click on anyone shows their spells of the tab's kind ("« Everyone" goes back); Deaths
+-- lists who died, when and to what, and what hit the one clicked (the first by default)
+local MORE = { absorbs = true, interrupts = true, dispels = true, avoidable = true, enemy = true }
+local PLAIN_TABS = { "damage", "healing", "taken", "deaths" }   -- (sharing the room More leaves)
+local MORE_LIST = {
+	{ value = "absorbs", label = TEXT.absorbs }, { value = "interrupts", label = TEXT.interrupts },
+	{ value = "dispels", label = TEXT.dispels }, { value = "avoidable", label = TEXT.avoidableLong },
+	{ value = "enemy", label = TEXT.enemyLong },
+}
+-- a kind's name in a player's head line
+local KIND_NAME = { damage = TEXT.damage, healing = TEXT.healing, taken = TEXT.takenLong, deaths = TEXT.deaths,
+	absorbs = TEXT.absorbs, interrupts = TEXT.interrupts, dispels = TEXT.dispels, avoidable = TEXT.avoidableLong,
+	enemy = TEXT.enemyLong }
+local ENEMY_FACE = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
+
+-- whether a selection kept the kinds past damage and healing (a fight from before 2.1.101 did not)
+local function Kept(sel)
+	if sel.kind == "run" then
+		local c = Meter.RunStats(sel.run)
+		return c ~= nil and c.kept > 0
+	end
+	return type(sel.fight.kinds) == "table"
+end
+
+-- the rows a selection shows on a tab: { k, n, c, me, value, rate[, t] } best first (Deaths: first first)
 local rows = {}
 local function LedgerRows(sel, tab)
 	for i = #rows, 1, -1 do
 		rows[i] = nil
 	end
-	local healing = tab == "healing"
-	if sel.kind == "run" then
-		local c = Meter.RunStats(sel.run)
-		if c then
-			for _, e in pairs(c.by) do
-				local v = healing and e.h or e.d
+	if tab == "damage" or tab == "healing" then
+		local healing = tab == "healing"
+		if sel.kind == "run" then
+			local c = Meter.RunStats(sel.run)
+			if c then
+				for key, e in pairs(c.by) do
+					local v = healing and e.h or e.d
+					if v > 0 then
+						rows[#rows + 1] = { k = key, n = e.n, c = e.c, me = e.me, value = v,
+							rate = c.dur > 0 and v / c.dur or 0 }
+					end
+				end
+			end
+		else
+			for _, s in ipairs(sel.fight.src) do
+				local v = healing and s.h or s.d
 				if v > 0 then
-					rows[#rows + 1] = { n = e.n, c = e.c, me = e.me, value = v, rate = c.dur > 0 and v / c.dur or 0 }
+					rows[#rows + 1] = { k = s.k, n = s.n, c = s.c, me = s.me, value = v,
+						rate = (healing and s.hps or s.dps) or 0 }
 				end
 			end
 		end
+	elseif sel.kind == "run" then
+		local c = Meter.RunStats(sel.run)
+		local sums = c and c.kinds[tab]
+		for key, e in pairs(sums or {}) do
+			rows[#rows + 1] = { k = key, n = e.n, c = e.c, me = e.me, value = e.v, rate = c.dur > 0 and e.v / c.dur or 0 }
+		end
 	else
-		for _, s in ipairs(sel.fight.src) do
-			local v = healing and s.h or s.d
-			if v > 0 then
-				rows[#rows + 1] = { n = s.n, c = s.c, me = s.me, value = v, rate = (healing and s.hps or s.dps) or 0 }
-			end
+		local list = type(sel.fight.kinds) == "table" and sel.fight.kinds[tab]
+		for _, s in ipairs(list or {}) do
+			rows[#rows + 1] = { k = s.k, n = s.n, c = s.c, me = s.me, value = s.v, rate = s.r or 0, t = s.t }
 		end
 	end
-	table.sort(rows, function(a, b) return a.value > b.value end)
+	if tab == "deaths" and sel.kind ~= "run" then
+		table.sort(rows, function(a, b) return (a.t or 0) < (b.t or 0) end)
+	else
+		table.sort(rows, function(a, b) return a.value > b.value end)
+	end
 	return rows
 end
+
+-- a player's spells of a kind in the selection (a run: its fights' added up), best first; nil when none was kept
+local function PlayerSpells(sel, key, tab)
+	if sel.kind == "run" then
+		local list, from = Meter.RunSpells(sel.run, key, tab)
+		return from > 0 and list or nil
+	end
+	local mine = type(sel.fight.spells) == "table" and sel.fight.spells[key]
+	return mine and mine[tab] or nil
+end
+
+-- what hit someone who died: the deaths' own spells, else their damage taken; the killing one first when told
+local function DeathSpells(sel, key)
+	return PlayerSpells(sel, key, "deaths") or PlayerSpells(sel, key, "taken")
+end
+
+local function Killer(spells)
+	for _, sp in ipairs(spells or {}) do
+		if sp.dl then
+			return sp
+		end
+	end
+	return nil
+end
+
+-- a row's value: a count plain, an amount the game's way, per second beside it (a count: its top spell's name)
+local function Values(row, tab, value, rate, top)
+	if Meter.COUNTS[tab] then
+		row.total:SetText(tostring(floor(value + 0.5)))
+		row.rate:SetText(top and Meter.SpellName(top.id) or "")
+	else
+		row.total:SetText(Meter.Big(value))
+		row.rate:SetText(TEXT.perSecond:format(Meter.Plain(rate)))
+	end
+end
+
+-- a row's picture, set only when it changes (a class's face, a foe's skull, a spell's icon)
+local function Picture(row, pic)
+	if row.pic ~= pic then
+		row.pic = pic
+		row.face:SetIcon(pic)
+	end
+end
+
+local RowEnter, RowLeave, RowClick   -- (below: the scripts)
 
 local function LedgerRow(i)
 	local row = win.ledger[i]
@@ -452,6 +588,14 @@ local function LedgerRow(i)
 	row:SetHeight(H.LEDGER_ROW)
 	row:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -(i - 1) * H.LEDGER_ROW)
 	row:SetPoint("RIGHT", pane, "RIGHT", 0, 0)
+	-- (2.1.101) a click on it: their spells, or what hit them; its hover wash, the selected death's too
+	row.lit = W.Solid(row, "BACKGROUND", "hover", 0.35)
+	row.lit:SetAllPoints(row)
+	row.lit:Hide()
+	row:EnableMouse(true)
+	Perf.SetScript(row, "OnEnter", RowEnter)
+	Perf.SetScript(row, "OnLeave", RowLeave)
+	Perf.SetScript(row, "OnMouseUp", RowClick)
 	-- the class's face in the kit's round rim (no lit state: yours is told by
 	-- its gold "You"); its picture set by LayLedger when the class changes
 	local face = W.RoundIcon(row, H.FACE, UNKNOWN_ICON, FACE_OPTS)
@@ -483,6 +627,11 @@ local function LedgerRow(i)
 	share:SetHeight(H.SHARE)
 	share:SetPoint("LEFT", track, "LEFT", 0, 0)
 	row.share = share
+	-- (2.1.101) a death's second line in the rail's place: what killed them
+	row.sub = Font(row, H.SUB_SIZE, "note")
+	row.sub:SetPoint("LEFT", track, "LEFT", 0, -1)
+	row.sub:SetPoint("RIGHT", track, "RIGHT", 0, -1)
+	row.sub:Hide()
 	win.ledger[i] = row
 	return row
 end
@@ -519,10 +668,11 @@ local function SpellRow(i)
 	return row
 end
 
--- your spells of the shown fight (a run: none)
-local function LaySpells(fight, count, top)
+-- a list of spells ({ n, a } each, best first) under a heading in the pane `top` below the board's top: your
+-- spells of the shown fight (a run: none), or what hit someone who died (2.1.101: its heading theirs)
+local function LaySpells(spells, count, top, head, empty)
 	local pane = win.spellPane
-	local spells = fight and fight.sp or {}
+	spells = spells or {}
 	local total = 0
 	for _, sp in ipairs(spells) do
 		total = total + sp.a
@@ -532,13 +682,29 @@ local function LaySpells(fight, count, top)
 	pane:SetPoint("TOPLEFT", win.board, "TOPLEFT", 0, -top)
 	pane:SetPoint("RIGHT", win.board, "RIGHT", 0, 0)
 	pane:SetHeight(18 + max(1, n) * H.SPELL_ROW)
-	pane:SetShown(fight ~= nil)
-	win.spellsEmpty:SetShown(fight ~= nil and n == 0)
-	local width = H.SPELL_W
+	pane:Show()
+	win.spellsHead.label:SetText(W.Tr(head or TEXT.spellsHead))
+	win.spellsEmpty:SetText(W.Tr(empty or TEXT.noSpells))
+	win.spellsEmpty:SetShown(n == 0)
+	-- (a death's hits: the wide layout, Deaths' head given)
+	local wide = head ~= nil
+	local width = wide and H.HIT_RAIL or H.SPELL_W
 	local best = spells[1] and spells[1].a or 1
 	for i = 1, n do
 		local sp, row = spells[i], SpellRow(i)
+		if row.wide ~= wide then
+			row.wide = wide
+			row.rail:ClearAllPoints()
+			if wide then
+				row.rail:SetPoint("RIGHT", row, "RIGHT", -H.HIT_END, 0)
+				row.name:SetWidth(max(150, (win.board:GetWidth() or 300) - H.HIT_RAIL - H.HIT_END - H.HIT_GAP - 4))
+			else
+				row.rail:SetPoint("LEFT", row, "LEFT", H.SPELL_X, 0)
+				row.name:SetWidth(150)
+			end
+		end
 		row.name:SetText(sp.n)
+		Look.Tint(row.name, sp.gold and "gold" or nil)   -- (the killing blow in gold)
 		local pct = total > 0 and floor(sp.a / total * 100 + 0.5) or 0
 		row.value:SetText(Meter.Big(sp.a) .. "  " .. pct .. "%")
 		local share = min(1, sp.a / max(best, 1))
@@ -549,6 +715,112 @@ local function LaySpells(fight, count, top)
 	end
 	for i = n + 1, #win.spellRows do
 		win.spellRows[i]:Hide()
+	end
+end
+
+-- a row's share of the top on its rail, in its colour
+local function Share(row, value, top, width, class)
+	row.track:Show()
+	row.share:Show()
+	local share = min(1, value / max(top, 1))
+	row.share:SetWidth(max(1, width * share))
+	row.share:SetTexCoord(0, share, 0, 1)   -- (the fill cut as a status bar's, not squeezed)
+	ShareColour(row.share, class)
+end
+
+local function RailWidth()
+	-- (the rail: from the face's right GAP on to GAP short of the row's end)
+	return max(1, (win.board:GetWidth() or 300) - (H.FACE_X + H.FACE + H.GAP) - H.GAP)
+end
+
+local function Unmark(row)
+	row.sub:Hide()
+	row.lit:SetShown(false)
+	row.entry, row.spell = nil, nil
+end
+
+-- (2.1.101) a player's spells of the tab's kind, in the player's colour
+local function LayPlayer(sel, tab)
+	local p = win.player
+	local spells = PlayerSpells(sel, p.k, tab)
+	local n = min(spells and #spells or 0, H.LEDGER_MAX)
+	local width = RailWidth()
+	local top = spells and spells[1] and spells[1].a or 1
+	local dur = sel.kind == "run" and (Meter.RunStats(sel.run) or {}).dur or sel.fight.dur or 0
+	for i = 1, n do
+		local sp, row = spells[i], LedgerRow(i)
+		Unmark(row)
+		row.spell = sp
+		Picture(row, Meter.SpellIcon(sp.id))
+		row.name:SetText(Meter.SpellLabel(sp))
+		Look.Tint(row.name, nil)
+		Values(row, tab, sp.a, sp.r or (dur > 0 and sp.a / dur or 0), nil)
+		if Meter.COUNTS[tab] then
+			row.rate:SetText("")
+		end
+		Share(row, sp.a, top, width, p.c)
+		row:Show()
+	end
+	if n == 0 then
+		local kept = sel.kind ~= "run" and type(sel.fight.spells) == "table"
+		local text = (sel.kind ~= "run" and not kept and Kept(sel)) and W.Tr(TEXT.spellsKept):format(Meter.T.DETAIL)
+			or (not Kept(sel) and TEXT.notKept) or TEXT.noPlayerSpells
+		win.boardEmpty:SetText(W.Tr(text))
+		win.boardEmpty:Show()
+	end
+end
+
+-- (2.1.101) Deaths: who died (first first), when and to what; under them, what hit the one chosen (the first)
+local function LayDeaths(sel, list)
+	local n = min(#list, H.LEDGER_MAX)
+	local chosen = nil
+	for i = 1, n do
+		local e = list[i]
+		chosen = chosen or e
+		if win.death == e.k then
+			chosen = e
+		end
+	end
+	for i = 1, n do
+		local e, row = list[i], LedgerRow(i)
+		Unmark(row)
+		row.entry = e
+		Picture(row, e.c and FaceOf(e.c) or ENEMY_FACE)
+		row.name:SetText(NameOf(e))
+		Look.Tint(row.name, e.me and "gold" or nil)
+		local spells = DeathSpells(sel, e.k)
+		local killer = Killer(spells)
+		if e.t and sel.kind ~= "run" then
+			row.rate:SetText(W.Tr(TEXT.diedAt):format(Meter.Clock(e.t)))
+		else
+			row.rate:SetText(W.Tr(TEXT.diedTimes):format(floor(e.value + 0.5)))
+		end
+		row.total:SetText(killer and killer.ok and W.Tr(TEXT.over):format(Meter.Big(killer.ok)) or "")
+		row.track:Hide()
+		row.share:Hide()
+		if killer and sel.kind ~= "run" then
+			row.sub:SetText(W.Tr(TEXT.killedBy):format(Meter.SpellLabel(killer)))
+			row.sub:Show()
+		end
+		row.lit:SetShown(e == chosen and n > 1)
+		row:Show()
+	end
+	if n == 0 then
+		win.boardEmpty:SetText(W.Tr(Kept(sel) and TEXT.noDeaths or TEXT.notKept))
+		win.boardEmpty:Show()
+		return
+	end
+	-- what hit them: the hits in a spells list, the killing one told
+	local hits = {}
+	for _, sp in ipairs(DeathSpells(sel, chosen.k) or {}) do
+		hits[#hits + 1] = { n = Meter.SpellLabel(sp), a = sp.a, gold = sp.dl }
+	end
+	local used = n * H.LEDGER_ROW + 10
+	local room = floor(((win.board:GetHeight() or 300) - used - 18) / H.SPELL_ROW)
+	if room > 0 then
+		LaySpells(hits, min(room, Meter.T.SPELLS), used, W.Tr(TEXT.whatHit):format(NameOf(chosen)),
+			sel.kind ~= "run" and type(sel.fight.spells) ~= "table" and W.Tr(TEXT.spellsKept):format(Meter.T.DETAIL)
+			or TEXT.noPlayerSpells)
 	end
 end
 
@@ -563,57 +835,73 @@ local function LayLedger()
 	if not sel then
 		return
 	end
-	local fight = sel.kind == "fight" and sel.fight or nil
-	if win.tab == "spells" then
-		LaySpells(fight, Meter.T.SPELLS, 0)
-		if not fight then
-			win.spellPane:Hide()
-		end
+	local tab = win.tab
+	if win.player then
+		LayPlayer(sel, tab)
 		return
 	end
-	local list = LedgerRows(sel, win.tab)
+	local fight = sel.kind == "fight" and sel.fight or nil
+	local list = LedgerRows(sel, tab)
+	if tab == "deaths" then
+		LayDeaths(sel, list)
+		return
+	end
 	local n = min(#list, H.LEDGER_MAX)
-	-- (the rail: from the face's right GAP on to GAP short of the row's end)
-	local width = max(1, (win.board:GetWidth() or 300) - (H.FACE_X + H.FACE + H.GAP) - H.GAP)
+	local width = RailWidth()
 	local top = list[1] and list[1].value or 1
 	for i = 1, n do
 		local e, row = list[i], LedgerRow(i)
+		Unmark(row)
+		row.entry = e
 		row.name:SetText(i .. ".  " .. NameOf(e))
 		Look.Tint(row.name, e.me and "gold" or nil)   -- (you in gold)
-		row.total:SetText(Meter.Big(e.value))
-		row.rate:SetText(TEXT.perSecond:format(Meter.Plain(e.rate)))
-		-- (the picture set only when the row's class changes)
-		local class = e.c or false
-		if row.class ~= class then
-			row.class = class
-			row.face:SetIcon(FaceOf(e.c))
-		end
-		local share = min(1, e.value / max(top, 1))
-		row.share:SetWidth(max(1, width * share))
-		row.share:SetTexCoord(0, share, 0, 1)   -- (the fill cut as a status bar's, not squeezed)
-		ShareColour(row.share, e.c)
+		local spells = Meter.COUNTS[tab] and PlayerSpells(sel, e.k, tab)
+		Values(row, tab, e.value, e.rate, spells and spells[1])
+		-- (the picture set only when the row's class changes; a foe: the skull)
+		Picture(row, (e.c or tab ~= "enemy") and FaceOf(e.c) or ENEMY_FACE)
+		Share(row, e.value, top, width, e.c)
 		row:Show()
 	end
 	if n == 0 then
-		win.boardEmpty:SetText(W.Tr(win.tab == "healing" and TEXT.noHealing or TEXT.empty))
+		local text = (tab == "healing" and TEXT.noHealing) or (tab == "damage" and TEXT.empty)
+			or (Kept(sel) and TEXT.noKind) or TEXT.notKept
+		win.boardEmpty:SetText(W.Tr(text))
 		win.boardEmpty:Show()
 	end
 	-- under Damage, your top spells when there is room
-	if win.tab == "damage" and fight then
+	if tab == "damage" and fight then
 		local used = max(n, 1) * H.LEDGER_ROW + 10
 		local room = floor(((win.board:GetHeight() or 300) - used - 18) / H.SPELL_ROW)
 		local count = min(H.SPELLS_SHORT, room)
 		if count > 0 and fight.sp and #fight.sp > 0 then
-			LaySpells(fight, count, used)
+			LaySpells(fight.sp, count, used)
 		end
 	end
 end
 
 local function LayHead()
 	local sel = win.sel
+	win.back:SetShown(win.player ~= nil and sel ~= nil)
 	if not sel then
 		win.headName:SetText("")
 		win.headSub:SetText("")
+		return
+	end
+	local p = win.player
+	if p then
+		-- (2.1.101) the player shown: their name, the kind, their total (and per second), their place
+		local list = LedgerRows(sel, win.tab)
+		local rank, mine = 0, nil
+		for i, e in ipairs(list) do
+			if e.k == p.k then
+				rank, mine = i, e
+			end
+		end
+		win.headName:SetText(NameOf(p))
+		local value = mine and (Meter.COUNTS[win.tab] and tostring(floor(mine.value + 0.5))
+			or (Meter.Big(mine.value) .. "  \194\183  " .. TEXT.perSecond:format(Meter.Plain(mine.rate)))) or "-"
+		win.headSub:SetText(mine and W.Tr(TEXT.playerLine):format(W.Tr(KIND_NAME[win.tab] or ""), value, rank, #list)
+			or W.Tr(KIND_NAME[win.tab] or ""))
 		return
 	end
 	if sel.kind == "run" then
@@ -631,12 +919,32 @@ end
 
 local function LayTabs()
 	for key, tab in pairs(win.tabs) do
-		tab:SetSelected(key == win.tab)
+		tab:SetSelected(key == win.tab or (key == "more" and MORE[win.tab] == true))
 	end
-	-- (Your spells: a fight's only)
-	local sel = win.sel
-	local spells = win.tabs.spells
-	spells:SetEnabled(sel ~= nil and sel.kind == "fight" and win.tab ~= "spells")
+	-- (2.1.101) More wears the chosen kind's short name, its arrow after it, as wide as it needs
+	local more = win.tabs.more
+	local label = MORE[win.tab] and TEXT[win.tab] or TEXT.more
+	if more.shown ~= label then
+		more.shown = label
+		more:SetText(W.Tr(label))
+		local fs = more:GetFontString()
+		local w = fs and fs:GetStringWidth() or 0
+		more:SetWidth(max(H.TAB_W, w + H.MORE_PAD))
+		more.arrow:ClearAllPoints()
+		if fs then
+			more.arrow:SetPoint("LEFT", fs, "RIGHT", 3, -1)
+		end
+	end
+	-- (the user's screenshot, 2026-11-29: "Interrupts" pushed the row past the window's edge) the other four share
+	-- what the right side has left after More, TAB_W each at most
+	local avail = Num(win.right:GetWidth()) or 0
+	if avail > 0 then
+		local each = floor((avail - (Num(more:GetWidth()) or H.TAB_W) - 4 * H.TAB_GAP) / 4)
+		each = max(H.TAB_MIN, min(H.TAB_W, each))
+		for _, key in ipairs(PLAIN_TABS) do
+			win.tabs[key]:SetWidth(each)
+		end
+	end
 end
 
 local function LayAll()
@@ -652,15 +960,12 @@ local function LayAll()
 			found = found or f == sel.fight
 		end
 		if not found then
-			win.sel = nil
+			win.sel, win.player, win.death = nil, nil, nil
 		end
 	end
 	if not win.sel then
 		local last = Meter.Last()
 		win.sel = last and { kind = "fight", fight = last } or nil
-	end
-	if win.sel and win.sel.kind == "run" and win.tab == "spells" then
-		win.tab = "damage"
 	end
 	RunRow()
 	LayList()
@@ -674,9 +979,7 @@ end
 
 Select = function(sel)
 	win.sel = sel
-	if sel and sel.kind == "run" and win.tab == "spells" then
-		win.tab = "damage"
-	end
+	win.player, win.death = nil, nil   -- (2.1.101: another fight: everyone again)
 	RunRow()
 	for i = 1, (win.inView or 0) do
 		local slot = win.slots[i]
@@ -690,14 +993,81 @@ Select = function(sel)
 	Ink()
 end
 
+-- (2.1.101) the right side laid again after a change on it (a tab, a player, a death)
+local function Relay()
+	LayHead()
+	LayTabs()
+	LayLedger()
+	Ink()
+end
+
 local TabClick = Shared("OnClick on a Fight History tab", function(tab)
+	if tab.meterKey == "more" then
+		MelloUI:PlayUISound("tab")
+		W.OpenList(tab)   -- (its list: the dropdowns' own, MORE_LIST)
+		return
+	end
 	if tab.meterKey and tab.meterKey ~= win.tab then
 		MelloUI:PlayUISound("tab")
 		win.tab = tab.meterKey
-		LayTabs()
-		LayLedger()
-		Ink()
+		Relay()
 	end
+end, "script")
+
+-- (2.1.101) More's list chose a kind
+local function MoreSet(kind)
+	if kind ~= win.tab then
+		MelloUI:PlayUISound("tab")
+		win.tab = kind
+		Relay()
+	end
+end
+
+RowEnter = Shared("OnEnter on a Fight History row", function(row)
+	if row.spell then
+		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+		if not pcall(GameTooltip.SetSpellByID, GameTooltip, row.spell.id) then
+			GameTooltip:SetText(Meter.SpellLabel(row.spell))
+		end
+		GameTooltip:Show()
+		return
+	end
+	if row.entry then
+		row.lit:Show()
+		W.ShowTooltip(row, NameOf(row.entry), W.Tr(win.tab == "deaths" and TEXT.clickDeath or TEXT.clickTip))
+	end
+end, "script")
+
+RowLeave = Shared("OnLeave on a Fight History row", function(row)
+	if row.entry and not (win.tab == "deaths" and win.death == row.entry.k) then
+		row.lit:Hide()
+	end
+	W.TipLeave(row)
+end, "script")
+
+RowClick = Shared("OnMouseUp on a Fight History row", function(row, mouse)
+	local e = row.entry
+	if mouse ~= "LeftButton" or not e then
+		return
+	end
+	MelloUI:PlayUISound("check_on")
+	if win.tab == "deaths" and not win.player then
+		win.death = e.k
+	else
+		win.player = { k = e.k, n = e.n, c = e.c, me = e.me }
+	end
+	W.TipLeave(row)
+	Relay()
+end, "script")
+
+local BackEnter = Shared("OnEnter on the Fight History's Everyone", function(self)
+	W.ShowTooltip(self, W.Tr(TEXT.everyoneTip))
+end, "script")
+
+local BackClick = Shared("OnClick on the Fight History's Everyone", function()
+	MelloUI:PlayUISound("tab")
+	win.player = nil
+	Relay()
 end, "script")
 
 --------------------------------------------------------------------------------
@@ -897,7 +1267,7 @@ local function Build()
 	win.count:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 6, 12)
 	win.clear = W.Button(left, TEXT.clear, 80, win.shell, { onClick = ClearClick })
 	if MelloUI.QuestInk then
-		MelloUI.QuestInk.noInk[win.clear] = true   -- (a plate of its own, as the tabs)
+		MelloUI.QuestInk.noInk[win.clear] = true   -- (a plate of its own: its light text kept)
 	end
 	win.clear:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -4, 4)
 	-- the line between the two sides
@@ -915,18 +1285,20 @@ local function Build()
 	win.headSub:SetPoint("TOPLEFT", win.headName, "BOTTOMLEFT", 0, -3)
 	win.tabs = {}
 	local prev = nil
-	for _, t in ipairs({ { "damage", TEXT.damage }, { "healing", TEXT.healing }, { "spells", TEXT.spells } }) do
+	-- (2.1.101, the user's pick A of fight_history_sketch: Damage, Healing, Taken, Deaths, More; "Your spells" gone
+	-- into a click on anyone, yours too)
+	for _, t in ipairs({ { "damage", TEXT.damage }, { "healing", TEXT.healing }, { "taken", TEXT.taken },
+		{ "deaths", TEXT.deaths }, { "more", TEXT.more } }) do
 		local tab = CreateFrame("Button", nil, right, "PanelTopTabButtonTemplate")
-		-- (on its own dark plate: its label keeps the light text, never the
-		-- parchment's ink -- the user, 2026-10-01: "these tabs are hard to read")
-		if MelloUI.QuestInk then
-			MelloUI.QuestInk.noInk[tab] = true
-		end
+		-- (2.1.101; the user, 2026-11-29: "fix the faint tab labels too") its label in the parchment's ink like the
+		-- rest of the page: a flat tab (W.FlatTab, onelook) has no dark plate of its own any more, so the light text
+		-- kept for one (2026-10-01: "these tabs are hard to read", dark ink on the old plates) stood pale on the paper.
+		-- QuestInk inks over each colour the tab gives its label (selected, hovered)
 		tab:SetText(W.Tr(t[2]))
 		W.FlatTab(tab, win.shell)
 		tab:SetWidth(H.TAB_W)
 		if prev then
-			tab:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+			tab:SetPoint("LEFT", prev, "RIGHT", H.TAB_GAP, 0)
 		else
 			tab:SetPoint("TOPLEFT", win.headSub, "BOTTOMLEFT", -2, -8)
 		end
@@ -935,6 +1307,34 @@ local function Build()
 		win.tabs[t[1]] = tab
 		prev = tab
 	end
+	-- (2.1.101) More: the dropdowns' own list (W.OpenList: a box with its values, its getter and setter), the
+	-- dropdowns' arrow after its name
+	local more = win.tabs.more
+	more.melloList, more.melloValues = true, MORE_LIST
+	more.melloGet = function()
+		return win.tab
+	end
+	more.melloSet = MoreSet
+	more.Refresh = function() end
+	-- (clickable while selected: its list opens again for another kind -- the user, 2026-11-29: "when i chose
+	-- interrupts, the button became unclickable")
+	more.melloStayEnabled = true
+	more.arrow = more:CreateTexture(nil, "OVERLAY")
+	more.arrow:SetAtlas(MelloUI.Skin.ART.ddArrow, false)
+	more.arrow:SetSize(H.ARROW_W, H.ARROW_H)
+	-- (2.1.101) "« Everyone": back from a player's spells, on the head's second line at the right
+	local back = CreateFrame("Button", nil, right)
+	back.text = Font(back, 12, "gold", "RIGHT")
+	back.text:SetText(W.Tr(TEXT.everyone))
+	back.text:SetPoint("RIGHT", back, "RIGHT", 0, 0)
+	back:SetSize(max(40, back.text:GetStringWidth() + 4), 16)
+	back:SetPoint("RIGHT", right, "RIGHT", -4, 0)
+	back:SetPoint("TOP", win.headSub, "TOP", 0, 2)
+	Perf.SetScript(back, "OnClick", BackClick)
+	Perf.SetScript(back, "OnEnter", BackEnter)
+	Perf.SetScript(back, "OnLeave", W.TipLeave)
+	back:Hide()
+	win.back = back
 	local board = CreateFrame("Frame", nil, right)
 	board:SetPoint("TOPLEFT", win.tabs.damage, "BOTTOMLEFT", 2, -8)
 	board:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, 0)

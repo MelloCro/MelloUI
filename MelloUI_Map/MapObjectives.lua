@@ -197,7 +197,9 @@ local function MarkSpec(kind)
 	local icon = T.KIND_ICON[kind] or "obj_explore"
 	local spec = markSpecs[icon]
 	if not spec then
-		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, fillTip = MarkTip, click = MarkClick, sub = 1, lift = icon }
+		-- (`quest`, 2.1.115: a quest's icon -- the pad's Marker button on it is its click, MelloUI_Map's M.PadPin)
+		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, fillTip = MarkTip, click = MarkClick, sub = 1, lift = icon,
+			quest = true }
 		markSpecs[icon] = spec
 	end
 	return spec
@@ -251,7 +253,8 @@ local function GuideSpec(kind)
 	local icon = T.KIND_ICON[kind] or "obj_explore"
 	local spec = guideSpecs[icon]
 	if not spec then
-		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, tip = GuideTip, click = GuideClick, sub = 1, lift = icon }
+		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, tip = GuideTip, click = GuideClick, sub = 1, lift = icon,
+			quest = true }
 		guideSpecs[icon] = spec
 	end
 	return spec
@@ -610,7 +613,8 @@ local function GameSpec(kind, done)
 	local icon = done and T.TURNIN or T.KIND_ICON[kind] or "obj_explore"
 	local spec = gameSpecs[icon]
 	if not spec then
-		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, fillTip = GameTip, click = MarkClick, sub = 1, lift = icon }
+		spec = { icon = T.ICONS .. icon, size = T.MARK_SIZE, fillTip = GameTip, click = MarkClick, sub = 1, lift = icon,
+			quest = true }
 		gameSpecs[icon] = spec
 	end
 	return spec

@@ -35,6 +35,12 @@ Lang:Add("koKR", {
 	["Poison"] = "독", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "아이템 집기", -- draft
+	-- GroupMoment
+	["MelloUI Players"] = "MelloUI 플레이어", -- draft
+	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "파티의 다른 MelloUI 플레이어에게 당신도 MelloUI를 쓴다는 것을 알립니다. 애니메이션 페이지의 순간 연출은 그중 한 명이 합류할 때 표시됩니다.", -- draft
+	["Spot a fellow MelloUI player the moment they join."] = "합류하는 순간 MelloUI 동료를 알아보세요.", -- draft
+	["MelloUI Player Joins"] = "MelloUI 플레이어 합류", -- draft
+	["When someone who uses MelloUI joins your group, your portraits meet at the MelloUI seal for a moment with their name, then it flies into their party frame. Once a player in six hours."] = "MelloUI를 쓰는 사람이 파티에 합류하면 두 초상화가 잠시 MelloUI 문장에서 만나며 이름이 표시되고, 그 뒤 상대의 파티 프레임으로 날아갑니다. 플레이어당 6시간에 한 번.", -- draft
 	-- UIModifications
 	["UI Modifications"] = "UI 수정", -- draft
 	["The painted reskin and most of MelloUI's interface changes: fonts, Dark Mode, chat, tooltips, buffs, bar textures and more."] = "그림 리스킨과 MelloUI의 인터페이스 변경 대부분: 글꼴, 다크 모드, 대화, 툴팁, 강화 효과, 바 텍스처 등.", -- draft
@@ -104,19 +110,12 @@ Lang:Add("koKR", {
 	["Gilded Stone"] = "금박 석재", -- draft
 	["Forged Iron"] = "단조 철", -- draft
 	["Carved Wood"] = "조각 목재", -- draft
-	["Nameplate Border"] = "이름표 테두리", -- draft
-	["The frame around the nameplates' health bars."] = "이름표 생명력 바의 테두리.", -- draft
-	["Ornate"] = "화려한", -- draft
 	["Round Border"] = "원형 테두리", -- draft
 	["The rim around round icons: passive spells, window rings and the Services bar's buttons."] = "둥근 아이콘의 테두리: 지속 효과 주문, 창 고리, 서비스 바 버튼.", -- draft
 	["Gem ring"] = "보석 고리", -- draft
 	["Four diamond studs"] = "다이아몬드 징 네 개", -- draft
 	["Plain heavy ring"] = "단순한 두꺼운 고리", -- draft
 	["Stone ring"] = "돌 고리", -- draft
-	["Level Orb"] = "레벨 구슬", -- draft
-	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "개체창과 이름표의 레벨 배지. 이미 표시된 개체창은 /reload 후 바뀝니다.", -- draft
-	["Kit orb"] = "키트 구슬", -- draft
-	["Stone badge"] = "돌 휘장", -- draft
 	["Aura Border"] = "효과 테두리", -- draft
 	["The rim around MelloUI's buff and debuff icons. Debuff colours stay."] = "MelloUI 강화·약화 효과 아이콘의 테두리. 약화 효과 색은 유지됩니다.", -- draft
 	["Plain black edge"] = "단순한 검은 가장자리", -- draft
@@ -584,8 +583,6 @@ Lang:Add("koKR", {
 	["Outlined Text"] = "외곽선 글자", -- draft
 	["An outline on MelloUI's on-screen text: notices, Combat Text, Gains and, with Text Shade on, the zone text and the messages in the middle of the screen. Off: soft text on a dark shadow."] = "MelloUI 화면 글자의 외곽선: 알림, 전투 문자, 획득, 그리고 글자 그림자가 켜져 있으면 지역 글자와 화면 가운데 메시지. 끄면: 어두운 그림자 위의 부드러운 글자.", -- draft
 	["Combat Text"] = "전투 문자", -- draft
-	["Numbers Over Enemies"] = "적 위의 숫자", -- draft
-	["The size of the game's damage numbers over enemies."] = "적 머리 위 게임 피해 숫자의 크기.", -- draft
 	["Bar Layout"] = "바 레이아웃", -- draft
 	["Which Bar"] = "어느 바", -- draft
 	["The bar the rows below set: its rows, icons, icon size and padding. MelloUI's own action bars change at once; the stance and pet bars (and the game's bars with UI Modifications off) are saved into your active Edit Mode layout once you let a slider go, and show after a /reload."] = "아래 줄들이 설정하는 바: 줄, 아이콘, 아이콘 크기와 간격. MelloUI 자체 행동 단축바는 바로 바뀌고, 태세·소환수 바(그리고 UI 수정이 꺼졌을 때 게임의 바)는 슬라이더를 놓으면 현재 편집 모드 레이아웃에 저장되어 /reload 후에 보입니다.", -- draft
@@ -622,6 +619,8 @@ Lang:Add("koKR", {
 	["In the split box (Shift-click a stack), the mouse wheel changes the amount; hold Shift for steps of ten."] = "나누기 상자(묶음을 Shift-클릭)에서 마우스 휠로 수량을 바꿉니다. Shift를 누르면 10씩.", -- draft
 	["Half Button"] = "절반 버튼", -- draft
 	["A ½ button in the split box that sets half the stack."] = "나누기 상자에서 묶음의 절반을 정하는 ½ 버튼.", -- draft
+	["Create Several"] = "여러 개 만들기", -- draft
+	["A recipe that needs no reagents, such as a poison with the Legacy talent Reagent Economy, gets a count and a second Create button in the professions window. The game itself offers no Create All for it."] = "유산 특성 Reagent Economy가 있는 독처럼 재료가 필요 없는 제조법에는 전문 기술 창에 개수와 두 번째 만들기 버튼이 생깁니다. 게임은 이런 제조법에 모두 만들기를 제공하지 않습니다.", -- draft
 	["Item Slots"] = "아이템 칸", -- draft
 	["Quality Gems"] = "품질 보석", -- draft
 	["A small gem on each item in your bags and bank, in the item's quality colour."] = "가방과 은행의 각 아이템에 등급 색의 작은 보석.", -- draft
@@ -687,7 +686,7 @@ Lang:Add("koKR", {
 	["A round button on the minimap's edge that opens the list of the nearest services. /services does the same."] = "가장 가까운 서비스 목록을 여는 미니맵 가장자리 둥근 버튼. /services와 같습니다.", -- draft
 	-- Reminders
 	["Reminders"] = "알림", -- draft
-	["A round button by your portrait for errands: restock, mail, repairs and trainers. Click it for a route there."] = "초상화 옆 심부름용 둥근 버튼: 보충, 우편, 수리, 기술 전문가. 클릭하면 경로를 만듭니다.", -- draft
+	["A round button by your portrait: errands, buffs, weapon buffs and tracking to keep up. Click it to go there or put it back on."] = "초상화 옆 둥근 버튼: 볼일, 버프, 무기 강화, 추적. 클릭하면 그곳으로 안내하거나 다시 적용합니다.", -- draft
 	["Supplies, mail, repairs and training: a gentle nudge beside your portrait, never a nag."] = "보급품, 우편, 수리, 훈련: 잔소리가 아니라 초상화 옆의 가벼운 귀띔.", -- draft
 	["New Mail"] = "새 우편", -- draft
 	["Reminds you when mail is waiting."] = "우편이 오면 알려 줍니다.", -- draft
@@ -779,14 +778,25 @@ Lang:Add("koKR", {
 	["You have talent points to spend."] = "쓸 수 있는 특성 점수가 있습니다.", -- draft
 	["Well Fed Ending"] = "포만감 종료", -- draft
 	["Well Fed has two minutes left."] = "포만감이 2분 남았습니다.", -- draft
-	["Weapon Poisons & Oils"] = "무기 독과 오일", -- draft
-	["A poison, oil or sharpening stone on your weapon has run out or is ending. Click to put it back on."] = "무기의 독, 기름, 숫돌이 다 되었거나 곧 끝납니다. 클릭하면 다시 바릅니다.", -- draft
+	["Weapon Buffs"] = "무기 강화", -- draft
+	["A sharpening stone, weightstone, oil, poison or a shaman's weapon imbue on your weapon has run out or is ending. Click to put it back on."] = "무기의 숫돌, 무게추, 오일, 독 또는 주술사의 무기 강화 효과가 끝났거나 곧 끝납니다. 클릭하면 다시 바릅니다.", -- draft
 	["Your Buffs"] = "내 강화 효과", -- draft
 	["One of your own buffs is missing on you. Click to cast it."] = "내 강화 효과 하나가 빠져 있습니다. 클릭하면 시전합니다.", -- draft
 	["Your Buffs On The Group"] = "파티의 내 강화 효과", -- draft
 	["Group members are missing a buff you can cast. Click to cast it on them."] = "파티원에게 내가 걸 수 있는 강화 효과가 없습니다. 클릭하면 걸어 줍니다.", -- draft
 	["Which Buffs"] = "어떤 강화 효과", -- draft
 	["Your class's buffs, each with a switch for its reminder on you and one for the group. All on at first."] = "직업의 강화 효과마다 자신에 대한 알림 스위치와 파티에 대한 스위치가 있습니다. 처음에는 모두 켜져 있습니다.", -- draft
+	["Buffs By Name"] = "이름으로 강화 효과 추가", -- draft
+	["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it. For a weapon's oil, stone or poison, pick the hand it goes on. Up to 50."] = "강화 효과나, 두루마리, 영약, 음식처럼 강화 효과를 주는 아이템을 입력하면 내 강화 효과가 함께 지켜봅니다. 모든 등급이 인정됩니다. 아이템은 가지고 있는 동안만 알려 주며, 클릭하면 사용합니다. 무기용 오일, 숫돌, 독은 바를 손을 고르세요. 최대 50개.", -- draft
+	["Which Tracking"] = "추적 선택", -- draft
+	["Track By Name"] = "이름으로 추적", -- draft
+	["Type a tracking's name (or its spell ID) for the reminder to watch with the ones picked above, such as one the list does not show."] = "추적의 이름(또는 주문 ID)을 입력하면 위에서 고른 것들과 함께 알림이 지켜봅니다. 목록에 없는 추적도 됩니다.", -- draft
+	["Gear Enchants"] = "장비 마법부여", -- draft
+	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "착용한 아이템에 마법부여 선택에서 그 칸에 정한 마법부여가 없습니다.", -- draft
+	["Which Enchants"] = "마법부여 선택", -- draft
+	["Enchant Marks"] = "마법부여 표시", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "캐릭터 창에서 마법부여를 할 수 있는 장비 칸마다 표시가 붙습니다: 마법부여를 고르기 전에는 톱니바퀴, 고른 뒤에는 마법부여가 있으면 체크, 없으면 X. 표시를 클릭하면 그 칸의 마법부여를 고르거나 바꿉니다.", -- draft
+	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "각 장비 칸에 있어야 할 마법부여: 아무 마법부여나, 직접 고른 것. 처음에는 확인하지 않습니다.", -- draft
 	-- Discard
 	["Discard"] = "버리기", -- draft
 	["A button on the bag and loot windows that throws away your cheapest grey or white junk to free a slot (sells it at a vendor)."] = "가방과 전리품 창에서 가장 싼 회색이나 흰색 잡동사니를 버려 칸을 비우는 버튼(상인 앞에서는 팝니다).", -- draft
@@ -858,7 +868,7 @@ Lang:Add("koKR", {
 	["Fight Summary"] = "전투 요약", -- draft
 	["After a fight, a short summary in the widget column: your damage, DPS and rank. Click it for the full fight."] = "전투 후 위젯 열에 짧은 요약: 피해, DPS, 순위. 클릭하면 전투 전체를 봅니다.", -- draft
 	["Fight History"] = "전투 기록", -- draft
-	["A window with every fight of this session: damage, healing and your spells. Opens from the chat's buttons."] = "이번 세션 모든 전투가 담긴 창: 피해, 치유, 내 주문. 대화 버튼에서 엽니다.", -- draft
+	["A window with every fight of this session: damage, healing, damage taken, deaths, interrupts and more, and anyone's spells. Opens from the chat's buttons."] = "이번 세션의 모든 전투를 보여 주는 창: 피해, 치유, 받은 피해, 죽음, 차단 등과 누구의 주문이든. 대화창 버튼으로 엽니다.", -- draft
 	["Fights Kept"] = "보관할 전투 수", -- draft
 	["How many fights the history keeps. It starts empty at each login."] = "기록에 남길 전투 수. 접속할 때마다 비워집니다.", -- draft
 	-- SwingTimers
@@ -1138,6 +1148,8 @@ Lang:Add("koKR", {
 	["The whole plate's width: the health bar and the level badge's room beside it."] = "이름표 전체 너비: 생명력 바와 옆의 레벨 배지 자리.", -- draft
 	["Plate Height"] = "이름표 높이", -- draft
 	["The health bar's height."] = "생명력 바의 높이.", -- draft
+	["Cast Timer"] = "시전 타이머", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on enemy nameplates."] = "시전의 남은 초를 적 이름표 시전 바의 오른쪽 끝에 표시합니다.", -- draft
 	["Health Text Size"] = "생명력 글자 크기", -- draft
 	["The size of the health numbers on the nameplates. Game's: the size the game gives them, the name's."] = "이름표의 생명력 숫자 크기입니다. 게임: 게임이 정한 크기(이름과 같은 크기)입니다.", -- draft
 	["Percent Beside The Bar"] = "막대 옆에 백분율", -- draft
@@ -1161,6 +1173,8 @@ Lang:Add("koKR", {
 	["The size of the quest marker."] = "퀘스트 표시 크기.", -- draft
 	["Threat Line"] = "위협 선", -- draft
 	["In group fights, a thin line on an enemy's bar showing how close it is to turning on you. For tanks, it turns red when you lose a mob."] = "그룹 전투에서 적의 바에 나에게 돌아서기까지를 보여 주는 얇은 선. 방어 전담은 몬스터를 놓치면 빨갛게 바뀝니다.", -- draft
+	["With Your Pet"] = "소환수와 함께", -- draft
+	["Your pet counts as a group: the threat line and the threat colours show in your fights while your pet is out, solo too. You see the mobs about to leave your pet for you, and the ones that have."] = "소환수를 파티로 칩니다: 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 위협 색이 보입니다. 소환수를 떠나 당신에게 오려는 적과 이미 온 적을 볼 수 있습니다.", -- draft
 	["Combo Points"] = "연계 점수", -- draft
 	["Rogues and cat druids: your combo points on your target's nameplate."] = "도적과 표범 형태 드루이드: 대상 이름표에 연계 점수.", -- draft
 	["Combo Point Size"] = "연계 점수 크기", -- draft
@@ -1170,6 +1184,7 @@ Lang:Add("koKR", {
 	["Swing Badge"] = "스윙 배지", -- draft
 	["Swing Badge Size"] = "공격 배지 크기", -- draft
 	["The size of your swing timer's weapon badge on your target's nameplate, or over the Personal Display."] = "대상의 이름표나 개인 표시 위에 표시되는 공격 타이머 무기 배지의 크기입니다.", -- draft
+	["The seconds left on a cast, at the right end of the cast bar on these nameplates."] = "시전의 남은 초를 이 이름표들의 시전 바 오른쪽 끝에 표시합니다.", -- draft
 	-- PlateImpact
 	["Impact Effects"] = "타격 효과", -- draft
 	["Your target's nameplate reacts to the fight: hits flash, crits glow, interrupted casts shatter."] = "대상 이름표가 전투에 반응합니다: 타격은 번쩍이고 치명타는 빛나며 차단된 시전은 부서집니다.", -- draft
@@ -1235,6 +1250,8 @@ Lang:Add("koKR", {
 	["Mirrors the party frames for a party on the right of the screen: portraits on the right."] = "화면 오른쪽 파티를 위해 파티 개체창을 좌우 반전: 초상화가 오른쪽.", -- draft
 	["Druid Forms"] = "드루이드 변신", -- draft
 	["For a druid: one more row under your power bar, split in two, shows the two powers it does not show right now. Energy and rage in caster form, mana and rage in cat form, mana and energy in bear form. Their numbers follow Bar Values."] = "드루이드용: 자원 바 아래에 둘로 나뉜 줄이 하나 더 생겨, 지금 표시되지 않는 두 자원을 보여 줍니다. 기본 형태에서는 기력과 분노, 표범 변신에서는 마나와 분노, 곰 변신에서는 마나와 기력. 숫자는 바 수치 설정을 따릅니다.", -- draft
+	["Detach Cast Bar"] = "시전 바 분리", -- draft
+	["Your target's cast bar on its own, away from the target frame. Move it in Edit Layout (Target Cast Bar)."] = "대상의 시전 바를 대상 프레임에서 떼어 따로 둡니다. 레이아웃 편집에서 옮기세요 (대상 시전 바).", -- draft
 	["Names"] = "이름", -- draft
 	["Name Font"] = "이름 글꼴", -- draft
 	["The font of names on the unit frames and party portraits. Shared: the interface font."] = "개체창과 파티 초상화 이름 글꼴. 공유: 인터페이스 글꼴.", -- draft
@@ -1388,6 +1405,8 @@ Lang:Add("koKR", {
 	["Forget"] = "잊기", -- draft
 	["Bank by Kind"] = "종류별 은행", -- draft
 	["Your bank sorted by the same kinds as your bags. Off: the game's grid."] = "은행을 가방과 같은 종류로 정리합니다. 끄면: 게임의 격자.", -- draft
+	["Deposit By Kind"] = "종류별 넣기", -- draft
+	["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. The arrow next to a button picks its kinds."] = "은행과 길드 은행에 버튼 두 개가 생깁니다. 넣기는 체크한 종류의 모든 묶음을 가방에서 은행으로 옮기고, 꺼내기는 따로 체크한 종류를 은행에서 꺼냅니다. 버튼 옆의 화살표로 종류를 선택합니다.", -- draft
 	["Recent Lasts"] = "최근 유지 시간", -- draft
 	["How long new items stay under Recent: until you close your bags, until you point at them, or 5 minutes."] = "새 아이템이 '최근'에 머무는 시간: 가방을 닫을 때까지, 마우스를 올릴 때까지, 또는 5분.", -- draft
 	["Until The Bags Close"] = "가방을 닫을 때까지", -- draft
@@ -1403,6 +1422,7 @@ Lang:Add("koKR", {
 	["The Reagent Bag's items among your bags' kinds in one view, its slots in its own colour and its free slots in an Empty slot of their own, instead of on its own side tab."] = "재료 가방의 아이템을 한 보기에서 가방의 종류와 함께 표시하고, 그 칸은 고유한 색으로, 빈 칸은 별도의 '빈 칸'에 표시합니다. 별도의 측면 탭 대신입니다.", -- draft
 	["Special Bags"] = "특수 가방", -- draft
 	["Items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "특수 가방(채광 가방, 약초 가방, 탄약 주머니, 화살통 ...)에 든 아이템은 그 가방의 색을 띠고, 창 아래쪽에 그 가방들과 채워진 정도가 표시됩니다.", -- draft
+	["The currencies you tick Show on Backpack in the game's Currency tab show at the bottom left of the bag window, with their count. Point at one for its tooltip."] = "게임의 화폐 탭에서 '가방에 표시'를 선택한 화폐가 가방 창 왼쪽 아래에 수량과 함께 표시됩니다. 마우스를 올리면 툴팁이 나옵니다.", -- draft
 	["Sort Items By"] = "아이템 정렬 기준", -- draft
 	["How items are ordered inside each kind."] = "각 종류 안에서 아이템 정렬 방식.", -- draft
 	["Quality"] = "품질", -- draft
@@ -1450,7 +1470,7 @@ Lang:Add("koKR", {
 	["How solid the tracker's background is. At 0% its lines stand on the world, as the game's tracker's do."] = "추적기 배경이 얼마나 불투명한지. 0%이면 게임의 추적기처럼 글줄이 세상 위에 바로 표시됩니다.", -- draft
 	["Scroll Step"] = "스크롤 단위", -- draft
 	["How far one turn of the mouse wheel scrolls."] = "마우스 휠 한 칸이 스크롤하는 거리.", -- draft
-	["A quest's usable item beside it. Click to use it out of combat."] = "퀘스트 옆에 사용 가능한 퀘스트 아이템. 비전투 중 클릭하면 사용합니다.", -- draft
+	["A quest's usable item beside it. Click to use it, in a fight too: then the list holds still, so the items stay under your mouse."] = "퀘스트의 사용 가능한 아이템이 옆에 표시됩니다. 클릭하면 사용하며 전투 중에도 됩니다. 이때 목록이 멈춰 있어 아이템이 마우스 아래에 그대로 있습니다.", -- draft
 	["Progress Motion"] = "진행 움직임", -- draft
 	["Counts roll to their new number, finished objectives get a tick, and a finished quest lights up."] = "개수가 새 숫자로 굴러가고, 완료한 임무에 체크, 완료한 퀘스트가 빛납니다.", -- draft
 	["Nearest First"] = "가까운 순", -- draft
@@ -1460,6 +1480,8 @@ Lang:Add("koKR", {
 	["How far each quest is, beside its name. Needs Route."] = "퀘스트 이름 옆에 거리. Route가 필요합니다.", -- draft
 	["Quest XP"] = "퀘스트 경험치", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "각 퀘스트가 현재 레벨에서 주는 경험치를 이름 옆에 표시합니다(게임 자체 수치, 최고 레벨에서는 표시 안 함).", -- draft
+	["Quest Kind"] = "퀘스트 종류", -- draft
+	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "게임의 퀘스트 목록처럼 퀘스트 이름 뒤에 종류를 표시합니다: (던전), (정예), (공격대), (PvP).", -- draft
 	["Turn-in Line"] = "완료 줄", -- draft
 	["A finished quest says who takes it and where."] = "완료한 퀘스트는 누가 어디서 받는지 알려 줍니다.", -- draft
 	["Reset Position"] = "위치 초기화", -- draft
@@ -1531,7 +1553,19 @@ Lang:Add("koKR", {
 	["Map Coordinates"] = "지도 좌표", -- draft
 	["Your coordinates in the line under the map, and the mouse's while it is over the map."] = "지도 아래 줄에 내 좌표를, 마우스가 지도 위에 있는 동안에는 마우스 위치의 좌표도 표시합니다.", -- draft
 	["Fog Of War"] = "전쟁 안개", -- draft
-	["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "탐험하지 않은 장소는 게임의 세계 지도처럼 그곳에 가기 전까지 지도에서 숨겨집니다. 끄면 흐리게 표시됩니다.", -- draft
+	["Places you haven't explored lie under dark fog on the map until you walk there. Off: the whole map shows."] = "아직 탐험하지 않은 장소는 직접 가기 전까지 지도에서 어두운 안개에 덮여 있습니다. 끄면: 지도 전체가 보입니다.", -- draft
+	["Animated Fog"] = "움직이는 안개", -- draft
+	["With Fog Of War on, the fog on the map drifts, and it blows away from a place when you discover it. Off: it stays still and fades out."] = "전쟁 안개가 켜져 있으면 지도의 안개가 흐르고, 장소를 발견하면 그곳의 안개가 걷힙니다. 끄면: 안개가 멈춰 있고 서서히 사라집니다.", -- draft
+	["Map Clouds"] = "지도 구름", -- draft
+	["With the map zoomed all the way out, a few clouds drift over it and lie along its edges. They leave as you zoom in."] = "지도를 끝까지 축소하면 구름 몇 점이 지도 위를 떠다니고 가장자리에 깔립니다. 확대하면 사라집니다.", -- draft
+	["Animated Clouds"] = "구름 움직임", -- draft
+	["The clouds on the map drift slowly. Off: they stay still."] = "지도의 구름이 천천히 떠다닙니다. 끄면 멈춰 있습니다.", -- draft
+	["Animated Waves"] = "움직이는 파도", -- draft
+	["On the painted map, close in, the waves along the coasts roll in toward the shore. Off: they stay still."] = "그려진 지도를 가까이 확대하면 해안의 파도가 기슭으로 밀려옵니다. 끄면 파도가 멈춰 있습니다.", -- draft
+	["Share Boat Times"] = "배 시간 공유", -- draft
+	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "탑승하며 알게 된 배와 비행선 시간을 파티와 길드에 보내고, 그들의 시간도 받아서 아직 타 보지 않은 배도 지도에 표시합니다.", -- draft
+	["Boat Times From Every MelloUI Player"] = "모든 MelloUI 플레이어의 배 시간", -- draft
+	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI가 배경에서 MelloUI라는 채팅 채널에 참여해 모든 MelloUI 플레이어와 배와 비행선 시간을 주고받습니다. 채널 목록에 표시됩니다. 끄면 MelloUI가 채널에서 나갑니다.", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "캐릭터 패널", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "페인팅 키트를 입힌 캐릭터 창: 돌 테두리, 칸 테두리, 테를 두른 창과 능력치, 모두 게임의 배치 그대로.", -- draft
@@ -1808,6 +1842,8 @@ Lang:Add("koKR", {
 	["Arrival"] = "도착", -- draft
 	["Arrived Within (yards)"] = "도착 거리(미터)", -- draft
 	["How close you must get for the route to end."] = "경로가 끝나는 거리.", -- draft
+	["Clickable Coordinates In Chat"] = "채팅 좌표 클릭", -- draft
+	["Coordinates in chat, such as 45.2 63.8 or 45, 63, become a link: a click shows the way there. You can also type /way 45.2 63.8."] = "45.2 63.8 이나 45, 63 같은 채팅의 좌표가 링크가 되어, 누르면 그곳까지 길을 보여 줍니다. /way 45.2 63.8 로 입력할 수도 있습니다.", -- draft
 	["Flights"] = "비행", -- draft
 	["Flight Map Help"] = "비행 지도 도움", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "비행 조련사에게서 경로의 비행 목적지와 비행 시간을 보여 줍니다.", -- draft
@@ -1823,10 +1859,6 @@ Lang:Add("koKR", {
 	["Minimal"] = "최소", -- draft
 	["Channel List As Icons"] = "채널 목록 아이콘만", -- draft
 	["The Minimal Chat View's channel list shows only its icons, leaving more room for the messages. Point at an icon for its name. The small handle on the list's edge does the same."] = "미니멀 채팅 보기의 채널 목록에 아이콘만 표시해 메시지 공간을 넓힙니다. 아이콘을 가리키면 이름이 나옵니다. 목록 가장자리의 작은 손잡이도 같은 기능을 합니다.", -- draft
-	["One Line Per Message"] = "메시지당 한 줄", -- draft
-	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "최소 채팅 보기에서 각 메시지를 한 줄로 보여줍니다: 시간, 채널, 이름, 내용을 게임 자체 채팅과 같은 순서로. 끄면 이름이 메시지 위에 표시됩니다.", -- draft
-	["Tab Switches Channel"] = "Tab으로 채널 전환", -- draft
-	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "입력하는 동안 Tab을 누르면 말할 수 있는 다음 채팅으로 넘어갑니다: 일반 대화, 파티, 공격대, 인스턴스, 길드, 그다음 내 채널. Shift-Tab은 이전으로 돌아가며, 입력한 내용은 그대로입니다. 이름 추천, 귓속말 대상, 슬래시 명령은 원래의 Tab을 유지합니다.", -- draft
 	["The chat's background: Dark, the game's own, none, or one shared by a SharedMedia addon."] = "대화창 배경: 어두움, 게임 기본, 없음, 또는 SharedMedia 애드온이 공유하는 배경.", -- draft
 	["Set The Background Opacity"] = "배경 불투명도 정하기", -- draft
 	["Every chat window uses the same background opacity. Off: each keeps its own."] = "모든 대화창이 같은 배경 투명도를 씁니다. 끄면: 창마다 따로.", -- draft
@@ -1856,28 +1888,21 @@ Lang:Add("koKR", {
 	["Removes the brackets around the short tags."] = "짧은 태그의 괄호를 없앱니다.", -- draft
 	["Chat Timestamps"] = "채팅 시간 표시", -- draft
 	["The time before each chat line, or None for no time. It is the game's own Chat Timestamps setting, and both chat views follow it."] = "각 채팅 줄 앞의 시간, 또는 '없음'이면 시간을 표시하지 않습니다. 게임 자체의 채팅 시간 표시 설정이며, 두 채팅 보기 모두 이를 따릅니다.", -- draft
+	["One Line Per Message"] = "메시지당 한 줄", -- draft
+	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "최소 채팅 보기에서 각 메시지를 한 줄로 보여줍니다: 시간, 채널, 이름, 내용을 게임 자체 채팅과 같은 순서로. 끄면 이름이 메시지 위에 표시됩니다.", -- draft
+	["Tab Switches Channel"] = "Tab으로 채널 전환", -- draft
+	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "입력하는 동안 Tab을 누르면 말할 수 있는 다음 채팅으로 넘어갑니다: 일반 대화, 파티, 공격대, 인스턴스, 길드, 그다음 내 채널. Shift-Tab은 이전으로 돌아가며, 입력한 내용은 그대로입니다. 이름 추천, 귓속말 대상, 슬래시 명령은 원래의 Tab을 유지합니다.", -- draft
 	["Whisper Popup Window"] = "귓속말 팝업 창", -- draft
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "귓속말마다 그 사람의 작은 창과 답장 칸이 열립니다. 귓속말은 대화창에도 계속 보입니다.", -- draft
 	-- CombatText
 	["The text around your character in a fight (damage taken, heals, procs) in MelloUI's look, or the game's own."] = "전투 중 캐릭터 주위 글자(받은 피해, 치유, 발동)를 MelloUI 모습 또는 게임 모습으로.", -- draft
 	["Your hits taken, heals and procs in MelloUI's soft look, or the game's own text."] = "받은 타격, 치유, 발동을 MelloUI의 부드러운 외형으로, 또는 게임의 글자로.", -- draft
-	["Combat Text Style"] = "전투 문자 스타일", -- draft
-	["How the text around your character is shown. Game: the game's own. Lanes: damage taken left, healing right. Feed: one column over your portrait. Classic: one stream over your head."] = "캐릭터 주위 글자 표시 방식. 게임: 게임 기본. 갈래: 받은 피해 왼쪽, 치유 오른쪽. 피드: 초상화 위 한 열. 클래식: 머리 위 한 줄기.", -- draft
 	["Game (Blizzard)"] = "게임(블리자드)", -- draft
 	["Lanes: round your character"] = "레인: 캐릭터 둘레", -- draft
 	["Feed: over your portrait"] = "피드: 초상화 위", -- draft
 	["Classic: one stream, restyled"] = "클래식: 한 줄기, 새 스타일", -- draft
-	["Your Damage"] = "내 피해", -- draft
-	["How your damage numbers over enemies look. Game: the game's own. Rise, Beside, Fan or Stack: MelloUI's, shown solo; in a group the game's show."] = "적 머리 위 내 피해 숫자 모습. 게임: 게임 기본. 상승, 옆, 부채꼴, 쌓기: 혼자일 때 MelloUI; 파티에서는 게임 숫자.", -- draft
-	["Rise: up from the enemy"] = "상승: 적에게서 위로", -- draft
-	["Beside: up from the plate's side"] = "옆: 이름표 옆에서 위로", -- draft
-	["Fan: up, left and right"] = "부채꼴: 위, 왼쪽, 오른쪽", -- draft
-	["Stack: a column beside the enemy"] = "쌓기: 적 옆의 열", -- draft
-	["Your Damage Size"] = "내 피해 크기", -- draft
-	["The size of your damage numbers over enemies."] = "적 머리 위 내 피해 숫자 크기.", -- draft
 	["Plays sample lines in the chosen style."] = "고른 스타일로 예시 줄을 보여 줍니다.", -- draft
 	["a short burst in the chosen style"] = "고른 스타일로 짧게 한 번", -- draft
-	["Text Around You"] = "내 주변 글자", -- draft
 	["The size of the text around your character. Crits are a third bigger."] = "캐릭터 주위 글자 크기. 치명타는 3분의 1 더 큽니다.", -- draft
 	["Notices In Title Font"] = "제목 글꼴 알림", -- draft
 	["Procs and auras in the title font. Off: the text font."] = "발동과 효과를 제목 글꼴로. 끄면: 본문 글꼴.", -- draft
@@ -2072,7 +2097,6 @@ Lang:Add("koKR", {
 	["Your big defensive cooldowns (Shield Wall, Evasion, Ice Block...) as icons above the health bar."] = "큰 방어 재사용 대기시간(방패의 벽, 회피, 얼음 방패...)을 생명력 바 위 아이콘으로.", -- draft
 	["Tracked Spells"] = "추적 주문", -- draft
 	["Tick your class's spells to see them in a row under the bars while they last on you, each with its seconds. Nothing is ticked at first."] = "직업 주문을 선택하면 자신에게 지속되는 동안 바 아래 한 줄에 남은 초와 함께 표시됩니다. 처음에는 아무것도 선택되어 있지 않습니다.", -- draft
-	["Track By Name"] = "이름으로 추적", -- draft
 	["Type a buff or debuff's name (or its spell ID) to see it in the Tracked Spells row while it lasts on you, like a talent's proc. In a fight the game tells only some spells; those it keeps hidden show out of a fight."] = "강화 또는 약화 효과의 이름(또는 주문 ID)을 입력하면, 그 효과가 걸려 있는 동안 추적 주문 줄에 표시됩니다. 특성 발동 효과 등에 쓰세요. 전투 중에는 게임이 일부 주문만 알려 주며, 숨겨진 주문은 전투가 끝난 뒤에 표시됩니다.", -- draft
 	["Percent And Spell Text"] = "백분율과 주문 글자", -- draft
 	["Health and power percent, spell names and times."] = "생명력과 자원 백분율, 주문 이름과 시간.", -- draft
@@ -2095,6 +2119,8 @@ Lang:Add("koKR", {
 	["The size of the Big Cooldowns' icons."] = "큰 재사용 대기시간 아이콘 크기.", -- draft
 	["Follow Camera Zoom"] = "카메라 확대 따라가기", -- draft
 	["The display stays by your character as you zoom the camera."] = "카메라를 확대·축소해도 개인 화면이 캐릭터 곁에 머뭅니다.", -- draft
+	["Follow Your Jump"] = "점프 따라가기", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "점프하면 바와 보호막 열이 캐릭터와 함께 올라갑니다. 끄면 제자리에 머뭅니다.", -- draft
 	["Cast Motion"] = "시전 움직임", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "시전 바가 열리고, 성공하면 번쩍이며, 차단되면 떨어집니다.", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "타격으로 잃은 생명력이 잠시 빛난 뒤 줄어듭니다.", -- draft
@@ -2208,7 +2234,6 @@ Lang:Add("koKR", {
 	["The look"] = "외형", -- draft
 	["Frames and bars"] = "창과 막대", -- draft
 	["Quests and travel"] = "퀘스트와 이동", -- draft
-	["Quality of life"] = "편의 기능", -- draft
 	["Bars 1-8, stance, pet, possess, totem"] = "바 1-8, 태세, 소환수 등", -- draft
 	["Backdrops And Shadows"] = "배경판과 그림자", -- draft
 	["Button"] = "버튼", -- draft
@@ -2261,7 +2286,6 @@ Lang:Add("koKR", {
 	["Tray"] = "서랍", -- draft
 	["MelloUI Minimap"] = "MelloUI 미니맵", -- draft
 	["The game's nameplates: pick a kind, click a part of it, change it."] = "게임의 이름표: 종류를 골라 부분을 누르고 바꾸세요.", -- draft
-	["Enemies' and NPCs' plates"] = "적과 NPC의 이름표", -- draft
 	["Enemies"] = "적", -- draft
 	["Health bar"] = "생명력 막대", -- draft
 	["Health number"] = "생명력 숫자", -- draft
@@ -2273,7 +2297,6 @@ Lang:Add("koKR", {
 	["Your debuffs"] = "내 약화 효과", -- draft
 	["The game's auras"] = "게임의 효과", -- draft
 	["Swing badge"] = "스윙 배지", -- draft
-	["A class medallion over friendly players' names, in the open world"] = "야외에서 아군 플레이어 이름 위의 직업 메달", -- draft
 	["Friendly players"] = "아군 플레이어", -- draft
 	["Medallion"] = "메달", -- draft
 	["Role ring"] = "역할 고리", -- draft
@@ -2282,8 +2305,8 @@ Lang:Add("koKR", {
 	["Oldschool"] = "올드스쿨", -- draft
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "페인팅 외형이 별도 애드온이 될 때까지 여기에 두는 페인팅 스킨 자체 설정.", -- draft
 	["Profiles"] = "프로필", -- draft
+	["Automation"] = "자동화", -- draft
 	["Quality of Life"] = "편의 기능", -- draft
-	["The small helpers, a tab each: the vendor, your restock list and quests done for you, the text in the middle of the screen, the reminders and widgets, FPS / latency and the tooltip."] = "작은 도우미, 탭마다 하나씩: 상인, 보충 목록과 자동 퀘스트, 화면 가운데 글자, 알림과 위젯, FPS / 지연 시간, 툴팁.", -- draft
 	["Every frame: the debuff glow"] = "모든 창: 약화 효과 빛", -- draft
 	["All frames"] = "모든 창", -- draft
 	["Unit & Group Frames"] = "개체창", -- draft
@@ -2420,9 +2443,8 @@ Lang:Add("koKR", {
 	["Tooltip Border"] = "툴팁 테두리", -- draft
 	["Only while the health bar shows (Hide Health Bar off)"] = "생명력 막대가 보일 때만", -- draft
 	["MelloUI Combat Text"] = "MelloUI 전투 문자", -- draft
-	["Only while MelloUI draws Your Damage"] = "MelloUI가 내 피해를 그리는 동안만", -- draft
-	["Only for the Lanes, Feed and Classic styles"] = "레인, 피드, 클래식 스타일에서만", -- draft
 	["Only for the Lanes style"] = "레인 스타일에서만", -- draft
+	["Only for the Lanes, Feed and Classic styles"] = "레인, 피드, 클래식 스타일에서만", -- draft
 	["Only while the Player Frame fades"] = "플레이어 창이 흐려지는 동안만", -- draft
 	["Only with the Personal Display on"] = "개인 표시기가 켜져 있을 때만", -- draft
 	["Hidden (Hide This Bar)"] = "숨김(이 바 숨기기)", -- draft
@@ -2460,7 +2482,6 @@ Lang:Add("koKR", {
 	["Only with the Whisper Popup Window"] = "귓속말 팝업 창에서만", -- draft
 	["Map Width"] = "지도 폭", -- draft
 	["Painted Skin (Quest Log)"] = "페인팅 스킨(퀘스트 목록)", -- draft
-	["Minimap Square Border"] = "미니맵 사각 테두리", -- draft
 	["Chat Font"] = "대화 글꼴", -- draft
 	["Chat On Parchment Size"] = "양피지 위 대화 크기", -- draft
 	["Header Size"] = "머리글 크기", -- draft
@@ -2476,45 +2497,31 @@ Lang:Add("koKR", {
 	["The people who help keep MelloUI going."] = "MelloUI가 계속 나아가도록 돕는 분들입니다.", -- draft
 	["Addons"] = "애드온", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "MelloUI와 함께 작동하는 애드온: 각각으로 무엇을 하는지, 설정이 어디 있는지.", -- draft
-	["MelloUI Player Joins"] = "MelloUI 플레이어 합류", -- draft
-	["When someone who uses MelloUI joins your group, your portraits meet at the MelloUI seal for a moment with their name, then it flies into their party frame. Once a player in six hours."] = "MelloUI를 쓰는 사람이 파티에 합류하면 두 초상화가 잠시 MelloUI 문장에서 만나며 이름이 표시되고, 그 뒤 상대의 파티 프레임으로 날아갑니다. 플레이어당 6시간에 한 번.", -- draft
-	["MelloUI Players"] = "MelloUI 플레이어", -- draft
-	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "파티의 다른 MelloUI 플레이어에게 당신도 MelloUI를 쓴다는 것을 알립니다. 애니메이션 페이지의 순간 연출은 그중 한 명이 합류할 때 표시됩니다.", -- draft
-	["Spot a fellow MelloUI player the moment they join."] = "합류하는 순간 MelloUI 동료를 알아보세요.", -- draft
-	["%s uses MelloUI too"] = "%s님도 MelloUI를 씁니다", -- draft
-	["%s and %s use MelloUI too"] = "%s님과 %s님도 MelloUI를 씁니다", -- draft
-	["%s, %s and %s use MelloUI too"] = "%s님, %s님, %s님도 MelloUI를 씁니다", -- draft
-	["%d players in your group use MelloUI"] = "파티원 %d명이 MelloUI를 씁니다", -- draft
-	["Now in your group"] = "이제 같은 파티입니다", -- draft
-	["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "전문 기술 재사용 대기시간: 변환처럼 재사용 대기시간을 공유하는 제조법은 끝났을 때 알림이 하나만 나옵니다.", -- draft
-	["Minimap without Questie: the game's blue quest circles give way to MelloUI's marks."] = "Questie 없는 미니맵: 게임의 파란 퀘스트 원 대신 MelloUI의 표시가 나옵니다.", -- draft
-	["Map: with MelloUI's map off, the game's world map shows MelloUI's quest areas without Questie too."] = "지도: MelloUI 지도를 끄면 Questie 없이도 게임의 세계 지도에 MelloUI의 퀘스트 지역이 표시됩니다.", -- draft
-	["Services bar and minimap frame: no more blocked actions when an addon's minimap button changes in a fight."] = "서비스 바와 미니맵 테두리: 전투 중 애드온의 미니맵 버튼이 바뀌어도 더 이상 동작이 차단되지 않습니다.", -- draft
-	["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "컨트롤러: 최소 채팅 보기에서는 배경 불투명도가 게임의 숨겨진 채팅 창을 건드리지 않습니다.", -- draft
-	["French: many more settings and messages are translated (thanks to woofix)."] = "프랑스어: 훨씬 더 많은 설정과 메시지가 번역되었습니다 (woofix 님께 감사드립니다).", -- draft
-	["Map and minimap without Questie: your quests show the game's own areas and points, in MelloUI's look."] = "Questie 없이도 지도와 미니맵: 퀘스트가 게임 자체의 지역과 지점을 MelloUI 스타일로 보여줍니다.", -- draft
-	["Easter egg added."] = "이스터 에그가 추가되었습니다.", -- draft
-	["Damage meter: with MelloUI's meter off, the game's own meter can be moved in Edit Layout again."] = "피해량 측정기: MelloUI 측정기를 끄면 게임 자체 측정기를 Edit Layout에서 다시 옮길 수 있습니다.", -- draft
-	["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "이름표: 이름만 표시하는 아군 이름표에 마우스를 올려도 더 이상 이름표 테두리가 나타나지 않습니다.", -- draft
-	["Chat: channels other addons use in the background no longer show up as tabs in the Minimal view."] = "채팅: 다른 애드온이 뒤에서 쓰는 채널이 더 이상 최소 보기에서 탭으로 나타나지 않습니다.", -- draft
-	["Chat: One Line Per Message puts the time, channel, name and words on one line in the Minimal view."] = "채팅: 메시지당 한 줄로 최소 보기에서 시간, 채널, 이름, 내용을 한 줄에 보여줍니다.", -- draft
-	["Chat: Tab Switches Channel moves to the next chat you can speak in while you type."] = "채팅: Tab으로 채널 전환은 입력 중에 말할 수 있는 다음 채팅으로 넘어갑니다.", -- draft
-	["Chat: Short Channel Tags shorten channel names in every game language, in both chat views."] = "채팅: 짧은 채널 태그가 모든 게임 언어에서, 두 채팅 보기 모두에서 채널 이름을 줄입니다.", -- draft
-	["Map: quests Questie has no places for show the game's own quest area and marker, in MelloUI's look."] = "지도: Questie에 위치 정보가 없는 퀘스트는 게임 자체의 퀘스트 지역과 표시를 MelloUI 스타일로 보여줍니다.", -- draft
-	["Personal Display: its own preview on the Personal tab. Drag the cast bar, text, swing badge or cooldowns to move them."] = "개인 표시기: 개인 탭에 전용 미리보기가 생겼습니다. 시전 바, 글자, 스윙 배지 또는 재사용 대기시간을 끌어서 옮기세요.", -- draft
-	["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "지도: 전장에서 거점, 탑, 야영지가 누가 차지하고 있는지 게임 기본 지도처럼 표시됩니다.", -- draft
-	["Nameplate Designer: the health number and the percent move and size on their own, and the names have a size."] = "이름표 디자이너: 생명력 숫자와 백분율을 따로 옮기고 크기를 바꿀 수 있으며, 이름 크기도 정할 수 있습니다.", -- draft
-	["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "이름표: 백분율이 막대 옆에 있을 때 스윙 배지가 그 뒤로 비켜납니다.", -- draft
-	["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur: 빛 효과가 켜져 있는 동안 전리품 반짝임의 채집 반짝임이 비켜납니다.", -- draft
-	["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2: 모든 광석과 약초가 지도와 미니맵에서 각자의 아이콘을 가집니다.", -- draft
-	["Nameplate Designer: the preview wears the look your plates wear, the Oldschool frame set and Dark Mode too."] = "이름표 디자이너: 미리 보기가 실제 이름표와 같은 모습을 보여 줍니다. 올드스쿨 프레임 세트와 다크 모드도 포함됩니다.", -- draft
-	["ManaRise: its mana, rage and energy fill now shows on MelloUI's action bars."] = "ManaRise: 마나, 분노, 기력 채우기가 이제 MelloUI의 행동 단축바에 표시됩니다.", -- draft
-	["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "이름표: 생명력 글자 크기로 생명력 숫자를 작게, 막대 옆에 백분율로 숫자는 막대 안에 둡니다.", -- draft
-	["Nameplate Designer: drag the health numbers anywhere on the plate, size them, or hide them."] = "이름표 디자이너: 생명력 숫자를 이름표 어디로든 끌어 놓거나, 크기를 바꾸거나, 숨길 수 있습니다.", -- draft
-	["Personal Display: Number On The Bars, Percent Beside shows your health and power amounts in the middle of the bars."] = "개인 표시: 막대 위에 숫자, 옆에 백분율로 생명력과 자원 수치를 막대 가운데에 표시합니다.", -- draft
-	["Personal Display: Text Size and Text Colour for all of its text."] = "개인 표시: 모든 글자의 크기와 색상.", -- draft
-	["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "지도: 추적 중인 퀘스트만, 따라가는 퀘스트만 설정이 열린 지도에 바로 적용됩니다.", -- draft
-	["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "중국어 글자: 제목과 머리글이 올바른 크기로 표시되고, 네모 대신 중국어 글자가 보입니다.", -- draft
+	["Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone."] = "지도: 먼바다를 깊이에 따라 그립니다. 해안 근처는 밝고 먼 곳은 어둡습니다. 대륙마다 둘러 있던 네모가 사라졌습니다.", -- draft
+	["Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in."] = "지도: 끝까지 축소하면 구름 몇 점이 지도 위를 떠다니고 가장자리에 깔립니다. 확대하면 사라집니다.", -- draft
+	["Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room."] = "수정: 위치를 저장한 게임 창이 두 번째로 열린 창 위에 겹쳐지지 않습니다. 예: 거래 창이나 의상 미리보기 위의 캐릭터 창.", -- draft
+	["Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for."] = "Restock: 유산 특성 Reagent Economy가 있으면 직업 재료를 더 이상 세거나 요구하지 않습니다.", -- draft
+	["Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button."] = "전문 기술: Reagent Economy가 있는 독처럼 재료가 필요 없는 제조법에 개수와 두 번째 만들기 버튼이 생깁니다.", -- draft
+	["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name."] = "퀘스트 추적기: 퀘스트 종류가 퀘스트 이름 뒤에 (던전), (정예), (공격대), (PvP)를 표시합니다.", -- draft
+	["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "수정 (Oldschool): 이름표의 레벨 배지가 이름표 디자이너에서 배치한 대로 움직이고 크기가 바뀝니다.", -- draft
+	["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "이름표: 시전 타이머가 이름표 시전 바 끝에 남은 초를 보여 줍니다(처음에는 꺼짐, 시전 바 탭).", -- draft
+	["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "컨트롤러: 어떤 애드온의 Lua 오류도 더 이상 컨트롤러 버튼 차단으로 이어지지 않습니다. 컨트롤러 UI가 켜져 있는 동안 MelloUI가 오류를 게임의 오류 창에서 떼어 두고 /mellobug에 나열합니다.", -- draft
+	["Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP)."] = "지도: 퀘스트 목록이 게임 자체 목록처럼 퀘스트 이름 뒤에 종류를 보여 줍니다: (던전), (정예), (공격대) 또는 (PvP).", -- draft
+	["Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them."] = "지도: 전쟁 안개가 그린 지도에서 작동합니다. 탐험하지 않은 장소는 흐르는 어두운 안개에 덮여 있다가 발견하면 걷힙니다.", -- draft
+	["Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark."] = "지도: 지역 안의 세부 지역 이름이 다시 표시됩니다. 가 보지 않은 곳은 더 흐리게, 표식 위에는 겹치지 않게 표시됩니다.", -- draft
+	["Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included."] = "행동 단축바: 행동 단축바에 맞춘 경험치 또는 평판 바가 테두리까지 포함해 버튼이 끝나는 곳에서 끝납니다.", -- draft
+	["Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again."] = "Mello의 레이아웃: 새로운 배치(유닛 프레임은 왼쪽 위, 강화 효과와 약화 효과는 단축바 위, 3번과 4번 단축바는 주 단축바 옆)로 더 많은 화면에 맞습니다. 다시 맞추기 전까지는 지금 쓰는 배치가 유지됩니다.", -- draft
+	["Fixed: an error at quest progress lines in some languages."] = "수정: 일부 언어에서 퀘스트 진행 문구에 나던 오류.", -- draft
+	["Reminders: Buffs By Name. Type a buff, or an item that gives one such as a scroll, an elixir or food, and Your Buffs tells you when it is missing."] = "알림: 이름으로 강화 효과 추가. 강화 효과나, 두루마리, 영약, 음식처럼 강화 효과를 주는 아이템을 입력하면, 없을 때 내 강화 효과가 알려 줍니다.", -- draft
+	["Every rank of it counts, an item is reminded while you carry one, and a click uses it."] = "모든 등급이 인정되고, 아이템은 가지고 있는 동안만 알려 주며, 클릭하면 사용합니다.", -- draft
+	["Weapon oils, stones and poisons can be typed there too, each with the hand it goes on: main hand, off hand or both."] = "무기용 오일, 숫돌, 독도 거기에 입력할 수 있고, 각각 바를 손을 고릅니다: 주장비, 보조장비 또는 양손.", -- draft
+	["Your Buffs no longer asks for a buff that cannot go on with one you have: one intellect, stamina, spirit, strength or agility buff stays on at a time."] = "내 강화 효과가 이미 있는 것과 함께 쓸 수 없는 강화 효과는 더 이상 요청하지 않습니다: 지능, 체력, 정신력, 힘, 민첩 강화 효과는 한 번에 하나만 유지됩니다.", -- draft
+	["Fixed: an error when your target cast a spell with Oldschool's Frame Set on."] = "수정: Oldschool의 프레임 세트를 켠 상태에서 대상이 주문을 시전하면 나던 오류.", -- draft
+	["Reminders: every reminder by your portrait now sits under Quality of Life > Reminders: buffs, weapon, Well Fed, bags, talents and tracking."] = "알림: 초상화 옆의 모든 알림이 이제 편의 기능 > 알림에 있습니다: 버프, 무기, 포만감, 가방, 특성, 추적.", -- draft
+	["Reminders: Track By Name adds any tracking by its name or spell ID."] = "알림: 이름으로 추적으로 이름이나 주문 ID로 어떤 추적이든 추가합니다.", -- draft
+	["Reminders: Gear Enchants (off at first) tells you when an item you wear misses the enchant you set for its slot."] = "알림: 장비 마법부여(처음에는 꺼짐)가 착용한 아이템에 그 칸에 정한 마법부여가 없으면 알려 줍니다.", -- draft
+	["Weapon Buffs: a shaman's weapon imbues too, as well as sharpening stones, weightstones, oils and poisons."] = "무기 강화: 숫돌, 무게추, 오일, 독과 함께 주술사의 무기 강화 주문도 알려 줍니다.", -- draft
+	["Fixed: Find Treasure was missing from Which Tracking."] = "수정: 추적 선택에 보물 찾기가 빠져 있던 문제.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
 	["open or close this window"] = "이 창 열기 또는 닫기", -- draft
@@ -2559,6 +2566,8 @@ Lang:Add("koKR", {
 	["the Voice Over window back to its place"] = "Voice Over 창을 제자리로", -- draft
 	["the route, its road data and your flight points"] = "경로, 그 도로 데이터, 내 비행 지점", -- draft
 	["stop the route"] = "경로 멈추기", -- draft
+	["the way to that point of your zone's map"] = "현재 지역 지도에서 그 지점으로 가는 길", -- draft
+	["the same in another zone (with TomTom: /route)"] = "다른 지역에서도 같음 (TomTom이 있으면 /route)", -- draft
 	["the list of the nearest services"] = "가장 가까운 서비스 목록", -- draft
 	["route to the nearest one, e.g. /services repair"] = "가장 가까운 곳으로 경로, 예: /services repair", -- draft
 	["your Restock List: what to keep in your bags"] = "재보충 목록: 가방에 둘 것", -- draft
@@ -2653,13 +2662,11 @@ Lang:Add("koKR", {
 	["Delete"] = "삭제", -- draft
 	["share string of '%s' (%d characters)"] = "'%s'의 공유 문자열(%d자)", -- draft
 	["Could not share '%s': %s."] = "'%s'을(를) 공유할 수 없습니다: %s.", -- draft
-	["This character: %s      Default on a fresh install: %s"] = "이 캐릭터: %s      새로 설치할 때 기본값: %s", -- draft
 	["Profile '%s' saved."] = "프로필 '%s'을(를) 저장했습니다.", -- draft
-	["Type a name for the imported profile first, then click Import as."] = "먼저 가져올 프로필의 이름을 입력한 뒤 다음으로 가져오기를 누르세요.", -- draft
-	["paste a MelloUI profile string for '%s'"] = "'%s'에 MelloUI 프로필 문자열을 붙여 넣으세요", -- draft
+	["No profiles yet. Type a name above and save the current settings."] = "아직 프로필이 없습니다. 위에 이름을 입력하고 현재 설정을 저장하세요.", -- draft
+	["Share"] = "공유", -- draft
 	["Not imported: %s."] = "가져오지 못함: %s.", -- draft
 	["Profile '%s' imported (%d settings). Load it from the list to use it."] = "프로필 '%s'을(를) 가져왔습니다(설정 %d개). 쓰려면 목록에서 불러오세요.", -- draft
-	["No profiles yet. Type a name above and save the current settings."] = "아직 프로필이 없습니다. 위에 이름을 입력하고 현재 설정을 저장하세요.", -- draft
 	["Search options"] = "설정 검색", -- draft
 	["Nothing found. Try another word."] = "찾지 못했습니다. 다른 단어를 써 보세요.", -- draft
 	["%d more. Type more letters to narrow it down."] = "%d개 더. 글자를 더 입력해 좁히세요.", -- draft
@@ -2870,10 +2877,10 @@ Lang:Add("koKR", {
 	["Your target"] = "내 대상", -- draft
 	["The Nameplates switch is off: the game's own plate, none of MelloUI's parts on it."] = "이름표 스위치가 꺼져 있습니다: 게임 고유의 이름표이며 MelloUI의 부분은 없습니다.", -- draft
 	["Click a part to pick it; its settings open beside it."] = "부분을 눌러 고르면 옆에 설정이 열립니다.", -- draft
-	["Its buffs"] = "대상의 강화 효과", -- draft
 	["Raid marker"] = "공격대 징표", -- draft
-	["Elite icon"] = "정예 아이콘", -- draft
 	["Level badge"] = "레벨 배지", -- draft
+	["Its buffs"] = "대상의 강화 효과", -- draft
+	["Elite icon"] = "정예 아이콘", -- draft
 	-- MelloUI_GroupFrames/GroupFrames.lua
 	["The aura's own icon, its time as a sweep."] = "효과 자체의 아이콘, 시간은 쓸어 가는 그림자로.", -- draft
 	["Draining Icon"] = "비워지는 아이콘", -- draft
@@ -2967,6 +2974,12 @@ Lang:Add("koKR", {
 	["Click-casting on MelloUI's frames"] = "MelloUI 프레임에서 클릭 시전", -- draft
 	["its click-casting"] = "클릭 시전", -- draft
 	["its bags"] = "이 애드온의 가방", -- draft
+	["Spoken speaks first: MelloUI's Voice Over stays quiet for quests and NPC greetings while Spoken's quests are on, and for books while its readables are on."] = "Spoken이 먼저 말합니다: Spoken의 퀘스트가 켜져 있는 동안 퀘스트와 NPC 인사를, 읽을거리가 켜져 있는 동안 책을 MelloUI 음성이 읽지 않습니다.", -- draft
+	["Read on the quest log plays Spoken's recording of the quest where it has one. The Quest Tracker's right-click menu and Dungeon Info's dungeon and boss pages play its stories too."] = "퀘스트 목록의 읽기는 Spoken에 녹음이 있으면 그 녹음을 재생합니다. 퀘스트 추적기의 오른쪽 클릭 메뉴와 던전 정보의 던전·우두머리 페이지에서도 이야기를 재생합니다.", -- draft
+	["Spoken offers MelloUI as its narrator style once (also in its settings): picked, its lines show in MelloUI's Voice Over widget."] = "Spoken이 MelloUI를 내레이터 스타일로 한 번 제안합니다 (설정에서도 고를 수 있음): 고르면 대사가 MelloUI 음성 위젯에 나옵니다.", -- draft
+	["Its voices first; its stories from the quest log, tracker and Dungeon Info"] = "목소리는 Spoken 먼저; 이야기는 퀘스트 목록, 추적기, 던전 정보에서", -- draft
+	["its API"] = "API", -- draft
+	["its stories"] = "이야기", -- draft
 	["Its fonts, bar textures, backgrounds and borders in MelloUI's lists, and those of any pack that shares them."] = "글꼴, 바 텍스처, 배경, 테두리가 MelloUI 목록에 나옵니다. 이를 공유하는 모든 팩의 것도 마찬가지입니다.", -- draft
 	["Its sounds in Custom Sounds' Your Sounds lists, your own files too (the MelloUI_MySounds guide)."] = "그 소리가 사용자 지정 소리의 내 소리 목록에 나옵니다. 내 파일도 마찬가지입니다 (MelloUI_MySounds 안내서).", -- draft
 	["Its fonts, textures and sounds in MelloUI's lists"] = "글꼴, 텍스처, 소리가 MelloUI 목록에", -- draft
@@ -3004,16 +3017,23 @@ Lang:Add("koKR", {
 	["Not shown (RareScanner adds them)"] = "표시 안 함 (RareScanner가 추가함)", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "Polestar 스위치가 켜져 있는 동안 MelloUI 기능은 물러남", -- draft
 	["Polestar's switch for it is off"] = "Polestar의 해당 스위치가 꺼져 있음", -- draft
+	-- Core/Core.lua
+	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "텍스트를 클릭한 다음 Ctrl+C로 복사  -  Esc로 닫기", -- draft
+	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "입력 칸을 클릭한 다음 Ctrl+V로 붙여넣기  -  Esc로 닫기", -- draft
 	-- Core/Preview.lua
 	["In a fight"] = "전투 중", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "전투 후 경로", -- draft
+	-- Core/GroupMoment.lua
+	["%s uses MelloUI too"] = "%s님도 MelloUI를 씁니다", -- draft
+	["%s and %s use MelloUI too"] = "%s님과 %s님도 MelloUI를 씁니다", -- draft
+	["%s, %s and %s use MelloUI too"] = "%s님, %s님, %s님도 MelloUI를 씁니다", -- draft
+	["%d players in your group use MelloUI"] = "파티원 %d명이 MelloUI를 씁니다", -- draft
+	["Now in your group"] = "이제 같은 파티입니다", -- draft
 	-- Core/Config.lua
 	["Loading…"] = "불러오는 중…", -- draft
-	["Share"] = "공유", -- draft
 	["Set default"] = "기본값으로", -- draft
 	["built in"] = "내장", -- draft
-	["A profile is every setting of every module. Each character uses its own: a new character starts with a copy of the one last used, and your changes are saved into it as you play, at every logout and /reload. Load puts another profile on this character (its own again goes back to how it was last saved); Save current as makes a new one for it. A profile leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "프로필은 모든 모듈의 모든 설정입니다. 캐릭터마다 자기 프로필을 씁니다: 새 캐릭터는 마지막으로 쓴 프로필의 복사본으로 시작하고, 변경 사항은 플레이하는 동안 접속 종료와 /reload 때마다 거기에 저장됩니다. 불러오기는 이 캐릭터에 다른 프로필을 씌웁니다 (자기 프로필을 다시 불러오면 마지막으로 저장된 상태로 돌아갑니다). 현재 설정을 다음으로 저장은 이 캐릭터용 새 프로필을 만듭니다. 프로필에는 어두운 모드와 캐릭터에 속한 것이 빠집니다: 아는 비행 경로, MelloUI가 빌린 게임 설정, 한 번 마친 단계. 기본값으로 표시된 프로필은 MelloUI가 설정 없이 시작할 때(새로 설치할 때 등) 적용됩니다. 공유는 전달할 문자열을 주고, 다음으로 가져오기는 하나를 들여옵니다. MelloUI와 함께 오는 프로필은 항상 여기 있습니다.", -- draft
 	["Save current as"] = "현재 설정을 다음으로 저장", -- draft
 	["Import as"] = "다음으로 가져오기", -- draft
 	["Plays the sound you picked."] = "선택한 소리를 재생합니다.", -- draft
@@ -3045,6 +3065,7 @@ Lang:Add("koKR", {
 	["Installed"] = "설치됨", -- draft
 	["Missing one?"] = "빠진 애드온이 있나요?", -- draft
 	["Ask for it in the addon requests channel on MelloUI's Discord:"] = "MelloUI 디스코드의 애드온 요청 채널에서 요청하세요:", -- draft
+	["Writing an addon? MelloUI_API tells it which bars and frames MelloUI shows in place of the game's:"] = "애드온을 만드나요? MelloUI_API가 MelloUI가 게임 대신 보여 주는 단축바와 프레임을 알려 줍니다:", -- draft
 	["Who does what"] = "누가 무엇을 하나", -- draft
 	["Job"] = "작업", -- draft
 	["Done by"] = "담당", -- draft
@@ -3054,11 +3075,75 @@ Lang:Add("koKR", {
 	["Both"] = "둘 다", -- draft
 	["Show its own arrow too"] = "자체 화살표도 표시", -- draft
 	["Its arrow stays on screen beside MelloUI's World Marker while Route follows it. Off: only the World Marker points the way."] = "Route가 따라가는 동안 그 화살표가 MelloUI의 월드 마커 옆에 화면에 남습니다. 끄기: 월드 마커만 길을 안내합니다.", -- draft
+	-- Modules/Tweaks.lua
+	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "옆의 숫자만큼 이 제조법을 만듭니다. 게임은 재료가 필요 없는 제조법에 모두 만들기를 제공하지 않습니다.", -- draft
+	["How Many"] = "개수", -- draft
+	["From %d to %d. The mouse wheel changes it."] = "%d부터 %d까지. 마우스 휠로 바꿉니다.", -- draft
 	-- Modules/Widgets.lua
+	["Main hand"] = "주장비", -- draft
+	["%s: %s is missing"] = "%s: %s 없음", -- draft
 	["%s and %d more"] = "%s 외 %d개", -- draft
+	["Add by name"] = "이름으로 추가", -- draft
+	["a tracking spell you know"] = "알고 있는 추적 주문", -- draft
+	["Spell name or ID"] = "주문 이름 또는 ID", -- draft
+	["+ Add"] = "+ 추가", -- draft
+	["by its name"] = "이름으로", -- draft
+	["not a tracking you know. For a buff, use Buffs By Name."] = "알고 있는 추적이 아닙니다. 강화 효과는 이름으로 강화 효과 추가를 쓰세요.", -- draft
+	["a buff, or an item you carry that gives one"] = "강화 효과, 또는 그것을 주는 소지 아이템", -- draft
+	["Buff, item or spell ID"] = "강화 효과, 아이템 또는 주문 ID", -- draft
+	["the buff %s, any rank, while you carry one"] = "강화 효과 %s, 모든 등급, 가지고 있는 동안", -- draft
+	["the buff %s, any rank"] = "강화 효과 %s, 모든 등급", -- draft
+	["the buff %s, any rank, while you carry one and no other %s buff is on"] = "강화 효과 %s, 모든 등급, 가지고 있고 다른 %s 강화 효과가 없는 동안", -- draft
+	["the buff %s, any rank, while no other %s buff is on"] = "강화 효과 %s, 모든 등급, 다른 %s 강화 효과가 없는 동안", -- draft
+	["no item of this name in your bags: watched as a buff's name"] = "가방에 이 이름의 아이템이 없습니다: 강화 효과 이름으로 지켜봅니다", -- draft
+	["on your weapon, while you carry one (Weapon Buffs)"] = "무기에, 가지고 있는 동안 (무기 강화)", -- draft
+	["Both hands"] = "양손", -- draft
+	["That one is in the list already."] = "그것은 이미 목록에 있습니다.", -- draft
+	["The list is full: %d at most."] = "목록이 가득 찼습니다: 최대 %d개.", -- draft
+	["That item puts no buff on you."] = "그 아이템은 강화 효과를 주지 않습니다.", -- draft
+	["No spell has that ID."] = "그 ID의 주문이 없습니다.", -- draft
+	["Enchants"] = "마법부여", -- draft
+	["%s: no enchant"] = "%s: 마법부여 없음", -- draft
+	["%s: %s missing"] = "%s: %s 없음", -- draft
+	["%d items miss their enchant"] = "아이템 %d개에 마법부여가 없습니다", -- draft
+	["Put the enchant back on, or ask an enchanter."] = "마법부여를 다시 하거나 마법부여사에게 부탁하세요.", -- draft
+	["Not checked"] = "확인 안 함", -- draft
+	["Any enchant"] = "아무 마법부여", -- draft
+	["Now: %s"] = "현재: %s", -- draft
+	["Now: no enchant"] = "현재: 마법부여 없음", -- draft
+	["Nothing worn there"] = "착용한 것 없음", -- draft
+	["The one on it now"] = "지금 있는 것", -- draft
+	["an enchant"] = "마법부여", -- draft
+	["Applied: %s"] = "적용됨: %s", -- draft
+	["Click: pick this slot's enchant."] = "클릭: 이 칸의 마법부여 고르기.", -- draft
+	["Right-click: the reminder settings."] = "우클릭: 알림 설정.", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "현재 DPS", -- draft
 	["Current HPS"] = "현재 HPS", -- draft
+	-- Modules/MeterHistory.lua
+	["Taken"] = "받은 피해", -- draft
+	["Deaths"] = "죽음", -- draft
+	["Absorbs"] = "흡수", -- draft
+	["Interrupts"] = "차단", -- draft
+	["Dispels"] = "해제", -- draft
+	["Avoidable"] = "회피 가능", -- draft
+	["Avoidable Damage Taken"] = "회피 가능한 받은 피해", -- draft
+	["Enemy Damage Taken"] = "적이 받은 피해", -- draft
+	["«  Everyone"] = "«  전체", -- draft
+	["Back to everyone"] = "전체로 돌아가기", -- draft
+	["Click: their spells"] = "클릭: 주문 보기", -- draft
+	["Click: what hit them"] = "클릭: 받은 공격", -- draft
+	["%s  ·  %s  ·  #%d of %d"] = "%s  ·  %s  ·  #%d / %d", -- draft
+	["died at %s"] = "%s에 사망", -- draft
+	["died %d times"] = "%d번 사망", -- draft
+	["Killed by %s"] = "%s에 의해 사망", -- draft
+	["What hit %s"] = "%s이(가) 받은 공격", -- draft
+	["%s over"] = "%s 초과", -- draft
+	["No one died in this fight."] = "이 전투에서 아무도 죽지 않았습니다.", -- draft
+	["Nothing of this kind in this fight."] = "이 전투에는 이 종류가 없습니다.", -- draft
+	["No spells of this kind."] = "이 종류의 주문이 없습니다.", -- draft
+	["Not recorded for this fight: the fights from now on keep it."] = "이 전투에는 기록되지 않았습니다. 이제부터의 전투는 기록됩니다.", -- draft
+	["Everyone's spells are kept for the newest %d fights."] = "모두의 주문은 최근 %d번의 전투에 대해 보관됩니다.", -- draft
 	-- Modules/DemonGrimoires.lua
 	["Demon Grimoires: nothing noted yet. Summon each demon once."] = "악마 마법서: 아직 기록된 것이 없습니다. 각 악마를 한 번씩 소환하세요.", -- draft
 	["Known"] = "아는 것", -- draft
@@ -3071,15 +3156,71 @@ Lang:Add("koKR", {
 	["Every sound Custom Sounds plays, yours to change: MelloUI's sound, the game's own, none, or any sound from SharedMedia, your own files included. A pick plays in every skin. Add your own files with the guide:"] = "사용자 지정 소리가 재생하는 모든 소리를 바꿀 수 있습니다: MelloUI 소리, 게임 기본 소리, 없음, 또는 내 파일을 포함한 SharedMedia의 모든 소리. 선택한 소리는 모든 스킨에서 재생됩니다. 내 파일은 안내서를 따라 추가하세요:", -- draft
 	-- Modules/BagWindow.lua
 	["The bag window's options: its kinds and its layout (Windows > Bags)."] = "가방 창 옵션: 종류와 배치 (창 > 가방).", -- draft
+	["Deposit"] = "넣기", -- draft
+	["Take Out"] = "꺼내기", -- draft
+	["Deposit Items"] = "아이템 넣기", -- draft
+	["Take Out Items"] = "아이템 꺼내기", -- draft
+	["Deposit moves these kinds"] = "넣기로 옮길 종류", -- draft
+	["Take Out moves these kinds"] = "꺼내기로 옮길 종류", -- draft
+	["Moves every stack of the ticked kinds from your bags into this bank."] = "체크한 종류의 모든 묶음을 가방에서 이 은행으로 옮깁니다.", -- draft
+	["Moves every stack of the ticked kinds from this bank into your bags."] = "체크한 종류의 모든 묶음을 이 은행에서 가방으로 옮깁니다.", -- draft
+	["Right-click: pick the kinds."] = "우클릭: 종류 선택.", -- draft
+	["Other Kinds"] = "다른 종류", -- draft
+	["Other Trade Goods"] = "기타 직업 용품", -- draft
+	["No kind is ticked. Click the arrow next to the button to pick the kinds."] = "체크한 종류가 없습니다. 버튼 옆의 화살표를 클릭해 종류를 선택하세요.", -- draft
+	["Click to pick the kinds."] = "클릭해 종류를 선택합니다.", -- draft
+	["Nothing of the ticked kinds to move."] = "체크한 종류 중 옮길 것이 없습니다.", -- draft
+	["Deposited %d stacks."] = "%d묶음을 넣었습니다.", -- draft
+	["Took out %d stacks."] = "%d묶음을 꺼냈습니다.", -- draft
+	["%d stacks stayed: no room."] = "%d묶음은 남았습니다: 공간 없음.", -- draft
 	-- Modules/QuestTracker.lua
+	["Stop Voice-Over"] = "음성 정지", -- draft
+	["Play Voice-Over"] = "음성 재생", -- draft
 	["Back a step"] = "한 단계 뒤로", -- draft
+	-- MelloUI_Map/MapLayers.lua
+	["Cave entrance"] = "동굴 입구", -- draft
+	-- MelloUI_Map/MapBoats.lua
+	["%s (estimate)"] = "%s (추정)", -- draft
+	["Arrives in %s in about %s"] = "%s에 약 %s 후 도착", -- draft
+	["In the dock, leaves in about %s"] = "정박 중, 약 %s 후 출발", -- draft
+	["Next one in about %s"] = "다음 편 약 %s 후", -- draft
+	["leaves %s"] = "%s 후 출발", -- draft
+	["in %s"] = "%s 후", -- draft
+	["Estimated from your ride %s ago."] = "%s 전 탑승 기준 추정.", -- draft
+	["Estimated from the zeppelin master's call %s ago."] = "%s 전 비행선 관리인의 안내 기준 추정.", -- draft
+	["Estimated from %s's time, %s ago."] = "%s의 시간 기준 추정, %s 전.", -- draft
+	["It may be off by up to %s."] = "최대 %s 정도 어긋날 수 있습니다.", -- draft
+	["a moment"] = "잠시", -- draft
+	["%d min"] = "%d분", -- draft
+	["%d h"] = "%d시간", -- draft
+	-- MelloUI_Map/MapTownMarks.lua
+	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "모든 퀘스트", -- draft
+	["Level %d"] = "레벨 %d", -- draft
+	["Play Spoken's recording of this quest. Again: stop."] = "이 퀘스트의 Spoken 녹음을 재생합니다. 다시 누르면 정지.", -- draft
 	["This quest has no place on the map."] = "이 퀘스트는 지도에 위치가 없습니다.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "퀘스트 추적기에 이 지역의 모든 퀘스트 표시: 클릭하면 모두 표시하거나 모두 제거합니다", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "퀘스트 추적기에 모든 퀘스트 표시: 클릭하면 모두 표시하거나 모두 제거합니다", -- draft
+	-- MelloUI_QuestList/QuestListObjectives.lua
+	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
+	["Inside %s"] = "%s 안", -- draft
+	["Turn in to %s, %s"] = "%s에게 완료, %s", -- draft
+	["Turn in to %s"] = "%s에게 완료", -- draft
+	["Part %d of %d of its chain"] = "연계 %d/%d단계", -- draft
+	["Next: %s"] = "다음: %s", -- draft
+	-- MelloUI_Route/Route.lua
+	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: \"%s\"라는 지역이 없습니다. 지도에 나오는 이름으로 쓰거나, 지금 있는 지역이면 빼세요.", -- draft
+	["Route: those coordinates are not a place Route can go to."] = "Route: 그 좌표는 Route가 갈 수 있는 곳이 아닙니다.", -- draft
+	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: 현재 지역 지도의 장소는 /way 45.2 63.8, 다른 지역은 /way Elwynn Forest 45.2 63.8 처럼 입력하세요.", -- draft
 	-- MelloUI_Route/Guides.lua
 	["%s - step %s"] = "%s - %s단계", -- draft
+	-- MelloUI_Chat/ChatView.lua
+	["Click for the game's chat menu: the languages you speak, emotes and macros."] = "클릭하면 게임의 대화 메뉴가 열립니다: 사용할 수 있는 언어, 감정 표현, 매크로.", -- draft
+	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
+	["Story"] = "이야기", -- draft
+	["Spoken tells this dungeon's story. Again: stop."] = "Spoken이 이 던전의 이야기를 들려줍니다. 다시 누르면 정지.", -- draft
+	["Spoken tells this boss's story. Again: stop."] = "Spoken이 이 우두머리의 이야기를 들려줍니다. 다시 누르면 정지.", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "누구의", -- draft
@@ -3095,13 +3236,13 @@ Lang:Add("koKR", {
 	["Its type's colour"] = "그 종류의 색", -- draft
 	["My colour"] = "내 색", -- draft
 	-- MelloUI_PersonalDisplay/PersonalDisplay.lua
-	["Spell name or ID"] = "주문 이름 또는 ID", -- draft
 	["The Personal Display is off: switch it on to see it here."] = "개인 표시기가 꺼져 있습니다: 켜면 여기에서 볼 수 있습니다.", -- draft
 	-- Kept: English still in the addon's code that the collector does not list (data drawn at run time, a chat line)
 	-- kept: Core/Config.lua
 	["Compatibility"] = "호환성", -- draft
 	["This profile's action bars, experience bar, bags and micro menu follow MelloUI's Edit Mode layout, which this character does not use yet. Use it on this character too?"] = "이 프로필의 행동 단축바, 경험치 바, 가방, 마이크로 메뉴는 MelloUI의 편집 모드 레이아웃을 따르는데, 이 캐릭터는 아직 그 레이아웃을 쓰지 않습니다. 이 캐릭터에서도 사용할까요?", -- draft
 	["credits thanks github curseforge bug report problem issue links voice pack slash commands"] = "크레딧 감사 링크 버그 신고 문제 음성 팩 명령어 credits thanks github curseforge bug report issue voice pack slash commands", -- draft
+	["paste a MelloUI profile string for '%s'"] = "'%s'에 MelloUI 프로필 문자열을 붙여 넣으세요", -- draft
 	-- kept: Core/SupportersHall.lua
 	["code"] = "코드", -- draft
 	["translations"] = "번역", -- draft
@@ -3112,8 +3253,8 @@ Lang:Add("koKR", {
 	["Back to the game's place"] = "게임 위치로 되돌리기", -- draft
 	["The game's scores, timers and objectives at the top of the screen (battlegrounds, world events)."] = "화면 위쪽의 게임 점수, 타이머, 목표 (전장, 월드 이벤트).", -- draft
 	["Totem & minion timers"] = "토템 및 하수인 타이머", -- draft
-	-- kept: Modules/MailRecipients.lua
-	["online"] = "접속 중", -- draft
+	-- kept: Modules/CastBars.lua
+	["Target Cast Bar"] = "대상 시전 바", -- draft
 	-- kept: Modules/Sparkles.lua
 	["Mine"] = "내 것", -- draft
 	-- kept: Modules/CustomSounds.lua
@@ -3124,8 +3265,19 @@ Lang:Add("koKR", {
 	["Forward a step"] = "한 단계 앞으로", -- draft
 	["Skip this step"] = "이 단계 건너뛰기", -- draft
 	["No earlier step to show here."] = "여기에 보여 줄 이전 단계가 없습니다.", -- draft
+	-- kept: MelloUI_Map/Map.lua
+	["Boats and zeppelins (estimated)"] = "배와 비행선 (추정)", -- draft
+	["Painted map"] = "그린 지도", -- draft
+	-- kept: MelloUI_Oldschool/Modules/KitPainted.lua
+	["Ornate"] = "화려한", -- draft
+	["Nameplate Border"] = "이름표 테두리", -- draft
+	["The frame around the nameplates' health bars."] = "이름표 생명력 바의 테두리.", -- draft
 	-- kept: MelloUI_Oldschool/Modules/KitBordersPainted.lua
 	["Winged border"] = "날개 테두리", -- draft
+	["Kit orb"] = "키트 구슬", -- draft
+	["Stone badge"] = "돌 휘장", -- draft
+	["Level Orb"] = "레벨 구슬", -- draft
+	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "개체창과 이름표의 레벨 배지. 이미 표시된 개체창은 /reload 후 바뀝니다.", -- draft
 	["Portrait Ring"] = "초상화 고리", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "구성", -- draft
@@ -3134,6 +3286,8 @@ Lang:Add("koKR", {
 	["Shows the next step here, back up to RestedXP's own step."] = "RestedXP 자신의 단계까지 다음 단계를 여기에 보여 줍니다.", -- draft
 	-- kept: MelloUI_Chat/ChatView.lua
 	["The game's combat log filter: what the Combat Log tab shows."] = "게임의 전투 기록 필터: 전투 기록 탭에 표시되는 내용.", -- draft
+	-- kept: MelloUI_VoiceOver/VoiceOver.lua
+	["Spoken's lines in MelloUI's Voice Over widget: the speaker's face, name and words, a ring as the line plays, and its buttons. Move it with Edit Layout."] = "MelloUI 음성 위젯에 나오는 Spoken의 대사: 말하는 이의 얼굴, 이름, 대사, 재생되는 동안 차오르는 고리, 그리고 버튼. 레이아웃 편집에서 옮기세요.", -- draft
 })
 
 -- No longer in the addon (kept for a line that comes back; never loaded):
@@ -3166,6 +3320,7 @@ Lang:Add("koKR", {
 -- stale: ["A batch you craft: which one of how many, a ring for each item, and Stop on hover."] = "연속 제작: 몇 개 중 몇 번째, 아이템마다 고리, 가리키면 중지.", -- draft
 -- stale: ["A button on the bag window that frees a slot: it throws away the grey or white junk item worth least (at a vendor it sells it). Never food, drink, potions, scrolls, conjured items, crafting materials, quest items, reagents, ammunition, keys, white gear or anything on your Restock list. A white item asks first."] = "칸을 비우는 가방 창의 버튼: 가장 값싼 회색이나 흰색 잡동사니를 버립니다(상인 앞에서는 팝니다). 음식, 음료, 물약, 두루마리, 창조된 아이템, 제작 재료, 퀘스트 아이템, 재료, 탄환, 열쇠, 흰색 장비, 재보충 목록의 아이템은 절대 버리지 않습니다. 흰색 아이템은 먼저 묻습니다.", -- draft
 -- stale: ["A class medallion above every party member's friendly nameplate, with a ring in their role's colour. In the open world; inside instances the game keeps friendly nameplates to itself."] = "모든 파티원의 아군 이름표 위에 역할 색 고리를 두른 직업 메달. 야외에서만. 인스턴스 안에서는 게임이 아군 이름표를 독점합니다.", -- draft
+-- stale: ["A class medallion over friendly players' names, in the open world"] = "야외에서 아군 플레이어 이름 위의 직업 메달", -- draft
 -- stale: ["A coloured ring around the medallion for the member's assigned role: green healer, blue tank, red damage. Only when the group has roles set (the group finder sets them; a party can set them by hand)."] = "파티원에게 지정된 역할 색의 메달 둘레 고리: 녹색 치유, 파랑 방어, 빨강 피해. 파티에 역할이 정해져 있을 때만(파티 찾기가 정해 주며, 파티는 직접 정할 수 있음).", -- draft
 -- stale: ["A cooldown's icon lights up while you press the action button with its spell, as the button does (Action Buttons)."] = "그 주문이 있는 행동 버튼을 누르는 동안 재사용 대기시간 아이콘이 버튼처럼 밝아집니다(행동 버튼).", -- draft
 -- stale: ["A count going up rolls over to its new number as a soft light runs along its line; a finished objective gets a tick drawn in its dash's place; a finished quest's last count rolls first, then a light runs over its title, its mark turns over to the hand-in ? and its turn-in line comes in. Off: the lines change at once, with their dashes. Not with Reduce Motion."] = "올라가는 카운트는 부드러운 빛이 줄을 따라 달리는 동안 새 숫자로 넘어갑니다. 끝난 목표는 대시 자리에 체크가 그려지고, 끝난 퀘스트는 마지막 카운트가 먼저 넘어간 뒤 빛이 제목을 지나고 표시가 완료 ?로 뒤집히며 완료 줄이 들어옵니다. 끄기: 줄이 대시와 함께 즉시 바뀝니다. 움직임 줄이기에서는 아님.", -- draft
@@ -3199,6 +3354,7 @@ Lang:Add("koKR", {
 -- stale: ["A preview of the bar's layout. Changes show after a /reload."] = "단축바 배치 미리보기. 변경 사항은 /reload 후 보입니다.", -- draft
 -- stale: ["A profession cooldown ready again (a transmute, mooncloth, the salt shaker). MelloUI learns it when you open that profession."] = "전문 기술 재사용 대기시간이 다시 준비됨(변환, 달빛 옷감, 소금 통). 그 전문 기술을 열면 MelloUI가 알게 됩니다.", -- draft
 -- stale: ["A profile is a copy of every setting of every module. It leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once; loading a profile never touches those. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Load asks before it replaces your settings. Profiles you save here are kept with your settings; Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "프로필은 모든 모듈의 모든 설정의 사본입니다. 어두운 모드와 캐릭터에 속한 것은 빠집니다: 캐릭터가 아는 비행 지점, MelloUI가 빌린 게임 설정, 한 번만 하는 단계. 프로필을 불러와도 이것들은 절대 건드리지 않습니다. 기본값으로 표시한 것은 새 설치처럼 MelloUI가 설정 없이 시작할 때 적용됩니다. 불러오기는 설정을 바꾸기 전에 묻습니다. 여기서 저장한 프로필은 설정과 함께 보관되며, 공유는 전달할 문자열을 주고, 다음으로 가져오기는 하나를 들여옵니다. MelloUI와 함께 오는 프로필은 항상 여기 있습니다.", -- draft
+-- stale: ["A profile is every setting of every module. Each character uses its own: a new character starts with a copy of the one last used, and your changes are saved into it as you play, at every logout and /reload. Load puts another profile on this character (its own again goes back to how it was last saved); Save current as makes a new one for it. A profile leaves out your Dark Mode and what belongs to your characters: the flight points they know, game settings MelloUI borrowed, and steps done once. The one marked default is applied when MelloUI starts with no settings at all, such as on a fresh install. Share gives a string to pass one on, and Import as brings one in. The profiles that come with MelloUI are always here."] = "프로필은 모든 모듈의 모든 설정입니다. 캐릭터마다 자기 프로필을 씁니다: 새 캐릭터는 마지막으로 쓴 프로필의 복사본으로 시작하고, 변경 사항은 플레이하는 동안 접속 종료와 /reload 때마다 거기에 저장됩니다. 불러오기는 이 캐릭터에 다른 프로필을 씌웁니다 (자기 프로필을 다시 불러오면 마지막으로 저장된 상태로 돌아갑니다). 현재 설정을 다음으로 저장은 이 캐릭터용 새 프로필을 만듭니다. 프로필에는 어두운 모드와 캐릭터에 속한 것이 빠집니다: 아는 비행 경로, MelloUI가 빌린 게임 설정, 한 번 마친 단계. 기본값으로 표시된 프로필은 MelloUI가 설정 없이 시작할 때(새로 설치할 때 등) 적용됩니다. 공유는 전달할 문자열을 주고, 다음으로 가져오기는 하나를 들여옵니다. MelloUI와 함께 오는 프로필은 항상 여기 있습니다.", -- draft
 -- stale: ["A quest ready to turn in says who takes it and where, for example: Turn in: Gryan Stoutmantle, Sentinel Hill."] = "완료할 수 있는 퀘스트는 누가 어디서 받는지 알려 줍니다. 예: 완료: 그리안 스타우트맨틀, 감시의 언덕.", -- draft
 -- stale: ["A quest tracker in the game's tracker's place that scrolls with the mouse wheel, so every watched quest can be reached."] = "게임 추적기 자리에 마우스 휠로 스크롤되는 퀘스트 추적기를 두어, 주시하는 모든 퀘스트에 닿을 수 있게 합니다.", -- draft
 -- stale: ["A quest with a time limit: a ring for its whole time and the time left."] = "시간제한이 있는 퀘스트: 전체 시간의 고리와 남은 시간.", -- draft
@@ -3235,6 +3391,7 @@ Lang:Add("koKR", {
 -- stale: ["Action Bar 1 without the game's bar art (its frame, dividers and the art of empty slots), like the other bars: MelloUI ticks Edit Mode's own Hide Bar Art for it. Only on your own Edit Mode layouts: a preset such as Modern can't be changed. Shows after a /reload. Off: the art back on the layouts MelloUI changed (or set it yourself in Edit Mode)."] = "다른 바처럼 행동 단축바 1에서 게임의 바 그림(테두리, 구분선, 빈 칸 그림)을 뺍니다: MelloUI가 편집 모드의 바 그림 숨기기를 체크합니다. 내 편집 모드 레이아웃에서만: 최신 같은 기본 레이아웃은 바꿀 수 없습니다. /reload 후에 보입니다. 끄기: MelloUI가 바꾼 레이아웃에 그림이 돌아옵니다(또는 편집 모드에서 직접 설정).", -- draft
 -- stale: ["Action Bar 1. Its keys work while it is faded. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "행동 단축바 1. 흐려진 동안에도 키가 작동합니다. 항상: 흐려지지 않음. 전투 중: 전투 밖에서 흐려지고 전투 때 돌아옴. 마우스를 올리면: 늘 흐리고 가리키는 동안 보임.", -- draft
 -- stale: ["Action Bars: class flyouts such as the hunter's Aspects, the warrior's stances and the druid's forms open on MelloUI's action bars, and their spells cast."] = "행동 단축바: 사냥꾼의 상(Aspect), 전사의 태세, 드루이드의 변신 같은 직업 펼침 메뉴가 MelloUI 행동 단축바에서 열리고 그 주문이 시전됩니다.", -- draft
+-- stale: ["Action Bars: items in the game's bags can be used again after opening the bags with MelloUI's bag bar."] = "행동 단축바: MelloUI의 가방 바로 가방을 연 뒤에도 게임 가방의 아이템을 다시 사용할 수 있습니다.", -- draft
 -- stale: ["Action Bars: the game's hidden stance, pet and possess bars no longer take clicks where they stood once MelloUI's bars are moved (thanks, Baine)."] = "행동 단축바: MelloUI 바를 옮긴 뒤 게임의 숨겨진 태세, 소환수, 지배 바가 원래 자리에서 클릭을 가로채지 않습니다(Baine님 감사합니다).", -- draft
 -- stale: ["Action bars and minimap: backdrops and MelloUI's square minimap for everyone, no painted skin needed; the round painted map is Oldschool's."] = "행동 단축바와 미니맵: 페인팅 스킨 없이도 모두에게 배경판과 MelloUI 사각 미니맵. 둥근 페인팅 지도는 Oldschool의 것입니다.", -- draft
 -- stale: ["Action bars, stance and pet bars, micro menu, bag bar, experience and reputation bars in the kit."] = "행동 단축바, 태세 및 소환수 바, 마이크로 메뉴, 가방 바, 경험치 및 평판 막대에 키트 적용.", -- draft
@@ -3277,7 +3434,6 @@ Lang:Add("koKR", {
 -- stale: ["Attach To The Player Frame"] = "플레이어 창에 붙이기", -- draft
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "나를 빗나간 공격: 빗나감, 회피, 막기, 방어, 흡수, 저항, 면역.", -- draft
 -- stale: ["Attunements"] = "입장 조건", -- draft
--- stale: ["Automation"] = "자동화", -- draft
 -- stale: ["BUFFS by spell (yours and your group's)"] = "주문별 강화 효과(나와 파티의 것)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "가방 창: 착용 중인 장비를 + 칸에 놓으면 빈 칸으로 들어갑니다. 전에는 다시 착용되었습니다.", -- draft
 -- stale: ["Bags by Kind"] = "종류별 가방", -- draft
@@ -3287,20 +3443,26 @@ Lang:Add("koKR", {
 -- stale: ["Bags, Fight History and the Restock list: drag the title bar to move them and the grip in a corner to size them (the bags: the columns), like the map."] = "가방, 전투 기록, 재보충 목록: 제목 표시줄을 끌어 옮기고 모서리의 손잡이를 끌어 크기를 바꿉니다(가방: 열 수). 지도와 같습니다.", -- draft
 -- stale: ["Bags: items in MelloUI's bag window no longer get blocked with \"MelloUI took an action reserved for the Blizzard UI\": its item buttons are never made during a fight."] = "가방: MelloUI 가방 창의 아이템이 더 이상 \"MelloUI took an action reserved for the Blizzard UI\"로 막히지 않습니다. 아이템 버튼을 전투 중에 만들지 않습니다.", -- draft
 -- stale: ["Bags: items in a special bag (a mining bag, an herb bag, an ammo pouch, a quiver ...) wear that bag's colour, and the window's foot lists those bags with how full they are."] = "가방: 특수 가방(채광 가방, 약초 가방, 탄약 주머니, 화살통 ...)에 든 아이템은 그 가방의 색을 띠고, 창 아래쪽에 그 가방들과 채워진 정도가 표시됩니다.", -- draft
+-- stale: ["Bags: point at a currency for its tooltip. Windows > Look > Currencies turns them off."] = "가방: 화폐에 마우스를 올리면 툴팁이 나옵니다. 창 > 모양 > 화폐로 끌 수 있습니다.", -- draft
 -- stale: ["Bags: the Bags by Kind switch is now called MelloUI Bag Window, which is what it turns on and off."] = "가방: 종류별 가방 스위치의 이름이 이제 MelloUI 가방 창입니다. 실제로 켜고 끄는 것이 바로 그것이기 때문입니다.", -- draft
+-- stale: ["Bags: the currencies you tick Show on Backpack show at the bottom left of the bag window, with their counts."] = "가방: '가방에 표시'를 선택한 화폐가 가방 창 왼쪽 아래에 수량과 함께 표시됩니다.", -- draft
 -- stale: ["Bags: the new Reagent Bag With The Bags option shows the Reagent Bag's items in your bags' one view, its slots in lime and its free slots counted in an Empty slot of their own."] = "가방: 새 옵션 '재료 가방을 가방과 함께'는 재료 가방의 아이템을 가방 통합 보기에 표시하고, 그 칸은 라임색으로, 빈 칸은 별도의 '빈 칸'에 개수로 표시합니다.", -- draft
 -- stale: ["Bags: with Baganator, Bagnon, ArkInventory or BetterBags installed, MelloUI's bag window steps aside, so B opens one bag window. The Addons page lists them, each with its switch."] = "가방: Baganator, Bagnon, ArkInventory 또는 BetterBags가 설치되어 있으면 MelloUI 가방 창이 물러나서 B가 가방 창 하나만 엽니다. 애드온 페이지에 각각의 스위치와 함께 나옵니다.", -- draft
 -- stale: ["Bags: your own kinds can hold several rules: an item matching any one of them goes in the kind (one Profession Tool kind for mining picks and fishing poles)."] = "가방: 직접 만든 종류에 규칙을 여러 개 둘 수 있습니다. 그중 하나라도 맞는 아이템은 그 종류에 들어갑니다(채광용 곡괭이와 낚싯대를 한 \"전문 기술 도구\" 종류에).", -- draft
 -- stale: ["Bar Texture (Look)"] = "막대 질감(외형)", -- draft
 -- stale: ["Bars: the switches for the shadow behind your action bars now sit under Backdrops And Shadows, and the search finds them."] = "바: 행동 단축바 뒤 그림자 스위치가 이제 배경판과 그림자 아래에 있으며, 검색으로도 찾을 수 있습니다.", -- draft
+-- stale: ["Beside: up from the plate's side"] = "옆: 이름표 옆에서 위로", -- draft
 -- stale: ["Blocked actions report (/mellobug): with a controller, it also watches the game's controller navigation."] = "차단된 동작 보고서(/mellobug): 컨트롤러를 쓸 때 게임의 컨트롤러 탐색도 지켜봅니다.", -- draft
 -- stale: ["Blocked actions report (/mellobug): with a controller, it notes what first changed the game's controller values."] = "차단된 동작 보고서(/mellobug): 컨트롤러를 쓸 때 게임의 컨트롤러 값을 처음 바꾼 것을 기록합니다.", -- draft
 -- stale: ["Browns with gold bevels"] = "금빛 경사의 갈색", -- draft
 -- stale: ["Buckles and plate for armour, a steel slide for weapons, jewellery ticks for rings, necks and trinkets; straps loosening when something is taken off."] = "방어구에는 버클과 판금, 무기에는 강철 미끄러지는 소리, 반지, 목걸이, 장신구에는 장신구 딸깍. 무언가를 벗을 때 끈 풀리는 소리.", -- draft
 -- stale: ["Buff, debuff and crowd control icons on nameplates. While Buffs & Debuffs puts your debuffs on enemy nameplates, those icons are MelloUI's own and show their own time: this switch does not reach them."] = "이름표의 강화, 약화, 군중 제어 아이콘. 강화 및 약화 효과가 내 약화 효과를 적 이름표에 올리는 동안 그 아이콘은 MelloUI의 것이며 자체 시간을 보여 줍니다: 이 스위치는 거기에 닿지 않습니다.", -- draft
 -- stale: ["Buffs & Debuffs: a page of its own. Buffs and debuffs stand apart, each with its own size and rows; pick an Anchor, and Free ones show in Edit Layout at once."] = "강화 및 약화 효과: 전용 페이지. 강화와 약화 효과가 따로 놓이고 각각 크기와 줄을 정합니다. 고정점을 고르면, 자유인 것은 레이아웃 편집에 바로 보입니다.", -- draft
+-- stale: ["Buffs & Debuffs: fixed an error at login since 2.1.90 that left the nameplates' auras and the target's rows half set up."] = "강화 및 약화 효과: 2.1.90부터 접속할 때 오류가 나서 이름표의 효과와 대상의 줄이 반쯤만 설정되던 문제를 고쳤습니다.", -- draft
+-- stale: ["Buffs & Debuffs: hovering a target's buff or debuff shows that aura's own tooltip again, not another one's."] = "강화 및 약화 효과: 대상의 강화 또는 약화 효과에 마우스를 올리면 다른 효과가 아닌 그 효과의 툴팁이 다시 표시됩니다.", -- draft
 -- stale: ["Buttons, checkboxes, tabs and scroll arrows: light clicks, a heavy one for Okay/Accept, a latch releasing for Cancel, Quit and abandoning a quest."] = "버튼, 확인란, 탭, 스크롤 화살표: 가벼운 클릭, 확인/수락에는 무거운 클릭, 취소, 게임 종료, 퀘스트 포기에는 걸쇠가 풀리는 소리.", -- draft
 -- stale: ["Calendar, clock, help, channels"] = "달력, 시계, 도움말, 채널", -- draft
+-- stale: ["Can I Mog It?: its transmog marks now show on the items in MelloUI's bag window and bank."] = "Can I Mog It?: 형상변환 표시가 이제 MelloUI의 가방 창과 은행의 아이템에도 보입니다.", -- draft
 -- stale: ["Cast Bar Border"] = "시전바 테두리", -- draft
 -- stale: ["Cast Marks (off until turned on): your latency hatched at the end of each cast, and a mark for each tick of a channel."] = "시전 표시 (켜기 전까지 꺼짐): 각 시전 끝의 지연 시간 빗금과 정신 집중의 매 틱 표시.", -- draft
 -- stale: ["Channel the recorded lines play on; its volume slider in the game's sound settings controls them."] = "녹음된 줄이 재생되는 채널. 게임 소리 설정의 그 음량 슬라이더가 조절합니다.", -- draft
@@ -3316,21 +3478,30 @@ Lang:Add("koKR", {
 -- stale: ["Chat tweaks"] = "대화 조정", -- draft
 -- stale: ["Chat with a controller: pick Chat on the game's ring menu, then LB / RB switch tabs and the D-pad or the right stick scrolls."] = "컨트롤러로 채팅 사용: 게임의 원형 메뉴에서 채팅을 선택하면 LB / RB로 탭을 바꾸고 방향 패드나 오른쪽 스틱으로 스크롤합니다.", -- draft
 -- stale: ["Chat: Chat View (Minimal) -- one dark panel, round tabs on a rail, each line under its sender, channel and time; a row of round buttons below."] = "대화: 대화 보기(최소) -- 어두운 패널 하나, 레일 위 둥근 탭, 보낸 사람, 채널, 시간 아래의 각 줄, 아래의 둥근 버튼 줄.", -- draft
+-- stale: ["Chat: One Line Per Message puts the time, channel, name and words on one line in the Minimal view."] = "채팅: 메시지당 한 줄로 최소 보기에서 시간, 채널, 이름, 내용을 한 줄에 보여줍니다.", -- draft
 -- stale: ["Chat: Parchment now works with the Game Windows chat view too, in all three skins: the chat windows on parchment, their lines in dark ink."] = "채팅: 이제 '게임 창' 채팅 보기에서도 세 가지 스킨 모두 양피지를 쓸 수 있습니다. 채팅 창이 양피지 위에, 줄은 짙은 잉크로 표시됩니다.", -- draft
+-- stale: ["Chat: Short Channel Tags shorten channel names in every game language, in both chat views."] = "채팅: 짧은 채널 태그가 모든 게임 언어에서, 두 채팅 보기 모두에서 채널 이름을 줄입니다.", -- draft
+-- stale: ["Chat: Tab Switches Channel moves to the next chat you can speak in while you type."] = "채팅: Tab으로 채널 전환은 입력 중에 말할 수 있는 다음 채팅으로 넘어갑니다.", -- draft
 -- stale: ["Chat: a Chat Timestamps option on the Chat page sets the game's own chat timestamps, None hides them; the Minimal Chat View follows it."] = "채팅: 채팅 페이지의 '채팅 시간 표시' 옵션이 게임 자체의 채팅 시간 표시를 설정하며, '없음'은 숨깁니다. 최소 채팅 보기도 이를 따릅니다.", -- draft
 -- stale: ["Chat: a Copy Chat button shows at the chat's top right corner while your mouse is on it; it opens the tab's lines in a window to copy, each with its time."] = "채팅: 마우스가 채팅 위에 있는 동안 오른쪽 위 모서리에 채팅 복사 버튼이 나타납니다. 탭의 줄을 복사할 수 있는 창으로 열며, 각 줄에는 시간이 붙습니다.", -- draft
 -- stale: ["Chat: a Copy button on the whisper windows puts the whole conversation in a window to copy, links and long messages included."] = "채팅: 귓속말 창의 복사 버튼이 링크와 긴 메시지를 포함한 대화 전체를 복사할 수 있는 창에 담습니다.", -- draft
+-- stale: ["Chat: channels other addons use in the background no longer show up as tabs in the Minimal view."] = "채팅: 다른 애드온이 뒤에서 쓰는 채널이 더 이상 최소 보기에서 탭으로 나타나지 않습니다.", -- draft
+-- stale: ["Chat: clicking the language's name on the line you type in opens the chat menu now."] = "대화: 입력줄에 있는 언어 이름을 클릭하면 이제 대화 메뉴가 열립니다.", -- draft
+-- stale: ["Chat: in the Minimal view, click the language's name on the line you type in to switch the language you speak."] = "대화: 최소 보기에서 입력줄에 있는 언어 이름을 클릭하면 사용하는 언어를 바꿀 수 있습니다.", -- draft
 -- stale: ["Chat: more room for your messages: smaller text, a taller chat and whisper window, more space round the lines and bubbles."] = "대화: 메시지 공간이 더 넓게: 더 작은 글자, 더 높은 대화창과 귓속말 창, 줄과 말풍선 둘레 여백.", -- draft
 -- stale: ["Chat: more room for your messages: smaller text, a taller chat and whisper window, more space round the lines and bubbles; your text size stays after a /reload."] = "대화: 메시지를 위한 더 넓은 공간: 더 작은 글자, 더 높은 대화창과 귓속말 창, 줄과 말풍선 주위의 여유; /reload 후에도 글자 크기 유지.", -- draft
 -- stale: ["Chat: right-click a person in the whisper window to remove that conversation, or all of them; they are gone from the saved history too."] = "채팅: 귓속말 창에서 사람을 오른쪽 클릭하면 그 대화나 모든 대화를 지울 수 있으며, 저장된 기록에서도 사라집니다.", -- draft
 -- stale: ["Chat: the Combat Log tab has the game's two filters back as tabs over its lines, My actions and What happened to me?"] = "채팅: 전투 기록 탭에 게임의 두 필터가 줄 위의 탭으로 돌아왔습니다: 내 행동, 나에게 무슨 일이?", -- draft
 -- stale: ["Chat: the Minimal Chat View's channel list folds to its icons (the small handle on its edge, or Channel List As Icons on the Chat page), leaving more room for the messages."] = "채팅: 미니멀 채팅 보기의 채널 목록을 아이콘만 남도록 접을 수 있습니다(가장자리의 작은 손잡이 또는 채팅 페이지의 '채널 목록 아이콘만'). 메시지를 위한 공간이 넓어집니다.", -- draft
 -- stale: ["Chat: the Minimal chat takes clicks again (its lines, links and the Copy Chat button); since 2.1.24 a hidden chat window could cover it."] = "채팅: 미니멀 채팅을 다시 클릭할 수 있습니다(줄, 링크, 채팅 복사 버튼). 2.1.24부터 숨겨진 채팅창이 이를 가릴 수 있었습니다.", -- draft
+-- stale: ["Chat: the Minimal chat view has a scroll bar while a tab holds more lines than fit."] = "대화: 탭에 들어가는 것보다 많은 줄이 있을 때 최소 대화 보기에 스크롤 막대가 표시됩니다.", -- draft
+-- stale: ["Chat: the Minimal view's scroll bar can be dragged now."] = "대화: 이제 최소 보기의 스크롤 막대를 끌 수 있습니다.", -- draft
 -- stale: ["Chat: the short channel tags (G, P, R ...) wear the game's own chat colours, and with Short Channel Tags on the Minimal Chat View's headers show only the tag."] = "채팅: 짧은 채널 표시(G, P, R ...)가 게임 자체의 채팅 색을 사용하며, 짧은 채널 표시를 켜면 최소 채팅 보기의 머리줄에 표시만 나타납니다.", -- draft
 -- stale: ["Chat: the whisper window lists every conversation the first time it opens after logging in, not only the first two."] = "채팅: 접속 후 처음 귓속말 창을 열 때 처음 두 개만이 아니라 모든 대화가 표시됩니다.", -- draft
 -- stale: ["Chat: the whisper window now keeps your Battle.net friends' conversations over a logout too, and answering still reaches them after you log in again."] = "채팅: 귓속말 창이 이제 Battle.net 친구와의 대화도 접속 종료 후까지 보관하며, 다시 접속한 뒤에도 답장이 전달됩니다.", -- draft
 -- stale: ["Chat: the whisper window now stays on top of other windows, like the map and the bags, while it is open."] = "채팅: 귓속말 창이 열려 있는 동안 지도와 가방 같은 다른 창보다 위에 표시됩니다.", -- draft
 -- stale: ["Chat: with the Minimal Chat View, the Combat Log tab now shows your fights as they happen, and closing the game's combat log filters no longer dumps old fight lines into it."] = "채팅: 미니멀 채팅 보기에서 전투 기록 탭이 이제 전투를 실시간으로 보여 주며, 게임의 전투 기록 필터를 닫아도 예전 전투 줄이 쏟아지지 않습니다.", -- draft
+-- stale: ["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "중국어 글자: 제목과 머리글이 올바른 크기로 표시되고, 네모 대신 중국어 글자가 보입니다.", -- draft
 -- stale: ["Choose how MelloUI starts. Nothing changes until you install, and you can go back right after."] = "MelloUI를 어떻게 시작할지 고르세요. 설치하기 전에는 아무것도 바뀌지 않고, 설치 직후 되돌릴 수 있습니다.", -- draft
 -- stale: ["Class and reaction colours, the health bar and placement of tooltips. The dark backdrop only applies while the tooltip reskin is off."] = "직업 및 관계 색상, 생명력 막대, 툴팁 위치. 어두운 배경은 툴팁 스킨이 꺼져 있을 때만 적용됩니다.", -- draft
 -- stale: ["Class icons in portraits"] = "초상화의 직업 아이콘", -- draft
@@ -3340,12 +3511,32 @@ Lang:Add("koKR", {
 -- stale: ["Colour of the health bars: the unit frames', the nameplates' and your party and raid frames' (Group Frames). Blizzard bakes the green into its artwork, so the module has to colour flat textures itself. By health shades the bar from your full health colour through the half one to the low one, and keeps doing so in combat. My Colour is one colour of yours. An NPC's nameplate keeps the game's own colour (its reaction and threat) with every choice but By health. On the party and raid frames Class and Class / reaction are the class colour."] = "생명력 막대의 색: 개체창, 이름표, 파티 및 공격대 창(그룹 창)의 막대. 블리자드는 녹색을 그림에 구워 넣으므로 모듈이 평면 질감을 직접 칠해야 합니다. 생명력에 따라는 막대를 최대 생명력 색에서 절반 색을 거쳐 낮은 색으로 물들이며 전투 중에도 계속합니다. 내 색은 원하는 색 하나입니다. NPC의 이름표는 생명력에 따라를 제외한 모든 선택에서 게임의 색(관계와 위협)을 유지합니다. 파티 및 공격대 창에서 직업과 직업 / 관계는 직업 색입니다.", -- draft
 -- stale: ["Colour the border of unit tooltips by class (players) or reaction (NPCs)."] = "개체 툴팁의 테두리를 직업(플레이어) 또는 관계(NPC)로 칠합니다.", -- draft
 -- stale: ["Colour the tooltip health bar by class or reaction instead of green."] = "툴팁 생명력 막대를 녹색 대신 직업이나 관계 색으로 칠합니다.", -- draft
+-- stale: ["Combat Text Style"] = "전투 문자 스타일", -- draft
+-- stale: ["Combat Text: Combat Damage Style (it was Your Damage) redone. Pick Pop, Slam or Stamp: snappier hits, and crits that land with a flash."] = "전투 문자: 전투 피해 스타일(이전의 내 피해)이 새로워졌습니다. Pop, Slam, Stamp 중에서 고르세요. 더 경쾌한 타격, 번쩍이며 꽂히는 치명타.", -- draft
+-- stale: ["Combat Text: Healing Numbers look like healing now: a + before the number, floating up with a soft light, no hit effects."] = "전투 문자: 치유 숫자가 이제 치유처럼 보입니다. 숫자 앞에 +가 붙고, 부드러운 빛과 함께 떠오르며, 타격 효과가 없습니다.", -- draft
+-- stale: ["Combat Text: Healing Numbers. Your heals on friends in the same look, at their nameplate."] = "전투 문자: 치유 숫자. 아군에게 준 치유가 같은 모양으로 그 이름표에 표시됩니다.", -- draft
+-- stale: ["Combat Text: Number Outline for your damage numbers, and spell hits in their school's colour."] = "전투 문자: 피해 숫자 외곽선, 그리고 주문 피해는 속성 색으로 표시됩니다.", -- draft
+-- stale: ["Combat Text: Pop, Slam and Stamp for the text around your character too. Edit Position moves and sizes each kind's area."] = "전투 문자: 캐릭터 주변 문자에도 Pop, Slam, Stamp를 쓸 수 있습니다. Edit Position으로 종류별 영역을 옮기고 크기를 조절합니다.", -- draft
+-- stale: ["Combat Text: Your Damage redone. Pick Pop, Slam or Stamp: snappier hits, and crits that land with a flash."] = "전투 문자: 내 피해가 새로워졌습니다. Pop, Slam, Stamp 중에서 고르세요. 더 경쾌한 타격, 번쩍이며 꽂히는 치명타.", -- draft
 -- stale: ["Combat Text: an aura that comes and goes every few seconds (Demonic Knowledge with your pet) is shown once."] = "전투 문자: 몇 초마다 생겼다 사라지는 효과(소환수와의 악마의 지식)는 한 번만 표시합니다.", -- draft
+-- stale: ["Combat Text: in a group, your weapon swings' numbers no longer go missing after you healed someone."] = "전투 문자: 파티에서 누군가를 치유한 뒤에도 무기 공격 숫자가 사라지지 않습니다.", -- draft
+-- stale: ["Combat Text: your own damage in MelloUI's look in groups too (a test), and ticks in a small lane of their own."] = "전투 문자: 파티에서도 내 피해를 MelloUI 모양으로 표시합니다(테스트). 지속 피해는 작은 전용 줄에 표시됩니다.", -- draft
 -- stale: ["Combat, frames and tooltips"] = "전투, 창, 툴팁", -- draft
 -- stale: ["Compact raid frames, group borders and totems in the kit."] = "간소화 공격대 창, 그룹 테두리, 토템에 키트 적용.", -- draft
 -- stale: ["Configurator: Animations, Buffs & Debuffs, Map and Supporters have icons of their own in every skin."] = "설정 창: 애니메이션, 강화 및 약화 효과, 지도, 후원자가 모든 스킨에서 고유 아이콘을 가집니다.", -- draft
 -- stale: ["Configurator: Unit & Group Frames, Nameplates, Bars and Minimap are designers: pick a frame, then a part, drag names and values; a new Automation page."] = "구성기: 개체 및 그룹 창, 이름표, 바, 미니맵이 디자이너가 됨: 창을 고르고 부분을 골라 이름과 값을 끌어 옮기세요. 새 자동화 페이지.", -- draft
+-- stale: ["Configurator: a frame's and a part's own line is the strong one now, its sections small labels under it."] = "설정 창: 프레임과 부분의 제목 줄이 이제 강조되고, 그 아래 구역은 작은 이름표로 표시됩니다.", -- draft
+-- stale: ["Configurator: a frame's tab now shows all of its parts' settings in one scroll. Click a part to jump to its settings."] = "설정 창: 프레임의 탭에서 이제 모든 부분의 설정을 한 번에 스크롤해 볼 수 있습니다. 부분을 클릭하면 해당 설정으로 이동합니다.", -- draft
 -- stale: ["Configurator: a new Addons page lists the addons MelloUI works with: what it does with each, their links, who does which job, and a switch to stop MelloUI using one."] = "설정 창: 새 애드온 페이지에서 MelloUI와 함께 작동하는 애드온을 보여 줍니다. 각 애드온으로 무엇을 하는지, 링크, 어떤 일을 누가 맡는지, 그리고 MelloUI가 그 애드온을 쓰지 않게 하는 스위치가 있습니다.", -- draft
+-- stale: ["Configurator: each feature's switch is now a bar on top of its tab, with its name and what it does."] = "설정 창: 각 기능의 스위치가 이제 탭 맨 위의 막대에 있으며, 이름과 하는 일이 함께 표시됩니다.", -- draft
+-- stale: ["Configurator: the Parts are a list beside the preview, with a Show switch on the parts you can hide."] = "설정 창: 미리보기 옆에 부분 목록이 있으며, 숨길 수 있는 부분에는 표시 스위치가 있습니다.", -- draft
+-- stale: ["Configurator: the side list shows every page at once, with a dot for on, partly on or off. Home, Edit Layout, Profiles, Addons and Supporters are icon buttons above it."] = "설정 창: 옆 목록에 모든 페이지가 한 번에 보이며, 점으로 켜짐, 일부 켜짐, 꺼짐을 표시합니다. 처음, 레이아웃 편집, 프로필, 애드온, 후원자는 그 위의 아이콘 버튼입니다.", -- draft
+-- stale: ["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "컨트롤러: 최소 채팅 보기에서는 배경 불투명도가 게임의 숨겨진 채팅 창을 건드리지 않습니다.", -- draft
+-- stale: ["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "컨트롤러: 게임의 전리품, 묶음 나누기, 우편 창에 있는 MelloUI 버튼은 컨트롤러 커서가 선택하지 않습니다.", -- draft
+-- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "컨트롤러: MelloUI의 복사 창이 더 이상 게임 채팅 입력줄에서 키보드를 가져가지 않습니다. 텍스트를 클릭하면 선택됩니다.", -- draft
+-- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "컨트롤러: 어떤 애드온의 Lua 오류도 더 이상 컨트롤러 버튼 차단으로 이어지지 않습니다. 컨트롤러 UI가 켜져 있는 동안 MelloUI가 오류를 게임의 오류 창에서 떼어 두고 /mellobug에 나열합니다.", -- draft
+-- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "컨트롤러: MelloUI 대화창의 링크와 이름이 더 이상 게임의 창을 열지 않습니다. 이 때문에 컨트롤러 버튼이 차단되곤 했습니다.", -- draft
+-- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "컨트롤러: /mellobug 보고서가 이제 댓글 하나에 들어갑니다. 전체 내용은 /mellobug full 에서 볼 수 있습니다.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "컨트롤러: 방향 패드가 창의 닫기 버튼과 탭을 건너뜁니다(B는 닫기, LB / RB는 탭 전환). 게임 메뉴 아래 MelloUI 버튼을 마우스로 클릭하면 메뉴가 닫힙니다.", -- draft
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "컨트롤러: 게임의 노란 포인터가 더 이상 MelloUI 창 위에 표시되지 않으며, 버튼 안내가 가운데 정렬되어 읽기 쉬워졌습니다.", -- draft
 -- stale: ["Cooldown Timers: Numbers In Fights can hide the game's countdown in fights, and Sweep Darkness makes the sweep darker."] = "재사용 대기 타이머: 전투 중 숫자로 전투 중 게임의 카운트다운을 숨길 수 있고, 쓸기 어둡기로 쓸기를 더 어둡게 합니다.", -- draft
@@ -3355,6 +3546,7 @@ Lang:Add("koKR", {
 -- stale: ["Custom Sounds: a new Your Sounds tab changes any sound, Level Up and Rare Alert included, to another of MelloUI's, the game's own, none, or a SharedMedia sound, your own files too."] = "사용자 지정 소리: 새 내 소리 탭에서 레벨 업과 희귀 경보를 포함한 모든 소리를 MelloUI의 다른 소리, 게임 기본 소리, 없음, 또는 SharedMedia 소리(내 파일 포함)로 바꿀 수 있습니다.", -- draft
 -- stale: ["Cut the speech off when you change target."] = "대상을 바꾸면 말을 끊습니다.", -- draft
 -- stale: ["Cut the speech off when you close the dialog. Off by default so the NPC keeps talking while you walk away."] = "대화를 닫으면 말을 끊습니다. 기본 꺼짐이라 떠나는 동안에도 NPC가 계속 말합니다.", -- draft
+-- stale: ["Damage meter: with MelloUI's meter off, the game's own meter can be moved in Edit Layout again."] = "피해량 측정기: MelloUI 측정기를 끄면 게임 자체 측정기를 Edit Layout에서 다시 옮길 수 있습니다.", -- draft
 -- stale: ["Dark Mode on the unit frames: player, target, focus, pet, party, boss and target of target."] = "개체창의 다크 모드: 플레이어, 대상, 주시 대상, 소환수, 파티, 우두머리, 대상의 대상.", -- draft
 -- stale: ["Dark Mode: an action button's gold frame for an active stance or a queued spell stays bright, as do its pressed, hover and out-of-range frames; only the plain frames darken."] = "어두운 모드: 활성 태세나 대기 중인 주문을 나타내는 행동 단축 버튼의 금색 테두리는 밝게 유지되며, 누름·마우스 올림·사거리 밖 테두리도 마찬가지입니다. 기본 테두리만 어두워집니다.", -- draft
 -- stale: ["Dark Mode: gold words no longer darken with it, like the MelloUI button in the Game Menu, the chat's headers and the map's quest counts; only the frames and backgrounds darken."] = "어두운 모드: 게임 메뉴의 MelloUI 버튼, 채팅 머리글, 지도의 퀘스트 수 같은 금색 글자가 더 이상 함께 어두워지지 않습니다. 테두리와 배경만 어두워집니다.", -- draft
@@ -3374,9 +3566,13 @@ Lang:Add("koKR", {
 -- stale: ["Dims the whole interface. Icons and text keep their colours."] = "인터페이스 전체를 어둡게 합니다. 아이콘과 글자는 색을 유지합니다.", -- draft
 -- stale: ["Dims the whole interface: MelloUI's windows and frames, the game's own art and the painted reskin. Icons and text keep their colours."] = "인터페이스 전체를 어둡게 합니다: MelloUI 창과 개체창, 게임 아트, 그림 리스킨. 아이콘과 글자는 색을 유지합니다.", -- draft
 -- stale: ["Discard: answering Discard now throws a white item away. Before, the game refused it every time and the chat said so. An item the game itself keeps is passed over."] = "버리기: 이제 버리기로 답하면 흰색 아이템이 버려집니다. 이전에는 게임이 매번 거부했고 채팅에 그렇게 표시되었습니다. 게임이 직접 남겨 두는 아이템은 건너뜁니다.", -- draft
+-- stale: ["Discard: hold Shift at a vendor to sell the cheapest stack of everything, also what the auction pays more for."] = "버리기: 상인에게서 Shift를 누르고 있으면 경매장에서 더 비싸게 팔리는 것까지 포함해 가장 싼 묶음을 판매합니다.", -- draft
 -- stale: ["Distance from the bottom edge of the screen."] = "화면 아래쪽 가장자리로부터의 거리.", -- draft
 -- stale: ["Distance from the right edge of the screen."] = "화면 오른쪽 가장자리로부터의 거리.", -- draft
 -- stale: ["Do not show tooltips for units while in combat."] = "전투 중에는 개체 툴팁을 표시하지 않습니다.", -- draft
+-- stale: ["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus: Trigger Glow와 사거리 밖 어둡게 하기도 그곳에서 작동합니다. 애드온 페이지에 자체 스위치가 있습니다.", -- draft
+-- stale: ["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus: 시전 예측, DoT 표시, 보호막, 치유 예측이 이제 MelloUI의 유닛 프레임과 파티 프레임에도 보입니다.", -- draft
+-- stale: ["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus: 피해와 치유 수치가 이제 MelloUI의 행동 단축바에도 보입니다. 컨트롤러 단축바도 마찬가지입니다.", -- draft
 -- stale: ["Down a column then the next column across, or across a row then the next row down."] = "한 열을 아래로 채운 뒤 옆 열로, 또는 한 줄을 옆으로 채운 뒤 아래 줄로.", -- draft
 -- stale: ["Draw the nearby part of the route on the minimap."] = "경로의 가까운 부분을 미니맵에 그립니다.", -- draft
 -- stale: ["Draw the route to the waypoint on the world map, and its destination as a flag in a gold ring. A stretch where no road is known is a paler, straight guess."] = "세계 지도에 경유지까지의 경로를, 목적지는 금 고리 안의 깃발로 그립니다. 아는 길이 없는 구간은 더 옅은 직선 추정입니다.", -- draft
@@ -3394,6 +3590,7 @@ Lang:Add("koKR", {
 -- stale: ["Dungeon Info: with DungeonJournal installed, its loot lists show too."] = "던전 정보: DungeonJournal이 설치되어 있으면 그 전리품 목록도 보입니다.", -- draft
 -- stale: ["Each frame's height (the game's raid frame: 36)."] = "각 창의 높이(게임의 공격대 창: 36).", -- draft
 -- stale: ["Each frame's width (the game's raid frame: 72)."] = "각 창의 폭(게임의 공격대 창: 72).", -- draft
+-- stale: ["Easter egg added."] = "이스터 에그가 추가되었습니다.", -- draft
 -- stale: ["Edit Layout opened from the configurator brings you back to your page when you leave it."] = "구성기에서 연 Edit Layout을 나가면 보던 페이지로 돌아갑니다.", -- draft
 -- stale: ["Edit Layout, bags and groups: more windows move without the reskin; quality gems and junk on every slot; party and raid frames keep their own places and indicators."] = "레이아웃 편집, 가방, 그룹: 스킨 없이도 더 많은 창이 움직임. 모든 칸에 품질 보석과 잡동사니 표시. 파티와 공격대 창이 자체 위치와 표시기를 유지.", -- draft
 -- stale: ["Edit Layout, the map, Dungeon Info and the installer bring you back to your settings page; Dark Mode leaves it alone."] = "레이아웃 편집, 지도, 던전 정보, 설치 도우미가 설정 페이지로 돌아옵니다. 어두운 모드는 설정 창을 건드리지 않습니다.", -- draft
@@ -3412,6 +3609,7 @@ Lang:Add("koKR", {
 -- stale: ["Edit Mode already keeps %d account layouts, the most it can. Delete one in Edit Mode, or switch the layout off on the Screen step."] = "편집 모드에 이미 계정 레이아웃이 최대치인 %d개 있습니다. 편집 모드에서 하나를 지우거나 화면 단계에서 레이아웃을 끄세요.", -- draft
 -- stale: ["Effects: bolder heals and cooldowns across the whole frame; Buff Landings in each school's colour; a threat halo (untick Hide Combat Flash)."] = "효과: 치유와 재사용 대기시간이 창 전체에 더 선명하게; 계열 색의 강화 효과 도착; 위협 후광(전투 번쩍임 숨기기 해제).", -- draft
 -- stale: ["Elites, rares, rare elites and bosses stand out: a metal line over the name with a crest on it. Gold with a crown and wings for an elite, silver with a star for a rare, silver with a gold star and wings for a rare elite, and red-bronze scrollwork with a skull, winged at both ends, for a boss. The plate itself keeps its look."] = "정예, 희귀, 희귀 정예, 우두머리가 눈에 띕니다: 이름 위의 문장이 달린 금속 선. 정예는 왕관과 날개가 있는 금, 희귀는 별이 있는 은, 희귀 정예는 금별과 날개가 있는 은, 우두머리는 해골이 있고 양 끝에 날개가 달린 적동 소용돌이 장식. 판 자체는 외형을 유지합니다.", -- draft
+-- stale: ["Enemies' and NPCs' plates"] = "적과 NPC의 이름표", -- draft
 -- stale: ["Escape goes one step at a time; Settings Window Scale on Look sizes this window; helper texts are full size."] = "Esc는 한 단계씩 닫습니다. 외형의 설정 창 크기로 이 창의 크기를 바꿉니다. 도움말은 보통 크기입니다.", -- draft
 -- stale: ["Escape in the configurator goes one step at a time: an open list or panel, a picked part, the search, then the window."] = "구성기에서 Esc는 한 단계씩: 열린 목록이나 패널, 고른 부분, 검색, 그다음 창을 닫습니다.", -- draft
 -- stale: ["Escape in the configurator goes one step at a time; its side list starts with Home and has a thin scroll bar."] = "구성기에서 Esc는 한 단계씩 닫습니다. 옆 목록은 처음부터 시작하고 얇은 스크롤 막대가 있습니다.", -- draft
@@ -3437,6 +3635,7 @@ Lang:Add("koKR", {
 -- stale: ["Fade: Action Bar 8"] = "흐리게: 행동 단축바 8", -- draft
 -- stale: ["Fade: Stance & Pet Bar"] = "흐리게: 태세 및 소환수 바", -- draft
 -- stale: ["Fading"] = "흐리게 하기", -- draft
+-- stale: ["Fan: up, left and right"] = "부채꼴: 위, 왼쪽, 오른쪽", -- draft
 -- stale: ["Features"] = "기능", -- draft
 -- stale: ["Features are off: switch them on in /mello."] = "기능이 꺼져 있습니다: /mello 에서 켜세요.", -- draft
 -- stale: ["Features on: %s"] = "켠 기능: %s", -- draft
@@ -3444,8 +3643,11 @@ Lang:Add("koKR", {
 -- stale: ["Features stay off; switch them on in /mello any time"] = "기능은 꺼진 채, 언제든 /mello 에서 켜세요", -- draft
 -- stale: ["Fewer empty places: tiny tabs joined, Dungeon Info now on Map, windows without settings unlisted; empty bars show slots."] = "빈 곳이 줄었습니다: 아주 작은 탭은 합쳐지고, 던전 정보는 지도로 옮겨졌으며, 설정이 없는 창은 목록에서 빠지고, 빈 바에 칸이 보입니다.", -- draft
 -- stale: ["Fewer empty places: tiny tabs joined, windows without settings unlisted; empty bars show their slots while you set up."] = "빈 곳이 줄었습니다: 아주 작은 탭은 합쳐지고, 설정이 없는 창은 목록에서 빠지며, 설정하는 동안 빈 바에 칸이 보입니다.", -- draft
+-- stale: ["Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies."] = "전투 기록: 받은 피해와 죽음 탭, 그리고 흡수, 차단, 해제, 회피 가능한 피해, 적에게 준 피해를 담은 더 보기.", -- draft
+-- stale: ["Fight History: click anyone for their spells, and see who died, to what, and what hit them."] = "전투 기록: 누구든 클릭하면 그 주문을 보고, 누가 무엇에 죽었고 무엇에 맞았는지 봅니다.", -- draft
 -- stale: ["Fill texture for every bar whose own Bar Texture is Shared (each sits with its bars, on their own page). Custom files go into MelloUI\\Media\\Textures and are listed in Media\\CustomTextures.lua."] = "자체 막대 질감이 공유인 모든 막대의 채움 질감(각각 그 막대와 함께 자기 페이지에 있음). 사용자 파일은 MelloUI\\Media\\Textures에 넣고 Media\\CustomTextures.lua에 등록합니다.", -- draft
 -- stale: ["Fixed (Oldschool): popups that ask you to type, such as renaming a hunter pet, show their text box again."] = "수정(Oldschool): 사냥꾼 소환수 이름 바꾸기처럼 입력이 필요한 팝업에 입력 칸이 다시 보입니다.", -- draft
+-- stale: ["Fixed a Lua error from the game's party frames at login (mask textures)."] = "접속할 때 게임의 파티 프레임에서 나던 Lua 오류를 고쳤습니다 (마스크 텍스처).", -- draft
 -- stale: ["Fixed: Holy Nova and Prayer of Mending show their heal effect on your party frames, at every rank."] = "수정: 신성한 폭발과 회복의 기원이 모든 등급에서 파티 프레임에 치유 효과를 보여줍니다.", -- draft
 -- stale: ["Fixed: Holy Nova, Prayer of Mending, Holy Shock, Earth Shield and Healing Rain show their heal effect, at every rank."] = "수정: 신성한 폭발, 회복의 기원, 신성 충격, 대지의 보호막, 치유의 비가 모든 레벨에서 치유 효과를 보여줍니다.", -- draft
 -- stale: ["Fixed: Holy Shock, Earth Shield and Healing Rain show theirs too; Holy Shock cast at an enemy shows nothing on your frame."] = "수정: 신성 충격, 대지의 보호막, 치유의 비도 효과를 보여줍니다. 적에게 시전한 신성 충격은 내 프레임에 아무것도 표시하지 않습니다.", -- draft
@@ -3468,6 +3670,7 @@ Lang:Add("koKR", {
 -- stale: ["Fixed: on Oldschool's frames the power bar keeps a small gap under the health bar, and the target's lines up with it."] = "수정: Oldschool 프레임에서 자원 바가 생명력 바 아래에 작은 간격을 두며, 대상의 자원 바도 생명력 바에 맞춰 정렬됩니다.", -- draft
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "수정: 파티 창, 공격대 창 및 기타 개체창에서 죽은 플레이어와 유령의 생명력 및 자원 바가 이제 비어 있게 표시됩니다.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "수정: MelloUI 지도의 퀘스트 제공자 표시가 더 이상 늘어난 노란 얼룩으로 보이지 않습니다.", -- draft
+-- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "수정: 알림, 위젯, 미니맵 아래 서비스 버튼이 원래 크기와 모양으로 빛나고, 공격대 프레임의 마우스오버 빛이 다시 프레임에 맞습니다.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "수정: 가방 창 옆의 배낭과 재료 가방 탭에 다시 아이콘이 표시됩니다.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "수정: 이름 설정이 이제 최소 대화창 보기와 귓속말 창에서도 적용됩니다.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "수정: 바로 옆에 있는 가이드 단계의 월드 마커, 퀘스트 리스트의 직업 퀘스트, 던전 정보의 아이템 품질과 반복되는 우두머리.", -- draft
@@ -3487,9 +3690,12 @@ Lang:Add("koKR", {
 -- stale: ["Frames: Hide Heal Numbers on your portrait; party: Flip Horizontally, Mouseover Highlight, raid frames wear Raid's look and stay in place when you switch."] = "창: 초상화의 치유 숫자 숨기기; 파티: 가로 뒤집기, 마우스오버 강조, 공격대 창은 공격대의 외형을 쓰고 전환해도 제자리에 머무름.", -- draft
 -- stale: ["Frames: Hide Heal Numbers on your portrait; party: Flip Horizontally, Mouseover Highlight, the meter's numbers in a tab on each frame, Raid's look in raid frames."] = "창: 초상화의 치유 숫자 숨기기; 파티: 가로 뒤집기, 마우스오버 강조, 각 창 옆 탭에 미터 숫자, 공격대 창은 공격대의 외형.", -- draft
 -- stale: ["Frames: Hide Heal Numbers on your portrait; the meter's numbers in a tab on your frame and each party frame; party: Flip, Mouseover Highlight, Raid's look in raid frames."] = "창: 초상화의 치유 숫자 숨기기; 내 창과 각 파티 창 옆 탭에 미터 숫자; 파티: 뒤집기, 마우스오버 강조, 공격대 창은 공격대의 외형.", -- draft
+-- stale: ["French: many more settings and messages are translated (thanks to woofix)."] = "프랑스어: 훨씬 더 많은 설정과 메시지가 번역되었습니다 (woofix 님께 감사드립니다).", -- draft
 -- stale: ["Fresh start"] = "처음부터", -- draft
+-- stale: ["Friendly nameplates: Hide At Full Health shows only the name until they are hurt."] = "우호적 이름표: 생명력이 가득할 때 숨기기를 켜면 다칠 때까지 이름만 보입니다.", -- draft
 -- stale: ["Full experience"] = "전체 경험", -- draft
 -- stale: ["Game menu"] = "게임 메뉴", -- draft
+-- stale: ["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2: 모든 광석과 약초가 지도와 미니맵에서 각자의 아이콘을 가집니다.", -- draft
 -- stale: ["GatherMate2: its herbs, veins, fishing pools and treasures in MelloUI's own icons, on the map and the minimap."] = "GatherMate2: 약초, 광맥, 낚시 물고기 떼, 보물이 지도와 미니맵에 MelloUI 자체 아이콘으로 표시됩니다.", -- draft
 -- stale: ["Give every chat window the same background opacity, kept in your profile. Off, each window keeps the opacity set in its tab's menu."] = "모든 대화창에 같은 배경 불투명도를 주고 프로필에 저장합니다. 끄면 각 창이 탭 메뉴에서 정한 불투명도를 유지합니다.", -- draft
 -- stale: ["Glowing Bars now lights MelloUI's own action bars and stance bar in every skin, instead of the hidden game bars underneath."] = "Glowing Bars가 이제 모든 스킨에서 아래에 숨겨진 게임 기본 바 대신 MelloUI 자체 행동 단축바와 태세 바를 빛나게 합니다.", -- draft
@@ -3523,6 +3729,7 @@ Lang:Add("koKR", {
 -- stale: ["Hides the red flash around unit frames in combat."] = "전투 중 개체창 둘레 빨간 번쩍임을 숨깁니다.", -- draft
 -- stale: ["Hold it as you talk to a giver to see its dialog as usual: nothing is accepted or handed in there."] = "제공자와 대화할 때 누르고 있으면 대화창을 평소처럼 봅니다: 그곳에서는 아무것도 수락하거나 완료하지 않습니다.", -- draft
 -- stale: ["Home latency in milliseconds."] = "밀리초 단위의 로컬 지연 시간.", -- draft
+-- stale: ["Home: a What's new line with an arrow opens the setting it is about. Back to Home brings you back."] = "처음: 화살표가 있는 새 소식 줄을 누르면 해당 설정이 열립니다. 처음으로 돌아가기로 돌아옵니다.", -- draft
 -- stale: ["How a character's name is written, everywhere at once: the player, target, focus, pet, party and raid frames, the nameplates, the chat and whisper windows, and the name over your own head (the game's own setting for it: only First name leaves out the surname there). A character with no surname shows the name it has; in the chat the name is still a link to the player. Names over other players' heads without a nameplate are the engine's and have no setting."] = "캐릭터 이름을 쓰는 방식, 모든 곳에 한 번에 적용: 플레이어, 대상, 주시 대상, 소환수, 파티, 공격대 창, 이름표, 대화와 귓속말 창, 그리고 내 머리 위 이름(게임 자체 설정: 거기서 성을 빼는 것은 이름만 하나뿐). 성이 없는 캐릭터는 가진 이름을 보여 주며, 대화에서 이름은 여전히 플레이어 링크입니다. 이름표가 없는 다른 플레이어 머리 위 이름은 엔진이 그리며 설정이 없습니다.", -- draft
 -- stale: ["How big the Big Cooldowns' icons above the health bar are. Their seconds keep the display's text size."] = "생명력 막대 위 큰 재사용 대기시간 아이콘의 크기. 초는 표시기 글자 크기를 유지합니다.", -- draft
 -- stale: ["How big the item slots are (37 is the game's own size)."] = "아이템 칸의 크기(37이 게임의 크기).", -- draft
@@ -3562,6 +3769,7 @@ Lang:Add("koKR", {
 -- stale: ["How the parchment looks wherever it shows: the sheets switched on below, and the quest log, quest and spell book pages. Burnt paper: warm paper with burnt edges, big pages with curled corners. Classic vellum: the vellum with painted brush-stroke edges from before 0.20.1."] = "양피지가 보이는 모든 곳에서의 모습: 아래에서 켠 양피지와 퀘스트 목록, 퀘스트, 마법책 페이지. 탄 종이: 가장자리가 탄 따뜻한 종이, 모서리가 말린 큰 페이지. 클래식 피지: 0.20.1 이전의 붓으로 칠한 가장자리의 피지.", -- draft
 -- stale: ["How the raid's frames are grouped: by raid group (1 to 8), by role, by class, or one list."] = "공격대 창을 묶는 방법: 공격대 그룹별(1~8), 역할별, 직업별, 또는 목록 하나.", -- draft
 -- stale: ["How the route is drawn on the world map and the minimap: red beads in gold rings, one pale gold line, or short pale gold dashes. The destination is a flag in a gold ring either way."] = "세계 지도와 미니맵에 경로를 그리는 방식: 금 고리 안의 빨간 구슬, 옅은 금선 하나, 또는 옅은 금색 짧은 대시. 목적지는 어느 쪽이든 금 고리 안의 깃발입니다.", -- draft
+-- stale: ["How the text around your character is shown. Game: the game's own. Lanes: damage taken left, healing right. Feed: one column over your portrait. Classic: one stream over your head."] = "캐릭터 주위 글자 표시 방식. 게임: 게임 기본. 갈래: 받은 피해 왼쪽, 치유 오른쪽. 피드: 초상화 위 한 열. 클래식: 머리 위 한 줄기.", -- draft
 -- stale: ["How the value is written."] = "값을 쓰는 방식.", -- draft
 -- stale: ["How thick your share is on the race bar's line (its pins and labels keep their size). Also in Edit Layout: right-click the race bar."] = "경주 막대 줄에서 내 몫의 두께(핀과 이름표는 크기 유지). 레이아웃 편집에서도: 경주 막대를 오른쪽 클릭.", -- draft
 -- stale: ["How wide the bars are; the weapon's rim hangs left of them and the seconds right of them. Also in Edit Layout (right-click a bar there)."] = "막대의 폭. 무기 테는 왼쪽에, 초는 오른쪽에 붙습니다. 레이아웃 편집에서도(거기서 막대를 오른쪽 클릭).", -- draft
@@ -3569,6 +3777,7 @@ Lang:Add("koKR", {
 -- stale: ["How wide the map is. The round map is as tall as it is wide, and its painted ring grows and shrinks with it. The square map's border and the zone name keep their size, the Services buttons too (smaller only on a map too narrow for them), and the Quest Tracker under the map follows its width. Edit Mode's minimap Size no longer sizes the map while the Minimap Kit is on."] = "지도의 폭. 원형 지도는 폭과 높이가 같고 페인팅 고리가 함께 커지고 작아집니다. 사각 지도의 테두리와 지역 이름은 크기를 유지하고 서비스 버튼도 마찬가지이며(지도가 너무 좁을 때만 작아짐), 지도 아래 퀘스트 추적기는 그 폭을 따릅니다. 미니맵 키트가 켜져 있는 동안 편집 모드의 미니맵 크기는 더 이상 지도 크기를 정하지 않습니다.", -- draft
 -- stale: ["How wide the race bar is. Also in Edit Layout: right-click the race bar."] = "경주 막대의 폭. 레이아웃 편집에서도: 경주 막대를 오른쪽 클릭.", -- draft
 -- stale: ["How wide the tracker is when it does not match the minimap's width (at least 60). Edit Mode's: as wide as the game's tracker. The grip in its bottom-left corner sets width and height by dragging (only the height while it matches the minimap)."] = "미니맵 폭에 맞추지 않을 때 추적기의 폭(최소 60). 편집 모드: 게임 추적기만큼 넓게. 왼쪽 아래 구석의 손잡이를 끌어 폭과 높이를 정합니다(미니맵에 맞추는 동안은 높이만).", -- draft
+-- stale: ["How your damage numbers over enemies look. Game: the game's own. Rise, Beside, Fan or Stack: MelloUI's, shown solo; in a group the game's show."] = "적 머리 위 내 피해 숫자 모습. 게임: 게임 기본. 상승, 옆, 부채꼴, 쌓기: 혼자일 때 MelloUI; 파티에서는 게임 숫자.", -- draft
 -- stale: ["How your heals look. By Class: Holy for priests and paladins, Nature for druids, Water for shamans (Holy for anyone else). Water: water circles your cast bar, a winding stream throws off droplets, a splash lands; a shield is a water bubble, a heal to full a geyser. Holy: gold sparks spiral into your spell's icon, a gold comet flies, a white flash and a burst of rays land, rune marks linger round the frame. Nature: green and gold ribbons circle your cast bar, ribbons fly shedding leaves, leaves burst and rise. Quiet: your cast bar's fill glows, a thin thread of light flies, the frame's border flares. Each kind lands its own way in each look: a heal over time sinks in, a shield wraps the frame in a barrier, protection puts a crest over it, a heal to full raises a column of light, a resurrection lights the fallen one's frame."] = "내 치유의 모습. 직업별: 사제와 성기사는 신성, 드루이드는 자연, 주술사는 물(그 외는 신성). 물: 물이 시전바를 감돌고, 굽이치는 물줄기가 물방울을 흩뿌리며, 물보라가 내려앉습니다. 보호막은 물방울, 완전 치유는 간헐천. 신성: 금빛 불꽃이 주문 아이콘으로 소용돌이치고, 금빛 혜성이 날아가며, 하얀 섬광과 광선 다발이 내려앉고, 룬 표식이 창 둘레에 남습니다. 자연: 녹색과 금색 리본이 시전바를 감돌고, 리본이 잎을 흘리며 날아가고, 잎이 터져 오릅니다. 차분: 시전바 채움이 빛나고, 가는 빛줄기가 날아가며, 창 테두리가 타오릅니다. 모든 외형에서 종류마다 내려앉는 방식이 있습니다: 지속 치유는 스며들고, 보호막은 창을 장벽으로 감싸고, 보호는 그 위에 문장을 놓고, 완전 치유는 빛기둥을 세우고, 부활은 쓰러진 이의 창을 밝힙니다.", -- draft
 -- stale: ["Icon frames and bar backgrounds of the Essential, Utility and Buff cooldown viewers."] = "핵심, 보조, 강화 효과 재사용 대기시간 보기의 아이콘 테두리와 막대 배경.", -- draft
 -- stale: ["Icons stay smooth and sharp at every size and UI scale: each one is drawn from a copy made for its size on your screen."] = "아이콘이 어떤 크기와 배율에서도 부드럽고 선명합니다: 화면 크기에 맞춘 사본으로 그립니다.", -- draft
@@ -3630,35 +3839,62 @@ Lang:Add("koKR", {
 -- stale: ["Load all of the reskin's artwork during the loading screen, so a window opened for the first time after a reload shows its art at once instead of a moment later. Keeps about 13 MB of artwork in memory for the whole session, including for windows you never open. Off: each piece loads the first time a window needs it."] = "불러오기 화면에서 스킨의 모든 그림을 불러와, 재시작 후 처음 여는 창이 잠시 뒤가 아니라 곧바로 그림을 보여 줍니다. 한 번도 열지 않는 창의 그림까지 포함해 약 13 MB를 세션 내내 메모리에 둡니다. 끄기: 각 조각은 창이 처음 필요로 할 때 불러옵니다.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen."] = "다른 화면용으로 만든 프로필을 불러오면 이 화면에 맞추기를 제안합니다.", -- draft
 -- stale: ["Loading a profile made for another screen offers Fit to this screen; Gains keeps its place on a wide screen."] = "다른 화면용 프로필을 불러오면 '이 화면에 맞추기'를 제안하고, 획득 알림은 와이드 화면에서도 자리를 지킵니다.", -- draft
+-- stale: ["Logging out with Route on is quicker: what you walked is kept and added to Route's roads next time."] = "Route를 켠 채 로그아웃이 더 빨라졌습니다: 걸은 길은 보관되었다가 다음에 Route의 길에 더해집니다.", -- draft
 -- stale: ["Loot All Key: one key takes everything from the loot window (Windows > Loot windows)."] = "모두 줍기 키: 키 하나로 전리품 창의 모든 것을 가져옵니다 (창 > 전리품 창).", -- draft
 -- stale: ["Loot rolls in a window of their own: every pick and number, and the item flies to the winner."] = "주사위 굴림 전용 창: 모든 선택과 숫자가 표시되고, 아이템이 승자에게 날아갑니다.", -- draft
+-- stale: ["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur: 빛 효과가 켜져 있는 동안 전리품 반짝임의 채집 반짝임이 비켜납니다.", -- draft
 -- stale: ["Made-up members where your party frames stand, this list's indicators on them, until the preview ends. Out of combat only."] = "미리 보기가 끝날 때까지 파티 창 자리에 지어낸 구성원과 이 목록의 표시기를. 전투 밖에서만.", -- draft
 -- stale: ["Made-up members where your raid frames stand, your indicators on them, until the preview ends. Out of combat only."] = "미리 보기가 끝날 때까지 공격대 창 자리에 지어낸 구성원과 내 표시기를. 전투 밖에서만.", -- draft
 -- stale: ["Mail Recipients: a button beside the mailbox's To field lists your characters and your Battle.net friends' characters; a click fills in the name."] = "우편 받는 사람: 우체통의 받는 사람 칸 옆 버튼이 내 캐릭터와 Battle.net 친구의 캐릭터를 보여 주며, 클릭하면 이름이 입력됩니다.", -- draft
+-- stale: ["Mail Recipients: deleted characters leave the list by themselves, and an unknown class is a ? you can click, not a white name."] = "Mail Recipients: 삭제한 캐릭터는 목록에서 저절로 빠지고, 직업을 모르는 캐릭터는 흰색 이름이 아니라 누를 수 있는 ?로 표시됩니다.", -- draft
 -- stale: ["Mail Recipients: no realm behind your own characters any more when the game names none."] = "우편 수신자: 게임이 서버 이름을 주지 않을 때 내 캐릭터 뒤에 서버 이름이 더 이상 붙지 않습니다.", -- draft
+-- stale: ["Mail Recipients: redone. Groups of your own, your characters' professions, Recent, and a search as you type in To."] = "Mail Recipients: 새로 만들었습니다. 나만의 그룹, 내 캐릭터의 전문 기술, 최근 받는 사람, 받는 사람 칸에 입력하는 대로 검색.", -- draft
 -- stale: ["Mail Recipients: the button beside To opens a list beside the Send Mail window. Friends unfold their characters in place, and it stays open or closed as you left it."] = "우편 받는 사람: 받는 사람 칸 옆의 버튼이 우편 보내기 창 옆에 목록을 엽니다. 친구를 누르면 그 자리에서 캐릭터가 펼쳐지며, 열어 두거나 닫아 둔 상태가 그대로 유지됩니다.", -- draft
 -- stale: ["Mail: an empty subject takes the name of the first item you attach."] = "우편: 제목이 비어 있으면 처음 첨부한 아이템의 이름이 들어갑니다.", -- draft
 -- stale: ["Mana, rage, energy and focus you gain (+12 Rage)."] = "얻는 마나, 분노, 기력, 집중(+12 분노).", -- draft
+-- stale: ["ManaRise: its mana, rage and energy fill now shows on MelloUI's action bars."] = "ManaRise: 마나, 분노, 기력 채우기가 이제 MelloUI의 행동 단축바에 표시됩니다.", -- draft
+-- stale: ["Map and minimap without Questie: your quests show the game's own areas and points, in MelloUI's look."] = "Questie 없이도 지도와 미니맵: 퀘스트가 게임 자체의 지역과 지점을 MelloUI 스타일로 보여줍니다.", -- draft
 -- stale: ["Map with Questie: Shift over a quest icon opens its full tooltip at once, and letting go folds it again."] = "Questie와 함께 쓰는 지도: 퀘스트 아이콘 위에서 Shift를 누르면 전체 툴팁이 바로 펼쳐지고, 떼면 다시 접힙니다.", -- draft
 -- stale: ["Map with a controller: the D-pad reaches the buttons beside the quest list, Marker on your pin removes it, the crosshair is faster, and the mouse on its X closes the game's map too."] = "컨트롤러로 지도 사용: 방향 패드로 퀘스트 목록 옆 버튼에 갈 수 있고, 내 핀 위에서 표시 버튼을 누르면 핀이 지워지며, 조준선이 더 빨라지고, 마우스로 지도를 닫으면 게임의 지도도 함께 닫힙니다.", -- draft
 -- stale: ["Map's quest log: Show on a quest with no place on the map, such as a crafting writ, says so instead of doing nothing."] = "지도의 퀘스트 목록: 제작 의뢰처럼 지도에 위치가 없는 퀘스트에서 표시를 누르면 이제 아무 일도 없는 대신 그렇다고 알려 줍니다.", -- draft
 -- stale: ["Map's quest log: a tracked box on each zone and an All quests box put many quests in the Quest Tracker at once."] = "지도의 퀘스트 목록: 각 지역의 추적 상자와 모든 퀘스트 상자로 여러 퀘스트를 한 번에 퀘스트 추적기에 넣습니다.", -- draft
+-- stale: ["Map: Kalimdor, the Eastern Kingdoms and Zephras Isle painted anew from the game's own world, sharp at every zoom."] = "지도: 칼림도어, 동부 왕국과 제프라스 섬을 게임 속 세계 그대로 새로 그렸고, 어떤 확대에서도 선명합니다.", -- draft
 -- stale: ["Map: Krol'dok Stronghold's entrance (levels 40-45) shows in the Riverglades, at the cave west of the fortress, and Route takes you there."] = "지도: 크롤도크 보루의 입구(레벨 40-45)가 강물터의 요새 서쪽 동굴에 표시되며, Route가 그곳까지 안내합니다.", -- draft
+-- stale: ["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "지도: 추적 중인 퀘스트만, 따라가는 퀘스트만 설정이 열린 지도에 바로 적용됩니다.", -- draft
+-- stale: ["Map: Painted map on the map's layers page brings back the game's map art."] = "지도: 지도 레이어 페이지의 '그린 지도'를 끄면 게임의 지도 그림으로 돌아갑니다.", -- draft
 -- stale: ["Map: Questie's flight master icons stay hidden while the map's Flight masters layer shows MelloUI's own."] = "지도: 지도의 비행 조련사 레이어가 MelloUI의 표시를 보여 주는 동안 Questie의 비행 조련사 아이콘은 숨겨집니다.", -- draft
+-- stale: ["Map: Zephras Isle floats in the clouds, smoother zooming, more roads and trails, swamp water dark as in the game, and walls, tents, huts and ruins up close."] = "지도: 제프라스 섬이 구름 속에 떠 있고, 확대/축소가 더 부드러우며, 길과 오솔길이 더 그려지고, 늪 물은 게임처럼 어둡게, 가까이서 성벽, 천막, 오두막, 폐허.", -- draft
 -- stale: ["Map: a Fog Of War option keeps the places you haven't explored hidden on the map, as on the game's own world map, until you walk there."] = "지도: 전쟁 안개 옵션이 탐험하지 않은 장소를 게임의 세계 지도처럼 그곳에 가기 전까지 지도에서 숨깁니다.", -- draft
 -- stale: ["Map: a Map Coordinates option shows your coordinates in the line under the map, and the mouse's while it is over the map."] = "지도: 지도 좌표 옵션이 지도 아래 줄에 내 좌표를, 마우스가 지도 위에 있는 동안에는 마우스 위치의 좌표도 표시합니다.", -- draft
+-- stale: ["Map: a Rares switch in Map Layers for the rares of HandyNotes plugins."] = "지도: 지도 레이어에 HandyNotes 플러그인의 희귀 몬스터를 켜고 끄는 스위치 추가.", -- draft
+-- stale: ["Map: a boat's tooltip says how far off its time may be. A less sure time no longer replaces a better one."] = "지도: 배의 툴팁이 그 시간이 얼마나 어긋날 수 있는지 알려 줍니다. 덜 확실한 시간이 더 나은 시간을 더 이상 대체하지 않습니다.", -- draft
+-- stale: ["Map: boat and zeppelin times get more accurate the more people ride, and a measured loop is kept for good."] = "지도: 배와 비행선 시간은 더 많은 사람이 탈수록 더 정확해지며, 측정된 운항 주기는 계속 보관됩니다.", -- draft
+-- stale: ["Map: boat lines are short starts out of each dock. Point at a dock for its whole routes."] = "지도: 배 경로는 각 부두에서 나가는 짧은 시작선입니다. 부두를 가리키면 전체 경로가 보입니다.", -- draft
+-- stale: ["Map: boats and zeppelins shown where they should be now, learned from your rides and other MelloUI players, with times at the docks."] = "지도: 배와 비행선을 지금 있어야 할 곳에 표시합니다. 탑승 기록과 다른 MelloUI 플레이어의 정보로 알아내며, 선착장에 시간이 나옵니다.", -- draft
+-- stale: ["Map: chests show MelloUI's chest icon alone, like the rares, from HandyNotes plugins too."] = "지도: 보물상자가 희귀 몬스터처럼 MelloUI의 상자 아이콘만으로 표시됩니다. HandyNotes 플러그인의 상자도 마찬가지입니다.", -- draft
 -- stale: ["Map: drag the grip in its bottom-right corner to size the map (the quest log beside it keeps its size), and drag its title bar to move it, no Edit Layout needed."] = "지도: 오른쪽 아래 모서리의 손잡이를 끌어 지도 크기를 바꾸고(옆의 퀘스트 목록은 크기가 그대로), 제목 표시줄을 끌어 옮길 수 있습니다. 레이아웃 편집이 필요 없습니다.", -- draft
+-- stale: ["Map: every entrance of a dungeon shows, such as Uldaman's side entrance."] = "지도: 울다만의 옆 입구처럼 던전의 모든 입구가 표시됩니다.", -- draft
+-- stale: ["Map: fewer marks when zoomed out, no marks piled on each other, a town's services gathered into one."] = "지도: 축소하면 표시가 줄고, 표시가 더 이상 겹쳐 쌓이지 않으며, 마을의 편의시설이 하나로 모입니다.", -- draft
+-- stale: ["Map: flight masters no longer show twice with HandyNotes: WoW Forever."] = "지도: HandyNotes: WoW Forever 사용 시 비행 조련사가 더 이상 두 번 표시되지 않습니다.", -- draft
+-- stale: ["Map: hold Shift over a quest objective for its details, its level, who takes it back and its chain, as Questie's icons do."] = "지도: 퀘스트 목표 위에서 Shift를 누르면 Questie 아이콘처럼 레벨, 완료할 곳, 연계 퀘스트 등 자세한 정보가 보입니다.", -- draft
+-- stale: ["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "지도: 전장에서 거점, 탑, 야영지가 누가 차지하고 있는지 게임 기본 지도처럼 표시됩니다.", -- draft
 -- stale: ["Map: inside a battleground, the map shows you, your group and the battleground's flags."] = "지도: 전장 안에서 지도에 내 캐릭터, 내 파티와 전장의 깃발이 표시됩니다.", -- draft
+-- stale: ["Map: on a battleground's map, hover a group member's dot to see their name."] = "지도: 전장 지도에서 파티원의 점에 마우스를 올리면 이름이 표시됩니다.", -- draft
 -- stale: ["Map: quest areas that touch now show one outline instead of a stack of rings; each objective keeps its marks where it is done, and hovering a mark shows its own area inside."] = "지도: 서로 닿는 퀘스트 구역은 이제 여러 겹의 고리 대신 하나의 윤곽으로 표시됩니다. 각 목표의 표시는 수행하는 곳에 그대로 있고, 표시에 마우스를 올리면 그 목표의 구역이 안쪽에 나타납니다.", -- draft
+-- stale: ["Map: quests Questie has no places for show the game's own quest area and marker, in MelloUI's look."] = "지도: Questie에 위치 정보가 없는 퀘스트는 게임 자체의 퀘스트 지역과 표시를 MelloUI 스타일로 보여줍니다.", -- draft
+-- stale: ["Map: spirit healers on the map and the minimap (Map Layers > Travel)."] = "지도: 지도와 미니맵에 영혼의 치유사 표시 (지도 레이어 > 이동).", -- draft
 -- stale: ["Map: the first time you open the map after logging in, it shows your current zone (a city's own map in a city) instead of the whole world."] = "지도: 접속 후 처음 지도를 열면 세계 전체 대신 현재 지역(도시에서는 그 도시의 지도)을 보여 줍니다.", -- draft
 -- stale: ["Map: the land between zones is painted in, Ahn'Qiraj and west of Dun Morogh among it; coastal zones reach the coast."] = "지도: 지역 사이 땅을 그렸습니다(안퀴라즈, 던 모로 서쪽 포함). 해안 지역이 해안까지 이어집니다.", -- draft
 -- stale: ["Map: the painted map stays as you zoom in; the minimap ground only fades in over it up close. The wheel zooms smoothly, and a drag glides on."] = "지도: 확대해도 그림 지도가 남고, 아주 가까이서만 미니맵 지면이 겹칩니다. 휠은 부드럽게 확대하고 끌기는 미끄러지듯 이어집니다.", -- draft
+-- stale: ["Map: water in its true colours, waves rolling in, cave entrances marked."] = "지도: 실제 색의 물, 밀려오는 파도, 표시된 동굴 입구.", -- draft
+-- stale: ["Map: with MelloUI's map off, the game's world map shows MelloUI's quest areas without Questie too."] = "지도: MelloUI 지도를 끄면 Questie 없이도 게임의 세계 지도에 MelloUI의 퀘스트 지역이 표시됩니다.", -- draft
 -- stale: ["Map: with Questie installed, its objective icons (swords, sacks ...) no longer show over MelloUI's quest areas and marks; MelloUI now knows Questie's icons by their kind, not their picture."] = "지도: Questie가 설치되어 있으면 그 목표 아이콘(검, 자루 등)이 더 이상 MelloUI의 퀘스트 구역과 표시 위에 나타나지 않습니다. 이제 MelloUI는 Questie 아이콘을 그림이 아니라 종류로 알아봅니다.", -- draft
 -- stale: ["Map: with Questie, its quest ! and ? on MelloUI's map are bigger and follow the Icon Size slider, and a click near one starts the route there."] = "지도: Questie 사용 시 MelloUI 지도의 퀘스트 !와 ?가 더 커지고 아이콘 크기 슬라이더를 따르며, 그 근처를 클릭하면 그곳으로 가는 경로가 시작됩니다.", -- draft
 -- stale: ["Map: with RareScanner and a HandyNotes plugin that also marks rares, a rare is no longer marked twice. RareScanner's mark is the one, on MelloUI's map and the minimap."] = "지도: RareScanner와 희귀 몹도 표시하는 HandyNotes 플러그인을 함께 쓸 때 희귀 몹이 더 이상 두 번 표시되지 않습니다. MelloUI 지도와 미니맵에는 RareScanner의 표시만 남습니다.", -- draft
 -- stale: ["Map: with RareScanner installed, its rares, treasures and events show on MelloUI's map as MelloUI's icons on a plate; the rim shows if you just saw one, haven't found it yet or are done."] = "지도: RareScanner가 설치되어 있으면 그 희귀 몹, 보물, 이벤트가 MelloUI 지도에 판 위의 MelloUI 아이콘으로 표시됩니다. 테두리는 방금 봤는지, 아직 못 찾았는지, 이미 끝냈는지를 알려 줍니다.", -- draft
 -- stale: ["Map: without RareScanner, a HandyNotes plugin's rares wear MelloUI's rare seal too, on the map and the minimap."] = "지도: RareScanner가 없을 때 HandyNotes 플러그인의 희귀 몹도 지도와 미니맵에서 MelloUI의 희귀 몹 인장으로 표시됩니다.", -- draft
 -- stale: ["Map: your quest log and the Quest List beside it (L), search, a pin to share in chat, layer switches; Questie, HandyNotes and GatherMate2 pins on it too."] = "지도: 퀘스트 목록과 그 옆의 퀘스트 리스트(L), 검색, 대화에 공유하는 핀, 레이어 스위치. Questie, HandyNotes, GatherMate2 핀도 표시.", -- draft
+-- stale: ["Map: zone names in small capitals with a soft glow, their levels small underneath."] = "지도: 지역 이름이 부드러운 빛과 함께 작게 표시되고, 레벨은 그 아래 작게 나옵니다.", -- draft
 -- stale: ["Maps and Route: the entrance of Excavation Site: Wetlands now sits at the dwarves' dig camp east of Whelgar's Excavation Site, where its portal stands."] = "지도 및 경로: Excavation Site: Wetlands 입구가 이제 휄가르 발굴지 동쪽, 포탈이 있는 드워프 발굴 야영지에 표시됩니다.", -- draft
 -- stale: ["Maps: quest givers and turn-ins in Stormwind, Light's Hope Chapel, Lakeshire and Mulgore now sit where they stand (Sprite Jumpsprocket in the Dwarven District), as the route shows."] = "지도: 스톰윈드, 희망의 빛 예배당, 호숫골, 멀고어의 퀘스트 제공자와 완료 NPC가 이제 실제 서 있는 곳에 표시됩니다(드워프 지구의 Sprite Jumpsprocket). 경로가 보여 주는 위치와 같습니다.", -- draft
 -- stale: ["Mark every known quest giver on the zone map with a ! or ? coloured by what you can do there. Hover for the quests, click to track the giver. The List tab's choices apply to the pins too: where quests start (for quests not taken yet), the other faction's and other classes' quests, the levels above yours, and Events (a holiday's givers show while the list shows Events or the quest is in your log)."] = "알려진 모든 퀘스트 제공자를 지역 지도에 그곳에서 할 수 있는 것에 따라 색칠한 ! 또는 ?로 표시합니다. 가리키면 퀘스트, 누르면 그 제공자를 추적합니다. 목록 탭의 선택이 핀에도 적용됩니다: 퀘스트가 시작되는 곳(아직 받지 않은 퀘스트), 다른 진영과 다른 직업의 퀘스트, 내 레벨 위의 레벨, 이벤트(목록이 이벤트를 보여 주거나 퀘스트가 목록에 있으면 축제의 제공자가 보임).", -- draft
@@ -3673,6 +3909,7 @@ Lang:Add("koKR", {
 -- stale: ["Mello's modules and their settings"] = "Mello의 모듈과 그 설정", -- draft
 -- stale: ["MelloUI is free for everyone and always will be. These are the people who help keep it going. Thank you, all of you!"] = "MelloUI는 모두에게 무료이며 앞으로도 그렇습니다. 이분들이 MelloUI가 계속 나아가도록 도와주고 있습니다. 모두 감사합니다!", -- draft
 -- stale: ["MelloUI is set up."] = "MelloUI 설정을 마쳤습니다.", -- draft
+-- stale: ["MelloUI keeps the game's option Show Quest POIs & Blobs on while its quest marks are on: the game gives all quest places only with it."] = "MelloUI의 퀘스트 표시가 켜져 있는 동안 게임 옵션 Show Quest POIs & Blobs를 켜 둡니다. 이 옵션이 켜져 있어야 게임이 모든 퀘스트 위치를 알려 줍니다.", -- draft
 -- stale: ["MelloUI's Quest Tracker on a parchment sheet, its text in dark ink. Works with the reskin on or off."] = "MelloUI의 퀘스트 추적기를 양피지 위에, 글자는 짙은 잉크로. 스킨을 켜든 끄든 작동합니다.", -- draft
 -- stale: ["MelloUI's Quest Tracker. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "MelloUI의 퀘스트 추적기. 항상: 흐려지지 않음. 전투 중: 전투 밖에서 흐려지고 전투 때 돌아옴. 마우스를 올리면: 늘 흐리고 가리키는 동안 보임.", -- draft
 -- stale: ["MelloUI's additions to the game's nameplates: the large CC icon, quest markers, the threat line, combo points and name shading."] = "게임 이름표에 대한 MelloUI 추가 기능: 큰 군중 제어 아이콘, 퀘스트 표시, 위협 선, 연계 점수, 이름 그림자.", -- draft
@@ -3688,7 +3925,9 @@ Lang:Add("koKR", {
 -- stale: ["MelloUI's windows show Cyrillic, Chinese and Korean names in the game's letters instead of boxes; buttons grow to fit a longer label."] = "MelloUI 창이 키릴 문자, 중국어, 한국어 이름을 네모 대신 게임의 글자로 보여 주며, 버튼은 더 긴 이름에 맞춰 넓어집니다.", -- draft
 -- stale: ["Micro menu: moved to a place of its own, it no longer jumps back (after a vehicle, or when the action bar shows again), and its Edit Layout size now applies to the buttons."] = "마이크로 메뉴: 자기 자리로 옮긴 뒤에 더 이상 원래 자리로 돌아가지 않으며(탈것 이용 후나 행동 단축바가 다시 나타날 때), 레이아웃 편집의 크기가 이제 버튼에도 적용됩니다.", -- draft
 -- stale: ["Mind Control and other possessions: the pet bar with the controlled creature's abilities stays on screen."] = "정신 지배와 그 밖의 빙의: 조종하는 대상의 기술이 있는 소환수 바가 화면에 그대로 남습니다.", -- draft
+-- stale: ["Minimap Square Border"] = "미니맵 사각 테두리", -- draft
 -- stale: ["Minimap ring, zone text header, day/night indicator frame, tracking, calendar, zoom and addon buttons."] = "미니맵 고리, 지역 이름 머리글, 낮/밤 표시 테두리, 추적, 달력, 확대/축소, 애드온 버튼.", -- draft
+-- stale: ["Minimap without Questie: the game's blue quest circles give way to MelloUI's marks."] = "Questie 없는 미니맵: 게임의 파란 퀘스트 원 대신 MelloUI의 표시가 나옵니다.", -- draft
 -- stale: ["Minimap: RareScanner's icons on the minimap wear the same look."] = "미니맵: 미니맵의 RareScanner 아이콘도 같은 모습으로 바뀝니다.", -- draft
 -- stale: ["Minimap: a Minimap Coordinates option shows your coordinates under the minimap, and the mouse's in gold while it is over the minimap. It takes the place of Hide Minimap Coordinates."] = "미니맵: 미니맵 좌표 옵션이 미니맵 아래에 내 좌표를, 마우스가 미니맵 위에 있는 동안에는 마우스 위치의 좌표를 금색으로 표시합니다. 미니맵 좌표 숨기기를 대신합니다.", -- draft
 -- stale: ["Minimap: quest areas that touch show one outline there too, and hovering a quest mark lifts it and shows its own area, as on the map."] = "미니맵: 서로 닿는 퀘스트 구역이 미니맵에서도 하나의 윤곽으로 표시되며, 퀘스트 표시에 마우스를 올리면 지도에서처럼 표시가 떠오르고 그 구역이 나타납니다.", -- draft
@@ -3704,6 +3943,9 @@ Lang:Add("koKR", {
 -- stale: ["Move the chat input box above the chat window and its tabs instead of below it."] = "대화 입력 상자를 대화창과 탭 아래가 아니라 위로 옮깁니다.", -- draft
 -- stale: ["Move the crowd-control icon from the right side of the nameplate to above the name and enlarge it. Requires Blizzard's Crowd Control nameplate aura option to be on."] = "군중 제어 아이콘을 이름표 오른쪽에서 이름 위로 옮기고 키웁니다. 블리자드의 이름표 군중 제어 효과 설정이 켜져 있어야 합니다.", -- draft
 -- stale: ["Name and glow tweaks on the unit frames, the party's levels and the names' soft bands (they step aside where the reskin covers them)."] = "개체창의 이름과 빛 조정, 파티의 레벨, 이름의 부드러운 띠(스킨이 덮는 곳에서는 비켜납니다).", -- draft
+-- stale: ["Nameplate Designer: drag the health numbers anywhere on the plate, size them, or hide them."] = "이름표 디자이너: 생명력 숫자를 이름표 어디로든 끌어 놓거나, 크기를 바꾸거나, 숨길 수 있습니다.", -- draft
+-- stale: ["Nameplate Designer: the health number and the percent move and size on their own, and the names have a size."] = "이름표 디자이너: 생명력 숫자와 백분율을 따로 옮기고 크기를 바꿀 수 있으며, 이름 크기도 정할 수 있습니다.", -- draft
+-- stale: ["Nameplate Designer: the preview wears the look your plates wear, the Oldschool frame set and Dark Mode too."] = "이름표 디자이너: 미리 보기가 실제 이름표와 같은 모습을 보여 줍니다. 올드스쿨 프레임 세트와 다크 모드도 포함됩니다.", -- draft
 -- stale: ["Nameplate Tweaks"] = "이름표 조정", -- draft
 -- stale: ["Nameplate Tweaks is off: the game's own plate, none of MelloUI's parts on it."] = "이름표 조정이 꺼져 있습니다: 게임의 이름표, MelloUI 부분 없음.", -- draft
 -- stale: ["Nameplate health and cast bars in the kit."] = "이름표의 생명력 막대와 시전바에 키트 적용.", -- draft
@@ -3713,12 +3955,22 @@ Lang:Add("koKR", {
 -- stale: ["Nameplates designer: drag the name, CC icon, quest icon and swing badge anywhere on the plate; parts sharing a spot are outlined red."] = "이름표 디자이너: 이름, 군중 제어 아이콘, 퀘스트 아이콘, 스윙 배지를 이름표의 원하는 곳으로 끌어 놓으세요. 같은 자리에 겹친 요소는 빨간 테두리로 표시됩니다.", -- draft
 -- stale: ["Nameplates designer: the elite icon is a part of its own to drag, size or hide; moving the raid marker no longer takes the elite icon and the enemy's buffs with it."] = "이름표 디자이너: 정예 아이콘이 따로 끌고, 크기를 바꾸고, 숨길 수 있는 부품이 되었습니다. 공격대 징표를 옮겨도 더 이상 정예 아이콘과 적의 강화 효과가 함께 움직이지 않습니다.", -- draft
 -- stale: ["Nameplates designer: your plate size and the parts you placed stay after a /reload, on the plates already on screen too."] = "이름표 디자이너: 이름표 크기와 배치한 부분이 /reload 후에도 유지되며, 이미 화면에 있는 이름표에도 적용됩니다.", -- draft
+-- stale: ["Nameplates: Class Coloured Player Names. Players' names in their class colour, a switch each for enemy and friendly players."] = "이름표: 직업 색상 플레이어 이름. 플레이어의 이름을 직업 색상으로 표시하며, 적과 아군 플레이어에 각각 스위치가 있습니다.", -- draft
+-- stale: ["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "이름표: 우호적 NPC와 우호적 플레이어에 각각의 미리 보기, 위치, 크기가 생겼습니다. 적 탭에서 바꾼 설정은 더 이상 우호적 이름표를 바꾸지 않습니다.", -- draft
+-- stale: ["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "이름표: 생명력 글자 크기로 생명력 숫자를 작게, 막대 옆에 백분율로 숫자는 막대 안에 둡니다.", -- draft
 -- stale: ["Nameplates: Only My Debuffs for your debuffs on enemy nameplates (on by default)."] = "이름표: 적 이름표의 내 약화 효과에 '내 약화 효과만' 설정이 추가되었습니다(기본값 켜짐).", -- draft
+-- stale: ["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "이름표: 소환수와 함께를 켜면 소환수가 나와 있는 동안 혼자 싸울 때도 위협 선과 색이 보입니다.", -- draft
+-- stale: ["Nameplates: a name hidden in the Nameplate Designer stays hidden on players shown by a short name too."] = "이름표: 이름표 디자이너에서 숨긴 이름은 짧은 이름으로 표시되는 플레이어에게도 숨겨집니다.", -- draft
+-- stale: ["Nameplates: a targeted enemy player's name no longer shows twice over itself (first name over full name)."] = "이름표: 대상으로 지정한 적 플레이어의 이름이 더 이상 겹쳐서 두 번 표시되지 않습니다(이름 위에 전체 이름).", -- draft
+-- stale: ["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "이름표: 이름만 표시하는 아군 이름표에 마우스를 올려도 더 이상 이름표 테두리가 나타나지 않습니다.", -- draft
+-- stale: ["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "이름표: 우호적 NPC에서 숨긴 이름은 소환수 이름도 포함해 전투 후나 부활 후에도 숨겨진 채로 있습니다.", -- draft
 -- stale: ["Nameplates: the combo points can be moved with a horizontal and a vertical offset."] = "이름표: 연계 점수를 가로 및 세로 오프셋으로 옮길 수 있습니다.", -- draft
 -- stale: ["Nameplates: the nameplate preview shows the enemy's name centred above the bar, as the plates do."] = "이름표: 이름표 미리보기에서 적의 이름이 실제 이름표처럼 바 위 가운데에 표시됩니다.", -- draft
 -- stale: ["Nameplates: the swing badge shows in the nameplate preview, with a Swing Badge Size setting from 50 to 200 %."] = "이름표: 공격 배지가 이름표 미리보기에 표시되며, 크기를 50~200%로 조절할 수 있습니다.", -- draft
+-- stale: ["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "이름표: 백분율이 막대 옆에 있을 때 스윙 배지가 그 뒤로 비켜납니다.", -- draft
 -- stale: ["Nameplates: your debuffs on enemy nameplates no longer show a clock sweep, and their numbers are coloured by the time left, red under 5 seconds."] = "이름표: 적 이름표의 내 약화 효과에 더 이상 시계 표시가 나오지 않으며, 숫자는 남은 시간에 따라 색이 바뀌고 5초 미만이면 빨간색이 됩니다.", -- draft
 -- stale: ["Names in chat"] = "대화의 이름", -- draft
+-- stale: ["Nearest Turn In no longer takes the navigation back from your own map pin, a guide's step or the way to your corpse."] = "가장 가까운 완료 퀘스트 따라가기가 더 이상 직접 찍은 지도 핀, 가이드의 단계, 시체로 가는 길에서 길 안내를 빼앗지 않습니다.", -- draft
 -- stale: ["New motion: Big Cooldowns, quest progress, Level Up, crits, combo points, reminders, the zone's name, reputation gains; Impact Effects reach your target frame."] = "새 움직임: 큰 재사용 대기시간, 퀘스트 진행, 레벨업, 치명타, 연계 점수, 알림, 지역 이름, 평판 획득; 충격 효과가 대상 개체창에도.", -- draft
 -- stale: ["New power lights ahead of the bar, which grows into it; a big gain sparks at its edge (energy's steady ticks do not)."] = "새 자원이 막대 앞에서 빛나고 막대가 거기까지 자랍니다. 크게 얻으면 가장자리에서 불꽃이 튑니다(기력의 꾸준한 틱은 아님).", -- draft
 -- stale: ["New: Detach From Portrait on the Reminders page gives the reminder button its own place, moved in Edit Layout."] = "새 기능: 알림 페이지의 초상화에서 분리로 알림 버튼에 자체 위치를 줍니다. 배치 편집에서 옮깁니다.", -- draft
@@ -3726,6 +3978,7 @@ Lang:Add("koKR", {
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "새 기능: 강화 효과 페이지의 약화 효과 분리: 약화 효과가 자체 위치와 줄을 갖습니다.", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "새 기능: 바 페이지의 행동 단축바 스위치.", -- draft
 -- stale: ["No Edit Mode change"] = "편집 모드 변경 없음", -- draft
+-- stale: ["No kind is ticked. Right-click the button to pick the kinds."] = "체크한 종류가 없습니다. 버튼을 우클릭해 종류를 선택하세요.", -- draft
 -- stale: ["No longer used: the swing timers have a round rim and a flat bar and wear no frame, so this changes nothing."] = "더 이상 쓰이지 않음: 자동 공격 타이머는 둥근 테두리와 평평한 막대를 쓰고 테두리가 없으므로 이 설정은 아무것도 바꾸지 않습니다.", -- draft
 -- stale: ["No names here yet. They show up with each MelloUI update."] = "아직 이름이 없습니다. MelloUI 업데이트마다 추가됩니다.", -- draft
 -- stale: ["No reskin, features on"] = "스킨 없이 기능 켜기", -- draft
@@ -3733,6 +3986,7 @@ Lang:Add("koKR", {
 -- stale: ["Not with Attach To The Player Frame"] = "플레이어 프레임에 붙이기와 함께 사용 불가", -- draft
 -- stale: ["Nudge the text down (negative) or up (positive)."] = "글자를 아래(음수) 또는 위(양수)로 옮깁니다.", -- draft
 -- stale: ["Nudge the text left (negative) or right (positive) from where Blizzard places its own bar text."] = "블리자드가 막대 글자를 두는 위치에서 글자를 왼쪽(음수) 또는 오른쪽(양수)으로 옮깁니다.", -- draft
+-- stale: ["Numbers Over Enemies"] = "적 위의 숫자", -- draft
 -- stale: ["Off Hand Bar"] = "보조 장비 막대", -- draft
 -- stale: ["Off-hand bar"] = "보조 장비 막대", -- draft
 -- stale: ["Oldschool party frames: the level badge and its border are drawn over the portrait's ring. The ring cut across the badge before."] = "올드스쿨 파티 프레임: 레벨 배지와 그 테두리가 초상화 고리 위에 그려집니다. 이전에는 고리가 배지를 가로질렀습니다.", -- draft
@@ -3741,6 +3995,7 @@ Lang:Add("koKR", {
 -- stale: ["Oldschool's action bars keep their painted frames; Default's player frame stays sharp when scaled up."] = "Oldschool의 행동 단축바는 그려진 테두리를 유지하고, Default의 플레이어 프레임은 확대해도 선명합니다.", -- draft
 -- stale: ["Oldschool: new frames for the unit frames, cast bar, Personal Display, nameplates and chat, in three sets to pick from under Borders > Frame Set: Gilded Stone, Forged Iron and Carved Wood."] = "Oldschool: 유닛 프레임, 시전바, 개인 표시기, 이름표, 채팅에 새 테두리가 생겼습니다. 테두리 > 프레임 세트에서 세 가지 중 고를 수 있습니다: 금박 석재, 단조 철, 조각 목재.", -- draft
 -- stale: ["Oldschool: progress bars wear your Frame Set's own frame in place of the bracket with diamond caps, and list rows are calm lines on a dark ground in place of thick gold bars."] = "올드스쿨: 진행 바가 마름모 장식 받침 대신 프레임 세트의 프레임을 입고, 목록의 줄은 두꺼운 금색 막대 대신 어두운 바탕의 차분한 선으로 바뀝니다.", -- draft
+-- stale: ["Oldschool: the Borders tab is shorter. Nameplate Border and Level Orb are gone: your Frame Set draws both."] = "Oldschool: 테두리 탭이 짧아졌습니다. 이름표 테두리와 레벨 구슬은 없어졌습니다. 프레임 세트가 둘 다 그립니다.", -- draft
 -- stale: ["Oldschool: the painted look no longer switches off after an update when CurseForge brings MelloUI before MelloUI_Oldschool; any Oldschool from the same 2.1 series fits."] = "Oldschool: CurseForge가 MelloUI_Oldschool보다 MelloUI를 먼저 업데이트해도 손그림 외형이 더 이상 꺼지지 않습니다. 같은 2.1 시리즈의 Oldschool이면 모두 맞습니다.", -- draft
 -- stale: ["Oldschool: the quest animations wear your Frame Set: the icon in the set's ring, the words on a plaque of the set's frame, in painted light."] = "올드스쿨: 퀘스트 애니메이션이 프레임 세트를 입습니다. 아이콘은 세트의 고리 안에, 글자는 세트 프레임의 판 위에, 그려진 빛과 함께 표시됩니다.", -- draft
 -- stale: ["On a quest's tooltip in the Quest List, name your other characters who have done the quest or have it in their quest log. A character is noted each time it logs out; /mello alts lists them and forgets a deleted one."] = "퀘스트 리스트의 퀘스트 툴팁에 그 퀘스트를 했거나 목록에 가진 다른 캐릭터의 이름을 보여 줍니다. 캐릭터는 접속을 끊을 때마다 기록되며, /mello alts 가 목록을 보여 주고 지운 캐릭터를 잊습니다.", -- draft
@@ -3754,6 +4009,7 @@ Lang:Add("koKR", {
 -- stale: ["One short line in the upper third of the screen when MelloUI has news for you: a route set or finished, a service remembered, a dungeon's quests listed. It fades after a few seconds. Move it in Edit Layout."] = "MelloUI가 전할 소식이 있을 때 화면 위쪽 3분의 1에 나타나는 짧은 한 줄: 경로 설정 또는 완료, 기억된 서비스, 목록에 오른 던전 퀘스트. 몇 초 뒤 사라집니다. 레이아웃 편집에서 옮길 수 있습니다.", -- draft
 -- stale: ["Only for the Dark background"] = "어두운 배경에서만", -- draft
 -- stale: ["Only when attached to the frame"] = "창에 붙였을 때만", -- draft
+-- stale: ["Only while MelloUI draws Your Damage"] = "MelloUI가 내 피해를 그리는 동안만", -- draft
 -- stale: ["Only with the Minimal Chat View (Chat Tweaks on) or the painted chat (its Painted Skin, the reskin on)"] = "최소 대화 보기나 페인팅 대화에서만", -- draft
 -- stale: ["Only with the cast bars' Painted Skin"] = "시전바 페인팅 스킨에서만", -- draft
 -- stale: ["Only with the unit frames' Painted Skin"] = "개체창 페인팅 스킨에서만", -- draft
@@ -3769,6 +4025,7 @@ Lang:Add("koKR", {
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for all, icons and text untouched."] = "옵션: 더 짧고 쉬운 설명; 흐리게 하기가 흐려지는 모든 것을 나열(주시 대상 창, FPS도); 어두운 모드: 모두에 하나의 밝기, 아이콘과 글자는 그대로.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS too); Dark Mode: one Brightness for the whole UI, icons and text untouched."] = "옵션: 더 짧고 명확한 설명; 흐리기가 흐려지는 모든 것을 보여 줌(주시 대상, FPS 포함); 다크 모드: 전체 UI에 밝기 하나, 아이콘과 글자는 그대로.", -- draft
 -- stale: ["Options: shorter, plainer descriptions; the Fader lists all that fades (Focus Frame, FPS); Dark Mode: one Brightness for all of MelloUI, all switches on its tab, new: Windows."] = "옵션: 더 짧고 쉬운 설명; 흐리게 하기가 흐려지는 모든 것을 나열(주시 대상 창, FPS); 어두운 모드: MelloUI 전체에 하나의 밝기, 모든 스위치는 해당 탭에, 새로 추가: 창.", -- draft
+-- stale: ["Other addons can now find MelloUI's action bars, unit frames, group frames and bags themselves, through MelloUI_API."] = "이제 다른 애드온이 MelloUI_API로 MelloUI의 행동 단축바, 유닛 프레임, 파티 프레임, 가방을 직접 찾을 수 있습니다.", -- draft
 -- stale: ["Out of range, too far away, too close."] = "사거리 밖, 너무 멂, 너무 가까움.", -- draft
 -- stale: ["Outbid, sold, won and expired at the auction house, in one list. Click it for the way to the nearest mailbox."] = "경매장의 상회 입찰, 판매, 낙찰, 만료를 한 목록에. 누르면 가장 가까운 우체통으로 가는 길.", -- draft
 -- stale: ["Parchment and dark mode"] = "양피지와 어두운 모드", -- draft
@@ -3782,11 +4039,14 @@ Lang:Add("koKR", {
 -- stale: ["Personal Display: Click Through, so Clique stops casting when you drag the camera over the bars."] = "개인 디스플레이: 클릭 통과로 바 위에서 카메라를 끌 때 Clique가 시전하지 않습니다.", -- draft
 -- stale: ["Personal Display: Druid Forms. For a druid, two slim bars under the power bar show the powers of the other forms."] = "개인 표시기: 드루이드 변신. 드루이드에게는 자원 바 아래의 가는 바 두 개가 다른 변신의 자원을 보여 줍니다.", -- draft
 -- stale: ["Personal Display: Mana Regen Pause. After a spell costs you mana, a light runs along the power bar for the five seconds your mana does not regenerate."] = "개인 표시기: 마나 재생 멈춤. 주문에 마나를 쓰면, 마나가 재생되지 않는 5초 동안 자원 바를 따라 빛이 흐릅니다.", -- draft
+-- stale: ["Personal Display: Number On The Bars, Percent Beside shows your health and power amounts in the middle of the bars."] = "개인 표시: 막대 위에 숫자, 옆에 백분율로 생명력과 자원 수치를 막대 가운데에 표시합니다.", -- draft
 -- stale: ["Personal Display: Over The Personal Display puts the swing badge centred above the display instead of on your target's nameplate."] = "개인 표시: '개인 표시 위에'를 켜면 공격 배지가 대상의 이름표 대신 개인 표시 위 가운데에 표시됩니다.", -- draft
 -- stale: ["Personal Display: Percent Position puts the health and power percents on the bars, like Druid Forms' numbers."] = "개인 표시기: 백분율 위치로 생명력과 자원 백분율을 드루이드 변신의 숫자처럼 바 위에 놓습니다.", -- draft
+-- stale: ["Personal Display: Text Size and Text Colour for all of its text."] = "개인 표시: 모든 글자의 크기와 색상.", -- draft
 -- stale: ["Personal Display: Track By Name (Big Cooldowns' tab): type any buff or debuff, like Fingers of Frost, to see it in the Tracked Spells row while it lasts on you."] = "개인 표시: 이름으로 추적 (큰 재사용 대기시간 탭): 서리의 손가락 같은 강화 또는 약화 효과를 입력하면, 걸려 있는 동안 추적 주문 줄에 표시됩니다.", -- draft
 -- stale: ["Personal Display: Tracked Spells (Big Cooldowns' tab): tick your class's spells, like Weakened Soul or Renew, to see them under the bars while they last on you."] = "개인 디스플레이: 추적 주문(큰 재사용 대기시간 탭) - Weakened Soul이나 Renew 같은 직업 주문을 선택하면 자신에게 지속되는 동안 바 아래에 표시됩니다.", -- draft
 -- stale: ["Personal Display: Tracked Spells, on Big Cooldowns' tab: tick your class's spells (Weakened Soul, Power Word: Shield, Renew, Forbearance...) to see them in a row under the bars while they last on you, with their seconds."] = "개인 디스플레이: 큰 재사용 대기시간 탭의 추적 주문 - 직업 주문(Weakened Soul, Power Word: Shield, Renew, Forbearance...)을 선택하면 자신에게 지속되는 동안 바 아래 한 줄에 남은 초와 함께 표시됩니다.", -- draft
+-- stale: ["Personal Display: its own preview on the Personal tab. Drag the cast bar, text, swing badge or cooldowns to move them."] = "개인 표시기: 개인 탭에 전용 미리보기가 생겼습니다. 시전 바, 글자, 스윙 배지 또는 재사용 대기시간을 끌어서 옮기세요.", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their seconds drawn and coloured as on your debuffs on the nameplates (shown even with Percent And Spell Text off)."] = "개인 디스플레이: 주요 재사용 대기시간이 디스플레이의 금색 테두리 안 사각형 아이콘으로 표시되며, 초는 이름표의 내 약화 효과와 같은 모양과 색으로 표시됩니다('백분율 및 주문 텍스트'가 꺼져 있어도 표시).", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their time a gold line draining under each icon, with the seconds (shown even with Percent And Spell Text off)."] = "개인 디스플레이: 주요 재사용 대기시간이 디스플레이의 금색 테두리 안 사각형 아이콘으로 표시되며, 남은 시간은 각 아이콘 아래에서 줄어드는 금색 선과 초로 표시됩니다('백분율 및 주문 텍스트'가 꺼져 있어도 표시).", -- draft
 -- stale: ["Personal Display: the Big Cooldowns are square in the display's gold rim, their time a thin line draining inside each icon, with the seconds."] = "개인 디스플레이: 주요 재사용 대기시간이 디스플레이의 금색 테두리 안 사각형 아이콘으로 표시되며, 남은 시간은 아이콘 안에서 줄어드는 가는 선과 초로 표시됩니다.", -- draft
@@ -3797,6 +4057,7 @@ Lang:Add("koKR", {
 -- stale: ["Pet, their targets, Party portraits"] = "소환수, 그 대상, 파티 초상화", -- draft
 -- stale: ["Pick \"%s\" first."] = "먼저 \"%s\"을(를) 고르세요.", -- draft
 -- stale: ["Pick an indicator above, or add one."] = "위에서 표시기를 고르거나 하나를 추가하세요.", -- draft
+-- stale: ["Places you haven't explored stay hidden on the map, as on the game's own world map, until you walk there. Off: they show faintly."] = "탐험하지 않은 장소는 게임의 세계 지도처럼 그곳에 가기 전까지 지도에서 숨겨집니다. 끄면 흐리게 표시됩니다.", -- draft
 -- stale: ["Play a sound when a rare is spotted."] = "희귀가 발견되면 소리를 냅니다.", -- draft
 -- stale: ["Play the recorded lines of the voice pack, MelloUI_VoicePack (a separate download in two parts that replaces the old pack), when it has one for the quest, greeting or page; the rest is read with text-to-speech unless Read Unvoiced Lines is off. Tick the pack in the addon list; it loads when needed."] = "퀘스트, 인사, 페이지의 녹음이 있으면 음성 팩 MelloUI_VoicePack(옛 팩을 대신하는 두 부분짜리 별도 다운로드)의 녹음된 줄을 재생합니다. 나머지는 목소리 없는 줄 읽기가 꺼져 있지 않으면 음성 합성으로 읽습니다. 애드온 목록에서 팩을 체크하세요. 필요할 때 불러옵니다.", -- draft
 -- stale: ["Player, pet, target and focus cast bars in the kit."] = "플레이어, 소환수, 대상, 주시 대상 시전바에 키트 적용.", -- draft
@@ -3817,20 +4078,31 @@ Lang:Add("koKR", {
 -- stale: ["Previews: a dragged part stays inside; indicators: right-click to remove, spell groups to drag onto your frame (heals over time, defensives ...)."] = "미리보기: 끌어 놓은 부분은 안에 머뭅니다; 표시기: 오른쪽 클릭으로 제거, 주문 그룹을 개체창에 끌어 놓기(지속 치유, 방어 기술...).", -- draft
 -- stale: ["Print the repair cost, the gold gained from selling junk and what Restock bought for you."] = "수리비, 잡동사니 판매로 번 골드, 재보충이 대신 산 것을 출력합니다.", -- draft
 -- stale: ["Procs and auras in the title font, as the window titles. Off: in the text font, as the numbers."] = "창 제목처럼 제목 글꼴로 발동과 효과. 끄기: 숫자처럼 글자 글꼴로.", -- draft
+-- stale: ["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "전문 기술 재사용 대기시간: 변환처럼 재사용 대기시간을 공유하는 제조법은 끝났을 때 알림이 하나만 나옵니다.", -- draft
 -- stale: ["Profiles: a /reload or a login no longer switches your Edit Mode layout back to Modern; your character keeps the layout you picked."] = "프로필: /reload나 접속 시 편집 모드 레이아웃이 더 이상 모던으로 돌아가지 않습니다. 캐릭터는 고른 레이아웃을 유지합니다.", -- draft
 -- stale: ["Profiles: a profile now carries your Edit Mode layout too, so the action bars, bags and every frame you moved stand in the same place on every character that uses it."] = "프로필: 이제 프로필에 편집 모드 레이아웃도 담기므로, 행동 단축바, 가방, 옮긴 모든 프레임이 그 프로필을 쓰는 모든 캐릭터에서 같은 자리에 놓입니다.", -- draft
 -- stale: ["Profiles: each character now keeps its own profile and gets it back at login, so setting up an alt no longer changes your main. A new character starts with a copy of the one last used."] = "프로필: 이제 캐릭터마다 자기 프로필을 갖고 접속할 때 되찾으므로, 부캐를 설정해도 본캐가 바뀌지 않습니다. 새 캐릭터는 마지막으로 쓴 프로필의 복사본으로 시작합니다.", -- draft
+-- stale: ["Profiles: four cards. Import says what a string holds and the screen it was made for before you take it."] = "프로필: 카드 네 장. 가져오기는 문자열을 받기 전에 그 안에 무엇이 있고 어떤 화면용인지 알려 줍니다.", -- draft
 -- stale: ["Profiles: your changes are saved into your character's profile as you play, at every logout and /reload, so loading it later never brings back an older copy."] = "프로필: 변경 사항이 플레이하는 동안 접속 종료와 /reload 때마다 캐릭터의 프로필에 저장되므로, 나중에 불러와도 예전 사본으로 돌아가지 않습니다.", -- draft
 -- stale: ["Pulse, then steady"] = "맥동 후 고정", -- draft
+-- stale: ["Quality of Life: four tabs in place of twelve, each helper under its own switch. Jump to takes you to one."] = "편의 기능: 탭이 열두 개에서 네 개로 줄었고, 각 도우미는 자기 스위치 아래에 있습니다. 바로 가기로 이동할 수 있습니다.", -- draft
+-- stale: ["Quality of life"] = "편의 기능", -- draft
 -- stale: ["Quest Moments: the item picked up animation stays longer. Its icon and count stay two seconds before it flies to your tracker."] = "퀘스트 순간: 아이템 집기 애니메이션이 더 오래 머뭅니다. 아이콘과 숫자가 2초 동안 머문 뒤 추적기로 날아갑니다.", -- draft
 -- stale: ["Quest Tracker: Header Text Size"] = "퀘스트 추적기: 머리글 글자 크기", -- draft
+-- stale: ["Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name. Off at first."] = "퀘스트 추적기: 퀘스트 종류가 퀘스트 이름 뒤에 (던전), (정예), (공격대), (PvP)를 표시합니다. 처음에는 꺼져 있습니다.", -- draft
 -- stale: ["Quest Tracker: Text Size"] = "퀘스트 추적기: 글자 크기", -- draft
+-- stale: ["Quest Tracker: its scroll bar works with the mouse now. Drag it or click it to scroll the list."] = "퀘스트 추적기: 스크롤 막대를 이제 마우스로 쓸 수 있습니다. 끌거나 클릭하여 목록을 스크롤하세요.", -- draft
+-- stale: ["Quest Tracker: quest items can be used in a fight. The list holds still until the fight ends."] = "퀘스트 추적기: 전투 중에도 퀘스트 아이템을 사용할 수 있습니다. 전투가 끝날 때까지 목록이 멈춰 있습니다.", -- draft
 -- stale: ["Quest areas: smooth gold areas that follow the spawns, on both maps and the minimap; their marks pop in, lift, ring on progress and tick off."] = "퀘스트 지역: 생성 위치를 따르는 부드러운 금빛 지역이 두 지도와 미니맵에; 표시가 튀어나오고 떠오르며 진행 시 울리고 체크됩니다.", -- draft
+-- stale: ["Quest log: Read reads a quest with no recording again, with Read Unvoiced Lines off too."] = "퀘스트 목록: 녹음 없는 퀘스트도 읽기로 다시 읽어 줍니다. 녹음 없는 대사 읽기를 꺼도 마찬가지입니다.", -- draft
+-- stale: ["Quest log: a quest found with its search opens on click again (Oldschool)."] = "퀘스트 목록: 검색으로 찾은 퀘스트가 다시 클릭으로 열립니다 (Oldschool).", -- draft
+-- stale: ["Quest log: shift-click a reward to link it in chat, ctrl-click to try it on."] = "퀘스트 목록: 보상을 Shift-클릭하면 대화창에 링크하고, Ctrl-클릭하면 착용해 봅니다.", -- draft
 -- stale: ["Questie's of the same kind hidden"] = "같은 종류의 Questie 아이콘은 숨김", -- draft
 -- stale: ["Questie: every version of its database is read now, older and newer ones too."] = "Questie: 이제 데이터베이스의 모든 버전을 읽습니다. 이전 버전과 최신 버전도 포함됩니다.", -- draft
 -- stale: ["Questing with Questie: no more hitch each time an item is picked up, a kill counts or a quest is finished."] = "Questie와 함께하는 퀘스트: 아이템을 줍거나 처치가 집계되거나 퀘스트를 끝낼 때마다 생기던 끊김이 사라졌습니다.", -- draft
 -- stale: ["Quests, travel and your group"] = "퀘스트, 이동, 파티", -- draft
 -- stale: ["Quests: the Quest Tracker in the chat's look with the game's clicks, round marks, one gem per title, short Quest List and map tips; Parchment is its own switch."] = "퀘스트: 대화의 외형과 게임의 클릭을 갖춘 퀘스트 추적기, 둥근 표시, 제목마다 보석 하나, 짧은 퀘스트 리스트와 지도 도움말. 양피지는 자체 스위치.", -- draft
+-- stale: ["Quests: the button that abandons a quest says Abandon Quest now. In German it said the same as Cancel."] = "퀘스트: 퀘스트를 포기하는 버튼에 이제 '퀘스트 포기'라고 나옵니다. 독일어에서는 취소 버튼과 같은 말이었습니다.", -- draft
 -- stale: ["Race bar: a new choice, Your Pick, shows damage, healing and threat as rows, one under the other. Auto stays the default and stays one row."] = "경주 막대: 새 선택지 ‘직접 선택’으로 피해, 치유, 위협을 줄마다 위아래로 표시합니다. 자동은 기본값으로 남으며 한 줄 그대로입니다.", -- draft
 -- stale: ["Raid Frames: indicators for %s"] = "공격대 창: %s 표시기", -- draft
 -- stale: ["Rare Alert: a rare RareScanner finds comes up in MelloUI's Rare Alert with its place; RareScanner's own alert button is switched off once, switch it on in RareScanner to keep it."] = "희귀 경보: RareScanner가 찾은 희귀 몹이 위치와 함께 MelloUI의 희귀 경보에 뜹니다. RareScanner 자체 경보 버튼은 한 번 꺼지며, 유지하려면 RareScanner에서 다시 켜세요.", -- draft
@@ -3853,6 +4125,7 @@ Lang:Add("koKR", {
 -- stale: ["Remind you when your gear is wearing out. Broken gear goes to the top of the list."] = "장비가 닳고 있으면 알립니다. 부서진 장비가 목록 맨 위로 갑니다.", -- draft
 -- stale: ["Reminders & Widgets"] = "알림과 위젯", -- draft
 -- stale: ["Reminders: Which Buffs (Widgets tab): switch single buffs off, each with its own switch for you and one for the group, so you are only reminded about the ones you want."] = "알림: 어떤 강화 효과 (위젯 탭): 강화 효과를 하나씩 끌 수 있으며, 각각 자신용과 파티용 스위치가 따로 있어 원하는 것만 알림을 받습니다.", -- draft
+-- stale: ["Reminders: a new Tracking reminder (off at first) tells you when Find Minerals, Find Herbs or your other tracking is off."] = "알림: 새 추적 알림(처음에는 꺼짐)이 광물 찾기, 약초 찾기 또는 다른 추적이 꺼져 있으면 알려 줍니다.", -- draft
 -- stale: ["Remove the gold and bronze colours so the art becomes grey before it is darkened."] = "금색과 청동색을 없애 그림을 어둡게 하기 전에 회색으로 만듭니다.", -- draft
 -- stale: ["Repair all equipped and carried items when a merchant that can repair is opened."] = "수리할 수 있는 상인을 열면 착용하고 지닌 모든 아이템을 수리합니다.", -- draft
 -- stale: ["Repair your gear and sell junk automatically at a merchant."] = "상인에게서 장비를 자동으로 수리하고 잡동사니를 팝니다.", -- draft
@@ -3866,6 +4139,7 @@ Lang:Add("koKR", {
 -- stale: ["Restock List: now a catalogue by kind (drink, food, ammo, potions, elixirs, scrolls, poisons, reagents) with a search: tick each item to keep and set how many."] = "보충 목록: 이제 검색이 있는 종류별 카탈로그(음료, 음식, 탄약, 물약, 비약, 두루마리, 독, 재료)로, 보관할 아이템을 체크하고 개수를 정합니다.", -- draft
 -- stale: ["Restock: Shopping List Below gives the shop's list a share of its own, so it can open sooner than the reminder comes up."] = "재보충: 구매 목록 기준 미만으로 상점 목록에 따로 비율을 줄 수 있어, 알림보다 먼저 목록이 열릴 수 있습니다.", -- draft
 -- stale: ["Restock: hunters can keep pet food by diet (meat, fish, bread, cheese, fruit, fungus), and the list holds 40 lines."] = "보충: 사냥꾼은 먹이 종류별(고기, 생선, 빵, 치즈, 과일, 버섯)로 소환수 먹이를 보관할 수 있으며, 목록은 40줄까지 담습니다.", -- draft
+-- stale: ["Rise: up from the enemy"] = "상승: 적에게서 위로", -- draft
 -- stale: ["Role Picker: entering a dungeon in a group, your class's roles drop in above your character. One click sets yours, and it can remember it for the next ones."] = "역할 선택: 파티로 던전에 들어가면 직업의 역할이 캐릭터 위로 떨어집니다. 클릭 한 번으로 정하고, 다음 던전을 위해 기억해 둘 수도 있습니다.", -- draft
 -- stale: ["Round borders are sharp at small sizes: the Services buttons' and Round Border styles' rings are solid, not dotted."] = "둥근 테두리가 작은 크기에서도 선명함: 서비스 버튼과 원형 테두리 스타일의 고리가 점선이 아니라 실선입니다.", -- draft
 -- stale: ["Route follows Follow The Arrow, Azeroth Pilot Reloaded, TomTom's arrow and Guidelime through it, as it follows RestedXP. Several guides on? MelloUI asks which to keep."] = "Route가 RestedXP처럼 Follow The Arrow, Azeroth Pilot Reloaded, TomTom 화살표, Guidelime도 따릅니다. 안내서가 여럿 켜져 있나요? MelloUI가 무엇을 남길지 묻습니다.", -- draft
@@ -3876,10 +4150,12 @@ Lang:Add("koKR", {
 -- stale: ["Route: Loading navigation... shows a loading bar, and the roads take about 20 MB less memory; notices show above the world map."] = "Route: '내비게이션 불러오는 중...'이 로딩 바를 보여 주고 길이 약 20 MB 덜 씁니다. 알림은 세계 지도 위에 보입니다.", -- draft
 -- stale: ["Route: a Follow Guide Addons switch (Route > General) turns off showing RestedXP's and other guides' steps in the Quest Tracker."] = "경로: 가이드 애드온 따르기 스위치(경로 > 일반)로 퀘스트 추적기에 RestedXP와 다른 가이드의 단계를 표시하지 않을 수 있습니다.", -- draft
 -- stale: ["Route: a route to a place the roads don't reach starts at once; one such spot no longer blocks routes to the other continent."] = "Route: 길이 닿지 않는 곳으로 가는 경로가 바로 시작되고, 그런 지점이 다른 대륙 경로를 더는 막지 않습니다.", -- draft
+-- stale: ["Route: coordinates in chat become a link. Click one for the way there."] = "Route: 채팅의 좌표가 링크가 됩니다. 누르면 그곳까지 길을 보여 줍니다.", -- draft
 -- stale: ["Route: following a guide such as Polestar no longer gets stuck leading to an earlier step until a /reload when the game refuses a step's map pin."] = "경로: Polestar 같은 가이드를 따를 때 게임이 한 단계의 지도 표시를 거부해도 더 이상 /reload 전까지 이전 단계로 안내하며 멈추지 않습니다.", -- draft
 -- stale: ["Route: routes to the other continent are found faster and show Loading navigation... with its bar while they are."] = "Route: 다른 대륙 경로를 더 빨리 찾고, 찾는 동안 '내비게이션 불러오는 중...'과 바를 보여 줍니다.", -- draft
 -- stale: ["Route: shorter ways over open ground, out of rough hills and capitals' cliffs, never turned round mid-walk; the World Marker shows the way and follows RestedXP Guides."] = "경로: 트인 땅에서 더 짧은 길, 험한 언덕과 수도의 절벽을 피하고 도중에 절대 돌아서지 않음. 월드 마커가 길을 보여 주고 RestedXP 가이드를 따릅니다.", -- draft
 -- stale: ["Route: the service buttons (Repair, Innkeeper, Flight Master ...) route to the nearest one at once again."] = "Route: 서비스 버튼(장비 수리, 여관주인, 비행 조련사...)이 다시 바로 가장 가까운 곳으로 안내합니다.", -- draft
+-- stale: ["Route: type /way 45.2 63.8 to be shown the way there."] = "Route: /way 45.2 63.8 을 입력하면 그곳까지 길을 보여 줍니다.", -- draft
 -- stale: ["Scale of the game tooltip, the comparison tooltips beside it and a linked item's tooltip."] = "게임 툴팁, 옆의 비교 툴팁, 링크한 아이템 툴팁의 크기.", -- draft
 -- stale: ["Screen Text"] = "화면 글자", -- draft
 -- stale: ["Search finds your own words too (color, alpha, hotkey, hp, castbar, absorb); the row it opens is ringed in gold."] = "검색이 직접 쓰는 단어도 찾습니다(color, alpha, hotkey, hp, castbar, absorb). 열린 줄은 금색 테두리로 표시됩니다.", -- draft
@@ -3888,6 +4164,7 @@ Lang:Add("koKR", {
 -- stale: ["Separate Debuffs"] = "약화 효과 분리", -- draft
 -- stale: ["Service buttons under the minimap; they move with the minimap in Edit Mode. Groups: one row of group buttons as wide as the map; click one to open its services with their distances, then click a service to route to the nearest one by road. All Buttons: two rows with an icon for every service; click one to route there. Right-click stops the route. A grey button has none known on this continent yet. With the square minimap and \"Merge With Services\" on (the Minimap page, Services), the buttons sit inside the minimap's frame."] = "미니맵 아래의 서비스 버튼. 편집 모드에서 미니맵과 함께 움직입니다. 그룹: 지도 폭만 한 그룹 버튼 한 줄. 하나를 누르면 서비스와 거리가 열리고, 서비스를 누르면 도로를 따라 가장 가까운 곳으로 경로를 잡습니다. 모든 버튼: 서비스마다 아이콘이 있는 두 줄. 하나를 누르면 경로를 잡습니다. 오른쪽 클릭은 경로를 멈춥니다. 회색 버튼은 이 대륙에서 아직 아는 곳이 없습니다. 사각 미니맵에 \"서비스와 합치기\"가 켜져 있으면(미니맵 페이지, 서비스) 버튼이 미니맵 테두리 안에 놓입니다.", -- draft
 -- stale: ["Service icons under the minimap that route you to the nearest repair, mailbox, innkeeper, flight master, auction house, bank, trainer, barber or transmogrifier."] = "가장 가까운 수리, 우체통, 여관주인, 비행 조련사, 경매장, 은행, 전문가, 미용사, 형상변환사로 안내하는 미니맵 아래의 서비스 아이콘.", -- draft
+-- stale: ["Services bar and minimap frame: no more blocked actions when an addon's minimap button changes in a fight."] = "서비스 바와 미니맵 테두리: 전투 중 애드온의 미니맵 버튼이 바뀌어도 더 이상 동작이 차단되지 않습니다.", -- draft
 -- stale: ["Services: Trays Slide Out -- a group's list slides out from the minimap column like a drawer, and back in."] = "서비스: 서랍처럼 열기 -- 그룹 목록이 미니맵 열에서 서랍처럼 나왔다가 다시 들어갑니다.", -- draft
 -- stale: ["Services: the AddOns group finds every addon's minimap button, not only LibDBIcon's."] = "서비스: 애드온 그룹이 LibDBIcon 것뿐 아니라 모든 애드온의 미니맵 버튼을 찾습니다.", -- draft
 -- stale: ["Services: the AddOns group finds every addon's minimap button, not only LibDBIcon's; map pins and the game's own buttons stay on the map."] = "서비스: 애드온 그룹이 LibDBIcon 것뿐 아니라 모든 애드온의 미니맵 버튼을 찾습니다. 지도 표시와 게임 자체 버튼은 지도에 남습니다.", -- draft
@@ -3930,7 +4207,11 @@ Lang:Add("koKR", {
 -- stale: ["Someone summons you: where to, the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "누군가 나를 소환합니다: 어디로, 남은 시간, 가리키면 수락 또는 거절. 그동안 게임의 팝업은 투명하고 클릭이 통과합니다.", -- draft
 -- stale: ["Space between the name / debuff row and the crowd-control icon."] = "이름 / 약화 효과 줄과 군중 제어 아이콘 사이의 공간.", -- draft
 -- stale: ["Spell groups for every class: one layout for all your characters; a spell you switch off is your class's own tweak."] = "모든 직업의 주문 그룹: 모든 캐릭터가 하나의 배치를 씁니다. 끈 주문은 내 직업에만 적용됩니다.", -- draft
+-- stale: ["Spoken: MelloUI works with it. While it reads quests, MelloUI's Voice Over stays quiet."] = "Spoken: MelloUI와 함께 동작합니다. Spoken이 퀘스트를 읽는 동안 MelloUI 음성은 조용합니다.", -- draft
+-- stale: ["Spoken: pick MelloUI as its narrator style to see its lines in the Voice Over widget."] = "Spoken: 내레이터 스타일로 MelloUI를 고르면 대사가 음성 위젯에 나옵니다.", -- draft
+-- stale: ["Spoken: play its recordings from the quest log, the tracker's menu and Dungeon Info."] = "Spoken: 퀘스트 목록, 추적기 메뉴, 던전 정보에서 녹음을 재생하세요.", -- draft
 -- stale: ["Spot"] = "자리", -- draft
+-- stale: ["Stack: a column beside the enemy"] = "쌓기: 적 옆의 열", -- draft
 -- stale: ["Star the items you want: a loot roll for one shines gold and lights Need. Pick Up Quests: Route takes you to all of a dungeon's quests in the fastest order."] = "원하는 아이템에 별표: 그 아이템 주사위가 금빛으로 빛나고 입찰을 강조합니다. 퀘스트 받기: Route가 던전 퀘스트 전부를 가장 빠른 순서로 안내합니다.", -- draft
 -- stale: ["Supplies, mail, repairs and training: a gentle nudge beside your portrait, never a nag. With the widgets for loot rolls, summons and the rest, and the FPS / latency readout."] = "보급품, 우편, 수리, 훈련: 잔소리가 아니라 초상화 옆의 가벼운 귀띔. 전리품 주사위, 소환 등의 위젯과 FPS / 지연 시간 표시도.", -- draft
 -- stale: ["Supporters page: the names now hang on three animated banners, one for each tier, with MelloUI's Patreon and Discord in a copy box."] = "후원자 페이지: 이름이 이제 등급마다 하나씩, 세 개의 움직이는 깃발에 걸리며 MelloUI의 Patreon과 Discord 주소는 복사 상자에 표시됩니다.", -- draft
@@ -3944,8 +4225,12 @@ Lang:Add("koKR", {
 -- stale: ["Swing timer: Swing Ring Width (Thin, Medium, Thick) and Swing Ring Colour options for the ring that fills round the swing badge; the part still to fill is now a dark track, easier to see."] = "공격 타이머: 공격 배지 둘레에 차오르는 고리에 공격 고리 두께(얇게, 보통, 두껍게)와 공격 고리 색상 옵션이 생겼고, 아직 차지 않은 부분은 이제 어두운 트랙이라 더 잘 보입니다.", -- draft
 -- stale: ["Take the tour"] = "둘러보기", -- draft
 -- stale: ["Take this indicator off the list (this spec only)."] = "이 표시기를 목록에서 뺍니다(이 전문화만).", -- draft
+-- stale: ["Target of Target: move it on its own in Edit Layout."] = "대상의 대상: 이제 레이아웃 편집에서 따로 옮길 수 있습니다.", -- draft
+-- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "대상: 시전 바 분리를 켜면 대상의 시전 바가 따로 떨어져, 레이아웃 편집에서 원하는 곳으로 옮길 수 있습니다.", -- draft
+-- stale: ["Text Around You"] = "내 주변 글자", -- draft
 -- stale: ["Text height relative to the icon size."] = "아이콘 크기에 대한 글자 높이.", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "글자 크기. 기본값은 게임의 상태바 숫자 글꼴(과 글꼴 모듈)을 따릅니다.", -- draft
+-- stale: ["That buff is in the list already."] = "그 강화 효과는 이미 목록에 있습니다.", -- draft
 -- stale: ["The Fight History window: every fight of this session, grouped by run, with the damage, healing and your spells of each. It opens from its button in the chat's button column and from the summary. It takes the place of the game's meter windows."] = "전투 기록 창: 이번 세션의 모든 전투를 던전별로 묶어 각각의 피해, 치유, 내 주문을 보여 줍니다. 대화 버튼 열의 버튼과 요약에서 엽니다. 게임의 측정기 창을 대신합니다.", -- draft
 -- stale: ["The HUD"] = "HUD", -- draft
 -- stale: ["The MelloUI button sits inside the Game Menu, under Options; a Supporters page under Profiles thanks the people who keep MelloUI going."] = "MelloUI 버튼이 게임 메뉴의 설정 아래에 있습니다. 프로필의 후원자 페이지는 MelloUI를 지켜 주는 분들께 감사를 전합니다.", -- draft
@@ -4131,6 +4416,7 @@ Lang:Add("koKR", {
 -- stale: ["The size of Your Damage's numbers over the enemies (Rise, Beside, Fan and Stack), whatever the text around you. 70% by default."] = "적 위 내 피해 숫자의 크기(상승, 옆, 부채꼴, 쌓기), 내 주변 글자와 관계없이. 기본 70%.", -- draft
 -- stale: ["The size of each combo point, as a share of the health bar's height."] = "각 연계 점수의 크기, 생명력 막대 높이에 대한 비율.", -- draft
 -- stale: ["The size of the bar's buttons. 100% is the game's own size."] = "바 버튼의 크기. 100%가 게임의 크기입니다.", -- draft
+-- stale: ["The size of the game's damage numbers over enemies."] = "적 머리 위 게임 피해 숫자의 크기.", -- draft
 -- stale: ["The size of the numbers over the enemies and the ones you heal: the game's own, and Your Damage's when MelloUI draws them (one or the other shows). 1.0 is the game's size."] = "적과 치유 대상 위 숫자의 크기: 게임의 숫자와, MelloUI가 그릴 때의 내 피해 숫자(둘 중 하나가 보임). 1.0이 게임의 크기입니다.", -- draft
 -- stale: ["The size of the quest titles and the section headers (the headers in the Fonts module's title face, which draws them larger); the objectives are one size smaller. The Fonts' Titles & headers size does not change it."] = "퀘스트 제목과 구역 머리글의 크기(머리글은 글꼴 모듈의 제목 글꼴로 더 크게 그림). 목표는 한 단계 작습니다. 글꼴의 제목과 머리글 크기는 이것을 바꾸지 않습니다.", -- draft
 -- stale: ["The size of the soft shade behind the combat text, the text over you and Your Damage alike. 100% is the notices' shade; less hugs the numbers closer; 0% shows none."] = "전투 문자 뒤 부드러운 그림자의 크기, 내 위 글자와 내 피해 모두. 100%는 알림의 그림자, 작을수록 숫자에 더 붙고, 0%는 없음.", -- draft
@@ -4138,11 +4424,13 @@ Lang:Add("koKR", {
 -- stale: ["The size of the tracker's title, Objectives (in the Fonts module's title face, which draws it larger). The Fonts' Titles & headers size does not change it."] = "추적기 제목 임무의 크기(글꼴 모듈의 제목 글꼴로 더 크게 그림). 글꼴의 제목과 머리글 크기는 이것을 바꾸지 않습니다.", -- draft
 -- stale: ["The size of your buff and debuff icons under the player frame, in pixels (the target's are 22 by default). The rows keep one width, so a smaller size fits more in a row."] = "플레이어 창 아래 강화 및 약화 효과 아이콘의 픽셀 크기(대상은 기본 22). 줄은 폭을 유지하므로 작을수록 한 줄에 더 많이 들어갑니다.", -- draft
 -- stale: ["The size of your buff and debuff icons, in pixels: MelloUI's own rows while Your Buffs And Debuffs shows them, else the game's buff and debuff bars (saved into your Edit Mode layout in its own steps of 3 pixels, shown after a reload; 30 is the game's size)."] = "강화 및 약화 효과 아이콘의 크기(픽셀): 내 강화 및 약화 효과가 MelloUI의 줄을 보여 주는 동안은 그 줄, 아니면 게임의 강화 및 약화 효과 바(편집 모드 레이아웃에 3픽셀 단위로 저장, 재시작 후 표시; 30이 게임의 크기).", -- draft
+-- stale: ["The size of your damage numbers over enemies."] = "적 머리 위 내 피해 숫자 크기.", -- draft
 -- stale: ["The size of your debuff icons on enemy nameplates, in pixels."] = "적 이름표에 표시하는 내 약화 효과 아이콘의 픽셀 크기.", -- draft
 -- stale: ["The size of your swing timer's weapon badge on your target's nameplate."] = "대상의 이름표에 표시되는 공격 타이머 무기 배지의 크기입니다.", -- draft
 -- stale: ["The size of your target's debuff and buff icons under its frame, in pixels. The rows keep one width, so a smaller size fits more in a row."] = "대상 창 아래 대상의 약화 및 강화 효과 아이콘의 픽셀 크기. 줄은 폭을 유지하므로 작을수록 한 줄에 더 많이 들어갑니다.", -- draft
 -- stale: ["The skill's new value and its cap after its name, such as 57 / 80."] = "이름 뒤에 기술의 새 값과 한도, 예: 57 / 80.", -- draft
 -- stale: ["The small buttons for the game's windows. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "게임 창을 여는 작은 버튼. 항상: 흐려지지 않음. 전투 중: 전투 밖에서 흐려지고 전투 때 돌아옴. 마우스를 올리면: 늘 흐리고 가리키는 동안 보임.", -- draft
+-- stale: ["The small helpers, a tab each: the vendor, your restock list and quests done for you, the text in the middle of the screen, the reminders and widgets, FPS / latency and the tooltip."] = "작은 도우미, 탭마다 하나씩: 상인, 보충 목록과 자동 퀘스트, 화면 가운데 글자, 알림과 위젯, FPS / 지연 시간, 툴팁.", -- draft
 -- stale: ["The soft glow around the button: a gentle pulse for a few seconds, then steady; always steady; or none. It brightens when you are close to where the reminder sends you."] = "버튼 둘레의 부드러운 빛: 몇 초간 부드럽게 맥동한 뒤 고정, 항상 고정, 또는 없음. 알림이 안내하는 곳 가까이 가면 밝아집니다.", -- draft
 -- stale: ["The speaker's animated 3D face in the widget. Off: the book."] = "위젯 안 화자의 움직이는 3D 얼굴. 끄기: 책.", -- draft
 -- stale: ["The square map, its zone header and the Services bar in one frame: the zone name on the frame's top rail, and under the map a divider rail named Services over the Services bar (with the row of group buttons, the clock beside the zone name). For the square shape with the window frame or the single rail."] = "사각 지도, 지역 머리글, 서비스 바를 한 테두리에: 지역 이름은 테두리 위 레일에, 지도 아래에는 서비스 바 위로 서비스라는 이름의 구분 레일(그룹 버튼 줄과 함께, 시계는 지역 이름 옆). 창 테두리 또는 단일 레일의 사각 모양용.", -- draft
@@ -4164,11 +4452,15 @@ Lang:Add("koKR", {
 -- stale: ["The whisper popup on a parchment sheet, its text in dark ink."] = "귓속말 팝업을 양피지 위에, 글자는 짙은 잉크로.", -- draft
 -- stale: ["The whole map in the window frame."] = "창 테두리 안의 지도 전체.", -- draft
 -- stale: ["The workbench when an item is crafted."] = "아이템을 제작하면 작업대 소리.", -- draft
+-- stale: ["This character: %s      Default on a fresh install: %s"] = "이 캐릭터: %s      새로 설치할 때 기본값: %s", -- draft
 -- stale: ["Three numbers on top of your frame: the sword this fight's damage per second, the hourglass this run's, the cross your healing per second. Live in a fight, the last fight's after it. Move them in Edit Layout (Your Values)."] = "내 창 위의 세 숫자: 칼은 이번 전투의 초당 피해, 모래시계는 이번 던전의 것, 십자는 초당 치유. 전투 중에는 실시간, 전투 후에는 마지막 전투의 값. 레이아웃 편집(내 값)에서 옮기세요.", -- draft
 -- stale: ["Titles, headers, dialog names, mail and book text, and the kit's title face on the painted plates; a Font Style puts it back to 100% (its faces bring their own correction). Not the Quest Tracker's title and section headers or Combat Text's notices: they have sizes of their own."] = "제목, 머리글, 대화 이름, 우편과 책 글자, 페인팅 명판 위 키트의 제목 글꼴. 글꼴 스타일은 이를 100%로 되돌립니다(그 글꼴들이 자체 보정을 가져옴). 퀘스트 추적기의 제목과 구역 머리글, 전투 문자의 알림은 제외: 자체 크기가 있습니다.", -- draft
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "툴팁: 어두운 배경의 테두리 선택: 어두움, 게임 기본, 없음, 또는 SharedMedia 테두리. SharedMedia 배경은 툴팁, 대화창, 파티 및 공격대 프레임에 쓸 수 있습니다.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "툴팁이 길드, 진영, 레벨, 퀘스트 목표를 색으로 구분합니다. 매크로 백업은 사라짐: 게임이 설정을 보관합니다.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "툴팁: Questie와 Polestar를 함께 쓸 때 생물의 퀘스트 목표가 더 이상 두 번 표시되지 않습니다. Questie의 줄이 표시되며, MelloUI의 아이템 줄도 Questie에 자리를 내줍니다.", -- draft
+-- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "은행과 길드 은행에 버튼 두 개가 생깁니다. 넣기는 체크한 종류의 모든 묶음을 가방에서 은행으로 옮기고, 꺼내기는 따로 체크한 종류를 은행에서 꺼냅니다. 버튼을 우클릭해 종류를 선택하세요.", -- draft
+-- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "강화 효과나, 두루마리, 영약, 음식처럼 강화 효과를 주는 아이템을 입력하면 내 강화 효과가 함께 지켜봅니다. 모든 등급이 인정됩니다. 아이템은 가지고 있는 동안만 알려 주며, 클릭하면 사용합니다.", -- draft
+-- stale: ["Type a name for the imported profile first, then click Import as."] = "먼저 가져올 프로필의 이름을 입력한 뒤 다음으로 가져오기를 누르세요.", -- draft
 -- stale: ["UI Shade now covers the Personal Display, with its own switch and the Shade Strength slider."] = "UI 그림자가 이제 개인 표시기에도 적용되며, 자체 스위치와 그림자 강도 슬라이더를 사용합니다.", -- draft
 -- stale: ["Under 35% health the health bar turns ember."] = "생명력이 35% 미만이면 생명력 막대가 불씨 색이 됩니다.", -- draft
 -- stale: ["Unit Frame Bars: Font Size"] = "개체창 막대: 글자 크기", -- draft
@@ -4176,7 +4468,10 @@ Lang:Add("koKR", {
 -- stale: ["Unit Frame Tweaks"] = "개체창 조정", -- draft
 -- stale: ["Unit Frames, Nameplates and Action Bars: each switch now turns off everything MelloUI shows there, the rest keeps working."] = "유닛 프레임, 이름표, 행동 단축바: 이제 각 스위치가 MelloUI가 그곳에 보여 주는 모든 것을 끄고, 나머지는 계속 작동합니다.", -- draft
 -- stale: ["Unit Frames: XP Gain -- the stretch of the experience bar you just gained lights up as a light runs along it."] = "개체창: 경험치 획득 -- 방금 얻은 경험치 막대 구간이 빛이 지나가는 동안 밝아집니다.", -- draft
+-- stale: ["Unit Frames: with the target of target moved, the game's own portrait no longer shows at its old spot."] = "유닛 프레임: 대상의 대상을 옮기면 게임의 원래 초상화가 더 이상 예전 자리에 남지 않습니다.", -- draft
+-- stale: ["Unit frames: PvP badge, Status glow and Combat glow are shown and hidden with their Show switch in the Parts list."] = "유닛 프레임: PvP 휘장, 상태 광채, 전투 광채는 부분 목록의 표시 스위치로 보이거나 숨깁니다.", -- draft
 -- stale: ["Use No reskin"] = "스킨 없이 사용", -- draft
+-- stale: ["Weapon Buffs watches that one."] = "그것은 무기 강화가 지켜봅니다.", -- draft
 -- stale: ["What a button shows inside its rim where it has no icon."] = "아이콘이 없을 때 버튼이 테두리 안에 보여 주는 것.", -- draft
 -- stale: ["What a hit takes from your health stays lit a moment, then drains away."] = "타격이 생명력에서 앗아간 부분이 잠깐 빛나다가 빠져나갑니다.", -- draft
 -- stale: ["What an empty bag slot shows inside its rim. Both are chosen with pictures on Windows > Bags. The slots' rim is the Button Border (Oldschool > Borders, every window's)."] = "빈 가방 칸이 테두리 안에 보여 주는 것. 둘 다 창 > 가방에서 그림으로 고릅니다. 칸의 테두리는 버튼 테두리입니다(Oldschool > 테두리, 모든 창 공통).", -- draft
@@ -4235,10 +4530,13 @@ Lang:Add("koKR", {
 -- stale: ["Windows framed in gold, snapped ones sharing one rim; the widget column's rows on gold cards, in motion; new class portraits; the Personal Display in gold and in motion."] = "금테 창, 붙은 창은 테두리 하나를 공유; 위젯 열 줄이 금빛 카드 위에서 움직임; 새 직업 초상화; 개인 화면도 금빛과 움직임.", -- draft
 -- stale: ["With Heal Effects on (Frame Effects > Heals): the light of a heal you cast gathers at your character's middle instead of on the cast bar, and flies from there to the party or raid frame of the one you heal. It follows the display's place and the camera's zoom."] = "치유 효과가 켜져 있으면(창 효과 > 치유): 내가 시전하는 치유의 빛이 시전바 대신 캐릭터 가운데에 모여, 거기서 치유 대상의 파티 또는 공격대 창으로 날아갑니다. 표시기의 위치와 카메라 확대를 따릅니다.", -- draft
 -- stale: ["With a choice of rewards: take the one with the highest item level over what you wear in its slot, among those you can use; when none is better, the one that sells for the most."] = "보상을 고를 때: 쓸 수 있는 것 중 그 부위에 착용한 것보다 아이템 레벨이 가장 높은 것을 고르고, 더 좋은 것이 없으면 가장 비싸게 팔리는 것을 고릅니다.", -- draft
+-- stale: ["Without Questie: quests that had no mark or area on the map and the minimap show now."] = "Questie 없이: 지도와 미니맵에 표시나 구역이 없던 퀘스트가 이제 표시됩니다.", -- draft
 -- stale: ["World Marker: off screen, its arrow rides an oval round the middle of the screen, as the game's own focus marker does."] = "월드 마커: 화면 밖에 있을 때 화살표가 게임 자체 집중 마커처럼 화면 가운데를 둘러싼 타원을 따라 움직입니다.", -- draft
 -- stale: ["World Marker: on a quest it stands on the game's own point, at its real height, even when you look down from a hill."] = "월드 마커: 퀘스트에서는 언덕 위에서 내려다볼 때도 게임 자체 지점의 실제 높이에 표시됩니다.", -- draft
 -- stale: ["Write these lines in the chat instead of showing them on the screen. They show there even while Chat Notices is off."] = "이 줄을 화면에 띄우는 대신 대화에 씁니다. 대화 알림이 꺼져 있어도 그곳에 표시됩니다.", -- draft
 -- stale: ["You are reminded when a line drops below this share of its amount: at 50 %, a line of 20 water reminds you at 9. At a shop it is bought back up to the full amount. The reminder needs Reminders on; the Restock List marks the low lines either way."] = "줄이 자기 수량의 이 비율 아래로 떨어지면 알립니다: 50 %이면 물 20개 줄은 9개에서 알립니다. 상점에서는 전체 수량까지 다시 삽니다. 알림은 알림이 켜져 있어야 하며, 재보충 목록은 어느 쪽이든 부족한 줄을 표시합니다.", -- draft
+-- stale: ["Your Damage"] = "내 피해", -- draft
+-- stale: ["Your Damage Size"] = "내 피해 크기", -- draft
 -- stale: ["Your UI and bars stay. MelloUI's features switch on."] = "UI와 바는 그대로. MelloUI의 기능이 켜집니다.", -- draft
 -- stale: ["Your addons' minimap buttons (Questie and the others that put a round button on the minimap's edge) taken off the minimap and gathered into one more group in the Services row, AddOns: click it for a list of them. A click on an addon there is that addon's own (left, right or middle), and pointing at it shows its own tooltip. Only with Button Layout's Groups. Off: the buttons go back on the minimap."] = "애드온의 미니맵 버튼(Questie처럼 미니맵 가장자리에 둥근 버튼을 다는 것들)을 미니맵에서 떼어 서비스 줄의 그룹 하나, 애드온으로 모읍니다: 누르면 목록이 나옵니다. 거기서 애드온을 누르면 그 애드온 자체의 클릭(왼쪽, 오른쪽, 가운데)이고, 가리키면 그 애드온의 툴팁이 나옵니다. 버튼 배치가 그룹일 때만. 끄기: 버튼이 미니맵으로 돌아갑니다.", -- draft
 -- stale: ["Your aura indicators on the frames. Off: the frames show none."] = "창 위의 내 효과 표시기. 끄기: 창에 아무것도 표시하지 않습니다.", -- draft
@@ -4288,7 +4586,9 @@ Lang:Add("koKR", {
 -- stale: ["Your unit, party and raid frames, the experience bars and the bag bar are MelloUI's own: placed by Edit Layout and your profiles."] = "유닛, 파티, 공격대 프레임과 경험치 바, 가방 바가 MelloUI의 자체 프레임입니다: 레이아웃 편집과 프로필이 배치합니다.", -- draft
 -- stale: ["Your whole setup under one name. Save it, load it, or make it the default for a fresh install."] = "전체 설정을 이름 하나로. 저장하고, 불러오고, 새 설치의 기본값으로 정하세요.", -- draft
 -- stale: ["Zephras Isle on the map, with its airship trails."] = "지도에 Zephras Isle과 비행선 항로가 표시됩니다.", -- draft
+-- stale: ["a buff of this name"] = "이 이름의 강화 효과", -- draft
 -- stale: ["boss and target of target"] = "우두머리와 대상의 대상", -- draft
+-- stale: ["online"] = "접속 중", -- draft
 -- stale: ["the level-up: your XP bar's light and the notice"] = "레벨 상승: 경험치 막대의 빛과 알림", -- draft
 -- stale: ["the level-up: your XP bar's light, the notice and the Level Up Card"] = "레벨 업: 경험치 바의 빛, 알림, 레벨 업 카드", -- draft
 -- stale: ["the nameplates' debuffs"] = "이름표의 약화 효과", -- draft

@@ -3227,6 +3227,19 @@ local function LayLight(b, round, kit)
 	MelloUI.Widgets.HoverLight(b, round and "round" or "square", b, out)
 end
 
+-- (2.1.104; the user: the services "dont respect the shape of the buttons, the highlight is rounded where the icons
+-- are square in oldschool") one of the set's pictures (b.ringedIcon) wears its look's shape: round, or square where
+-- the set showing it frames its buttons square (MelloUI.Icons.Square, Oldschool's, as W.RoundIcon's square mode) --
+-- then laid over the picture itself, drawn RINGED_GROW times the button
+local function RingedLight(b)
+	local of = b.kind or b.group
+	if of and MelloUI.Icons.Square(of.icon) then
+		MelloUI.Widgets.HoverLight(b, "square", b.icon, 0)
+	else
+		LayLight(b, true, false)
+	end
+end
+
 -- A service button's kit rim (round or square), made once each, the icon
 -- fitted into the shown one's opening.
 local function KitRim(b, round)
@@ -3403,7 +3416,7 @@ local function LayoutBar()
 			local w = icon * RINGED_GROW * (b.rimGame and GAME_OPENING or 1)
 			b.icon:SetSize(w, w)
 			MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
-			LayLight(b, true, false)
+			RingedLight(b)
 		else
 			LayLight(b, M.db.roundIcons and true or false, kit)
 		end
@@ -3488,7 +3501,7 @@ local function ApplyIconShape()
 			b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
 			b.icon:SetSize(w, w)
 			MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
-			LayLight(b, true, false)
+			RingedLight(b)
 		else
 			if round then
 				b.icon:AddMaskTexture(b.mask)
@@ -3819,6 +3832,17 @@ end
 MelloUI:On("skin", Perf.Shared("'skin' on the bus: the Services buttons", function()
 	if bar and M.isEnabled then
 		ApplyIconShape()
+	end
+end), M)
+
+-- (2.1.104) a look's icon set switched (the bus's 'icons'): the set pictures' lights in its shape (RingedLight)
+MelloUI:On("icons", Perf.Shared("'icons' on the bus: the Services set pictures' lights", function()
+	if bar and M.isEnabled then
+		for _, b in ipairs(bar.buttons) do
+			if b.ringedIcon then
+				RingedLight(b)
+			end
+		end
 	end
 end), M)
 

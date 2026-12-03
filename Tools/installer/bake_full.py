@@ -50,7 +50,11 @@ Core, Backup and every TOC file of the working tree:
      the user 2026-10-28: "MelloUI Configurator Export is always being
      Prioritized over the Game Edit Mode Export", LayoutFit's ownPlaces) the
      store places of the four Edit Mode frames and Edit Layout's EditMode.*
-     copies KEPT, the window places and QuestTracker.pos as fitted (at the
+     copies KEPT -- but (2.1.107, the user's export of 2026-12-01) a copy
+     that puts its record just where the shipped layout has it
+     (LayoutFit:SameAsLayout) is left out: the layout carries that place,
+     fitted to each screen, and a pinned record no rule or scaled layout of
+     the fitter moves --, the window places and QuestTracker.pos as fitted (at the
      design size: the snapshot's own unless one leaves the screen), the
      tracker's and Quest List's sizes as fitted; layoutFitFor NOT baked;
      (el-11) the screen the places were made on, UIModifications.placesFor,
@@ -199,6 +203,15 @@ FULL_DROP = ["VoiceOver.collectLines", "CharacterPanel.slotBorder", "BackpackPan
              # (2.1.62, the race bar in rows: the one Race Bar Shows of before, read once at the login into the new
              # choice and its ticks -- LOGIN_STEPS, below -- and not read again)
              "Meter.metric"]
+# (2.1.107, the user's export of 2026-12-01) A player's own picks: what the string's maker chose for their own
+# character, never the look -- shipped, every player who takes the Full experience would get it. Dropped as
+# FULL_DROP's are: Full leaves each at its default.
+FULL_OWN = ["Widgets.buffNames",    # Buffs By Name: the maker's own scrolls, elixirs and oils to be reminded of
+            "RolePicker.remember",  # Role On Entering: the maker's own role, taken at every dungeon with no picker
+            # (the user, 2026-12-01, asked whether these ship on for every player: "Leave them out") Loot All Key
+            # -- the module's own switch ("!Name": back at its default, off) and its key, E --, a key taken over;
+            # Discard's Consumables Too and Trade Goods Too, a more eager discard button
+            "!LootAllKey", "LootAllKey.key", "Discard.consumables", "Discard.tradeGoods"]
 # The same for entries inside a table setting: {setting: the entry keys' pattern}, those entries taken out of the
 # bake's copy (a player's own saved copy keeps them). (1.2.4, fr-02: the party's own spell groups and their marks,
 # gparty@<spec>, are no longer read by the frames)
@@ -370,9 +383,15 @@ end
 
 function DropFull(list)
     for _, spec in ipairs(list) do
+        local flag = spec:match("^!(.+)$")
         local name, key = spec:match("^([^.]+)%.(.+)$")
+        if flag then
+            -- (2.1.107, FULL_OWN) "!Name": the module's own switch back at its default (no flag saved)
+            if M.modules[flag] and type(M.db.enabled) == "table" then
+                M.db.enabled[flag] = nil
+            end
         -- (a module of a feature addon the world leaves out, bakeworld's FULL_WITHOUT: Oldschool's panels, not baked)
-        if M.modules[name] then
+        elseif M.modules[name] then
             M:GetModuleDB(name)[key] = M.modules[name].defaults[key]
         end
     end
@@ -410,6 +429,20 @@ function DesignPlaces(info, sw, sh, placesFor)
     -- (LayoutFit's F0s), so this fit never moves them for it
     inputs.placesFor = nil
     inputs.sideForm = true   -- (2.1.0, el-15: own elements' old forms in the side form, the same spot)
+    -- (2.1.107, the user's export of 2026-12-01: 23 of Edit Layout's EditMode.* copies) A copy that puts its record
+    -- just where the shipped layout has it says nothing the layout does not, but it pins the record: no rule and no
+    -- scaled layout of the fitter moves a pinned piece, so a profile shipped with them fits no other screen. Those
+    -- are left out -- the layout carries the place, fitted to each screen; a copy that differs from the layout, or
+    -- one the fitter has no size for, stays (1.2.4: MelloUI's place wins)
+    local um0 = M:GetModuleDB("UIModifications")
+    local same, other = LF:SameAsLayout(info, W, H, inputs)
+    COPIES = { same = {}, other = {} }
+    for _, key in ipairs(same) do
+        COPIES.same[#COPIES.same + 1] = key
+        if type(um0.positions) == "table" then um0.positions[key] = nil end
+        inputs.positions[key] = nil
+    end
+    for _, o in ipairs(other) do COPIES.other[#COPIES.other + 1] = { key = o[1], why = o[2] } end
     local fitted, places, report = LF:Fit(info, W, H, inputs, { screenW = sw, screenH = sh })
     if not fitted or not report.pass then
         -- what failed, named (the checks' lists and the unsolved flags)
@@ -442,7 +475,7 @@ function DesignPlaces(info, sw, sh, placesFor)
     -- places.layoutFitFor: one machine's fact, never baked
     STORE_FITTED = Store()
     return { W = W, H = H, verdict = report.verdict, layoutName = report.layoutName, places = places, inputs = inputs,
-        eye = report.eye }
+        eye = report.eye, copies = COPIES }
 end
 
 function DropPlaces(list)
@@ -585,8 +618,16 @@ LOGIN_STEPS |= {m + "." + k for m in ("BackpackPanel", "Tweaks") for k in ("qual
 # new choice and its ticks by the meter's own step, MeterBar.lua's Bar.Migrate -- a saved Damage or Healing becomes
 # Your Pick with that row)
 LOGIN_STEPS |= {"Meter.raceShows", "Meter.raceDps", "Meter.raceHps"}
+# (2.1.107, the user's export of 2026-12-01) Out Of Range Opacity's one-time step (MelloUI_GroupFrames' OnEnable, 2.1.0:
+# 45 % -> 40 %, "the old default, stored with the rest, becomes the new one"): a share string never carries the step's
+# own mark (a keep key), so its 0.45 is read as that old default and ships as the default
+LOGIN_STEPS |= {"GroupFrames.rangeAlpha"}
 # store entries the login takes out (0.16.0: VoiceOver's OnInit forgets the old overlay's place)
 LOGIN_DROPS = {"voiceOverlay"}
+# (2.1.107) an export's record of the Edit Mode layout it was made on (2.1.46, Core's RecordEditMode: kind, name -- a
+# character's own --, share string, revision). The shipped profile carries none: its layout is
+# Media/EditModeLayout.lua, fitted to each screen by the installer (Core/Config.lua: a profile without a record)
+EM_RECORD = {"UIModifications.emKind", "UIModifications.emName", "UIModifications.emText", "UIModifications.emRev"}
 
 
 def raw_modules(snapshot):
@@ -762,7 +803,7 @@ def bake(snapshot=SNAP, tries=5, wait=60, log=print, places_for=None):
     wanted = {spec["fn"]: spec["file"] for spec in MOVES.values() if spec["fn"]}
     migrated = sorted(B.py(lua, g.MovePlaces(B.to_lua(lua, wanted))).values())
     stages = check_moves(mods, B.py(lua, g.STORE_SAVED), B.py(lua, g.STORE_LOGIN), B.py(lua, g.STORE_MOVED))
-    g.DropFull(B.to_lua(lua, FULL_DROP))
+    g.DropFull(B.to_lua(lua, FULL_DROP + FULL_OWN))
     g.DropIn(B.to_lua(lua, FULL_DROP_IN))
     if lua.eval('rawget(MelloUI, "LayoutFit")') is None:
         loadf = lua.eval(B.LOADF)
@@ -799,7 +840,7 @@ def bake(snapshot=SNAP, tries=5, wait=60, log=print, places_for=None):
             continue
         (dropped if (m != "!" and extra_personal(m, k)) else kept).append((m, k, v))
     gw = with_lua.globals()
-    gw.DropFull(B.to_lua(with_lua, FULL_DROP))
+    gw.DropFull(B.to_lua(with_lua, FULL_DROP + FULL_OWN))
     for m, k, v in B.entries(gw.Save()):
         if not is_own(own, m, k):
             continue
@@ -827,11 +868,15 @@ def bake(snapshot=SNAP, tries=5, wait=60, log=print, places_for=None):
                       "when": MOVES[k]["when"] if k in MOVES else "the login (dropped)"}
                   for k, v in sorted(stages.items())},
         "migrationChanges": diff(g.TEXT_LOGIN, g.TEXT_MIGRATED),
-        "fullDrop": FULL_DROP,
+        "fullDrop": FULL_DROP + FULL_OWN,
         "fullDropIn": FULL_DROP_IN,
         "fit": {"W": fit_py["W"], "H": fit_py["H"], "verdict": fit_py["verdict"], "layoutName": fit_py["layoutName"],
                 "places": fit_py["places"], "eye": [str(v) for v in (fit_py.get("eye") or {}).values()],
-                "inputs": fit_py["inputs"]},
+                "inputs": fit_py["inputs"],
+                # (2.1.107) Edit Layout's copies the layout itself carries (left out), and those that stay
+                "copiesLeftOut": sorted(str(v) for v in ((fit_py.get("copies") or {}).get("same") or {}).values()),
+                "copiesKept": sorted((str(v["key"]), str(v["why"]))
+                                     for v in ((fit_py.get("copies") or {}).get("other") or {}).values())},
         "extraPersonalDropped": [m + "." + k + "=" + v for m, k, v in dropped],
         "skinLeftOut": sorted(set(skin)),
         "featureCarried": [key_of(m, k) for m, k, v in carried],
@@ -1129,7 +1174,11 @@ def account(text, full, report, lua, checks, carried=None):
             if out[key] == value:
                 res["same"].append(key)
             elif key in FITTED:
-                res["changed"].append((key, "fitted to the design size (the installer fits it again to each screen)"))
+                why = "fitted to the design size (the installer fits it again to each screen)"
+                left = (report.get("fit") or {}).get("copiesLeftOut") or []
+                if key == "UIModifications.positions" and left:
+                    why += "; %d of Edit Layout's copies left out, their places the shipped layout's own" % len(left)
+                res["changed"].append((key, why))
             elif key in FULL_DROP_IN:
                 res["changed"].append((key, "its entries matching %s left out: kept-but-unread legacy the current code "
                                             "no longer reads (FULL_DROP_IN)" % FULL_DROP_IN[key]))
@@ -1150,12 +1199,17 @@ def account(text, full, report, lua, checks, carried=None):
             why = "a one-time mark (the bake's own rule): never shipped"
         elif key in FULL_DROP:
             why = "kept-but-unread legacy: an old key the current code no longer reads (FULL_DROP)"
+        elif key in FULL_OWN:
+            why = "the maker's own pick, never the look: Full leaves it at its default (FULL_OWN)"
         elif key in skin or key in SKIN_KEYS:
             why = "the skin: the installer's Skin step sets it over the one profile (SKIN_KEYS)"
         elif (not registered(name) or is_own(feature_own(), *split_key(key))) and key not in feature:
             why = "%s's, equal to its default with it loaded (read with it loaded)" % ", ".join(B.FULL_WITHOUT)
         elif key in login or key in LOGIN_STEPS or key in [k for spec in MOVES.values() for k in spec["old"]]:
             why = "taken out by a login step of the current code (a merge or a move)"
+        elif key in EM_RECORD:
+            why = ("the export's record of its Edit Mode layout: the shipped profile carries none (its layout is "
+                   "Media/EditModeLayout.lua, fitted to each screen)")
         else:
             res["unexplained"].append(key)
             continue
@@ -1303,6 +1357,11 @@ def main():
     print("fit at %.2f x %.2f: %s (%s)" % (report["fit"]["W"], report["fit"]["H"], report["fit"]["verdict"], report["fit"]["layoutName"]))
     for t in report["fit"]["eye"]:
         print("  the user's eye:", t)
+    if report["fit"].get("copiesLeftOut") or report["fit"].get("copiesKept"):
+        print("Edit Layout's copies of layout places: %d left out (the shipped layout has the same place, fitted to each "
+              "screen): %s" % (len(report["fit"]["copiesLeftOut"]), " ".join(report["fit"]["copiesLeftOut"])))
+        for key, why in report["fit"].get("copiesKept") or []:
+            print("  kept  %s: %s" % (key, why))
     print("extra personal dropped:", report["extraPersonalDropped"])
     print("%s's own, read with it loaded: %d entries; the skin left out: %s" % (
         ", ".join(B.FULL_WITHOUT), len(report["featureCarried"]), report["skinLeftOut"]))

@@ -356,15 +356,75 @@ local function ClassOk(mask, mine)
 	return bit.band(mask, mine) ~= 0
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.108; Jin on Discord, 2026-12-01: "When getting Raegens Economy i still get the need Flash Powder popups despite
+-- not needing any flash powder anymore for Vanish") Forever's Legacy talent Reagent Economy -- "Your class abilities no
+-- longer require reagents purchaseable from vendors": spell 1225503 in the client's own tables (its class auras
+-- 1262636 .. 1262662 take the reagents off the class's spells). While the character has it the class reagents (REAGENTS,
+-- every one a vendor's) are no lines to count or remind of. Known three ways, the first that answers yes: a spell of
+-- yours (the game's known-spell reads), an aura on you, or a node of a Legacy tree with a rank bought whose definition
+-- is that spell (C_Traits, as the game's own Legacy window reads its trees). Read once and kept until the spells or
+-- the traits change (SPELLS_CHANGED, TRAIT_CONFIG_UPDATED: M.EconomyAgain); every answer through pcall, a secret one
+-- is no answer.
+--------------------------------------------------------------------------------
+-- (fields of the module: this file is at Lua's 200 locals)
+M.Economy = { spell = 1225503, known = nil, EVENTS = { "SPELLS_CHANGED", "TRAIT_CONFIG_UPDATED" } }
+
+function M.Economy.ByTrait()
+	local T, K = rawget(_G, "C_Traits"), rawget(_G, "Constants")
+	local consts = type(K) == "table" and K.LegacyConsts
+	if type(T) ~= "table" or type(consts) ~= "table" then
+		return false
+	end
+	for _, name in ipairs({ "LEGACY_TREE_PROFESSIONS_ID", "LEGACY_TREE_ADVENTURE_ID", "LEGACY_TREE_PROGRESSION_ID" }) do
+		local tree = Num(consts[name])
+		local config = tree and Num((Ask(T.GetConfigIDByTreeID, tree)))
+		local nodes = config and Ask(T.GetTreeNodes, tree)
+		for _, node in ipairs(type(nodes) == "table" and nodes or {}) do
+			local info = Ask(T.GetNodeInfo, config, node)
+			local rank = type(info) == "table" and Num(info.activeRank)
+			local entry = rank and rank > 0 and type(info.activeEntry) == "table" and Num(info.activeEntry.entryID)
+			local e = entry and Ask(T.GetEntryInfo, config, entry)
+			local def = type(e) == "table" and Num(e.definitionID) and Ask(T.GetDefinitionInfo, e.definitionID)
+			if type(def) == "table" and Num(def.spellID) == M.Economy.spell then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function M.Economy.Free()
+	if M.Economy.known ~= nil then
+		return M.Economy.known
+	end
+	-- (a class with no reagents of its own has none to spare: nothing asked)
+	local class = PlayerClass()
+	if not (class and REAGENTS[class]) then
+		M.Economy.known = false
+		return false
+	end
+	local id = M.Economy.spell
+	local book, auras = rawget(_G, "C_SpellBook"), rawget(_G, "C_UnitAuras")
+	-- (Plain: a secret answer is no answer -- never compared)
+	local known = Plain((Ask(rawget(_G, "IsPlayerSpell"), id))) == true
+		or Plain((Ask(rawget(_G, "IsSpellKnown"), id))) == true
+		or (type(book) == "table" and Plain((Ask(book.IsSpellKnown, id))) == true)
+		or (type(auras) == "table" and type(Plain((Ask(auras.GetPlayerAuraBySpellID, id)))) == "table")
+		or M.Economy.ByTrait()
+	M.Economy.known = known and true or false
+	return M.Economy.known
+end
+
 -- a line counts at this level (a reagent only in its levels; 2.1.18: an item of the kinds from the level it is used
--- at -- the catalogue lists the next ones up)
+-- at -- the catalogue lists the next ones up); (2.1.108) a class reagent never while Reagent Economy spares it
 local function Active(key, level)
 	local w = type(key) == "number" and WINDOW[key]
 	if not w then
 		local need = type(key) == "number" and Families().level[key]
 		return not (need and need > level)
 	end
-	return level >= w[1] and (w[2] == nil or level <= w[2])
+	return level >= w[1] and (w[2] == nil or level <= w[2]) and not M.Economy.Free()
 end
 
 -- the names of the shipped vendor rows (a shop seen with one of them
@@ -2242,6 +2302,9 @@ local function HaveText(i)
 		if w and Level() < w[1] then
 			return "from level " .. w[1]
 		end
+		if w and M.Economy.Free() then
+			return "not needed"   -- (2.1.108: Reagent Economy spares the class's reagents)
+		end
 		local need = type(key) == "number" and Families().level[key]
 		if need and need > Level() then
 			return "from level " .. need
@@ -3111,7 +3174,14 @@ local function Listen()
 		f:UnregisterEvent("PLAYER_LEVEL_UP")
 		f:UnregisterEvent("PLAYER_REGEN_ENABLED")
 		f:UnregisterEvent("PLAYER_EQUIPMENT_CHANGED")
+		for _, event in ipairs(M.Economy.EVENTS) do
+			pcall(f.UnregisterEvent, f, event)
+		end
 		return
+	end
+	-- (2.1.108: Reagent Economy bought or reset -- a client without one of these events refuses it: never an error)
+	for _, event in ipairs(M.Economy.EVENTS) do
+		pcall(f.RegisterEvent, f, event)
 	end
 	EnsureList()
 	if list.n > 0 then
@@ -3132,6 +3202,13 @@ end
 local function OnEvent(_, event, arg1)
 	if event == "BAG_UPDATE_DELAYED" then
 		Dirty()
+	elseif event == "SPELLS_CHANGED" or event == "TRAIT_CONFIG_UPDATED" then
+		-- (2.1.108) Reagent Economy asked again; counted again only when the answer turned
+		local was = M.Economy.known
+		M.Economy.known = nil
+		if was ~= nil and M.Economy.Free() ~= was then
+			Dirty()
+		end
 	elseif event == "MERCHANT_SHOW" then
 		shop.open, shop.snoozed, shop.done, shop.learned = true, false, false, false
 		shop.toldNot = false   -- (2.1.51) Pick.TellNotOffered: once a visit

@@ -33,6 +33,9 @@
 --                                      module builds (0.20.0)
 --   W.CanvasHeight(canvas, height)     that row's new height: what it holds
 --                                      grew or shrank (2.1.13)
+--   W.SpellList(canvas, spec)          spells typed by name or spell ID: the
+--                                      box, Add, a row each with Remove;
+--                                      W.SpellTyped(typed) -> name, id (2.1.105)
 --   W.OrderList(parent, width, spec)   rows put in order by dragging them,
 --                                      ticks, lines and groups (0.20.4)
 --   W.OrderListHeight(rows)            the height of an order list of so many
@@ -118,6 +121,10 @@
 local ADDON_NAME, ns = ...
 local MelloUI = ns.MelloUI
 local Perf = MelloUI.Perf:Scope("Widgets")
+-- (2.1.81) a control made inside a game window that the Gamepad UI's navigation has open (Discard's button on the loot
+-- window, made at the window's show) is made by Core's maker: the game's own CreateFrame there walks that window in
+-- MelloUI's run (Core.lua, Safe.CreateFrame). Everywhere else it is the game's call
+local CreateFrame = MelloUI.Safe.CreateFrame or CreateFrame
 local Shared = Perf.Shared
 local C_Timer = Perf.C_Timer   -- (a flash's hold: W.Flash)
 local Secret = MelloUI.Safe.IsSecret   -- (Core.lua's, one set for the addon)
@@ -240,6 +247,7 @@ do
 		main = setmetatable({}, weak),       -- [region] = { key, how, alpha }: fill, vertex, text
 		backdrop = setmetatable({}, weak),   -- [frame] = { key, how, alpha }
 		border = setmetatable({}, weak),
+		shadow = setmetatable({}, weak),     -- (2.1.98) a text's shadow (the map's names' halo)
 	}
 	local paintedFrom, listening = nil, false
 	local paintedDim = 0   -- (1.2.4) Dark Mode's dim painted last (Look.DimStamp)
@@ -275,7 +283,7 @@ do
 	end
 
 	local function Apply(region, key, how, alpha, e)
-		local c = Colours(how == "text", region)[key]
+		local c = Colours(how == "text" or how == "shadow", region)[key]
 		if not c then
 			return
 		end
@@ -313,6 +321,8 @@ do
 			region:SetBackdropBorderColor(c[1], c[2], c[3], alpha)
 		elseif how == "swipe" then
 			region:SetSwipeColor(c[1], c[2], c[3], alpha)   -- (a Cooldown's swipe: the widget column's ring)
+		elseif how == "shadow" then
+			region:SetShadowColor(c[1], c[2], c[3], alpha)   -- (2.1.98: a text's shadow, its offset the caller's)
 		end
 	end
 
@@ -437,6 +447,7 @@ do
 	local MAX_MASKS = 3
 	local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 	local soft = setmetatable({}, { __mode = "k" })   -- [bar] = its mask
+	local softMask = setmetatable({}, { __mode = "k" })   -- [mask] = true: a soft-ends mask (W.IsSoftMask)
 	local wearing = setmetatable({}, { __mode = "k" })   -- [texture] = the mask it wears of its bar's
 	local own = setmetatable({}, { __mode = "k" })   -- [texture] = true: dimmed by a W.SoftMask of its own
 
@@ -453,6 +464,11 @@ do
 			pcall(tex.RemoveMaskTexture, tex, worn)
 			wearing[tex] = nil
 		end
+	end
+
+	-- (2.1.92) whether a mask is a soft-ends mask of W.SoftEnds' (a bar's own masks told from the game's)
+	function W.IsSoftMask(mask)
+		return softMask[mask] == true
 	end
 
 	function W.SoftEndsOwn(tex, on)
@@ -481,14 +497,18 @@ do
 		if worn or own[tex] or type(tex.AddMaskTexture) ~= "function" then
 			return worn
 		end
+		-- (2.1.92; the user's login: "Texture:AddMaskTexture(): Texture already has the maximum number of mask textures
+		-- (3)" in the game's PartyMemberFrame Setup, which adds its own mask again at every show of its party frame) the
+		-- last of a fill's three mask slots is never taken: it stays free for the game's own
 		local okN, n = pcall(tex.GetNumMaskTextures, tex)
-		if not (okN and type(n) == "number") or n >= MAX_MASKS then
+		if not (okN and type(n) == "number") or n >= MAX_MASKS - 1 then
 			return nil
 		end
 		local mask = soft[bar]
 		if not mask then
 			mask = W.SoftMask(bar:CreateMaskTexture(), bar)
 			soft[bar] = mask
+			softMask[mask] = true
 		end
 		tex:AddMaskTexture(mask)
 		wearing[tex] = mask
@@ -991,16 +1011,25 @@ do
 		end
 	end
 
+	-- (2.1.84; the user's pick A of the look cleanup sketch, 2026-11-24) opts.quiet: a section inside a block that has
+	-- a head of its own (a designer's frame or part): a small gold label W.QUIET_HEIGHT high, no rule -- the block's
+	-- head carries the one line (header.quiet; no `line`, no `lineParts`)
+	W.QUIET_HEIGHT = 20
 	function W.Header(parent, y, text, opts)
 		opts = opts or NO_OPTS
 		local inset = opts.inset or 0
 		local h = CreateFrame("Frame", nil, parent)
-		h:SetHeight(W.HEADER_HEIGHT)
+		h:SetHeight(opts.quiet and W.QUIET_HEIGHT or W.HEADER_HEIGHT)
 		h:SetPoint("TOPLEFT", inset, -(y or 0))
 		h:SetPoint("RIGHT", parent, "RIGHT", -inset, 0)
 		h:EnableMouse(false)
-		h.label = W.Text(h, "GameFontNormal", W.Tr(text), "selectedTrim")
+		h.label = W.Text(h, opts.quiet and "GameFontHighlightSmall" or "GameFontNormal", W.Tr(text), "selectedTrim")
 		h.label:SetWordWrap(false)
+		if opts.quiet then
+			h.label:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", opts.x or HEADER_X, 3)
+			h.quiet = true
+			return h
+		end
 		h.label:SetPoint("LEFT", h, "LEFT", opts.x or HEADER_X, 0)
 		-- the line's span (an empty region), the diamond on its middle, a half each side of it
 		h.line = h:CreateTexture(nil, "ARTWORK")
@@ -1093,6 +1122,28 @@ function W.ShowTooltip(owner, title, body, line, anchor)
 		GameTooltip:AddLine(W.Tr(body), text[1], text[2], text[3], true)
 	end
 	GameTooltip:Show()
+end
+
+-- (2.1.114; the user: Which Enchants' list "should show its tooltip for people to know what they are") the game's own
+-- tooltip on `owner`: a spell's by its ID, an item's by its ID, or a link's -- the first one given. False when the game
+-- shows none for it (the tooltip hidden again: never an empty one)
+function W.ShowGameTooltip(owner, spell, item, link, anchor)
+	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	local ok = false
+	if spell then
+		ok = pcall(GameTooltip.SetSpellByID, GameTooltip, spell)
+	elseif item then
+		ok = pcall(GameTooltip.SetItemByID, GameTooltip, item)
+			or pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. item)
+	elseif link then
+		ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link)
+	end
+	if ok then
+		GameTooltip:Show()
+	else
+		GameTooltip:Hide()
+	end
+	return ok
 end
 
 -- The handlers every row and control shares (user, 2026-09-24: a page of two
@@ -1547,7 +1598,9 @@ end
 --                          named from it; a list open on the old one closes
 --   box.Text, box.melloGet / melloSet / melloValues
 -- The list (the flyout's list mode): a row per entry, LIST_ROW_H high, the
--- chosen one marked in gold, a row's tooltip its entry's; a click on a row
+-- chosen one marked in gold, a row's tooltip its entry's (`tooltip`: its own
+-- text; or, 2.1.114, the game's tooltip of what the entry is: `tipSpell` a
+-- spell's ID, `tipItem` an item's, `tipLink` a link); a click on a row
 -- sets it and closes the list. An entry with `heading = true` (2.1.45, the
 -- Your Sounds lists) is a group's title, no choice: its label small, gold
 -- and in capitals with a rule after it, never lit or picked. A long list (user, 2026-09-26: "the list
@@ -2370,7 +2423,9 @@ end
 -- owner's padding: the tabs' gaps jumped).
 --   W.FlatTab(tab, skin) -> tab   once per tab; then
 --   tab:SetSelected(on)   the selected look; the selected tab disabled, as the game's select makes it (a click on it
---                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one
+--                         does nothing), its tooltip hidden; then tab.melloOnSelect(tab), when its owner set one.
+--                         tab.melloStayEnabled (2.1.101): it stays clickable while selected (a tab that opens a list
+--                         of its own: the Fight History's More)
 --   W.TabFit(tab, pad) -> width   the tab as wide as its label and `pad` at each side (the configurator's row)
 --   tab.melloLine (the line), tab.melloGlow (its light: a Shade band, made at the tab's first select)
 --------------------------------------------------------------------------------
@@ -2474,7 +2529,7 @@ do
 	local function TabSetSelected(tab, on)
 		on = on and true or false
 		tabOn[tab] = on or nil
-		tab:SetEnabled(not on)
+		tab:SetEnabled(not on or rawget(tab, "melloStayEnabled") == true)
 		if on and GameTooltip:GetOwner() == tab then
 			GameTooltip:Hide()
 		end
@@ -3891,7 +3946,23 @@ do
 		end
 		b.square = square or nil
 		W.HoverLight(b, square and "square" or "round")
+		-- (2.1.104; the user: "Square shapped reminders like the mail etc have a round glow and mouseover
+		-- highlight") the glow tied to it (W.ShapeGlow) takes its shape too
+		local g = b.shapeGlow
+		if g and g.SetShape then
+			g:SetShape(square and "square" or "round")
+		end
 		return true
+	end
+
+	-- (2.1.104) W.ShapeGlow(b, glow) -> glow: a MelloUI.Shade:Glow round the round icon `b` takes b's shape -- square
+	-- while b wears a look's square frame (b.square), round again with it
+	function W.ShapeGlow(b, glow)
+		if type(b) == "table" and type(glow) == "table" and glow.SetShape then
+			b.shapeGlow = glow
+			glow:SetShape(b.square and "square" or "round")
+		end
+		return glow
 	end
 
 	local function SetIcon(b, texture)
@@ -4068,14 +4139,21 @@ end
 -- Slider, a `border` track, a `trim` thumb, its value in rows (step 1). The
 -- caller places it, sets its range and its OnValueChanged, and may size the
 -- thumb (bar.thumb) to the share of the list in view.
---   W.ThinScrollBar(parent, width) -> bar
+--   W.ThinScrollBar(parent, width[, grab]) -> bar
+-- (2.1.89; a player on Discord, of the Quest Tracker's: "could you make scroll bar ... clickable? So far it's
+-- decorative") `grab`: the strip that takes the mouse, wider than the bar drawn -- a bar of 3 or 4 px is hard to
+-- hit; the bar's hit rect grown to it, half on each side. None: the bar's own width, as before.
 --------------------------------------------------------------------------------
 
-function W.ThinScrollBar(parent, width)
+function W.ThinScrollBar(parent, width, grab)
 	local bar = CreateFrame("Slider", nil, parent)
 	bar:SetOrientation("VERTICAL")
 	bar:SetWidth(width)
 	bar:EnableMouseWheel(false)
+	if grab and grab > width and bar.SetHitRectInsets then
+		local pad = (grab - width) / 2
+		bar:SetHitRectInsets(-pad, -pad, 0, 0)
+	end
 	local track = W.Solid(bar, "BACKGROUND", "border", 1)
 	track:SetAllPoints(bar)
 	local thumb = bar:CreateTexture(nil, "ARTWORK")
@@ -5357,6 +5435,14 @@ function W.Row(parent, y, height, label, hint, desc, opts)
 	if opts.gate then
 		W.Gate(row, opts.gate, opts)
 	end
+	-- (2.1.104; Which Tracking's names all but unseen on the Oldschool parchment) a row a module builds on one of the
+	-- configurator's canvases (Which Buffs, Which Tracking, Tracked Spells ...), then or later: in ink as
+	-- the configurator's own rows are -- its CONFIG.Paper, handed to the canvas on a parchment page (W.CanvasRow's
+	-- opts.paper)
+	local paper = type(parent) == "table" and rawget(parent, "melloPaperRow")
+	if paper then
+		paper(row)
+	end
 	return row
 end
 
@@ -5546,6 +5632,8 @@ do
 		canvas:SetAllPoints(row)
 		canvas.Refresh = NoRefresh
 		canvas.melloRow = row
+		canvas.melloPaperRow = opts.paper   -- (2.1.104: its rows in ink on the parchment, W.Row)
+		canvas.melloNew = new   -- (2.1.105: the update it came with, for a row of its own to wear the tag: W.SpellList)
 		local width = Num(parent:GetWidth())
 		width = (width and width > 0 and width or 700) - 2 * (opts.inset or 0)
 		local ok, err = pcall(build, canvas, width)
@@ -5569,6 +5657,140 @@ do
 		if row.melloOnHeight then
 			row.melloOnHeight(row, height)
 		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.105) Spells a player types (Personal Display's Track By Name, the Tracking reminder's Add By Name; the user: "we
+-- need a option for people to manually type either the name or Spell ID"): a box to type a spell's name or its spell
+-- ID with an Add button, a row per spell under it -- its picture, its name, Remove. One for every such list.
+--   W.SpellTyped(typed) -> name, id   a typed spell as the game names it: a spell ID its spell's name (nil when the game
+--                                      knows no spell of that ID) and the ID; a name as typed (trimmed), its ID when
+--                                      the game finds the spell by that name (one the character knows)
+--   W.SpellList(canvas, spec)          the box at spec.top (default 0), the rows under it, the canvas row's height with
+--                                      them (W.CanvasHeight); canvas:LaySpells() lays the rows again
+--     spec.label, spec.tip             the box's row: its label and its line
+--     spec.hint, spec.add, spec.remove the box's grey hint, the two buttons' words; spec.rowTip each spell row's line
+--                                      (English, through W.Tr)
+--     spec.names() -> { name, ... }    the spells now
+--     spec.added(typed) -> true        a typed text taken (false: nothing to add -- empty, unknown, there already;
+--                                      2.1.106: false and a line saying why, shown in place of spec.tip until the
+--                                      box's text changes)
+--     spec.removed(i)                  the i-th taken out
+--     spec.icon(name, i) -> texture    its picture; spec.height() -> the canvas's whole height now
+--     spec.rowTipOf(name, i) -> text   (2.1.106) a row's own line in place of spec.rowTip (as shown: translated by
+--                                      the caller)
+--     spec.rowMore(row, name, i)       (2.1.106) a row laid: a control of the caller's own on it, made once and kept
+--                                      on the row (row.index its place now, row.remove its Remove button)
+--------------------------------------------------------------------------------
+do
+	local SPELL_ICON = 18
+	local Text = MelloUI.Safe.Text
+
+	function W.SpellTyped(typed)
+		typed = type(typed) == "string" and typed:gsub("^%s+", ""):gsub("%s+$", "") or ""
+		if typed == "" then
+			return nil
+		end
+		local api = rawget(_G, "C_Spell")
+		local id = tonumber(typed)
+		if id then
+			local ok, name = false, nil
+			if api and api.GetSpellName then
+				ok, name = pcall(api.GetSpellName, id)
+			end
+			name = ok and Text(name) or nil
+			return (name and name ~= "") and name or nil, id
+		end
+		if api and api.GetSpellInfo then
+			local ok, info = pcall(api.GetSpellInfo, typed)
+			if ok and type(info) == "table" then
+				local sid = Num(info.spellID)
+				if sid then
+					return Text(info.name) or typed, sid
+				end
+			end
+		end
+		return typed
+	end
+
+	function W.SpellList(canvas, spec)
+		local top = spec.top or 0
+		-- (the box's row wears the canvas's New tag: a canvas row has none of its own, W.CanvasRow)
+		local new = rawget(canvas, "melloNew")
+		local row = W.Row(canvas, top, W.ROW_HEIGHT, spec.label, spec.tip, nil, new and { new = new } or nil)
+		local box = CreateFrame("EditBox", nil, row)
+		box:SetSize(150, 20)
+		box:SetAutoFocus(false)
+		box:SetFontObject("MelloUIFont_GameFontHighlightSmall")
+		box:SetTextInsets(4, 4, 0, 0)
+		box:SetMaxLetters(64)
+		W.FlatField(box)
+		local hint = W.Text(box, "GameFontHighlightSmall", W.Tr(spec.hint), "text")
+		hint:SetPoint("LEFT", box, "LEFT", 4, 0)
+		local add = W.Button(row, W.Tr(spec.add), 56, nil, { height = 20 })
+		add:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+		box:SetPoint("RIGHT", add, "LEFT", -4, 0)
+		local rows = {}
+		local function Lay()
+			local names = spec.names() or NO_OPTS
+			for i, name in ipairs(names) do
+				local r = rows[i]
+				local line = spec.rowTipOf and spec.rowTipOf(name, i) or nil
+				if not r then
+					r = W.Row(canvas, top + i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, line or (spec.rowTip and W.Tr(spec.rowTip)),
+						nil, { indent = SPELL_ICON + 6 })
+					r.icon = W.IconBox(r, SPELL_ICON, nil)
+					r.icon:SetPoint("LEFT", r, "LEFT", 12, 0)
+					r.remove = W.Button(r, W.Tr(spec.remove), 70, nil, { height = 20 })
+					r.remove:SetPoint("RIGHT", r, "RIGHT", -12, 0)
+					r.remove:HookScript("OnClick", function()
+						spec.removed(r.index)
+						canvas:LaySpells()
+					end)
+					rows[i] = r
+				end
+				r.index = i
+				r.label:SetText(name)
+				if line and r.hint then
+					r.hint:SetText(line)
+				end
+				r.icon:SetIcon(spec.icon(name, i))
+				if spec.rowMore then
+					spec.rowMore(r, name, i)
+				end
+				r:Show()
+			end
+			for i = #names + 1, #rows do
+				rows[i]:Hide()
+			end
+			W.CanvasHeight(canvas, spec.height())
+		end
+		local function Add()
+			local taken, why = spec.added(box:GetText())
+			if taken then
+				box:SetText("")
+				box:ClearFocus()
+				Lay()
+			elseif why and row.hint then
+				row.hint:SetText(W.Tr(why))   -- (why not, until the box's text changes)
+				row.said = true
+			end
+		end
+		box:SetScript("OnTextChanged", function(self)
+			hint:SetShown(self:GetText() == "")
+			if row.said then
+				row.said = nil
+				row.hint:SetText(W.Tr(spec.tip))
+			end
+		end)
+		box:SetScript("OnEscapePressed", function(self)
+			self:ClearFocus()
+		end)
+		box:SetScript("OnEnterPressed", Add)
+		add:HookScript("OnClick", Add)
+		canvas.spellBox, canvas.spellRows, canvas.LaySpells = box, rows, Lay
+		Lay()
 	end
 end
 
@@ -6263,6 +6485,9 @@ do
 		local entry = row.entry
 		if entry and entry.tooltip then
 			W.ShowTooltip(row, EntryText(entry), entry.tooltip)
+		elseif entry and (entry.tipSpell or entry.tipItem or entry.tipLink) then
+			-- (2.1.114) an entry that is a spell or an item: the game's own tooltip of it
+			W.ShowGameTooltip(row, entry.tipSpell, entry.tipItem, entry.tipLink)
 		end
 		local box = row.menu and row.menu.box
 		if entry and box and box.melloTry then
@@ -7027,9 +7252,11 @@ end
 --   chips:Select(key)   chips:Selected()   chips:SetState(key, state)
 --   chips:Height()   the height the rows take
 --   chips:Refit()   measured and laid again (a font changed: the Interface text size, a skin), as they are
---   chips:SetFlow(width, wrap)   a row's chips at another width, wrapping there (`wrap`: a narrow column -- the
---     configurator's Parts under a stage beside its rows, layout C) or back in their row; measured and laid again
---   chips.buttons, chips.count, chips.row (a row's W.ScrollRow), chips.wrap
+--   chips:SetFlow(width, wrap, columns)   a row's chips at another width, wrapping there (`wrap`: a narrow column --
+--     the configurator's Parts under a stage beside its rows, layout C) or back in their row; measured and laid
+--     again. `columns` (with `wrap`; 2.1.84): a list -- one chip a line, down that many columns of equal width (a
+--     chip's column width: its melloColW)
+--   chips.buttons, chips.count, chips.row (a row's W.ScrollRow), chips.wrap, chips.columns
 --------------------------------------------------------------------------------
 
 do
@@ -7364,6 +7591,27 @@ do
 			return
 		end
 		local gap = spec.gap or CHIP_GAPS[1]
+		-- (2.1.84, the designers' Parts list: SetFlow's `columns`) a list: one chip a line, down `columns` columns of
+		-- equal width in turn (the first holds the odd one), each chip as wide as its label
+		local cols = chips.columns
+		if cols and room then
+			local per = math.ceil(chips.count / cols)
+			local colW = math.floor(room / cols)
+			for i = 1, chips.count do
+				local b = chips.buttons[i]
+				local w = Fit(b, CHIP_PADS[1])
+				local c, r = math.floor((i - 1) / per), (i - 1) % per
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", chips, "TOPLEFT", c * colW, -(r * (h + gap)))
+				b.melloColW = colW
+				if w > colW then
+					b:SetWidth(colW)
+				end
+			end
+			chips.rows = per
+			chips:SetSize(room, math.max(1, per > 0 and (per * h + (per - 1) * gap) or 0))
+			return
+		end
 		local x, y, rows, widest = 0, 0, 0, 1
 		for i = 1, chips.count do
 			local b = chips.buttons[i]
@@ -7477,9 +7725,10 @@ do
 	end
 
 	-- a row's chips at `width`, wrapping there or in their row (laid with their labels measured anew, as Refit)
-	local function SetFlow(chips, width, wrap)
+	local function SetFlow(chips, width, wrap, columns)
 		chips.spec.width = width
 		chips.wrap = (wrap and chips.row ~= nil) or nil
+		chips.columns = chips.wrap and Num(columns) or nil
 		Refit(chips)
 	end
 
@@ -7522,7 +7771,14 @@ end
 --         taller than its view, following the glide; dragged, the list
 --         follows: rail.bar; Suggestion 1 point 6, the configurator's side
 --         list), tipAnchor (its rows' and results' tooltips; nil:
---         "ANCHOR_RIGHT" -- the configurator's "ANCHOR_LEFT": off its page)
+--         "ANCHOR_RIGHT" -- the configurator's "ANCHOR_LEFT": off its page),
+--         tiles (2.1.84; a gap: the entries a row of icon tiles sharing the
+--         rail's width, that far apart -- each its icon in the middle of a
+--         hairline box, no name on it: its tooltip always names it, with
+--         "New" under the name where a row would wear the tag, and a small
+--         gold dot in the tile's corner; the marker on the chosen tile;
+--         headers and folds are not for it), marks (2.1.84; true: room at each
+--         row's right for a state mark, rail:SetMark)
 --   rail:SetGroups(groups)   groups = { { key, title (nil: no header),
 --                            collapsible, category (true, without a title: a
 --                            category of one page -- its entries drawn as the
@@ -7544,6 +7800,10 @@ end
 --                               same key again does nothing
 --   rail:SetState(key, state)   nil | "off" (icon dimmed, name kept in the
 --                               text colour) | "done" (doneGlyph) | "todo"
+--   rail:SetMark(key, mark)     (spec.marks) nil | "on" (a gold dot) | "some"
+--                               (a gold ring, its left half full) | "off" (a
+--                               quiet ring) at the row's right: what the entry
+--                               leads to is on, partly on, off
 --   rail:Fold(groupKey, folded, instant)
 --   rail:Reveal(key)   unfolds its group and scrolls the row into view AT
 --                      ONCE (a help tip's target); returns the row
@@ -7599,6 +7859,9 @@ local RAIL_TAG_GAP = 3   -- a name to its New tag's plate
 -- a group's header: its emblem's size and place, where its title starts with an emblem and without one (2.1.52: a
 -- category of one page stands in the same places -- the user's pick B of configurator-sidelist-sketch, 2026-11-14)
 Rail.HEAD = { emblem = 18, emblemX = 24, textX = 46, plainX = 26 }
+-- (2.1.84) a row's state mark: its size, its middle inside the row's right edge, the room a row keeps for it; a
+-- tile's New dot: its size and its place inside the tile's top right corner
+Rail.MARK = { size = 7, x = 14, room = 24, dot = 5, dotIn = 4 }
 
 local function IsSelected(row)
 	local rail = railOf[row]
@@ -7628,17 +7891,22 @@ local RailTipEnter = Shared("OnEnter on a NavRail entry (tooltip)", function(row
 		icon:SetHovered(true)
 	end
 	local e = row.entry
-	local clippedName = row.text.IsTruncated and row.text:IsTruncated()
+	local rail = railOf[row]
+	-- (2.1.84: a tile carries no name -- its tooltip always does)
+	local tile = rail and rail.spec.tiles and true or false
+	local clippedName = tile or (row.text.IsTruncated and row.text:IsTruncated())
 	local tip = e and W.Tr(e.tip)
 	if not (clippedName or tip) then
 		return
 	end
 	local P = MelloUI.Look.TipPalette()   -- (the palette's gold and text colour)
 	local gold, text = P.selectedTrim, P.text
-	local rail = railOf[row]
 	GameTooltip:SetOwner(row, rail and rail.spec.tipAnchor or "ANCHOR_RIGHT")
 	if clippedName then
 		GameTooltip:SetText(row.text:GetText(), gold[1], gold[2], gold[3], 1, true)
+		if tile and row.newDot and row.newDot:IsShown() then
+			GameTooltip:AddLine(W.Tr(W.NEW), gold[1], gold[2], gold[3])
+		end
 		if tip then
 			GameTooltip:AddLine(tip, text[1], text[2], text[3], true)
 		end
@@ -7705,6 +7973,42 @@ local function DressHeader(K, h, skin)
 	if rail then
 		rail:Paint()
 	end
+end
+
+-- (2.1.84) a row's state mark (rail:SetMark): two pictures of the icon set tinted by palette key, made with the first
+-- mark the row shows -- the set's ring (its drawn middle) and its disc, whole ("on") or its left half ("some"). (The
+-- Rail's own, not a local: the main chunk is near Lua's 200 locals)
+function Rail.PaintMark(row, state)
+	local m = row.mark
+	if not state then
+		if m then
+			m.ring:Hide()
+			m.disc:Hide()
+		end
+		return
+	end
+	local M = Rail.MARK
+	if not m then
+		m = {}
+		m.ring = row:CreateTexture(nil, "OVERLAY")
+		m.ring:SetSize(M.size, M.size)
+		m.ring:SetPoint("CENTER", row, "RIGHT", -M.x, 0)
+		MelloUI.Icons.Set(m.ring, "pad_circle", 2 * M.size, 0.25, 0.75, 0.25, 0.75)
+		m.disc = row:CreateTexture(nil, "OVERLAY")
+		m.disc:SetPoint("LEFT", m.ring, "LEFT", 0, 0)
+		row.mark = m
+	end
+	if m.state ~= state then
+		m.state = state
+		local half = state == "some"
+		m.disc:SetSize(half and M.size / 2 or M.size, M.size)
+		MelloUI.Icons.Set(m.disc, "badge_disc", M.size, 0, half and 0.5 or 1, 0, 1)
+	end
+	m.ring:SetShown(state ~= "on")
+	m.disc:SetShown(state ~= "off")
+	local key = state == "off" and "mutedText" or "selectedTrim"
+	W.Paint(m.ring, key, "vertex", 1)
+	W.Paint(m.disc, key, "vertex", 1)
 end
 
 local function NewRow(rail)
@@ -7874,10 +8178,12 @@ function Rail:SetGroups(groups)
 		self.groupOf[key] = nil
 	end
 	local n = 0
-	local right = spec.doneGlyph and -24 or -6
+	local tiles = spec.tiles and true or false
+	local kept = spec.doneGlyph or spec.marks   -- (the row's right kept for a done glyph, a state mark)
+	local right = kept and -Rail.MARK.room or -6
 	for gi, g in ipairs(groups) do
 		local gkey = g.key or gi
-		if g.title then
+		if g.title and not tiles then
 			local h = table.remove(self.headerPool) or NewHeader(self)
 			h.key, h.collapsible = gkey, g.collapsible
 			h.text:SetText(W.Tr(g.title))
@@ -7942,7 +8248,11 @@ function Rail:SetGroups(groups)
 					row.icon = spec.iconMaker and spec.iconMaker(row, spec.iconSize, spec.skin)
 						or row:CreateTexture(nil, "ARTWORK")
 					row.icon:SetSize(spec.iconSize, spec.iconSize)
-					row.icon:SetPoint("LEFT", 8, 0)
+					if tiles then
+						row.icon:SetPoint("CENTER", row, "CENTER", 0, 0)
+					else
+						row.icon:SetPoint("LEFT", 8, 0)
+					end
 					if row.icon.EnableMouse then
 						row.icon:EnableMouse(false)
 					end
@@ -7963,9 +8273,28 @@ function Rail:SetGroups(groups)
 			-- keeps its room -- "UI Modifications" whole at the largest Font
 			-- Style), the name cut before it only when it must be
 			local tagged = Shows(e.new)
+			if tiles then
+				-- (2.1.84) a tile: no name on it, its hairline box, a gold dot in its corner for New
+				row.text:Hide()
+				if not row.tileEdges then
+					row.tileEdges = W.HairEdges(row, "ARTWORK")
+				end
+				if tagged and not row.newDot then
+					local M = Rail.MARK
+					row.newDot = row:CreateTexture(nil, "OVERLAY")
+					row.newDot:SetSize(M.dot, M.dot)
+					row.newDot:SetPoint("TOPRIGHT", row, "TOPRIGHT", -M.dotIn, -M.dotIn)
+					MelloUI.Icons.Set(row.newDot, "badge_disc", M.dot)
+					W.Paint(row.newDot, "selectedTrim", "vertex", 1)
+				end
+				if row.newDot then
+					row.newDot:SetShown(tagged)
+				end
+				tagged = false
+			end
 			if tagged and not row.newTag then
 				row.newTag = W.Tag(row, W.NEW, true)
-				row.newTag:SetPoint("RIGHT", row, "RIGHT", (spec.doneGlyph and right or -RAIL_TAG_IN) - TAG_SNUG_X, 0)
+				row.newTag:SetPoint("RIGHT", row, "RIGHT", (kept and right or -RAIL_TAG_IN) - TAG_SNUG_X, 0)
 			end
 			W.TagShown(row.newTag, tagged)
 			if tagged then
@@ -8006,6 +8335,27 @@ function Rail:Layout(instant)
 	end
 	local spec = self.spec
 	local content = self.content
+	if spec.tiles then
+		-- (2.1.84) the tiles: one row, the rail's width shared -- whole units each, what is left between them
+		local n = #self.order
+		local w = n > 0 and math.floor((self.width - (n - 1) * spec.tiles) / n) or self.width
+		local gap = n > 1 and (self.width - n * w) / (n - 1) or 0
+		for i, f in ipairs(self.order) do
+			local x = (i - 1) * (w + gap)
+			f:ClearAllPoints()
+			f:SetPoint("TOPLEFT", content, "TOPLEFT", x, 0)
+			f:SetWidth(w)
+			f:Show()
+			f.y, f.x, f.w = 0, x, w
+		end
+		content:SetHeight(spec.rowHeight)
+		if not self.scroll then
+			self.box:SetHeight(spec.rowHeight + 2 * spec.inset + spec.head)
+		end
+		self:PlaceMarker(true)
+		self:BarRange()
+		return
+	end
 	local y = 0
 	for _, f in ipairs(self.order) do
 		local isRow = f.entry ~= nil
@@ -8089,10 +8439,17 @@ local function MarkRow(rail, row, height, instant)
 		marker:SetHeight(height)
 	end
 	local y = -row.y
-	if instant or not marker:IsShown() then
+	-- (2.1.84: a tile's own place and width; the marker goes there at once -- its glide is the list's, down a column)
+	local tile = rail.spec.tiles and row.x ~= nil
+	local width = tile and row.w or rail.width
+	if rail.markerWidth ~= width then
+		rail.markerWidth = width
+		marker:SetWidth(width)
+	end
+	if instant or tile or not marker:IsShown() then
 		Anim:Stop(marker, "y")
 		marker:ClearAllPoints()
-		marker:SetPoint("TOPLEFT", rail.content, "TOPLEFT", 0, y)
+		marker:SetPoint("TOPLEFT", rail.content, "TOPLEFT", tile and row.x or 0, y)
 		marker:Show()
 	else
 		Anim:To(marker, "y", y, 0.15, "outCubic")
@@ -8136,6 +8493,9 @@ function Rail:Paint()
 		end
 		if row.check then
 			row.check:SetShown(st == "done")
+		end
+		if self.marks or row.mark then
+			Rail.PaintMark(row, self.marks and self.marks[key] or nil)
 		end
 	end
 	for gkey, h in pairs(self.headers) do
@@ -8181,6 +8541,21 @@ function Rail:SetState(key, state)
 	if self.state[key] ~= state then
 		self.state[key] = state
 		self:Paint()
+	end
+end
+
+function Rail:SetMark(key, mark)
+	local marks = self.marks
+	if not marks then
+		marks = {}
+		self.marks = marks
+	end
+	if marks[key] ~= mark then
+		marks[key] = mark
+		local row = self.rows[key]
+		if row then
+			Rail.PaintMark(row, mark)
+		end
 	end
 end
 

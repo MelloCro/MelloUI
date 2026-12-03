@@ -3151,9 +3151,13 @@ local function HopCheck()
 end
 
 local function OnJump()
-	-- (one look C13: the hop is MelloUI's choice -- Hop When You Jump gone; Reduce
-	-- Motion keeps it still, Anim's)
-	if On() then
+	-- (one look C13 made the hop MelloUI's choice, Hop When You Jump gone. 2.1.114, the user, 2026-12-03: "an option
+	-- for the Personal Nameplate, to disable following the players Jump, some people like to have it static, as well
+	-- as the Shield Bar" -- Follow Your Jump, one switch for the bars and the Shield Column, which the hop lifts
+	-- together (Place). Its key is its own: the old "hop" is dropped from every profile, Core.lua's migration.
+	-- Reduce Motion keeps it still as before, Anim's. Its row: Unit & Group Frames > Personal > Behaviour, beside
+	-- Follow Camera Zoom -- the user, the same day: "should not be under animations"; a plain checkbox, no Play)
+	if On() and Db().followJump ~= false then
 		C_Timer.After(T.jumpCheck, HopCheck)
 	end
 end
@@ -4608,69 +4612,13 @@ end
 -- alpha (HoldFadeOutAnim: 1 for a second, then out; a landed cast's FadeOutAnim the same), which the engine lays over
 -- the alpha set, past the post-hook: its fades stopped as the game plays them (once a cast's end, counted). The cut
 -- plays on the display's own bar (CastFX)
-local GameCast = { hooked = false, held = false, writing = false, FADES = { "HoldFadeOutAnim", "FadeOutAnim" } }
-
-function GameCast.OnAlpha(bar, alpha)
-	if not GameCast.held or GameCast.writing or (not Secret(alpha) and alpha == 0) then
-		return
+-- (2.1.95) the hold itself is one system with Unit Frames' detached target cast bar: MelloUI.CastHold
+-- (Modules/CastBars.lua), lifted from here as it was
+local function HoldGameCast(on)
+	local hold = MelloUI.CastHold
+	if hold then
+		hold.Hold(rawget(_G, "PlayerCastingBarFrame"), on, "PersonalDisplay: the game's cast bar", StillCasting)
 	end
-	GameCast.writing = true
-	bar:SetAlpha(0)
-	GameCast.writing = false
-	MelloUI.Perf.WriteBack("PersonalDisplay: the game's cast bar")
-end
-
-function GameCast.OnFade(anim)
-	if GameCast.held then
-		anim:Stop()
-		MelloUI.Perf.WriteBack("PersonalDisplay: the game's cast bar fade")
-	end
-end
-
--- the bar's own fades (its animation groups, read raw)
-function GameCast.Fades(bar)
-	local out = {}
-	for _, key in ipairs(GameCast.FADES) do
-		local anim = rawget(bar, key)
-		if type(anim) == "table" and type(anim.Play) == "function" then
-			out[#out + 1] = anim
-		end
-	end
-	return out
-end
-
-function GameCast.Hold(on)
-	local bar = rawget(_G, "PlayerCastingBarFrame")
-	if type(bar) ~= "table" or type(bar.SetAlpha) ~= "function" then
-		return
-	end
-	on = on and true or false
-	if on == GameCast.held then
-		return
-	end
-	GameCast.held = on
-	if on and not GameCast.hooked then
-		GameCast.hooked = true
-		hooksecurefunc(bar, "SetAlpha", GameCast.OnAlpha)
-		for _, anim in ipairs(GameCast.Fades(bar)) do
-			hooksecurefunc(anim, "Play", GameCast.OnFade)
-		end
-	end
-	if on then
-		-- (one running as it comes on: an interrupt's hold, stopped)
-		for _, anim in ipairs(GameCast.Fades(bar)) do
-			if anim:IsPlaying() then
-				anim:Stop()
-			end
-		end
-	elseif bar:IsShown() and not StillCasting() and not rawget(bar, "isInEditMode") then
-		-- (off with no cast while it still stands from the last one's end, its fade held off: left see-through, so no
-		-- old bar comes back; the game's next cast gives it its 1, as each start does)
-		return
-	end
-	GameCast.writing = true
-	bar:SetAlpha(on and 0 or 1)
-	GameCast.writing = false
 end
 
 local function CastHeld()
@@ -5558,66 +5506,14 @@ function Track.NamesHeight()
 	return (1 + #(Track.Names() or Track.NONE)) * W.ROW_HEIGHT
 end
 
+-- (2.1.105: the box and the rows are W.SpellList's, as the Tracking reminder's)
 function Track.BuildNames(canvas)
-	local row = W.Row(canvas, 0, W.ROW_HEIGHT, TEXT.trackNameLabel, TEXT.trackNameTip, nil)
-	local box = CreateFrame("EditBox", nil, row)
-	box:SetSize(150, 20)
-	box:SetAutoFocus(false)
-	box:SetFontObject("MelloUIFont_GameFontHighlightSmall")
-	box:SetTextInsets(4, 4, 0, 0)
-	box:SetMaxLetters(64)
-	W.FlatField(box)
-	local hint = W.Text(box, "GameFontHighlightSmall", W.Tr(TEXT.trackNameHint), "text")
-	hint:SetPoint("LEFT", box, "LEFT", 4, 0)
-	local add = W.Button(row, W.Tr(TEXT.trackNameAdd), 56, nil, { height = 20 })
-	add:SetPoint("RIGHT", row, "RIGHT", -12, 0)
-	box:SetPoint("RIGHT", add, "LEFT", -4, 0)
-	local function Add()
-		if Track.AddName(box:GetText()) then
-			box:SetText("")
-			box:ClearFocus()
-			Track.LayNames(canvas)
-		end
-	end
-	box:SetScript("OnTextChanged", function(self)
-		hint:SetShown(self:GetText() == "")
-	end)
-	box:SetScript("OnEscapePressed", function(self)
-		self:ClearFocus()
-	end)
-	box:SetScript("OnEnterPressed", Add)
-	add:HookScript("OnClick", Add)
-	canvas.trackBox, canvas.trackRows = box, {}
-	Track.LayNames(canvas)
-end
-
--- the names' rows laid again (made as many as there are names, kept), the canvas's height with them
-function Track.LayNames(canvas)
-	local names = Track.Names() or Track.NONE
-	local rows = canvas.trackRows
-	for i, name in ipairs(names) do
-		local r = rows[i]
-		if not r then
-			r = W.Row(canvas, i * W.ROW_HEIGHT, W.ROW_HEIGHT, name, W.Tr(TEXT.trackNamed), nil, { indent = ROW_ICON + 6 })
-			r.icon = W.IconBox(r, ROW_ICON, nil)
-			r.icon:SetPoint("LEFT", r, "LEFT", 12, 0)
-			r.remove = W.Button(r, W.Tr(TEXT.trackNameRemove), 70, nil, { height = 20 })
-			r.remove:SetPoint("RIGHT", r, "RIGHT", -12, 0)
-			r.remove:HookScript("OnClick", function()
-				Track.RemoveName(r.index)
-				Track.LayNames(canvas)
-			end)
-			rows[i] = r
-		end
-		r.index = i
-		r.label:SetText(name)
-		r.icon:SetIcon(SpellIcon(name))
-		r:Show()
-	end
-	for i = #names + 1, #rows do
-		rows[i]:Hide()
-	end
-	W.CanvasHeight(canvas, Track.NamesHeight())
+	W.SpellList(canvas, { label = TEXT.trackNameLabel, tip = TEXT.trackNameTip, hint = TEXT.trackNameHint,
+		add = TEXT.trackNameAdd, remove = TEXT.trackNameRemove, rowTip = TEXT.trackNamed,
+		names = function()
+			return Track.Names() or Track.NONE
+		end,
+		added = Track.AddName, removed = Track.RemoveName, icon = SpellIcon, height = Track.NamesHeight })
 end
 
 -- (0.21.0, the user 2026-10-12: "the swing timer needs to hide if im using the new ones") the game's own swing timers
@@ -5709,7 +5605,7 @@ local function Start()
 	if M.db and Num(M.db.zoomRef) == nil then
 		M.db.zoomRef = Zoom.Read()
 	end
-	GameCast.Hold(CastHeld())
+	HoldGameCast(CastHeld())
 	ChargeFrom()
 	HoldGameSwing()
 	Motion.Shown()
@@ -6302,7 +6198,7 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 		healFrom = true, swing = true, swingOver = false, cooldowns = true, cdSize = 16, textFont = "shared",
 		chunk = true, lead = true, heavy = true, spend = true, gain = true, avoid = true, lowHealth = true,
 		stun = true, settle = true, classColour = false, castMotion = true, fiveSecond = true, druidForms = true,
-		textPlace = "beside", clickThrough = false,
+		textPlace = "beside", clickThrough = false, followJump = true,
 		textSize = 100, textColour = "palette:text" },   -- (2.1.70: the text's size, a percentage; its colour)
 	options = {
 		{ type = "toggle", key = "shield", name = "Shield Column",
@@ -6402,6 +6298,10 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 		  desc = "While you are stunned, feared or silenced, the bars turn red and a line counts down its time. Replaces the game's own banner." },
 		{ type = "toggle", key = "settle", name = "Combat Settle", play = "settle",
 		  desc = "The bars rise into place when a fight starts and settle lower and slimmer after it. (To fade them out of combat: the Fader.)" },
+		-- (2.1.114; the user, 2026-12-03: "some people like to have it static, as well as the Shield Bar")
+		{ type = "toggle", key = "followJump", name = "Follow Your Jump",
+		  search = "jump hop static still follow lift shield column bar personal nameplate",
+		  desc = "The bars and the Shield Column lift with your character when you jump. Off: they stay still." },
 		-- (2.1.68; Slayristo on Discord: "Clique interacts with the Personal Bar, so accidentally wasting mana at the
 		-- wrong click when just moving screen around ... if Click through Frames is possible option that would be
 		-- great") the click-cast button over the bars lets the pointer through (Click.Through)
@@ -6772,7 +6672,7 @@ function M:OnDisable()
 	Events(false)
 	Cds.Off()
 	HoldGame()
-	GameCast.Hold(false)
+	HoldGameCast(false)
 	ChargeFrom()
 	HoldGameSwing()
 	S.preview = false
@@ -6827,7 +6727,7 @@ function M:OnSettingChanged(key, _, db)
 	elseif key == "zoom" then
 		Place()
 	elseif key == "hideCastBar" then
-		GameCast.Hold(CastHeld())
+		HoldGameCast(CastHeld())
 	elseif key == "healFrom" then
 		ChargeFrom()
 	elseif key == "swing" then
