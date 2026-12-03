@@ -253,12 +253,18 @@ local function Lay(c)
 	x:Show()
 end
 
--- the crosshair kept on the canvas (its middle at the first look; within its size, which a new window size moves)
+-- the crosshair kept on the canvas (within its size, which a new window size moves)
+-- (2.1.115; a controller player's report, TheLastAlliance, 2026-12-03: "the crosshair initially appears in the
+-- bottom-right corner instead of the center") in the canvas's middle until the player has moved it. It was the middle
+-- at the FIRST look only -- taken in the quests' view the map opens in, a frame after the window was sized for the
+-- cover, while the canvas still had the size of the window before (its own, the bigger one: a point past the smaller
+-- canvas's middle, down and right), and kept through every size the cover took after (the game's prompts shown, the
+-- map as big as the screen)
 local function Keep(c)
 	if not c.cw then
 		return false
 	end
-	if not Pad.px then
+	if not (Pad.px and Pad.moved) then
 		Pad.px, Pad.py = c.cw / 2, c.ch / 2
 	end
 	Pad.px, Pad.py = min(max(Pad.px, 0), c.cw), min(max(Pad.py, 0), c.ch)
@@ -311,6 +317,7 @@ local function Sticks(lx, ly, rx, ry, dt)
 	local mx, my = Tilt(lx), Tilt(ly)
 	if mx ~= 0 or my ~= 0 then
 		Pad.byMouse = false   -- (the stick moves the crosshair: it is the map's pointer again -- Pad.Leads)
+		Pad.moved = true      -- (and it stands where the player put it -- Keep)
 		local v = T.SPEED * c.cw * dt
 		local x, y = Pad.px + mx * v, Pad.py - my * v   -- (the stick up: up on the screen, the canvas's y down)
 		-- (past the edge band the crosshair stays and the map moves on under it, as the game's own map cursor does)
@@ -368,7 +375,11 @@ local function Press(name, down, dir)
 	end
 	if name == "QUESTS" then
 		if down then
-			Mode("quests")
+			-- (2.1.115; the same report: "pressing Right on the D-pad once appears to register twice, skipping the three
+			-- intermediate buttons and moving the selection directly to the quest list ... Navigating in the opposite
+			-- direction works correctly") the D-pad's right from the map lands on the rail beside it, as its left from
+			-- the rail lands on the map: on the button it left from, else the one of the page the column shows
+			Mode("quests", nil, true)
 		end
 		return
 	elseif name == "BACK" then
@@ -385,6 +396,7 @@ local function Press(name, down, dir)
 		return
 	elseif name == "EDGE" then
 		if dir == "LEFT" then
+			Pad.railAt = MelloUI.Gamepad.Current()   -- (the rail's button the focus leaves from: back onto it)
 			Mode("map")   -- (the column's left edge: the map beside it, the game's "Map" on the D-pad's left)
 		end
 		return
@@ -422,7 +434,7 @@ local function Press(name, down, dir)
 		c:Out()
 	elseif name == "ME" then
 		if M.PadMe() then
-			Pad.px, Pad.py = c.cw / 2, c.ch / 2   -- (on you as the map comes to rest)
+			Pad.px, Pad.py, Pad.moved = c.cw / 2, c.ch / 2, false   -- (on you as the map comes to rest)
 			Lay(c)
 		end
 	elseif name == "PIN" then
@@ -482,8 +494,9 @@ local function Spec(mode, nav)
 		walk = mode == "quests" or nil }
 end
 
--- a view (and in the quests' one the column's page: "log", the default; "layers", the map's options)
-Mode = function(mode, page)
+-- a view (and in the quests' one the column's page: "log", the default; "layers", the map's options; `rail`: the
+-- focus onto the rail beside the column first -- the D-pad's right from the map)
+Mode = function(mode, page, rail)
 	if not Pad.on or (Pad.mode == mode and not page) then
 		return
 	end
@@ -512,6 +525,12 @@ Mode = function(mode, page)
 		Lay(c)
 	end
 	if nav then
+		-- (2.1.115: from the map, the rail's button at once -- the rail stands there already; laid again below once
+		-- the column has come out, which moves the window)
+		local onRail = rail and M.PadRailFirst(Pad.railAt) or nil
+		if onRail then
+			G.Focus(onRail, nav)
+		end
 		-- (the page laid and faded in: the focus on its first entry, as the game's quest view opens -- unless the
 		-- player has moved it meanwhile)
 		local was = G.Current()
@@ -519,7 +538,7 @@ Mode = function(mode, page)
 			if Pad.mode ~= "quests" or Pad.nav ~= nav or G.Current() ~= was then
 				return
 			end
-			local first = M.PadFirst()
+			local first = onRail or M.PadFirst()
 			if first then
 				G.Focus(first, nav)
 			end
@@ -685,7 +704,7 @@ function Pad.On()
 	Pad.HookWindow(f)
 	Pad.on = true
 	Pad.px, Pad.py, Pad.placed, Pad.mode, Pad.nav, Pad.full = nil, nil, nil, nil, nil, nil
-	Pad.byMouse, Pad.mouseX, Pad.mouseY, Pad.ppu = false, nil, nil, nil
+	Pad.byMouse, Pad.mouseX, Pad.mouseY, Pad.ppu, Pad.moved, Pad.railAt = false, nil, nil, nil, nil, nil
 	-- a strata over the game's map and over the layer the game's map has over it (the Quest List's page there)
 	local strata = Up(Up(game:GetFrameStrata()))
 	Pad.strata = f:GetFrameStrata()
@@ -714,7 +733,7 @@ local function Uncover(f)
 	Pad.strip:Hide()
 	Through(false)
 	Seen()
-	Pad.px, Pad.py, Pad.mode, Pad.nav, Pad.full = nil, nil, nil, nil, nil
+	Pad.px, Pad.py, Pad.mode, Pad.nav, Pad.full, Pad.moved, Pad.railAt = nil, nil, nil, nil, nil, nil, nil
 	local M = ns.Map
 	if M then
 		M.PadHover(nil)

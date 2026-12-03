@@ -177,6 +177,12 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.115", lines = {
+		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",
+		"Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A.",
+		"Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.",
+		"Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair.",
+	} },
 	{ version = "2.1.114", lines = {
 		"Action Bars: a pet ability on your own bars shows the autocast sparkle, and a right-click switches its autocast, as on the pet bar.",
 		"Personal Display: new switch Follow Your Jump. Off, the bars and the Shield Column stay still when you jump.",
@@ -201,10 +207,6 @@ local CHANGELOG = {
 		"Fixed (controller, quest log): the selection no longer jumps to the buttons beside the quest log after scrolling or on Down from Back, and LB / RB stay in place.",
 		"Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.",
 	} },
-	{ version = "2.1.110", lines = {
-		"Bank: Deposit and Take Out have a small arrow next to them that opens their list of kinds. Right-click still works.",
-		"Fixed (guild bank): Deposit Items and Take Out Items no longer cover the Remaining Daily Withdrawals line. They are at the top left now.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -215,12 +217,12 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
 		false, false, false },
 	["2.1.113"] = { false },
 	["2.1.112"] = { false, false },
 	["2.1.111"] = { false, false, false, false, false },
-	["2.1.110"] = { "BagWindow.bulkMove", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

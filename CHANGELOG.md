@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.115
+
+- Controller, map: D-pad Right from the map now lands on the buttons beside the quest log first, the same way going left does, instead of jumping straight into the quest list.
+- Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A. Your own marker is placed only where there is no quest icon.
+- Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.
+- Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair. A routes to them now, and the crosshair shows their tooltip.
+
 ## 2.1.114
 
 - Action Bars: a pet ability you keep on your own bars (Growl, Blood Pact and the like) shows the autocast sparkle, and a right-click switches its autocast on or off, the same as on the pet bar.
