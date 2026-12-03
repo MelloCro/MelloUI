@@ -794,6 +794,8 @@ Lang:Add("ptBR", {
 	["Gear Enchants"] = "Encantamentos do equipamento", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "Falta a um item que você usa o encantamento definido para o espaço dele em Quais encantamentos.", -- draft
 	["Which Enchants"] = "Quais encantamentos", -- draft
+	["Enchant Marks"] = "Marcas de encantamento", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "Na janela do personagem, uma marca em cada espaço de equipamento que recebe um encantamento: uma engrenagem até você escolher o encantamento, depois um visto enquanto ele está no item e uma cruz enquanto falta. Clique numa marca para escolher ou mudar o encantamento desse espaço.", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "Cada espaço de equipamento com o encantamento que deve ter: qualquer um, ou o que você escolher. Não verificado no início.", -- draft
 	-- Discard
 	["Discard"] = "Descartar", -- draft
@@ -2117,6 +2119,8 @@ Lang:Add("ptBR", {
 	["The size of the Big Cooldowns' icons."] = "O tamanho dos ícones das Grandes recargas.", -- draft
 	["Follow Camera Zoom"] = "Seguir o zoom da câmera", -- draft
 	["The display stays by your character as you zoom the camera."] = "O painel fica junto ao seu personagem quando você dá zoom na câmera.", -- draft
+	["Follow Your Jump"] = "Seguir seu pulo", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "As barras e a Coluna de escudo sobem com seu personagem quando você pula. Desligado: ficam paradas.", -- draft
 	["Cast Motion"] = "Movimento de lançamento", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "A barra de lançamento se abre, pisca num lançamento concluído e cai se interrompida.", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "A vida que um golpe levou fica acesa por um momento antes de esvaziar.", -- draft
@@ -3110,6 +3114,9 @@ Lang:Add("ptBR", {
 	["Nothing worn there"] = "Nada equipado aí", -- draft
 	["The one on it now"] = "O que está nele agora", -- draft
 	["an enchant"] = "um encantamento", -- draft
+	["Applied: %s"] = "Aplicado: %s", -- draft
+	["Click: pick this slot's enchant."] = "Clique: escolher o encantamento deste espaço.", -- draft
+	["Right-click: the reminder settings."] = "Clique direito: as configurações dos lembretes.", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "DPS atual", -- draft
 	["Current HPS"] = "CPS atual", -- draft

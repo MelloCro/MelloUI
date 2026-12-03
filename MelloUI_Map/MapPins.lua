@@ -1477,11 +1477,13 @@ function Pins:Lay()
 end
 
 -- the pin under a canvas point: the topmost (its layer's order, then the last laid) with a tip or a click
-function Pins:At(x, y)
+-- (2.1.115) `pad`: the controller's crosshair asks -- also a frame another addon lent (Questie's givers and turn-ins),
+-- which the MOUSE reaches by itself (its own scripts) and this walk leaves out for it: its spec's padEnter / padClick
+function Pins:At(x, y, pad)
 	local best, bestOrder
 	for _, pin in ipairs(self.shownList) do
 		local spec = pin.spec
-		if pin.shown and (spec.tip or spec.fillTip or spec.click) then
+		if pin.shown and (spec.tip or spec.fillTip or spec.click or (pad and (spec.padClick or spec.padEnter))) then
 			local s = PinPx(spec)
 			local r = s / 2 + T.HIT
 			local dx, dy = pin.x - x, pin.y - y

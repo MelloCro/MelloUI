@@ -460,6 +460,7 @@ function B.Update(self)
 			self.LevelLinkLockIcon:Hide()
 		end
 	end
+	self:UpdateAutoCast()
 	-- the green border round an equipped item
 	local border = self.Border
 	if border then
@@ -648,6 +649,68 @@ function B.UpdateFlash(self)
 	end
 end
 
+-- (2.1.114, players' ask: with the pet bar off they keep Growl, Blood Pact and the like on their own bars) a pet's
+-- ability on an action bar: the game's autocast sparkle on it -- the corners while the ability can cast by itself,
+-- the turning shine while that is on -- as the game's own action buttons show it (ActionButton.lua's UpdateFlash) and
+-- as the pet bar does; a right click switches it (PRE_CLICK and PostClick). The overlay is our own button's part
+-- (ActionButtonTemplate's AutoCastOverlay), its two methods touch nothing but itself.
+-- The attribute "mellonoauto" is what the click's secure half goes by: the pet spell held here that is KNOWN to
+-- have no autocast (a voidwalker's Sacrifice, a succubus' Seduction), whose right click casts as on the game's bars.
+-- Told out of a fight only (a secure frame's attribute) and with a pet out (without one nothing can autocast, which
+-- says nothing of the ability); an ability not told yet counts as one that can, so a pet called in a fight has its
+-- switch at once
+local function PetOut()
+	local ok, has = pcall(UnitExists, "pet")
+	return ok and Plain(has) and true or false
+end
+
+local function PetSpell(action)
+	local kind, id, sub = GetInfo(action)
+	if kind == "spell" and sub == "pet" then
+		return id
+	end
+	return nil
+end
+A.PetSpell = PetSpell
+
+function B.UpdateAutoCast(self)
+	local action = self.hasAction and self.action or nil
+	local can = action and Ask("IsAutoCastPetAction", action) and true or false
+	local over = self.AutoCastOverlay
+	if over then
+		over:SetShown(can)
+		Call(over, "ShowAutoCastEnabled", can and Ask("IsEnabledAutoCastPetAction", action) and true or false)
+	end
+	if not self.clicks or InCombatLockdown() then
+		return
+	end
+	local none
+	if action and not can and PetOut() then
+		none = PetSpell(action)
+	end
+	if self:GetAttribute("mellonoauto") ~= none then
+		self:SetAttribute("mellonoauto", none)
+	end
+end
+
+-- a right click's release on a pet's ability: its autocast switched. By the secure half's own rule (PRE_CLICK), so
+-- the click that cast nothing is the one that switches, and no other
+local function ToggleAutoCast(self)
+	local action = self.action
+	if not (action and Ask("IsAutoCastPetAction", action)) then
+		return
+	end
+	local id = PetSpell(action)
+	if not id or self:GetAttribute("mellonoauto") == id then
+		return
+	end
+	local toggle = Api("ToggleAutoCastPetAction")
+	if toggle then
+		pcall(toggle, action)
+	end
+end
+A.ToggleAutoCast = ToggleAutoCast
+
 -- the key's text (the game's binding of the button's command, or a click binding on ours)
 function B.UpdateHotkeys(self)
 	local hotkey = self.HotKey
@@ -786,6 +849,8 @@ end, "script")
 local PostClick = Shared("OnClick after an action button of ours", function(self, button, down)
 	if button == "Keybind" then
 		self:SetButtonState(down and "PUSHED" or "NORMAL")
+	elseif button == "RightButton" and not down and self.clicks then
+		ToggleAutoCast(self)   -- (2.1.114; the sparkle follows with the game's PET_BAR_UPDATE)
 	end
 	self:UpdateState()
 	if FLY.Refresh then
@@ -803,11 +868,18 @@ end, "script")
 -- button's release; a key's press with Cast On Key Down, else its release), again closes it, one open at a time;
 -- where the game's opens (above a horizontal bar, left of an upright one, popupOffset over the button, at its scale).
 -- The click itself goes no further: the game's flyout is never opened from a button of ours
+-- (2.1.114) a right click on a pet's ability (the slot's "spell" of the kind "pet") casts nothing, press and release:
+-- its release switches the ability's autocast (PostClick's ToggleAutoCast), as the game's own action buttons and the
+-- pet bar take a right click. An ability known to have no autocast (the button's "mellonoauto", B.UpdateAutoCast)
+-- casts as every other click does
 local PRE_CLICK = [[
 	local page = self:GetAttribute("actionpage")
-	local kind, id
+	local kind, id, sub
 	if page then
-		kind, id = GetActionInfo(self:GetID() + (page - 1) * 12)
+		kind, id, sub = GetActionInfo(self:GetID() + (page - 1) * 12)
+	end
+	if button == "RightButton" and kind == "spell" and sub == "pet" and self:GetAttribute("mellonoauto") ~= id then
+		return false
 	end
 	if kind == "flyout" then
 		local bar = self:GetParent()
@@ -967,6 +1039,7 @@ local function NewButton(bar, n, i, page)
 	end
 	btn:SetID(i)
 	btn.bar, btn.index = bar, i
+	btn.clicks = true   -- (a button that acts: A.ShowButton's only shows)
 	btn.commandName = Field(game, "commandName") or (COMMAND[n] .. i)
 	btn.bindingAction = btn.commandName
 	btn:SetAttribute("type", "action")
@@ -1594,6 +1667,15 @@ local function AlertEvent(spell, show)
 	end)
 end
 
+local function PetBarChanged(b)
+	b:UpdateState()
+	b:UpdateAutoCast()
+end
+
+local function AutoCastNow(b)
+	b:UpdateAutoCast()
+end
+
 local EVENTS = { "PLAYER_ENTERING_WORLD", "ACTIONBAR_SLOT_CHANGED", "UPDATE_BINDINGS", "GAME_PAD_ACTIVE_CHANGED",
 	"UPDATE_SHAPESHIFT_FORM", "ACTIONBAR_UPDATE_STATE", "ACTIONBAR_UPDATE_USABLE", "ACTION_USABLE_CHANGED",
 	"PLAYER_MOUNT_DISPLAY_CHANGED", "ACTIONBAR_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "LOSS_OF_CONTROL_ADDED",
@@ -1636,9 +1718,12 @@ A.OnEvent = Shared("Own Bars: the action bars' events", function(_, event, a1, a
 		end)
 		FLY.Refresh()
 	elseif event == "ACTIONBAR_UPDATE_STATE" or event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_CLOSE"
-		or event == "UNIT_ENTERED_VEHICLE" or event == "UNIT_EXITED_VEHICLE" or event == "COMPANION_UPDATE"
-		or event == "PET_BAR_UPDATE" then
+		or event == "UNIT_ENTERED_VEHICLE" or event == "UNIT_EXITED_VEHICLE" or event == "COMPANION_UPDATE" then
 		Live(function(b) b:UpdateState() end)
+		FLY.Refresh()
+	elseif event == "PET_BAR_UPDATE" then
+		-- (a pet called or gone, an ability's autocast switched)
+		Live(PetBarChanged)
 		FLY.Refresh()
 	elseif event == "UPDATE_SHAPESHIFT_FORM" or event == "UPDATE_SUMMONPETS_ACTION" then
 		Each(function(b)
@@ -1700,6 +1785,8 @@ A.OnEvent = Shared("Own Bars: the action bars' events", function(_, event, a1, a
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		-- (a bar the game showed or hid in the fight: laid with the rest of the queue)
 		A.ShownAgain()
+		-- (2.1.114: what the fight kept from the buttons' notes on pet abilities, a page turned or a pet called in it)
+		Each(AutoCastNow)
 	else   -- PLAYER_ENTERING_WORLD, SPELL_UPDATE_ICON, LEARNED_SPELL_IN_SKILL_LINE, PET_STABLE_UPDATE
 		FLY.Dirty()   -- (2.1.19: a spell learned, a pet stabled: the flyouts filled again)
 		Each(function(b) b:UpdateAction(true) end)

@@ -3043,11 +3043,15 @@ Frames.BARS = {
 		{ "guide", nil, nil, true, "TOPRIGHT", "ctx", "TOPRIGHT", -86, -10, opt = true },
 		{ "pvp", nil, nil, true, "TOP", "ctx", "TOPRIGHT", -25, -50, opt = true } },
 }
--- (2.1.109) the twin's masks, the player's own as P.Build lays them (the bars' two the same shape either way round, the
--- portrait's turned -- its round sits half a unit off its middle): { mask, its atlas, width, height, what it hangs on,
--- x, y from that one's TOPLEFT, turned }
+-- (2.1.109) the twin's masks, the player's own as P.Build lays them (the bars' two, the same shape either way round):
+-- { mask, its atlas, width, height, what it hangs on, x, y from that one's TOPLEFT }
+-- (2.1.112; players on Discord, 2026-12-02: "After the last update, target portraits disapeared") the PORTRAIT's mask
+-- is not among them any more: it stays the frame's own round one, hung on the portrait's corners as the frame was
+-- built, so it follows the portrait to its new place and size by itself. 2.1.109 gave it the player's mask turned
+-- left for right by its texture coordinates (SetTexCoord 1, 0, 0, 1): the simulator draws that, and it draws no
+-- portraits at all, so what the game made of it was never seen before the release. RULE: a portrait's mask is not
+-- re-made, and no mask is turned by its coordinates, until the game itself has shown it
 Frames.TWIN_MASKS = {
-	{ "pmask", "UI-HUD-UnitFrame-Player-Portrait-Mask", 60, 60, "portrait", 0, 0, true },
 	{ "hmask", "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Mask", 128, 32, "health", -2, 6, again = true, art = true },
 	{ "mmask", "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana-Mask", 128, 16, "mana", -2, 2, art = true },
 }
@@ -3090,16 +3094,32 @@ Frames.owner = setmetatable({}, { __mode = "k" })  -- [a frame's picture] = the 
 -- the skin covers the frames before its set is laid, and takes the set off before it uncovers them.
 --------------------------------------------------------------------------------
 
+-- (2.1.112; players on Discord, 2026-12-02: "After the last update, target portraits disapeared", "the target frame
+-- headshots are missing"; the user: "Modern is also missing them") THE TWIN IS OFF, in every look: the target's and
+-- the focus's frame are laid as up to 2.1.108 -- the game's layout, the target's own picture or painting. With the
+-- twin their portrait was gone in the game, in Modern and in Oldschool alike; the Default skin, which never had the
+-- twin, kept it. The simulator showed the twin right but draws no portraits, and no real game was looked at before
+-- 2.1.109. What of the twin's lay loses the portrait is NOT known: its mask, re-made into the player's and turned by
+-- its texture coordinates, is the one thing of it only the game can get wrong, and is left alone now (TWIN_MASKS) --
+-- unproven. Not on again until a real game has shown the portrait with it, in Modern and in Oldschool (the painted
+-- skin asks M:TwinWanted). docs/plans/unitframe-twins.md
+Frames.TWIN_WANTED = false
+
+function M:TwinWanted()
+	return Frames.TWIN_WANTED == true
+end
+
 -- whether MelloUI Frames lays target-like frames as the player's twin now
 function Frames.TwinOn()
-	return (Frames.On() and not Frames.Retail()) and true or false
+	return (Frames.TWIN_WANTED and Frames.On() and not Frames.Retail()) and true or false
 end
 
 -- how `frame` is laid as the player's twin now -- "art": in MelloUI Frames' picture; "set": in the painted skin's
 -- frame set -- or false: not a target-like frame of ours, or neither dresses it
 function Frames.Twin(frame)
 	local U = MelloUI.Units
-	if not (U and U.mine and U.mine[frame] and rawget(frame, "TargetFrameContainer") ~= nil) or Frames.Retail() then
+	if not Frames.TWIN_WANTED or not (U and U.mine and U.mine[frame] and rawget(frame, "TargetFrameContainer") ~= nil)
+		or Frames.Retail() then
 		return false
 	end
 	if Frames.On() then
@@ -3164,7 +3184,7 @@ function Frames.BarParts(frame)
 		return "target", { container = c, main = main, hc = hc, health = hc and rawget(hc, "HealthBar"),
 			hmask = hc and rawget(hc, "HealthBarMask"), mana = mana, mmask = mana and rawget(mana, "ManaBarMask"),
 			strip = main and rawget(main, "ReputationColor"), portrait = rawget(c, "Portrait"),
-			pmask = rawget(c, "PortraitMask"), hright = hc and rawget(hc, "RightText"),
+			hright = hc and rawget(hc, "RightText"),
 			mtext = mana and rawget(mana, "ManaBarText"), mright = mana and rawget(mana, "RightText"), ctx = ctx,
 			leader = ctx and rawget(ctx, "LeaderIcon"), guide = ctx and rawget(ctx, "GuideIcon"),
 			pvp = ctx and rawget(ctx, "PvpIcon") }
@@ -3206,7 +3226,7 @@ function Frames.HoldMask(held, mask)
 end
 
 -- (2.1.109) the twin's masks on a frame's parts: { mask, what it hangs on, its row } each (none missing); under a frame
--- set (`mode` "set") the portrait's alone
+-- set (`mode` "set") none: the set cuts the bars' masks to its holes itself
 function Frames.TwinMasks(parts, mode)
 	local list = {}
 	for _, row in ipairs(Frames.TWIN_MASKS) do
@@ -3371,15 +3391,11 @@ function Frames.Bars(frame, again)
 		mask:SetPoint("TOPLEFT", bar, "TOPLEFT", at[3], at[4])
 		mask:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", at[5], at[6])
 	end
-	-- (2.1.109) the twin's masks: the player's own atlas at its size and place; one turned (a picture that fills its
-	-- file, so its coordinates read the same on the client and in the simulator)
+	-- (2.1.109) the twin's masks: the player's own atlas at its size and place
 	for _, e in ipairs(masks) do
 		local mask, rel, row = e[1], e[2], e[3]
 		if not only or row.again then
 			mask:SetAtlas(row[2], true)
-			if row[8] and mask.SetTexCoord then
-				pcall(mask.SetTexCoord, mask, 1, 0, 0, 1)
-			end
 			mask:SetSize(row[3], row[4])
 			mask:ClearAllPoints()
 			mask:SetPoint("TOPLEFT", rel, "TOPLEFT", row[6], row[7])

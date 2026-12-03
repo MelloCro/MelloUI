@@ -330,6 +330,8 @@ local function PinTip(pin)
 	end
 	if old and old.spec.leave then
 		old.spec.leave(old, PinAnchor(old))
+	elseif old and old.spec.padLeave then
+		old.spec.padLeave(old)   -- (2.1.115: a lent frame under the pad's crosshair -- Pins:At's `pad`)
 	end
 	if not pin then
 		GameTooltip:Hide()
@@ -337,6 +339,9 @@ local function PinTip(pin)
 	end
 	if pin.spec.enter then
 		pin.spec.enter(pin, PinAnchor(pin))
+		return
+	elseif pin.spec.padEnter then
+		pin.spec.padEnter(pin)
 		return
 	end
 	local fill = pin.spec.fillTip
@@ -1323,20 +1328,28 @@ function M.MapWidthFor(h)
 	return floor((h - rest) * 1002 / 668) + 2 * T.IN
 end
 
+-- (2.1.115; a controller player's report, TheLastAlliance, 2026-12-03: "When hovering over completed quest icons or
+-- available quest icons on the map using the crosshair, I'm unable to select them and manually create a route to
+-- their locations ... It works for mouse users") with Questie those icons are Questie's own frames, lent to this map:
+-- the mouse reaches them by itself, the crosshair asked only for the map's own pins. The pad's look takes them too
+-- (Pins:At's `pad`; their spec's padEnter / padLeave / padClick, MapAddonPins.lua)
 function M.PadPress(x, y)
-	local pin = x and win.pins and win.pins:At(x, y)
+	local pin = x and win.pins and win.pins:At(x, y, true)
 	if pin and pin.members then
 		Spread(pin)
 		return true
 	elseif pin and pin.spec.click then
 		pin.spec.click(pin, "LeftButton", pin.spec.enter and PinAnchor(pin) or nil)
 		return true
+	elseif pin and pin.spec.padClick then
+		pin.spec.padClick(pin)
+		return true
 	end
 	return false
 end
 
 function M.PadHover(x, y)
-	PinTip(x and win.pins and win.pins:At(x, y) or nil)
+	PinTip(x and win.pins and win.pins:At(x, y, true) or nil)
 end
 
 -- (the pad's own buttons on the map, MapGamepad.lua) the player's place in the middle at the zoom kept (as each open
@@ -1379,12 +1392,32 @@ function M.PadPin(x, y)
 			end
 		end
 	end
+	-- (2.1.115; the same player, 2026-12-02 and again 2026-12-03: "Pressing the analog stick while hovering over a
+	-- quest icon should behave the same way as pressing A, recognizing and routing directly to the quest. Generic map
+	-- pins ... should only be placed when not hovering over a quest icon") a quest's icon under the crosshair (its
+	-- spec's `quest`: an objective's mark, a guide's goal, a giver or a turn-in): its own click, the way to the quest;
+	-- your pin only where none is
+	local pin = x and win.pins and win.pins:At(x, y, true)
+	if pin and pin.spec.quest and not pin.members then
+		if pin.spec.click then
+			pin.spec.click(pin, "LeftButton", pin.spec.enter and PinAnchor(pin) or nil)
+			return true
+		elseif pin.spec.padClick then
+			pin.spec.padClick(pin)
+			return true
+		end
+	end
 	return SetPin(x, y)
 end
 
 -- (2.1.58) the rail beside the quest column, for the pad (MapGamepad's spec.also)
 function M.PadRail()
 	return Log.Rail and Log.Rail() or nil
+end
+
+-- (2.1.115) the rail's button the D-pad's right from the map lands on (`from`: the one its left went from)
+function M.PadRailFirst(from)
+	return Log.PadRailFirst and Log.PadRailFirst(from) or nil
 end
 
 function M.PadQuests(page)
@@ -1540,17 +1573,29 @@ function M:ShowWorld(wcont, wx, wy, box)
 end
 
 -- a quest's page in the map's quest log (the Quest Tracker's click: the game's map and quest log are this map
--- while it is on); false when the quest is not in the log
+-- while it is on). Two answers: this map shown (false: off, or no quest ID -- nothing opened), and the quest's page
+-- out (false: not in the log as this map lists it -- the quest log's list stands beside the map instead).
+-- (2.1.114; the user, 2026-12-03: a quest opened from the tracker "opens the MelloUI Map and Quest Log, aswell as the
+-- Normal Default Map with a Spoken Attachment to it, that should not be the case") The first answer is what the
+-- tracker goes by (QuestActs.Open): once this map shows, the game's never opens beside it, as MelloUI.Map:Show
+-- answers. Before, one answer: a quest without a page here said false with this map open already, and the tracker
+-- opened the game's quest log on top.
 function M:OpenQuest(questID)
 	questID = Finite(questID)
 	if not (self.isEnabled and questID) then
-		return false
+		return false, false
 	end
 	if not win.frame then
 		Build()
 	end
+	local opening = not win.frame:IsShown()
 	win.frame:Show()
-	return Log.Select(questID)
+	if Log.Select(questID) then
+		return true, true
+	end
+	Log.Mode("log", opening)   -- (no page for it: the quest log's list, as its key shows it)
+	Log.SetOut(true, opening)
+	return true, false
 end
 
 --------------------------------------------------------------------------------

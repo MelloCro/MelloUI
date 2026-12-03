@@ -2084,6 +2084,26 @@ function Log.Rail()
 	return S.rail
 end
 
+-- (2.1.115; a controller player's report, 2026-12-03: the D-pad's right from the map skipped the rail's buttons) the
+-- rail's button the focus comes onto from the map: `from` while it is the rail's and shows (the one the focus left
+-- by), else the lit one (the page the column shows), else the first shown
+function Log.PadRailFirst(from)
+	if not S.built then
+		return nil
+	end
+	local first, lit
+	for _, b in ipairs({ S.opener, S.filter, S.door }) do
+		if b and b:IsShown() then
+			if b == from then
+				return b
+			end
+			first = first or b
+			lit = lit or (b.lit and b.lit:IsShown() and b) or nil
+		end
+	end
+	return lit or first
+end
+
 -- (the pad in the column, as the game's quest view: B steps back, Y "More") a page over the quest list showing: a
 -- quest's, or the layers' (the map's options, Y on the map)
 function Log.PadOnPage()

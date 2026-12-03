@@ -468,6 +468,30 @@ local GiverClick = Perf.Shared("OnClick on Questie's givers on MelloUI's map", f
 	end
 end, "script")
 
+-- (2.1.115; a controller player's report, TheLastAlliance, 2026-12-03: "When hovering over completed quest icons or
+-- available quest icons on the map using the crosshair, I'm unable to select them ... It works for mouse users")
+-- Questie's givers and turn-ins for the PAD's crosshair, which has no mouse over them: the frame's own tooltip (its
+-- OnEnter / OnLeave, run as the pointer would), and the plain left click's way there (GiverClick, above). Only the
+-- crosshair asks for these (Pins:At's `pad`): the mouse reaches the frame itself
+local function GiverScript(pin, script)
+	local icon = pin.spec.frame
+	local fn = icon and icon.GetScript and icon:GetScript(script)
+	if type(fn) == "function" then
+		pcall(fn, icon)
+	end
+end
+local function GiverPadEnter(pin)
+	GiverScript(pin, "OnEnter")
+end
+local function GiverPadLeave(pin)
+	GiverScript(pin, "OnLeave")
+end
+local function GiverPadClick(pin)
+	if pin.spec.frame then
+		GiverClick(pin.spec.frame, "LeftButton")
+	end
+end
+
 -- one icon of the library's registry laid (or let go: no place here); `cover`: Questie's, what this map shows already
 local function Place(entry, icon, t, cover)
 	if type(icon) ~= "table" or type(t) ~= "table" or not icon.SetPoint then
@@ -546,6 +570,10 @@ local function Place(entry, icon, t, cover)
 		spec = { frame = icon, release = Release }
 		S.specs[icon] = spec
 	end
+	-- (2.1.115: a giver or a turn-in is a quest's icon for the pad; Questie pools its frames, so set at every lay)
+	local giver = (look and GIVER_MARK[look.cover]) and true or nil
+	spec.quest = giver
+	spec.padEnter, spec.padLeave, spec.padClick = giver and GiverPadEnter, giver and GiverPadLeave, giver and GiverPadClick
 	S.pins:Set(layer, icon, wx, wy, spec)
 	S.owner[icon], S.layerOf[icon] = entry, layer
 	if look and GIVER_MARK[look.cover] and not clickHooked[icon] and icon.HookScript then

@@ -2159,6 +2159,15 @@ function BUG.WriteLines()
 	for _, line in ipairs(BUG.FactoryLines() or {}) do
 		out[#out + 1] = line
 	end
+	-- (2.1.114; a stick dead for a moment after the map closed) what the game's stick listener holds each stick for
+	-- now, and the last times it was left waiting around a MelloUI window (MelloUI.Gamepad.StickLines)
+	local pad = rawget(MelloUI, "Gamepad")
+	local okS, sticks = pcall(function()
+		return pad and pad.StickLines and pad.StickLines()
+	end)
+	for _, line in ipairs(okS and sticks or {}) do
+		out[#out + 1] = "The controller's sticks: " .. line
+	end
 	return out
 end
 

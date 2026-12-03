@@ -794,6 +794,8 @@ Lang:Add("zhCN", {
 	["Gear Enchants"] = "装备附魔", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "你穿戴的物品缺少你在选择附魔中为该部位设定的附魔。", -- draft
 	["Which Enchants"] = "选择附魔", -- draft
+	["Enchant Marks"] = "附魔标记", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "在角色窗口上，每个可附魔的装备部位都有一个标记：选好附魔之前是齿轮，之后附魔在时是对勾，缺少时是叉。点击标记可选择或更换该部位的附魔。", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "每个装备部位应有的附魔：任意附魔，或你选的附魔。默认不检查。", -- draft
 	-- Discard
 	["Discard"] = "丢弃", -- draft
@@ -2117,6 +2119,8 @@ Lang:Add("zhCN", {
 	["The size of the Big Cooldowns' icons."] = "重要冷却图标的大小。", -- draft
 	["Follow Camera Zoom"] = "跟随镜头缩放", -- draft
 	["The display stays by your character as you zoom the camera."] = "缩放镜头时，个人显示保持在角色旁。", -- draft
+	["Follow Your Jump"] = "跟随跳跃", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "跳跃时，条和护盾栏随角色一起抬起。关闭：它们保持不动。", -- draft
 	["Cast Motion"] = "施法动效", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "施法条展开，施法成功时闪光，被打断时落下。", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "被命中扣掉的生命会亮一会儿再消退。", -- draft
@@ -3110,6 +3114,9 @@ Lang:Add("zhCN", {
 	["Nothing worn there"] = "该部位没有装备", -- draft
 	["The one on it now"] = "当前的附魔", -- draft
 	["an enchant"] = "一个附魔", -- draft
+	["Applied: %s"] = "已附魔：%s", -- draft
+	["Click: pick this slot's enchant."] = "点击：选择该部位的附魔。", -- draft
+	["Right-click: the reminder settings."] = "右键点击：提醒设置。", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "当前每秒伤害", -- draft
 	["Current HPS"] = "当前每秒治疗", -- draft

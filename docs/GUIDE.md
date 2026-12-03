@@ -1762,6 +1762,15 @@ others out on hover; in a fight the tooltip says the click cannot):
   Inner Fire off and Your Buffs never asks for it; switch Fortitude's group switch off and the group
   reminder leaves it out while Your Buffs still asks for it on you. A class with none of these buffs
   shows one line saying so.
+- **Each character's own** (2.1.114): what you pick or type for the reminders (Which Buffs, Buffs
+  By Name, Which Tracking, Track By Name, Which Enchants) is that character's, which profiles never
+  carry or wipe; a new character starts with none. The reminders' switches stay settings as any other.
+- **Enchant Marks** (2.1.114, on): on the character window, a small mark on the corner of each gear slot an
+  enchant goes on: a cog while the slot is not checked in Which Enchants, then a tick while its enchant is on
+  the item and a cross while it is missing or not the one you set. A click on a mark opens that slot's list
+  (Which Enchants' own, with the tooltips), a right-click the Reminders tab, and
+  pointing at a mark says the state in words ("Chest: Greater Stats missing", "Now: Stats"). The picks are the
+  same ones as Which Enchants'; the Gear Enchants reminder stays its own switch.
 Each comes up when something goes missing and at the usual moments, and a right click (Not now)
 lasts until everything is back on and something goes missing again.
 

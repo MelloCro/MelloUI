@@ -177,40 +177,35 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.115", lines = {
+		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",
+		"Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A.",
+		"Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.",
+		"Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair.",
+	} },
+	{ version = "2.1.114", lines = {
+		"Action Bars: a pet ability on your own bars shows the autocast sparkle, and a right-click switches its autocast, as on the pet bar.",
+		"Personal Display: new switch Follow Your Jump. Off, the bars and the Shield Column stay still when you jump.",
+		"Reminders: the buffs, trackings and enchants you pick are each character's own now. A new character starts with empty lists.",
+		"Reminders: Which Enchants' lists show an enchant's tooltip when you point at it.",
+		"Reminders: Enchant Marks. On the character window a cog on each gear slot picks its enchant; then a tick or a cross shows whether it is on.",
+		"Fixed: pressing a pet key in combat could end in a blocked action from the pet bar.",
+		"Fixed: a quest clicked in the Quest Tracker could open the game's own map next to MelloUI's map.",
+		"Fixed (controller): after closing the map, a stick could do nothing until it was let go once.",
+	} },
+	{ version = "2.1.113", lines = {
+		"Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards.",
+	} },
+	{ version = "2.1.112", lines = {
+		"Fixed: the target's and the focus's portrait was missing since 2.1.109, in Modern and Oldschool.",
+		"Unit Frames: the mirrored target and focus frames of 2.1.109 are off for now. Both are back on their 2.1.108 layout.",
+	} },
 	{ version = "2.1.111", lines = {
 		"Fixed (controller): after closing the map with B a stick no longer has to be let go once before it works, and the Start wheel answers the first push.",
 		"Controller, map: the crosshair answers at once, with no dead zone of MelloUI's on top of the game's.",
 		"Fixed (controller, map): the crosshair's lines, the icons and the tooltips no longer flicker, and the gray bars beside the map are gone.",
 		"Fixed (controller, quest log): the selection no longer jumps to the buttons beside the quest log after scrolling or on Down from Back, and LB / RB stay in place.",
 		"Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.",
-	} },
-	{ version = "2.1.110", lines = {
-		"Bank: Deposit and Take Out have a small arrow next to them that opens their list of kinds. Right-click still works.",
-		"Fixed (guild bank): Deposit Items and Take Out Items no longer cover the Remaining Daily Withdrawals line. They are at the top left now.",
-	} },
-	{ version = "2.1.109", lines = {
-		"Fixed (Offhand): game windows no longer jump between two places or open partly off the screen. With Offhand on two screens they stand where Offhand puts them.",
-		"Bank: Deposit and Take Out buttons in the bank and the guild bank move whole kinds at once (Cloth, Leather, Herb and the rest). Right-click a button to pick its kinds.",
-		"Unit Frames: the target and focus frames are the exact mirror of the player frame in the Modern and Oldschool looks.",
-	} },
-	{ version = "2.1.108", lines = {
-		"Map: the open sea is drawn by its depths, lighter round the coasts and darker far out. The box round each continent is gone.",
-		"Map: zoomed all the way out, a few clouds drift over the map and lie along its edges. They leave as you zoom in.",
-		"Fixed: a game window with a saved place no longer lands on top of a second open one, like the Character window over the trade window or the dressing room.",
-		"Restock: with the Legacy talent Reagent Economy your class reagents are no longer counted or asked for.",
-		"Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button.",
-		"Quest Tracker: Quest Kind shows (Dungeon), (Elite), (Raid) or (PvP) after a quest's name.",
-		"Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it.",
-	} },
-	{ version = "2.1.107", lines = {
-		"Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab).",
-		"Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug.",
-		"Map: the quest log shows a quest's kind after its name, as the game's own log does: (Dungeon), (Elite), (Raid) or (PvP).",
-		"Map: Fog Of War works on the painted map. Unexplored places lie under dark, drifting fog that blows away when you discover them.",
-		"Map: the areas inside a zone are named again, dimmer where you haven't been, and never on top of a mark.",
-		"Action Bars: an experience or reputation bar fitted to the action bars ends where the buttons end, frame included.",
-		"Mello's layout: a new arrangement (unit frames top left, buffs and debuffs above the bars, bars 3 and 4 beside the main bars) that fits more screens. Yours stays until you fit it again.",
-		"Fixed: an error at quest progress lines in some languages.",
 	} },
 }
 
@@ -222,11 +217,12 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.115"] = { false, false, false, false },
+	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
+		false, false, false },
+	["2.1.113"] = { false },
+	["2.1.112"] = { false, false },
 	["2.1.111"] = { false, false, false, false, false },
-	["2.1.110"] = { "BagWindow.bulkMove", false },
-	["2.1.109"] = { false, "BagWindow.bulkMove", false },
-	["2.1.108"] = { "=map", "Map.clouds", false, false, "Tweaks.craftSeveral", "QuestTracker.questKind", false },
-	["2.1.107"] = { "Nameplates.castTimer", false, "=map", "Map.fog", "=map", "=bars", false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

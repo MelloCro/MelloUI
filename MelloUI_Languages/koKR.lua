@@ -794,6 +794,8 @@ Lang:Add("koKR", {
 	["Gear Enchants"] = "장비 마법부여", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "착용한 아이템에 마법부여 선택에서 그 칸에 정한 마법부여가 없습니다.", -- draft
 	["Which Enchants"] = "마법부여 선택", -- draft
+	["Enchant Marks"] = "마법부여 표시", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "캐릭터 창에서 마법부여를 할 수 있는 장비 칸마다 표시가 붙습니다: 마법부여를 고르기 전에는 톱니바퀴, 고른 뒤에는 마법부여가 있으면 체크, 없으면 X. 표시를 클릭하면 그 칸의 마법부여를 고르거나 바꿉니다.", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "각 장비 칸에 있어야 할 마법부여: 아무 마법부여나, 직접 고른 것. 처음에는 확인하지 않습니다.", -- draft
 	-- Discard
 	["Discard"] = "버리기", -- draft
@@ -2117,6 +2119,8 @@ Lang:Add("koKR", {
 	["The size of the Big Cooldowns' icons."] = "큰 재사용 대기시간 아이콘 크기.", -- draft
 	["Follow Camera Zoom"] = "카메라 확대 따라가기", -- draft
 	["The display stays by your character as you zoom the camera."] = "카메라를 확대·축소해도 개인 화면이 캐릭터 곁에 머뭅니다.", -- draft
+	["Follow Your Jump"] = "점프 따라가기", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "점프하면 바와 보호막 열이 캐릭터와 함께 올라갑니다. 끄면 제자리에 머뭅니다.", -- draft
 	["Cast Motion"] = "시전 움직임", -- draft
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "시전 바가 열리고, 성공하면 번쩍이며, 차단되면 떨어집니다.", -- draft
 	["The health a hit took stays lit for a moment before it drains."] = "타격으로 잃은 생명력이 잠시 빛난 뒤 줄어듭니다.", -- draft
@@ -3110,6 +3114,9 @@ Lang:Add("koKR", {
 	["Nothing worn there"] = "착용한 것 없음", -- draft
 	["The one on it now"] = "지금 있는 것", -- draft
 	["an enchant"] = "마법부여", -- draft
+	["Applied: %s"] = "적용됨: %s", -- draft
+	["Click: pick this slot's enchant."] = "클릭: 이 칸의 마법부여 고르기.", -- draft
+	["Right-click: the reminder settings."] = "우클릭: 알림 설정.", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "현재 DPS", -- draft
 	["Current HPS"] = "현재 HPS", -- draft

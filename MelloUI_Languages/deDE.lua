@@ -794,6 +794,8 @@ Lang:Add("deDE", {
 	["Gear Enchants"] = "Ausrüstungsverzauberungen", -- draft
 	["An item you wear is missing the enchant you set for its slot in Which Enchants."] = "Einem getragenen Gegenstand fehlt die Verzauberung, die du in Welche Verzauberungen für seinen Platz festgelegt hast.", -- draft
 	["Which Enchants"] = "Welche Verzauberungen", -- draft
+	["Enchant Marks"] = "Verzauberungsmarken", -- draft
+	["On the character window, a mark on each gear slot an enchant goes on: a cog until you pick its enchant, then a tick while the enchant is on and a cross while it is missing. Click a mark to pick or change that slot's enchant."] = "Im Charakterfenster eine Marke auf jedem Ausrüstungsplatz, auf den eine Verzauberung passt: ein Zahnrad, bis du seine Verzauberung wählst, dann ein Haken, solange sie drauf ist, und ein Kreuz, solange sie fehlt. Klick eine Marke, um die Verzauberung dieses Platzes zu wählen oder zu ändern.", -- draft
 	["Each gear slot with the enchant it should have: any enchant, or one you pick. Not checked at first."] = "Jeder Ausrüstungsplatz mit der Verzauberung, die er haben soll: irgendeine oder eine, die du wählst. Zuerst nicht geprüft.", -- draft
 	-- Discard
 	["Discard"] = "Wegwerfen",
@@ -2123,6 +2125,8 @@ Lang:Add("deDE", {
 	["The size of the Big Cooldowns' icons."] = "Die Größe der Symbole der Großen Abklingzeiten.",
 	["Follow Camera Zoom"] = "Kamerazoom folgen",
 	["The display stays by your character as you zoom the camera."] = "Die Anzeige bleibt bei deinem Charakter, wenn du die Kamera zoomst.",
+	["Follow Your Jump"] = "Deinem Sprung folgen", -- draft
+	["The bars and the Shield Column lift with your character when you jump. Off: they stay still."] = "Die Leisten und die Schildspalte heben sich mit deinem Charakter, wenn du springst. Aus: Sie bleiben stehen.", -- draft
 	["Cast Motion"] = "Zauberbewegung",
 	["The cast bar opens, flashes on a landed cast and drops when interrupted."] = "Die Zauberleiste öffnet sich, blitzt bei einem gelandeten Zauber auf und fällt bei einer Unterbrechung.",
 	["The health a hit took stays lit for a moment before it drains."] = "Die Gesundheit, die ein Treffer nahm, leuchtet kurz, bevor sie abläuft.",
@@ -3448,6 +3452,9 @@ Lang:Add("deDE", {
 	["Nothing worn there"] = "Dort wird nichts getragen", -- draft
 	["The one on it now"] = "Die jetzt darauf", -- draft
 	["an enchant"] = "eine Verzauberung", -- draft
+	["Applied: %s"] = "Drauf: %s", -- draft
+	["Click: pick this slot's enchant."] = "Klick: die Verzauberung dieses Platzes wählen.", -- draft
+	["Right-click: the reminder settings."] = "Rechtsklick: die Einstellungen der Erinnerungen.", -- draft
 	["Group"] = "Gruppe",
 	["or %s"] = "oder %s",
 	["Your class has no buffs these reminders check."] = "Deine Klasse hat keine Stärkungszauber, die diese Erinnerungen prüfen.",

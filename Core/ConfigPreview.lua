@@ -2762,10 +2762,12 @@ Copy.FRAMES = {
 
 -- (2.1.109; the user, 2026-12-01: "the target and player unitframes are not pixel perfect in the modern look") the
 -- target's copy as the player's twin, while Unit Frames lays the real target and focus frames so (its Frames.BARS.twin,
--- M:PreviewTwin): the player's numbers above from the frame's other side, the portrait's mask turned. Its parts' places
--- alone (Copy.Shape); its pictures are Unit Frames' (M:PreviewFrames)
+-- M:PreviewTwin): the player's numbers above from the frame's other side. Its parts' places alone (Copy.Shape); its
+-- pictures are Unit Frames' (M:PreviewFrames)
+-- (2.1.112: the portrait in the plain round mask, as large as it -- a mask is never turned by its texture coordinates:
+-- the game then draws nothing of what it masks, Unit Frames' Frames.TWIN_MASKS)
 Copy.TWIN = {
-	portrait = { size = 60, point = { "TOPRIGHT", -24, -19 }, mask = "UI-HUD-UnitFrame-Player-Portrait-Mask", flip = true },
+	portrait = { size = 60, point = { "TOPRIGHT", -24, -19 }, full = true },
 	health = { box = { 124, 15, "TOPRIGHT", "TOPRIGHT", -87, -46 }, h = 20,
 		mask = { "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health-Mask", -2, 6, h = 32 } },
 	mana = { w = 124, h = 10, point = { "TOPRIGHT", "frame", "TOPRIGHT", -87, -61 },
@@ -2795,15 +2797,12 @@ function Copy.Mask(bar, m)
 	bar.copyMask = mask
 end
 
--- the portrait's round mask laid (`flip`: turned left for right -- a picture that fills its file)
+-- the portrait's round mask laid
 function Copy.Round(round, portrait, pd)
 	round:ClearAllPoints()
 	if pd.mask and Atlas(pd.mask) then
 		round:SetAtlas(pd.mask)
 		round:SetAllPoints(portrait)
-		if pd.flip then
-			round:SetTexCoord(1, 0, 0, 1)
-		end
 	else
 		round:SetAtlas("CircleMask")
 		if pd.full then
