@@ -2905,6 +2905,7 @@ Lang:Add("frFR", {
 	-- Core/Widgets.lua
 	["New"] = "Nouveau",
 	["Double-click to rename."] = "Double-cliquez pour renommer.",
+	["line"] = "ligne",
 	-- Core/ConfigPreview.lua
 	["Your player frame"] = "Votre cadre de joueur",
 	["The target frame, an elite enemy low on health"] = "Le portrait de la cible, un ennemi élite presque mort",
@@ -3597,6 +3598,16 @@ Lang:Add("frFR", {
 	["Click to pick a profession and route to its nearest trainer. Right-click stops the route."] = "Clic : choisir un métier et tracer l'itinéraire jusqu'au maître le plus proche. Clic droit : arrêter l'itinéraire.",
 	["Click to route there by road. Right-click stops the route."] = "Clic : tracer l'itinéraire par la route. Clic droit : l'arrêter.",
 	["None known on this continent yet; it is remembered the first time you use one."] = "Aucun lieu connu sur ce continent. Sa position sera mémorisée à votre première visite.",
+	["The Route module is off; enable it under /mello."] = "Le module Itinéraire est désactivé ; activez-le avec /mello.",
+	["Route can't place you on this map (%s), so there is no route from here."] = "Impossible de vous situer sur cette carte (%s) : aucun itinéraire ne peut partir d’ici.",
+	["Route can't place that point on its map (%s), so there is no route to it."] = "Impossible de situer ce point sur sa carte (%s) : aucun itinéraire ne peut y mener.",
+	["Arrived: %s (%s)"] = "Arrivée à %s (%s)",
+	["Arrived: %s"] = "Arrivée à %s",
+	["Landed at %s (%s)"] = "Atterrissage à %s (%s)",
+	["Can't place you on this map, so no route to the nearest %s."] = "Impossible de vous situer sur cette carte : aucun itinéraire n'est disponible jusqu'au service le plus proche (%s).",
+	["No %s known on this continent yet."] = "Aucun service de type « %s » n'est encore connu sur ce continent.",
+	["trainer for %s"] = "maître spécialisé en %s",
+	["Remembered %s as a %s"] = "Lieu mémorisé : %s (%s).",
 	["The Route module is off."] = "Le module Itinéraire est désactivé.",
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "Activé : les appels des autres joueurs MelloUI pour vos donjons vous parviennent, et votre propre inscription les appelle.", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "Désactivé : aucun appel ne vous parvient, et votre inscription n’appelle personne.", -- draft
