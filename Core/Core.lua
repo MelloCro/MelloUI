@@ -4579,6 +4579,8 @@ MelloUI.Features = {
 	DungeonInfo = { addon = "MelloUI_DungeonInfo", title = "Dungeon Info" },
 	-- (2.1.116, docs/plans/dungeon-call.md) Dungeon Call: your group finder listing calls the MelloUI players who fit
 	DungeonCall = { addon = "MelloUI_DungeonCall", title = "Dungeon Call" },
+	-- (2.1.116, docs/plans/universal-book.md) the book: MelloUI's own Character window in place of the game's
+	Book = { addon = "MelloUI_Book", title = "Book" },
 	-- (one look, stage I) the painted reskin, MelloUI_Oldschool: every module
 	-- of its painted skins (its TOC's '## X-MelloUI-Feature:' line names them)
 	CharacterPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },

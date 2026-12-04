@@ -22,7 +22,7 @@ globals = {
 	"SLASH_MELLOTRAINERDUMP1",
 	"SLASH_MELLOQUESTDIALOGDUMP1",
 	"SLASH_MELLOMERCHANTDUMP1",
-	"SLASH_MELLOMAP1", "SLASH_MELLOMAP2", "BINDING_HEADER_MELLOUI", "BINDING_NAME_MELLOUI_MAP_TOGGLE", "BINDING_NAME_MELLOUI_MAP_QUESTLOG",
+	"SLASH_MELLOMAP1", "SLASH_MELLOMAP2", "BINDING_HEADER_MELLOUI", "BINDING_NAME_MELLOUI_MAP_TOGGLE", "BINDING_NAME_MELLOUI_MAP_QUESTLOG", "BINDING_NAME_MELLOUI_BOOK_CHARACTER",
 	"SLASH_MELLOTRACKERPAD1", "SLASH_MELLONEXTQUEST1", "BINDING_NAME_MELLOUI_TRACKER_PAD", "BINDING_NAME_MELLOUI_TRACKER_NEXT",
 	"SLASH_MELLODUNGEONINFO1", "SLASH_MELLODUNGEONINFO2", "BINDING_NAME_MELLOUI_DUNGEONINFO_TOGGLE", "MelloUIDungeonInfoSaved", "MelloUIDungeonInfoChar",
 	"SLASH_MELLOMAILDUMP1",
@@ -43,6 +43,8 @@ globals = {
 
 -- WoW API, Blizzard frames and the addon's own data files and named frames.
 read_globals = {
+	-- (2.1.116) MelloUI_Book: the Character page's reads (the game's own Character window's)
+	"AutoEquipCursorItem", "C_EquipmentSet", "C_PaperDollInfo", "C_SpecializationInfo", "CooldownFrame_Set", "CursorHasItem", "GameTooltip_Hide", "GetArmorPenetration", "GetAverageItemLevel", "GetBlockChance", "GetCombatRatingBonus", "GetCritChance", "GetCurrentTitle", "GetDodgeChance", "GetExpertise", "GetHitModifier", "GetInventoryItemBroken", "GetInventoryItemCooldown", "GetInventoryItemCount", "GetInventoryItemDurability", "GetInventoryItemEquippedUnusable", "GetInventoryItemQuality", "GetInventorySlotInfo", "GetMeleeHaste", "GetNumTitles", "GetParryChance", "GetRangedCritChance", "GetRangedHaste", "GetRangedHitModifier", "GetShieldBlock", "GetSpellBonusDamage", "GetSpellBonusHealing", "GetSpellCritChance", "GetSpellHitModifier", "GetSpellPenetration", "GetTitleName", "GetUnitSpeed", "HandleModifiedItemClick", "IsDualWielding", "IsInventoryItemLocked", "IsRangedWeapon", "IsSwimming", "IsTitleKnown", "PLAYER_LEVEL", "PLAYER_LEVEL_NO_SPEC", "PLAYER_TITLE_NONE", "PickupInventoryItem", "SetCurrentTitle", "SocketInventoryItem", "UnitArmor", "UnitAttackPower", "UnitAttackSpeed", "UnitDamage", "UnitDefenseSkill", "UnitPVPName", "UnitRangedAttackPower", "UnitRangedDamage", "UnitResistance", "UnitSpellHaste", "UnitStat",
 	"HelpTip", "StaticPopup_Show", "GetActionTexture", "OpenAllBags", "CloseAllBags", "CVarCallbackRegistry",
 	"BagItemAutoSortButton", "BagItemSearchBox", "MainMenuBarBackpackButton", "BagBarExpandToggle", "MainMenuBarBagManager",
 	"ADDONS", "EXIT_GAME", "GAMEMENU_ADDONS", "GAMEMENU_EDIT_MODE", "GAMEMENU_HELP", "GAMEMENU_OPTIONS", "GAMEMENU_SUPPORT", "HELP_LABEL", "HUD_EDIT_MODE_MENU", "LOGOUT", "MACROS", "OPTIONS", "QUIT", "RETURN_TO_GAME",

@@ -1812,85 +1812,13 @@ end
 -- player binds other keys; given back when the map goes off.
 --------------------------------------------------------------------------------
 
--- the game's action, and the map's command (Bindings.xml) its keys run instead
+-- the game's action, and the map's command (Bindings.xml) its keys run instead (MelloUI.Keys, Core/Keys.lua: the one
+-- key takeover, the book's too)
 local KEYS = { { "TOGGLEWORLDMAP", "MELLOUI_MAP_TOGGLE" }, { "TOGGLEQUESTLOG", "MELLOUI_MAP_QUESTLOG" } }
-local Keys = { on = false, bound = {}, want = {}, cmd = {}, boundCmd = {} }
-
--- the keys to take now, sorted, and each one's command into `cmd`
-local function KeysNow(out, cmd)
-	wipe(out)
-	wipe(cmd)
-	for _, pair in ipairs(KEYS) do
-		local keys = { GetBindingKey(pair[1]) }
-		for _, key in ipairs(keys) do
-			if type(key) == "string" and key ~= "" and not cmd[key] then
-				out[#out + 1] = key
-				cmd[key] = pair[2]
-			end
-		end
-	end
-	table.sort(out)
-	return out
-end
-
-local function Same(a, b, ca, cb)
-	if #a ~= #b then
-		return false
-	end
-	for i = 1, #a do
-		if a[i] ~= b[i] or ca[a[i]] ~= cb[b[i]] then
-			return false
-		end
-	end
-	return true
-end
-
-local function ApplyKeys()
-	local f = Keys.frame
-	if InCombatLockdown() then
-		f:RegisterEvent("PLAYER_REGEN_ENABLED")
-		return
-	end
-	f:UnregisterEvent("PLAYER_REGEN_ENABLED")
-	local want, cmd = Keys.want, Keys.cmd
-	if Keys.on then
-		KeysNow(want, cmd)
-	else
-		wipe(want)
-		wipe(cmd)
-	end
-	if Keys.applied and Same(want, Keys.bound, cmd, Keys.boundCmd) then
-		return
-	end
-	ClearOverrideBindings(f)
-	local bound, boundCmd = wipe(Keys.bound), wipe(Keys.boundCmd)
-	for _, key in ipairs(want) do
-		SetOverrideBinding(f, false, key, cmd[key])
-		bound[#bound + 1] = key
-		boundCmd[key] = cmd[key]
-	end
-	Keys.applied = true
-end
-
-local function Keys_OnEvent(_, event)
-	if event == "PLAYER_REGEN_ENABLED" or event == "UPDATE_BINDINGS" then
-		ApplyKeys()
-	end
-end
+local Keys = MelloUI.Keys.New(KEYS)
 
 local function TakeKeys(on)
-	Keys.on = on and true or false
-	if not Keys.frame then
-		Keys.frame = CreateFrame("Frame")
-		Perf.SetScript(Keys.frame, "OnEvent", Keys_OnEvent)
-	end
-	if Keys.on then
-		Keys.frame:RegisterEvent("UPDATE_BINDINGS")
-	else
-		Keys.frame:UnregisterEvent("UPDATE_BINDINGS")
-	end
-	Keys.applied = false
-	ApplyKeys()
+	Keys:Take(on)
 end
 
 -- the keys this map holds now (the tests and the dump), and each one's command
@@ -1925,10 +1853,14 @@ local function HeaderTip(self)
 	GameTooltip:Show()
 end
 
-local function HeaderLevel()
-	local cover, button = Header.cover, Header.button
-	if cover and button then
-		cover:SetFrameLevel((button:GetFrameLevel() or 0) + 2)
+-- from the button's left edge to the clock's (the clock keeps its own click)
+local function HeaderLay(cover, button)
+	local clock = rawget(_G, "TimeManagerClockButton")
+	cover:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT")
+	if clock and clock:IsShown() then
+		cover:SetPoint("TOPRIGHT", clock, "TOPLEFT", -1, 0)
+	else
+		cover:SetPoint("TOPRIGHT", button, "TOPRIGHT")
 	end
 end
 
@@ -1946,29 +1878,13 @@ local function TakeHeader(on)
 	end
 	if not cover then
 		Header.button = button
-		cover = CreateFrame("Button", nil, button)
-		cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		Perf.SetScript(cover, "OnClick", function()
+		-- (MelloUI.Keys.Cover: one level over the button, again after each time MinimapPanel lifts the zone row)
+		cover = MelloUI.Keys.Cover(button, { onClick = function()
 			M:Toggle()
-		end)
-		Perf.SetScript(cover, "OnEnter", HeaderTip)
-		Perf.SetScript(cover, "OnLeave", function()
-			GameTooltip:Hide()
-		end)
-		Perf.SetScript(cover, "OnShow", HeaderLevel)
+		end, onEnter = HeaderTip, lay = HeaderLay })
 		Header.cover = cover
-		-- (MinimapPanel lifts the zone row over the map by its levels: one over the button again after each)
-		;(Perf.hooksecurefunc or hooksecurefunc)(button, "SetFrameLevel", HeaderLevel)
 	end
-	cover:ClearAllPoints()
-	local clock = rawget(_G, "TimeManagerClockButton")
-	cover:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT")
-	if clock and clock:IsShown() then
-		cover:SetPoint("TOPRIGHT", clock, "TOPLEFT", -1, 0)
-	else
-		cover:SetPoint("TOPRIGHT", button, "TOPRIGHT")
-	end
-	HeaderLevel()
+	cover:Lay()
 	cover:Show()
 end
 

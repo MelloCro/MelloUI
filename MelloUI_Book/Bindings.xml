@@ -1,0 +1,10 @@
+<Bindings>
+	<!-- MelloUI's book (MelloUI_Book/Book.lua): while it stands in for the game's Character window, the keys bound to
+	     the game's Character Info run this; the player may give it keys of their own in the game's Key Bindings too -->
+	<Binding name="MELLOUI_BOOK_CHARACTER" category="ADDONS">
+		local book = MelloUI and MelloUI.Book
+		if book and book.Toggle then
+			book.Toggle()
+		end
+	</Binding>
+</Bindings>

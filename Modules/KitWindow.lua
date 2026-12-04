@@ -84,6 +84,9 @@
 --                            rail (Oldschool: its dressing's Frame, no page stone). shell:Look() -> "modern" |
 --                            "default" | "oldschool", shell:PaintingSpec() its spec; the OnKit listeners run at a
 --                            Default / Modern switch too (MelloUI.Skin), `on` unchanged
+--     bare = true,           (2.1.116, MelloUI_Book; the user, 2026-12-04: "the windows are 1 background with the stats
+--                            and functionality on top") with painting: the painting is the whole window, its edge
+--                            and corners painted in -- no rim, no shade band and no kit rail round it
 --     fit = true,            scaled down to fit the screen (never up, not
 --                            while the mover holds the user's scale), on
 --                            every show and UI scale change
@@ -857,11 +860,11 @@ function Shell:BuildPainting()
 	Kit:Paint(title, "selectedTrim", "text")
 	self.title = title
 	local Rims = rawget(MelloUI, "Rims")
-	if type(Rims) == "table" and Rims.Add then
+	if type(Rims) == "table" and Rims.Add and not self.bare then
 		local shell = self
 		Rims:Add(frame, { shown = function() return not shell.kit end })
 	end
-	local shade = MelloUI.Shade and MelloUI.Shade:Band(frame, FLAT.SHADE)
+	local shade = not self.bare and MelloUI.Shade and MelloUI.Shade:Band(frame, FLAT.SHADE)
 	if shade then
 		shade:Anchor(frame)
 		self.shade = shade
@@ -1466,6 +1469,7 @@ end
 function Kit:OwnPaintedWindow(shell, opts)
 	local frame = shell.frame
 	shell.painting = opts.painting
+	shell.bare = opts.bare and true or false
 	shell.titleText = opts.title
 	shell.emblemTexture = opts.emblem or LOGO
 	local grab = CreateFrame("Frame", nil, frame)
@@ -1498,7 +1502,7 @@ function Kit:OwnPaintedWindow(shell, opts)
 	shell:BuildPainting()
 	shell.paintingBuilt = true
 	local dress = Kit.__.ShellDress
-	if dress then
+	if dress and not shell.bare then
 		shell:Kit(dress.Frame, shell)
 	end
 	shell:LayPainting()

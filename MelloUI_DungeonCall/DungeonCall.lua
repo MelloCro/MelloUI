@@ -87,6 +87,7 @@ D.Tr = Tr
 
 local M = MelloUI:RegisterModule("DungeonCall", {
 	title = "Dungeon Call",
+	new = "2.1.116",
 	play = "arrive",   -- its arrival's row on the Animations page
 	slash = "call",    -- /mello call [test | sound | end]
 	desc = "List yourself in the Group Finder for a dungeon and MelloUI calls the other MelloUI players who fit it: their level in its range, not in a group, their class able to take a role still open. They pick a role and join; you get one list of everyone who joined and invite them from it. Off: no calls come to you and none go out for your own listing.",

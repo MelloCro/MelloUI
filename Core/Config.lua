@@ -181,6 +181,7 @@ local CHANGELOG = {
 		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
 		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each.",
 		"Dungeon Call: a new Services button under the minimap switches it off and on.",
+		"New (Oldschool): the Character window is a book, with each piece's durability on its slot and your item level.",
 		"Fixed (Default skin): the role pictures were cut off-centre.",
 		"Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked.",
 		"Fixed: selling items with a right-click at a vendor could be blocked for a whole session.",
@@ -218,7 +219,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.116"] = { "DungeonCall.!enabled", false, false },
+	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
 		false, false, false },

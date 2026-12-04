@@ -4628,6 +4628,11 @@ GEAR.Marks = {
 	marks = {},       -- [slot] = its button (made at the window's first show)
 	listMark = nil,   -- the mark whose list opened last
 	built = false, hooked = false,
+	-- (2.1.116, MelloUI's book; the user in game: "We have the option to click on the cogwheel on each of the Gear
+	-- piece and to select which enchat we are going to track on it, this is missing here entierly") another window
+	-- whose slots wear the same marks -- the same picks, list, tooltip and clicks: [key] = { window, buttons, corners,
+	-- size, marks }, MK.Attach; MelloUI.EnchantMarks the calls its window makes
+	others = {},
 }
 
 do
@@ -4651,6 +4656,11 @@ do
 	function MK.Refresh()
 		for _, mark in pairs(MK.marks) do
 			MK.Lay(mark)
+		end
+		for _, o in pairs(MK.others) do
+			for _, mark in pairs(o.marks) do
+				MK.Lay(mark)
+			end
 		end
 	end
 
@@ -4706,9 +4716,11 @@ do
 		if not host then
 			host = CreateFrame("Frame", "MelloUIEnchantMarksHost", UIParent)
 			host:SetFrameStrata("DIALOG")
-			host:SetAllPoints(rawget(_G, "CharacterFrame") or UIParent)
 			MK.host = host
 		end
+		-- (over the window the mark is on: the game's character window, or another's -- MK.Attach)
+		host:ClearAllPoints()
+		host:SetAllPoints(mark.melloWindow or rawget(_G, "CharacterFrame") or UIParent)
 		local own, ui = Num(mark:GetEffectiveScale()), Num(UIParent:GetEffectiveScale())
 		if own and ui and ui > 0 then
 			host:SetScale(own / ui)
@@ -4735,36 +4747,67 @@ do
 		MK.Lay(mark)
 	end
 
+	-- one mark on a slot button (the game's, or another window's: MK.Attach), at its corner, `size` px (MK.SIZE)
+	function MK.Make(button, slot, corner, size)
+		local W = MelloUI.Widgets
+		size = size or MK.SIZE
+		local over = MK.OVER * size / MK.SIZE
+		local mark = W.GlyphButton(button, size, "check")
+		mark.slot, mark.glyph = slot, "check"
+		mark:SetPoint(corner, button, corner, corner:find("RIGHT") and over or -over, corner:find("TOP") and over or -over)
+		mark:SetFrameLevel((Num(button:GetFrameLevel()) or 1) + 6)
+		mark.melloList, mark.melloGet, mark.melloSet = true, MK.Get, MK.Set
+		mark.Refresh = MK.Lay
+		Perf.SetScript(mark, "OnClick", MK.Click)
+		Perf.HookScript(mark, "OnEnter", MK.Tip)
+		Perf.HookScript(mark, "OnLeave", MK.MarkLeave)
+		Perf.HookScript(mark, "OnHide", MK.MarkLeave)
+		mark:Hide()
+		-- (a button of ours inside a window of the game's: never one of its pad navigation's own -- Core.lua,
+		-- Safe.PadIgnore; the frame itself made by Core/Widgets.lua's Safe.CreateFrame)
+		if MelloUI.Safe.PadIgnore then
+			MelloUI.Safe.PadIgnore(mark)
+		end
+		return mark
+	end
+
 	function MK.Build()
 		if MK.built then
 			return
 		end
 		MK.built = true
-		local W = MelloUI.Widgets
 		for _, slot in ipairs(GEAR.Slots()) do
 			local game = MK.FRAMES[slot] and rawget(_G, MK.FRAMES[slot])
 			local corner = MK.CORNER[slot]
 			if game and corner then
-				local mark = W.GlyphButton(game, MK.SIZE, "check")
-				mark.slot, mark.glyph = slot, "check"
-				mark:SetPoint(corner, game, corner, corner:find("RIGHT") and MK.OVER or -MK.OVER,
-					corner:find("TOP") and MK.OVER or -MK.OVER)
-				mark:SetFrameLevel((Num(game:GetFrameLevel()) or 1) + 6)
-				mark.melloList, mark.melloGet, mark.melloSet = true, MK.Get, MK.Set
-				mark.Refresh = MK.Lay
-				Perf.SetScript(mark, "OnClick", MK.Click)
-				Perf.HookScript(mark, "OnEnter", MK.Tip)
-				Perf.HookScript(mark, "OnLeave", MK.MarkLeave)
-				Perf.HookScript(mark, "OnHide", MK.MarkLeave)
-				mark:Hide()
-				-- (a button of ours inside a window of the game's: never one of its pad navigation's own -- Core.lua,
-				-- Safe.PadIgnore; the frame itself made by Core/Widgets.lua's Safe.CreateFrame)
-				if MelloUI.Safe.PadIgnore then
-					MelloUI.Safe.PadIgnore(mark)
-				end
-				MK.marks[slot] = mark
+				MK.marks[slot] = MK.Make(game, slot, corner)
 			end
 		end
+	end
+
+	-- another window's marks, made at its first show with the switch on
+	function MK.BuildOther(o)
+		if o.built then
+			return
+		end
+		o.built = true
+		for _, slot in ipairs(GEAR.Slots()) do
+			local button = o.buttons[slot]
+			local corner = o.corners[slot] or MK.CORNER[slot]
+			if button and corner then
+				local mark = MK.Make(button, slot, corner, o.size)
+				mark.melloWindow = o.window   -- (its list opens over that window: MK.Host)
+				o.marks[slot] = mark
+			end
+		end
+	end
+
+	-- (2.1.116) another window's slots wear the marks: `buttons` [slot] = its slot button, `corners` [slot] = the
+	-- mark's corner on it (default: the game window's), `size` the mark's px; nothing made until it shows. Its show and
+	-- hide call MelloUI.EnchantMarks.Changed()
+	function MK.Attach(key, window, buttons, corners, size)
+		MK.others[key] = { window = window, buttons = buttons, corners = corners or {}, size = size, marks = {} }
+		MK.Shown()
 	end
 
 	function MK.Event(_, event, unit)
@@ -4794,28 +4837,46 @@ do
 	end
 
 	-- the paper doll shown (or the switch flipped while it is): the marks made at the first need, laid, listening
+	-- (and another window's: the gear heard while any window with marks is open)
 	function MK.Shown()
 		local paper = rawget(_G, "PaperDollFrame")
 		local open = paper and paper:IsShown() and On("enchantMarks") or false
 		if open then
 			MK.Build()
 		end
-		MK.Listen(open)
+		local any = open
+		for _, o in pairs(MK.others) do
+			local shown = o.window:IsShown() and On("enchantMarks") or false
+			if shown then
+				MK.BuildOther(o)
+			end
+			any = any or shown
+		end
+		MK.Listen(any)
 		MK.Refresh()
 	end
 
+	-- a window with marks hidden: the list closed; the gear still heard while another one is open
 	function MK.Hidden()
-		MK.Listen(false)
 		if MK.host then
 			MelloUI.Widgets.ClosePictureMenu(MK.host)
 		end
+		MK.Shown()
 	end
 
 	-- the module switched off: no mark, no list, nothing heard
 	function MK.Off()
-		MK.Hidden()
+		if MK.host then
+			MelloUI.Widgets.ClosePictureMenu(MK.host)
+		end
+		MK.Listen(false)
 		for _, mark in pairs(MK.marks) do
 			mark:Hide()
+		end
+		for _, o in pairs(MK.others) do
+			for _, mark in pairs(o.marks) do
+				mark:Hide()
+			end
 		end
 	end
 
@@ -4829,6 +4890,18 @@ do
 		Perf.HookScript(paper, "OnShow", MK.Shown)
 		Perf.HookScript(paper, "OnHide", MK.Hidden)
 	end
+
+	-- the calls another window makes (MelloUI's book): Attach once, Changed at each show and hide
+	MelloUI.EnchantMarks = {
+		Attach = MK.Attach,
+		Changed = function(window)
+			if window and not window:IsShown() then
+				MK.Hidden()
+			else
+				MK.Shown()
+			end
+		end,
+	}
 end
 
 --------------------------------------------------------------------------------

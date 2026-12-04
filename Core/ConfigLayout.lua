@@ -775,6 +775,9 @@ function L.Define(R, Link)
 	-- (0.19.0) the bag window by kind, MelloUI's own (either look; works with UI Modifications off)
 	-- (2.1.49; pmyszczynski, GitHub issue #8: the switch read as a sorting option; it is the whole window)
 	R("Windows", "Windows", "General", { BackpackPanel = "BagWindow.!enabled" }, { name = "MelloUI Bag Window", free = true })
+	-- (2.1.116, MelloUI_Book; the user, 2026-12-04: on by default, a switch gives the game's window back) the book on
+	-- the Character pick: its module's switch
+	R("Windows", "Windows", "General", { CharacterPanel = "Book.!enabled" }, { name = "MelloUI Character Book", free = true })
 	-- (its kinds, the user's picks of 2026-10-04 -- since 0.20.4 one list, Kinds, their order, lines and groups; since
 	-- 0.21.1 own kinds and each kind's settings in it, Split Trade Goods Trade Goods' own Split By Type there; its
 	-- layout's below, after Bag Slots On Bag Window)

@@ -18,6 +18,7 @@ Core\Spoken.lua
 Core\Perf.lua
 Core\PublicAPI.lua
 Core\Schedule.lua
+Core\Keys.lua
 Core\SharedMedia.lua
 Core\Companions.lua
 Core\Overlaps.lua

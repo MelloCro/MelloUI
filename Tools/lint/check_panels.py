@@ -334,7 +334,11 @@ CHECKS = {
                                 # in the game's own secure click (the Game Menu's close under MelloUI's pill, the
                                 # game's map's close under MelloUI's map's X) -- one helper, G.ClickThrough, made
                                 # lazily out of a fight, laid by Reminders.OverlayPlace, one click phase (AnyDown)
-                                "Core/Gamepad.lua"]},
+                                "Core/Gamepad.lua",
+                                # (2.1.116) the book's slots' use and its bookmarks' doors to the game's windows: made
+                                # lazily out of a fight on UIParent, laid by Reminders.OverlayPlace, hidden in a fight
+                                # by a secure state driver (MelloUI_Book/Book.lua's Book.Secure)
+                                "MelloUI_Book/Book.lua"]},
                       "a secure button: made lazily out of combat, laid by rect on UIParent, one click phase "
                       "(Core/Reminders.lua's Attach / OverlayPlace, Core/EditLayoutBridge.lua)"),
     # (0.17.0) a column of lines made by hand: a new line put first in a list
