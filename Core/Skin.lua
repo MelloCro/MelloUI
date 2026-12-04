@@ -637,11 +637,18 @@ local ICON = {
 	svc_mail = { atlas = "Mailbox", disc = true }, svc_proftrainer = { atlas = "Profession", disc = true },
 	svc_vendor = { atlas = "Food", disc = true }, svc_addons = { atlas = "mechagon-projects", disc = true },
 	svc_stable = { atlas = "StableMaster", disc = true },   -- (2.1.50, the pick S2: the game's horseshoe)
+	-- (2.1.116, Dungeon Call's switch: the user's pick C) on: the group finder's eye; off: the eye greyed with the game's
+	-- "no" over it
+	svc_call_on_b = { atlas = "groupfinder-eye-single", disc = true },
+	svc_call_off_b = { atlas = "groupfinder-eye-single", disc = true, grey = true,
+		over = "Interface\\Buttons\\UI-GroupLoot-Pass-Up", overShare = 0.62 },
 	-- (2.1.55, the role picker: Modules/RolePicker.lua) the game's group finder medallions, its own gold rims, the
-	-- squares its GetTexCoordsForRole crops from the sheet
-	role_tank = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 0, 19 / 64, 22 / 64, 41 / 64 } },
-	role_healer = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 } },
-	role_damage = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 } },
+	-- squares its GetTexCoordsForRole crops from the sheet (256 x 256 in a 67 px grid: tank 1,2, healer 2,1, damage 2,2;
+	-- 2.1.116: these were GetTexCoordsForRoleSmallCircle's, made for the 64 px PORTRAITROLES sheet, and cut each
+	-- medallion off its middle with its neighbours' edges showing)
+	role_tank = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 0, 67 / 256, 67 / 256, 134 / 256 } },
+	role_healer = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 67 / 256, 134 / 256, 0, 67 / 256 } },
+	role_damage = { file = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES", coords = { 67 / 256, 134 / 256, 67 / 256, 134 / 256 } },
 	-- (2.1.53; the map's town marks, MelloUI_Map/MapTownMarks.lua's kinds: the user, 2026-11-15, "custom icons for all 3
 	-- themes as usual") the game's own pictures of the seven kinds -- its map's where it has one, else its icon of the
 	-- thing (the riding skill's, a mount's, a sword, the spirit healer's spell), cut round as the set's pins
@@ -823,6 +830,8 @@ local boxes = setmetatable({}, { __mode = "k" })     -- [tex] = the box under a 
 local cuts = setmetatable({}, { __mode = "k" })      -- [tex] = the round cut for a square icon (`round`; false: none)
 local cutOn = setmetatable({}, { __mode = "k" })     -- [tex] = true while it is cut
 local tinted = setmetatable({}, { __mode = "k" })    -- [tex] = true while a picture's own `rgb` colours it
+local overs = setmetatable({}, { __mode = "k" })     -- [tex] = the picture over it (`over`)
+local greyed = setmetatable({}, { __mode = "k" })    -- [tex] = true while its picture's `grey` greys it
 local ROUND_CUT = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 -- (a square icon of the game's in the place of one of the set's round ones: cut round, as the set's is; never a
@@ -861,6 +870,13 @@ function Skin.ClearIcon(tex)
 	if tinted[tex] then
 		tinted[tex] = nil
 		tex:SetVertexColor(1, 1, 1)
+	end
+	if overs[tex] then
+		overs[tex]:Hide()
+	end
+	if greyed[tex] then
+		greyed[tex] = nil
+		tex:SetDesaturated(false)
 	end
 	Cut(tex, false)
 end
@@ -942,6 +958,30 @@ function Skin.LayIcon(tex, spec)
 		fs:Show()
 	elseif fs then
 		fs:Hide()
+	end
+	-- (2.1.116) a picture over it, centred, `overShare` of its size (the file's own clear edge kept out of the share by
+	-- the clamp: a crop wider than the file shows nothing round it); `grey`: the picture greyed (a switch's off look)
+	local over = overs[tex]
+	if spec.over then
+		if not over then
+			local layer, sub = tex:GetDrawLayer()
+			over = tex:GetParent():CreateTexture(nil, layer, nil, math.min(7, (sub or 0) + 1))
+			over:SetAllPoints(tex)
+			overs[tex] = over
+		end
+		local k = (1 / (spec.overShare or 1) - 1) / 2
+		over:SetTexture(spec.over, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		over:SetTexCoord(-k, 1 + k, -k, 1 + k)
+		over:Show()
+	elseif over then
+		over:Hide()
+	end
+	if spec.grey then
+		greyed[tex] = true
+		tex:SetDesaturated(true)
+	elseif greyed[tex] then
+		greyed[tex] = nil
+		tex:SetDesaturated(false)
 	end
 	-- (its own colour over the caller's; a picture without one leaves the caller's as it is)
 	local c = spec.rgb

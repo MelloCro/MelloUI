@@ -12,8 +12,9 @@
 --                   the next: it came in there (a watch of your place, only near a dock or on board -- started by a
 --                   zone's change or your stopping, stopped far from any dock)
 --   the shouts      a zeppelin master's "The zeppelin to ... has just arrived" (if Forever has them)
---   your party and guild, every MelloUI player (a background chat channel, T.CHANNEL): the times others learned,
---                   sent as they learn them, asked for once (a reply waits a moment; another's as good: none)
+--   your party and guild, every MelloUI player (the core's hidden channel, MelloUI.Channel, 2.1.116; the boats'
+--                   own before): the times others learned, sent as they learn them, asked for once (a reply waits a
+--                   moment; another's as good: none)
 -- Getting better over time (2.1.99; the user, 2026-11-29: "how do we ensure that our users have the most accurate data,
 -- is it going to improve over time?"):
 --   lengths kept    a loop's length and each crossing's time, once learned, are kept for good (boatLoops): only the
@@ -97,8 +98,7 @@ local T = {
 	MINI_SIZE = 13,       -- on the minimap (the flight masters': MapLayers' MINI.SIZE)
 	OWNER = "Map boats",  -- on Route's minimap layer
 	PREFIX = "MelloUIBoat",
-	CHANNEL = "MelloUI",
-	JOIN_AFTER = 30,      -- seconds after the start the channel is joined and the guild asked
+	JOIN_AFTER = 30,      -- seconds after the start the channel is wanted and the guild asked (Core/Channel.lua)
 	ASK_AFTER = 8,        -- ... the channel asked after joining
 	ASK_EVERY = 600,      -- seconds between two asks of one audience
 	REPLY = { 2, 8 },     -- seconds a reply waits (at random)
@@ -831,31 +831,14 @@ local function Encode(e, k)
 end
 Boats.Encode = Encode
 
-local function ChannelId()
-	local get = rawget(_G, "GetChannelName")
-	if not get then
-		return nil
-	end
-	local ok, id = pcall(get, T.CHANNEL)
-	id = ok and Finite(id) or nil
-	return id and id > 0 and id or nil
-end
+-- (2.1.116) the channel is the core's (Core/Channel.lua): Dungeon Call shares it
+local Channel = MelloUI.Channel
+local ChannelId, Group = Channel.Id, Channel.Group
 
 local function SendTo(msg, kind, target)
-	local CI = C_ChatInfo
-	if CI and CI.SendAddonMessage then
-		pcall(CI.SendAddonMessage, T.PREFIX, msg, kind, target)
+	if Channel.Send(T.PREFIX, msg, kind, target) then
 		S.count.sent = S.count.sent + 1
 	end
-end
-
-local function Group()
-	if IsInRaid and IsInRaid() then
-		return "RAID"
-	elseif IsInGroup and IsInGroup() then
-		return "PARTY"
-	end
-	return nil
 end
 
 -- a time you learned to everyone sharing (a loop at most every T.SEND_EVERY)
@@ -1069,23 +1052,16 @@ function Boats.Receive(prefix, msg, kind, sender, now)
 	end
 end
 
--- the channel's own notices kept out of the chat ("Joined Channel: [MelloUI]")
-local function Notice(_, _, _, _, _, _, _, _, _, _, name)
-	return not Secret(name) and name == T.CHANNEL
+-- the channel wanted, or no longer (the core joins it, keeps its notices out of the chat, and leaves it when no
+-- feature wants it); joined: the channel asked after a moment
+local function AskChannel()
+	C_Timer.After(T.ASK_AFTER, function()
+		Boats.Ask("CHANNEL")
+	end)
 end
 
 function Boats.Channel(on)
-	local join, leave = rawget(_G, "JoinTemporaryChannel"), rawget(_G, "LeaveChannelByName")
-	if on then
-		if not ChannelId() and join then
-			pcall(join, T.CHANNEL)
-		end
-		C_Timer.After(T.ASK_AFTER, function()
-			Boats.Ask("CHANNEL")
-		end)
-	elseif ChannelId() and leave then
-		pcall(leave, T.CHANNEL)
-	end
+	Channel.Want("Boats", on and true or false, AskChannel)
 end
 
 --------------------------------------------------------------------------------
@@ -1093,12 +1069,15 @@ end
 --------------------------------------------------------------------------------
 
 local EVENTS = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA",
-	"PLAYER_STOPPED_MOVING", "CHAT_MSG_MONSTER_YELL", "CHAT_MSG_ADDON", "GROUP_JOINED" }
+	"PLAYER_STOPPED_MOVING", "CHAT_MSG_MONSTER_YELL", "GROUP_JOINED" }
 
-local function OnEvent(_, event, a1, a2, a3, a4)
-	if event == "CHAT_MSG_ADDON" then
-		Boats.Receive(a1, a2, a3, a4)
-	elseif event == "CHAT_MSG_MONSTER_YELL" then
+-- (2.1.116) the messages come through the core's channel (every way they came: the channel, the party, the guild)
+local function Heard(prefix, msg, kind, sender)
+	Boats.Receive(prefix, msg, kind, sender)
+end
+
+local function OnEvent(_, event, a1)
+	if event == "CHAT_MSG_MONSTER_YELL" then
 		Boats.Shout(a1)
 	elseif event == "GROUP_JOINED" then
 		Boats.Ask("GROUP")
@@ -1154,19 +1133,11 @@ function Boats.Start(settings)
 		f = CreateFrame("Frame")
 		f:SetScript("OnEvent", OnEvent)
 		S.events = f
-		local CI = C_ChatInfo
-		if CI and CI.RegisterAddonMessagePrefix then
-			pcall(CI.RegisterAddonMessagePrefix, T.PREFIX)
-		end
-		local CU = rawget(_G, "ChatFrameUtil")
-		local add = CU and CU.AddMessageEventFilter or rawget(_G, "ChatFrame_AddMessageEventFilter")
-		if type(add) == "function" then
-			pcall(add, "CHAT_MSG_CHANNEL_NOTICE", Notice)
-		end
 	end
 	for _, event in ipairs(EVENTS) do
 		f:RegisterEvent(event)
 	end
+	Channel.Listen(T.PREFIX, Heard)
 	C_Timer.After(T.LOOK_AFTER, function()
 		if S.on then
 			Nearby()   -- (the login's own events came before this start)
@@ -1192,6 +1163,7 @@ function Boats.Stop()
 	if S.events then
 		S.events:UnregisterAllEvents()
 	end
+	Channel.Listen(T.PREFIX, nil)
 	Boats.Watch(false)
 	Boats.Channel(false)
 end

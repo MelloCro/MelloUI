@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.116
+
+- New: Dungeon Call (on by default). List yourself in the Group Finder for a dungeon and other MelloUI players who fit it get a small call near the top of their screen: their level is in the dungeon's range, they are not in a group, and their class can take a role you still need. A click shows the call; they pick a role and join.
+- Dungeon Call: the caller gets one list of everyone who joined, with their role, class and level and an Invite button each. Call Again sends the call once more after two minutes; End Call stops it.
+- Dungeon Call: a new button on the Services bar under the minimap switches it off and on, and its picture shows which. Its settings are in Quality of Life > On screen, its motion on the Animations page.
+- Fixed (Default skin): the role pictures (Role Picker, Dungeon Call) were cut off-centre, with bits of the other roles showing at their edges.
+
 ## 2.1.115
 
 - Controller, map: D-pad Right from the map now lands on the buttons beside the quest log first, the same way going left does, instead of jumping straight into the quest list.

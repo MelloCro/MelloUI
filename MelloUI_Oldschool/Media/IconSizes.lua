@@ -265,6 +265,8 @@ MelloUI.Icons.AddSet("oldschool", {
 		["Icons\\svc_bank"] = 64,
 		["Icons\\svc_barber"] = 64,
 		["Icons\\svc_battlemaster"] = 64,
+		["Icons\\svc_call_off_b"] = 64,
+		["Icons\\svc_call_on_b"] = 64,
 		["Icons\\svc_classtrainer"] = 64,
 		["Icons\\svc_errands"] = 64,
 		["Icons\\svc_flight"] = 64,

@@ -1039,7 +1039,9 @@ Lint workflow) fails when a copy is added and names the system to use.
   the game's READY_CHECK, played while the game's own ready-check box no
   longer hears the event); a game window's tab, "window_tab" (2.1.54: the
   game's character-window tab kit, the Play of Custom Sounds' Window Tab
-  row). A new sound is one row of Core's SOUNDS
+  row); Dungeon Call's arrival, "dungeon_call" (2.1.116: each look its own,
+  `skinned` -- Modern's file, Oldschool's `oldschool` file, the Default
+  skin's game kit -- on the Master channel). A new sound is one row of Core's SOUNDS
   table; Custom Sounds is asked first and its PlaySound hook swaps a game
   kit as it does any game click.
 - **Secret values: `MelloUI.Safe`.** Bound plainly at load, `local Secret =

@@ -298,6 +298,22 @@ local Addon = {
 		["interface\\minimap\\ui-minimap-background"] = true, ["interface\\minimap\\ui-minimap-zoombutton-highlight"] = true },
 }
 
+-- (2.1.116, the user, 2026-12-03: "add another button to the Services, with 2 distinct Looks depending if the feature
+-- is on or off") Dungeon Call's switch: a group with no services (`call`), its click switching the feature addon's
+-- module (MelloUI_DungeonCall) off and on, its picture the module's state (the open gate, the shut one; the Default
+-- skin's: the game's eye, greyed with the game's "no" over it: Core/Skin.lua's ICON); only with that addon loaded
+local Call = { ON = MelloUI.Widgets.IconPath("svc_call_on_b"), OFF = MelloUI.Widgets.IconPath("svc_call_off_b"),
+	MODULE = "DungeonCall" }
+function Call.There()
+	return MelloUI:GetModule(Call.MODULE) ~= nil
+end
+function Call.On()
+	return MelloUI:IsModuleEnabled(Call.MODULE)
+end
+function Call.Icon()
+	return Call.On() and Call.ON or Call.OFF
+end
+
 local GROUPS = {
 	{ key = "travel", label = "Travel", members = { "flight", "innkeeper" } },
 	{ key = "trade", label = "Trade", members = { "auction", "banker", "mailbox" } },
@@ -307,6 +323,7 @@ local GROUPS = {
 	{ key = "looks", label = "Looks", members = { "barber", "transmog" } },
 	{ key = "errands", label = "Errands", errands = true, icon = MelloUI.Widgets.IconPath("svc_errands"),
 	  members = { "restock", "mail", "repairgear", "trainer" } },
+	{ key = "call", label = "Dungeon Call", call = true, icon = Call.ON, members = {} },   -- (2.1.116)
 	{ key = "addons", label = "AddOns", addons = true, icon = Addon.ICON, members = {} },
 }
 
@@ -1702,14 +1719,15 @@ function Addon.Same()
 	return true
 end
 
--- the group buttons that show (`all`: GroupButtons'): the AddOns one only with addon buttons to list
+-- the group buttons that show (`all`: GroupButtons'): the AddOns one only with addon buttons to list, Dungeon Call's
+-- only with its addon loaded
 function Addon.Groups(all)
 	local shown = Addon.shown
 	for i = #shown, 1, -1 do
 		shown[i] = nil
 	end
 	for _, b in ipairs(all) do
-		if not b.group.addons or #Addon.list > 0 then
+		if (not b.group.addons or #Addon.list > 0) and (not b.group.call or Call.There()) then
 			shown[#shown + 1] = b
 		else
 			b:Hide()
@@ -2604,6 +2622,11 @@ local ticker = nil
 -- a group's button bright while one of its kinds is known (or not looked at);
 -- Errands always (its rows say how each errand stands)
 local function GroupLook(gb)
+	if gb.group.call then
+		-- (its picture is its state: group.icon, Call.Icon; never greyed as a service none of is known -- the Default
+		-- skin's off picture greys itself: Core/Skin.lua's `grey`)
+		return
+	end
 	local found = false
 	for _, kind in ipairs(gb.group.kinds) do
 		local s = slotOf[kind]
@@ -2845,6 +2868,15 @@ local function GroupTooltip(self)
 	local gold, text, muted = P.selectedTrim, P.text, P.mutedText
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:SetText(Tr(group.label), gold[1], gold[2], gold[3])
+	if group.call then
+		local on = Call.On()
+		GameTooltip:AddLine(Tr(on and "On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."
+			or "Off: no calls reach you, and your listing calls no one."), text[1], text[2], text[3], true)
+		GameTooltip:AddLine(Tr(on and "Click to switch Dungeon Call off." or "Click to switch Dungeon Call on."),
+			text[1], text[2], text[3], true)
+		GameTooltip:Show()
+		return
+	end
 	if group.addons then
 		for _, e in ipairs(group.kinds) do
 			GameTooltip:AddLine(Tr(e.label), text[1], text[2], text[3])
@@ -2905,6 +2937,19 @@ local GroupClick = function(self, mouse)
 		return
 	end
 	local group = self.group
+	if group.call then
+		if tray then
+			menu.quiet = true
+			menu:Hide()
+		end
+		local on = not Call.On()
+		MelloUI:SetModuleEnabled(Call.MODULE, on)
+		MelloUI:PlayUISound(on and "check_on" or "check_off")
+		if GameTooltip:IsOwned(self) then
+			GroupTooltip(self)
+		end
+		return
+	end
 	if #group.kinds == 1 and not group.addons then
 		if tray then
 			menu.quiet = true
@@ -2981,6 +3026,9 @@ local function GroupButtons()
 	end
 	local list = {}
 	for i, group in ipairs(GROUPS) do
+		if group.call then
+			group.icon = Call.Icon()
+		end
 		local b = CreateFrame("Button", nil, bar)
 		b:SetSize(GROUP_CELL, GROUP_CELL)
 		b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -3300,7 +3348,8 @@ local function GroupRow()
 	-- (0.22.0) the groups that show (AddOns only with addon buttons); every button at the six's size (layout E's row,
 	-- the size they have at 100 %), smaller only where the map is too narrow for the ones that show
 	local n = (bar and bar.groupButtons and bar.buttons == Addon.shown) and #Addon.shown
-		or (#Addon.list > 0 and #GROUPS or #GROUPS - 1)   -- (no bar laid yet: AddOns counted only with addon buttons)
+		or (#GROUPS - (#Addon.list > 0 and 0 or 1) - (Call.There() and 0 or 1))   -- (no bar laid yet: AddOns counted
+		-- only with addon buttons, Dungeon Call's only with its addon)
 	n = math.max(n, 1)
 	local cell = math.min(GROUP_CELL, (MAP_HOME - (ROW_SIX + 1) * MIN_GAP) / ROW_SIX)
 	local map = MapFrame()
@@ -3830,6 +3879,25 @@ end
 MelloUI:On("skin", Perf.Shared("'skin' on the bus: the Services buttons", function()
 	if bar and M.isEnabled then
 		ApplyIconShape()
+	end
+end), M)
+
+-- (2.1.116) Dungeon Call switched (its button, its page, a slash): its button's picture follows
+MelloUI:On("module", Perf.Shared("'module' on the bus: the Services' Dungeon Call switch", function(name)
+	if name ~= Call.MODULE then
+		return
+	end
+	for _, group in ipairs(GROUPS) do
+		if group.call then
+			group.icon = Call.Icon()
+		end
+	end
+	if bar and bar.groupButtons and M.isEnabled then
+		-- (then the row's sizes again, as LayoutForMinimap does: ApplyIconShape sizes a set icon by the button, which
+		-- under the kit is the whole cell; LayoutBar by the icon in it. Alone it grew every picture of the row with
+		-- the switch's click in Oldschool: the user's screenshots, 2026-12-04)
+		ApplyIconShape()
+		LayoutBar()
 	end
 end), M)
 

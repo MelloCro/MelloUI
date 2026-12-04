@@ -138,6 +138,8 @@ NOT_CONFIGURATOR = {
     "MelloUI_Route/RouteRecorder.lua": "the road recorder's window (a developer tool, /route record): its city switches and "
                                  "buttons record roads, not options",
     "Core/EditLayout.lua": "Edit Layout's own control bar and right-click box: a mode's controls, not options",
+    "MelloUI_DungeonCall/DungeonCallList.lua": "the caller's list (2.1.116): its Invite, Call Again and End Call "
+                                               "buttons act on the call, not options",
     "Core/EditLayoutMovers.lua": "Edit Layout's plates: a mode's controls, not options",
     "Core/EditLayoutPicker.lua": "Edit Layout's Elements list (1.2.4): which plates show and are locked in a "
                                  "mode, not options",

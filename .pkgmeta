@@ -42,4 +42,5 @@ move-folders:
   MelloUI/MelloUI_PersonalDisplay: MelloUI_PersonalDisplay
   MelloUI/MelloUI_Map: MelloUI_Map
   MelloUI/MelloUI_DungeonInfo: MelloUI_DungeonInfo
+  MelloUI/MelloUI_DungeonCall: MelloUI_DungeonCall
   MelloUI/MelloUI_Languages: MelloUI_Languages

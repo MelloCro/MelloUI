@@ -39,6 +39,7 @@ Core\Outline.lua
 Core\Backdrop.lua
 Core\GameLook.lua
 Core\Notice.lua
+Core\Channel.lua
 Core\Coords.lua
 Core\CentreText.lua
 Core\Feed.lua

@@ -177,6 +177,12 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.116", lines = {
+		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
+		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each.",
+		"Dungeon Call: a new Services button under the minimap switches it off and on.",
+		"Fixed (Default skin): the role pictures were cut off-centre.",
+	} },
 	{ version = "2.1.115", lines = {
 		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",
 		"Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A.",
@@ -200,13 +206,6 @@ local CHANGELOG = {
 		"Fixed: the target's and the focus's portrait was missing since 2.1.109, in Modern and Oldschool.",
 		"Unit Frames: the mirrored target and focus frames of 2.1.109 are off for now. Both are back on their 2.1.108 layout.",
 	} },
-	{ version = "2.1.111", lines = {
-		"Fixed (controller): after closing the map with B a stick no longer has to be let go once before it works, and the Start wheel answers the first push.",
-		"Controller, map: the crosshair answers at once, with no dead zone of MelloUI's on top of the game's.",
-		"Fixed (controller, map): the crosshair's lines, the icons and the tooltips no longer flicker, and the gray bars beside the map are gone.",
-		"Fixed (controller, quest log): the selection no longer jumps to the buttons beside the quest log after scrolling or on Down from Back, and LB / RB stay in place.",
-		"Fixed (controller): the A hint no longer covers a quest's Tracked box and is no longer cut off on Abandon.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -217,12 +216,12 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.116"] = { "DungeonCall.!enabled", false, false },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
 		false, false, false },
 	["2.1.113"] = { false },
 	["2.1.112"] = { false, false },
-	["2.1.111"] = { false, false, false, false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

@@ -148,6 +148,7 @@ do
 			["Combat Text"] = "CombatText.!enabled", Gains = "Gains.!enabled",
 			["Error Messages"] = "UIModifications.qol_ErrorFilter", Reminders = "Reminders.!enabled",
 			Widgets = "Widgets.!enabled", Mail = "MailRecipients.!enabled", ["Role Picker"] = "RolePicker.!enabled",
+			["Dungeon Call"] = "DungeonCall.!enabled",   -- (2.1.116)
 			["FPS / Latency"] = "UIModifications.qol_Stats", Tooltip = "UIModifications.qol_Tooltip" },
 	}
 	-- the bar's one line where the setting's own first sentence is too long for it (the whole text stays the
@@ -211,7 +212,7 @@ L.pages = {
 		tabs = { "General", "Frames", "Nameplates", "Bars & Windows", "Travel" },
 		cards = { Frames = { "Heal Effects", "Cooldown Effects", "MelloUI Players", "Personal Display" },
 			["Bars & Windows"] = { "Action Bars", "XP Bar", "Bag Window", "Quest Tracker", "Quest Moments", "Role Picker",
-				"Services Bar" } } },
+				"Dungeon Call", "Services Bar" } } },
 	-- (one look C8, the user 2026-10-15: one designer per family) the player, target, focus, pet, your buffs, the
 	-- party and raid frames (MelloUI's own) and the Personal Display: pick a frame, then a part of it; its own
 	-- options under the part's (docs/plans/onelook-designer/c7-lite.md, ugf-audit.md)
@@ -440,7 +441,8 @@ L.pages = {
 					line = "MelloUI's own notices: on screen, in chat, and their sound." },
 				{ key = "combattext", label = "Combat Text", tab = "Combat Text" },
 				{ key = "gains", label = "Gains", tab = "Gains" },
-				{ key = "errors", label = "Error Messages", tab = "Error Messages" } } },
+				{ key = "errors", label = "Error Messages", tab = "Error Messages" },
+				{ key = "dungeoncall", label = "Dungeon Call", tab = "Dungeon Call" } } },   -- (2.1.116, MelloUI_DungeonCall)
 			{ key = "reminders", label = "Reminders and widgets", parts = {
 				{ key = "reminders", label = "Reminders", tab = "Reminders" },
 				{ key = "widgets", label = "Widgets", tab = "Widgets" },
@@ -1718,6 +1720,12 @@ function L.Define(R, Link)
 	R("QualityOfLife", "Gains", "Look", "Gains.qualityNames")
 	R("QualityOfLife", "Gains", "Behaviour", "Gains.hold")
 
+	-- (2.1.116, MelloUI_DungeonCall; the user, 2026-12-03: on by default, "a easy way to opt in and out of this
+	-- feature": its switch here and its button on the Services bar) Dungeon Call (header: its module's switch)
+	R("QualityOfLife", "Dungeon Call", "General", "DungeonCall.!enabled", { name = "Dungeon Call" })
+	R("QualityOfLife", "Dungeon Call", "General", "DungeonCall.#Show A Call")
+	R("QualityOfLife", "Dungeon Call", "Sound", "DungeonCall.sound")
+
 	-- (2.1.20, the Animations page) every animation MelloUI plays: Reduce Motion first (it stops them all), then a tab
 	-- for each place they play, a card per part. Each row's Play is its module's (an option's `play`, CONFIG.Play)
 	R("Animations", "General", "General", "UIModifications.reduceMotion", { free = true })
@@ -1776,6 +1784,7 @@ function L.Define(R, Link)
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.quest", { card = "Quest Moments" })
 	-- (2.1.55; the user, 2026-11-16: the role picker above the character, "A, but make it animated", the pick "B, 4, B")
 	R("Animations", "Bars & Windows", "Look", "RolePicker.motion", { card = "Role Picker" })
+	R("Animations", "Bars & Windows", "Look", "DungeonCall.motion", { card = "Dungeon Call" })   -- (2.1.116: the call's arrival)
 	R("Animations", "Bars & Windows", "Look", "Services.trayDrawer", { card = "Services Bar" })   -- (0.22.1: the trays slide out)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")

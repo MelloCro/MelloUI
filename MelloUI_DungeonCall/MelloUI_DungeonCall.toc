@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: |cff9b8cffMello|rUI Dungeon Call
+## Notes: MelloUI's Dungeon Call: list yourself in the Group Finder for a dungeon and MelloUI calls the other MelloUI players who fit it; they pick a role and join, and you invite them from one list. Switch it on or off in MelloUI (/mello) or on the Services bar; untick it here to not load it at all.
+## Author: Mello
+## Version: 2.1.115
+## Dependencies: MelloUI
+## OptionalDeps: MelloUI_Oldschool
+## X-MelloUI-Feature: DungeonCall
+## IconTexture: Interface\AddOns\MelloUI\Media\Textures\LogoIcon.tga
+
+DungeonCall.lua
+DungeonCallLook.lua
+DungeonCallNotice.lua
+DungeonCallCard.lua
+DungeonCallList.lua

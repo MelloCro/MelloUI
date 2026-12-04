@@ -1748,6 +1748,8 @@ end
 --                       "notice_fail" (MelloUI:Announce, on the Master channel)
 --     the user's own:   "marker" (Route's World Marker as it changes), "rare"
 --                       (the Rare Alert: a rare spotted, on the Master channel)
+--     each look's own:  "dungeon_call" (2.1.116: a Dungeon Call arriving; Modern's
+--                       file, Oldschool's, the game's kit under the Default skin)
 -- Every MelloUI window plays its UI sounds through here, never PlaySound
 -- itself (audit, 2026-09-24: Dynamic UI, Voice Over, the Quest List and the
 -- mover each called it directly; Tools/lint/check_panels.py holds it).
@@ -1799,10 +1801,19 @@ do
 		-- is on, so its alert, as the box's OnShow played it (Custom Sounds'
 		-- hook swaps in its bell)
 		ready_check    = { kit = "READY_CHECK" },
+		-- (2.1.116) a Dungeon Call arriving (MelloUI_DungeonCall; the user's picks of 2026-12-03: Modern's "3", a
+		-- fanfare and a crowd's charge; Oldschool's "C", war drums and the same charge): each look its own sound
+		-- (skinned: Oldschool's `oldschool` file, the Default skin the game's kit: the queue horn, the user's "C",
+		-- heard in game 2026-12-04), on the Master channel so it is heard
+		dungeon_call   = { file = "SFX\\Modern_DungeonCall.ogg", oldschool = "SFX\\DungeonCall.ogg",
+			kit = "PVP_THROUGH_QUEUE", alt = "RAID_WARNING", channel = "Master", skinned = true },
 	}
 	for _, sound in pairs(SOUNDS) do
 		if sound.file then
 			sound.path = SOUND_PATH .. sound.file
+		end
+		if sound.oldschool then
+			sound.oldPath = SOUND_PATH .. sound.oldschool
 		end
 	end
 
@@ -1828,8 +1839,15 @@ do
 		-- soft clicks give way to the kit they stand for: the game's own click (Custom Sounds, which plays nothing
 		-- then, leaves the kit be)
 		local game = custom == "game" or (sound.soft and self.SoundSet and self:SoundSet() == "game")
-		if sound.path and not game then
-			local ok, played = pcall(PlaySoundFile, sound.path, "SFX")
+		local path = sound.path
+		-- (2.1.116) a sound of each look's own (skinned): Oldschool's file, the Default skin's the game's kit
+		if sound.skinned and self.Skin then
+			local skin = self.Skin.Current()
+			game = game or skin == "default"
+			path = skin == "oldschool" and sound.oldPath or path
+		end
+		if path and not game then
+			local ok, played = pcall(PlaySoundFile, path, sound.skinned and sound.channel or "SFX")
 			if ok and played then
 				return
 			end
@@ -4559,6 +4577,8 @@ MelloUI.Features = {
 	Map = { addon = "MelloUI_Map", title = "Map" },
 	-- (1.2.0, docs/plans/dungeon-info.md) Dungeon Info: the map's column, a dungeon's bosses and loot
 	DungeonInfo = { addon = "MelloUI_DungeonInfo", title = "Dungeon Info" },
+	-- (2.1.116, docs/plans/dungeon-call.md) Dungeon Call: your group finder listing calls the MelloUI players who fit
+	DungeonCall = { addon = "MelloUI_DungeonCall", title = "Dungeon Call" },
 	-- (one look, stage I) the painted reskin, MelloUI_Oldschool: every module
 	-- of its painted skins (its TOC's '## X-MelloUI-Feature:' line names them)
 	CharacterPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
