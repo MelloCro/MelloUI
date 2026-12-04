@@ -6580,8 +6580,8 @@ local function CheckArrival()
 		end
 		-- with Travel Time, how long the way took: "Arrived: Stormwind (2:48)"
 		local took = Travel.Took(destination)
-		local notice = took and M.Tr("Arrived: %s (%s)"):format(destination.label or "destination", took)
-			or M.Tr("Arrived: %s"):format(destination.label or "destination")
+		local label = destination.label or M.Tr("destination")
+		local notice = took and M.Tr("Arrived: %s (%s)"):format(label, took) or M.Tr("Arrived: %s"):format(label)
 		M:Notify(notice, "arrive")
 		if destination.fromWaypoint and C_Map.ClearUserWaypoint then
 			pcall(C_Map.ClearUserWaypoint)
@@ -7618,7 +7618,7 @@ do
 		end
 		if not trip.arrived then
 			trip.arrived = true
-			M:Notify(M.Tr("Arrived: %s"):format(s.label or "destination"), "arrive")
+			M:Notify(M.Tr("Arrived: %s"):format(s.label or M.Tr("destination")), "arrive")
 			TR.Changed(trip)
 		end
 		return true
