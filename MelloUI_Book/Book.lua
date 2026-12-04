@@ -19,13 +19,14 @@
 -- slots' covers stay up in a fight (a trinket is used from the book in one), so in a fight the book opens and closes
 -- by one secure toggle (MelloUIBookToggle: its keys, its close, Escape, the micro button) and is not dragged.
 --
--- Its pages (2.1.116: Character, Reputation, Skills, PvP, Currency): each one painting of the same frame (only its two
--- pages and its lit ribbon differ, the frame, the close and the tabs pixel for pixel the same: the user, 2026-12-04,
--- "i dont want windows resizing all the time when im switching categories and tabs"), its parts on a holder of its
--- own, built on its first show. A built page's ribbon turns to it; the game's keys open the book on theirs
--- (TOGGLECHARACTER0 the Character page, TOGGLECHARACTER2 the Reputation page, TOGGLECHARACTER4 the PvP page,
--- TOGGLECURRENCY the Currency page, dead while its list is empty as the game's; Skills has no key on this client), as
--- does the game's own code opening its window on that tab (the game's backpack currencies open the Currency tab so).
+-- Its pages (2.1.116: Character, Reputation, Skills, PvP, Currency, Statistics): each one painting of the same frame
+-- (only its two pages and its lit ribbon differ, the frame, the close and the tabs pixel for pixel the same: the user,
+-- 2026-12-04, "i dont want windows resizing all the time when im switching categories and tabs"), its parts on a
+-- holder of its own, built on its first show. A built page's ribbon turns to it; the game's keys open the book on
+-- theirs (TOGGLECHARACTER0 the Character page, TOGGLECHARACTER2 the Reputation page, TOGGLECHARACTER4 the PvP page,
+-- TOGGLECURRENCY the Currency page, dead while its list is empty as the game's; Skills has no key on this client, nor
+-- Statistics: the game's Statistics key opens Legacy Challenges on Forever), as does the game's own code opening its
+-- window on that tab (the game's backpack currencies open the Currency tab so).
 --
 --   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
 --   Book.SetPage(key)   the book turned to that page (built on its first show; its secure parts follow: BookFight.lua)
@@ -782,7 +783,7 @@ end
 -- fight the game's window stays (an addon may not close it then); while the book does not stand in (Book.standing),
 -- the game's window is the one; a ribbon's door opening the game's window for a page the book has not got leaves it.
 local GAME_TABS = { { "PaperDollFrame", "character" }, { "ReputationFrame", "reputation" }, { "SkillsFrame", "skills" },
-	{ "PVPRankFrame", "pvp" }, { "TokenFrame", "currency" } }
+	{ "PVPRankFrame", "pvp" }, { "TokenFrame", "currency" }, { "StatisticsFrame", "statistics" } }
 
 local function GameOpened()
 	-- (the Gamepad UI: the game's window left to the player, as every game panel MelloUI would close there)

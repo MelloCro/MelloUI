@@ -19,3 +19,4 @@ BookReputation.lua
 BookSkills.lua
 BookPvP.lua
 BookCurrency.lua
+BookStatistics.lua

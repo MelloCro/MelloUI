@@ -2,8 +2,8 @@
 -- MelloUI Book - the fold list (Book.Tree)
 --
 -- (2.1.116) One list for every page of the book that shows one of the game's folding lists: Reputation, Skills and
--- Currency now, Statistics later (CLAUDE.md rule 5: one system per job). Taken out of BookReputation.lua when the
--- Skills page came (the user, 2026-12-04: "Onto Skills now"; docs/plans/book-skills.md).
+-- Currency and Statistics (CLAUDE.md rule 5: one system per job). Taken out of BookReputation.lua when the Skills
+-- page came (the user, 2026-12-04: "Onto Skills now"; docs/plans/book-skills.md).
 --
 -- The rows lie on the left page's parchment panel of the Reputation spread (every such page is that spread, its
 -- painting shared but for the lit ribbon and the right page): 19 rows of 32 px from y 252, the groove at the panel's
@@ -23,8 +23,16 @@
 --     OnDraw()      (optional) after the rows: the page's details
 --     Leave(row)    (optional) the pointer left a row (the Currency page's tooltip)
 --     nudge         (optional) a pressed row's name and bar 1 px right and down (the game's Skills rows)
+--     box           (optional) where it lies when not on the left page: { x, y, w, rows, groove = { x0, y0, x1, y1 } }
+--                   in picture px (the Statistics page's right page); its plates then laid by their two ends to fit
+--     goldPick      (optional) a picked plate's name in the picked colour, no band under it (the Statistics page's
+--                   top categories)
+--     tips          (optional) every row takes the pointer, a name cut short shows its whole text in a tooltip (the
+--                   game's Statistics rows)
 --   }
---   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place
+--   a row's own: noFold (a plate without its fold button), headX (its name's place on the plate, px from its left)
+--   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place;
+--   L.Reset()  back to its top (another category's lines)
 --   L.Enter(row), L.Leave(row)   (a page's own part under the pointer counts as its row); L.hovered
 --   Book.Tree.Atlas(parent, piece, layer, sub), .SetPiece(t, piece), .Fill(t, x0, y0, x1, y1, frac, colour, rel),
 --   .RGB(colour), .BAR_X, .ROW_W, .INDENT, .DIM_A
@@ -216,6 +224,10 @@ function Tree.New(spec)
 	local list, knob
 	local rows = {}
 	local offset = 0
+	-- where it lies: the left page's panel, or its own box (whose plates are laid to its width)
+	local box = spec.box or {}
+	local X0, Y0, RW, RN = box.x or LIST_X0, box.y or LIST_Y0, box.w or ROW_W, box.rows or ROWS
+	local GR, fit = box.groove or GROOVE, spec.box ~= nil
 
 	local function FoldLook(r, down)
 		local d = r.data
@@ -268,11 +280,26 @@ function Tree.New(spec)
 		Nudge(self, false)
 	end
 
+	-- (the game's Statistics rows: ShowTooltipIfTextIsTruncated)
+	local function CutTip(r)
+		local fs = r.head:IsShown() and r.head or r.ink
+		local ok, cut = pcall(fs.IsTruncated, fs)
+		local text = fs:GetText()
+		if ok and cut == true and type(text) == "string" and text ~= "" then
+			GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
+			GameTooltip:SetText(text)
+			GameTooltip:Show()
+		end
+	end
+
 	local function Row_OnEnter(self)
 		local d = self.data
 		if d and (d.bar or d.pick or d.lit) then
 			L.hovered = d
 			L.Draw()
+		end
+		if d and spec.tips then
+			CutTip(self)
 		end
 	end
 
@@ -281,6 +308,9 @@ function Tree.New(spec)
 		Nudge(self, false)
 		if spec.Leave then
 			spec.Leave(self)
+		end
+		if spec.tips and GameTooltip:IsOwned(self) then
+			GameTooltip_Hide()
 		end
 		if L.hovered and L.hovered == self.data then
 			L.hovered = nil
@@ -306,14 +336,16 @@ function Tree.New(spec)
 
 	local function MakeRow(i)
 		local r = CreateFrame("Button", nil, list)
-		r:SetSize(U(ROW_W), U(ROW_H))
+		r:SetSize(U(RW), U(ROW_H))
 		r:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * U(ROW_H))
 		r.war = Tree.Atlas(r, "war", "BACKGROUND", 0)
-		Book.Rect(r.war, 0, -2, ROW_W, ROW_H + 2, r)
+		Book.Rect(r.war, 0, -2, RW, ROW_H + 2, r)
 		r.war:SetAlpha(WAR_A)
 		r.band = Book.Piece(r, "band", "BACKGROUND", 1)
-		Book.Rect(r.band, 0, -2, ROW_W, ROW_H + 2, r)
+		Book.Rect(r.band, 0, -2, RW, ROW_H + 2, r)
 		r.plate = Tree.Atlas(r, "group", "BACKGROUND", 2)
+		r.plateEnd = Tree.Atlas(r, "group", "BACKGROUND", 2)   -- (its right end, when laid to the list's width)
+		r.plateEnd:Hide()
 		-- (its name and bar on a frame of their own that a press nudges; a page's own parts on it too)
 		local c = CreateFrame("Frame", nil, r)
 		c:SetAllPoints()
@@ -370,18 +402,24 @@ function Tree.New(spec)
 		local header = d.kind == "group" or d.kind == "sub"
 		local over = L.hovered == d
 		r.data = d
-		r:EnableMouse(d.pick or d.folds or d.lit or false)
+		r:EnableMouse(d.pick or d.folds or d.lit or spec.tips or false)
+		local p = header and PIECE[d.kind]
+		local ends = header and fit and x + p[3] - p[1] > RW or false
 		r.plate:SetShown(header)
-		r.fold:SetShown(header)
+		r.plateEnd:SetShown(ends)
+		r.fold:SetShown(header and not d.noFold)
 		r.head:SetShown(header)
 		r.ink:SetShown(not header)
 		if header then
-			Tree.SetPiece(r.plate, d.kind)
-			local p = PIECE[d.kind]
-			Book.Rect(r.plate, x, -1, x + p[3] - p[1], p[4] - p[2] - 1, r)
+			if ends then
+				Tree.Ends(r.plate, r.plateEnd, d.kind, x, -1, RW - x, r)
+			else
+				Tree.SetPiece(r.plate, d.kind)
+				Book.Rect(r.plate, x, -1, x + p[3] - p[1], p[4] - p[2] - 1, r)
+			end
 			Book.Rect(r.fold, x + 3, 5, x + 25, 27, r)
 			FoldLook(r, false)
-			Book.Rect(r.head, x + 32, 0, d.bar and BAR_X - 8 or ROW_W - 10, ROW_H, r.content)
+			Book.Rect(r.head, x + (d.headX or 32), 0, d.bar and BAR_X - 8 or RW - 10, ROW_H, r.content)
 			r.head:SetText(d.name)
 		else
 			Book.Rect(r.ink, x + 6, 0, d.inkEnd or (BAR_X - 8), ROW_H, r.content)
@@ -391,9 +429,14 @@ function Tree.New(spec)
 		-- another row picked or under the pointer on the book's gold band)
 		local pickable = d.pick or d.lit
 		local picked = d.pick and d.index == sel
+		local gold = spec.goldPick and header
+		if gold and r.gold ~= (picked and true or false) then   -- (painted only when it changes)
+			r.gold = picked and true or false
+			MelloUI.Widgets.Paint(r.head, picked and "selectedTrim" or "text", "text")
+		end
 		r.war:SetShown(pickable and d.war or false)
 		r.war:SetAlpha(picked and 1 or over and WAR_A or WAR_A * 0.75)
-		r.band:SetShown(pickable and not d.war and (picked or over) or false)
+		r.band:SetShown(pickable and not d.war and not gold and (picked or over) or false)
 		r.band:SetAlpha(picked and 1 or HOVER_A)
 		DrawBar(r, d)
 		if spec.DrawExtras then
@@ -406,10 +449,10 @@ function Tree.New(spec)
 			return
 		end
 		local data = L.data
-		local top = max(0, #data - ROWS)
+		local top = max(0, #data - RN)
 		offset = max(0, min(offset, top))
 		local sel = spec.Selected()
-		for i = 1, ROWS do
+		for i = 1, RN do
 			local r = rows[i] or MakeRow(i)
 			local d = data[offset + i]
 			if d then
@@ -432,10 +475,14 @@ function Tree.New(spec)
 		L.Draw()
 	end
 
+	function L.Reset()
+		offset = 0
+	end
+
 	function L.Build(holder)
 		list = CreateFrame("Frame", nil, holder)
-		list:SetPoint("TOPLEFT", Book.frame, "TOPLEFT", U(LIST_X0), -U(LIST_Y0))
-		list:SetSize(U(ROW_W), U(ROWS * ROW_H))
+		list:SetPoint("TOPLEFT", Book.frame, "TOPLEFT", U(X0), -U(Y0))
+		list:SetSize(U(RW), U(RN * ROW_H))
 		list:EnableMouseWheel(true)
 		Perf.SetScript(list, "OnMouseWheel", OnWheel)
 		knob = Book.ScrollBar(holder, function(v)
@@ -444,7 +491,7 @@ function Tree.New(spec)
 				L.Draw()
 			end
 		end)
-		Book.Rect(knob, GROOVE[1], GROOVE[2], GROOVE[3], GROOVE[4])
+		Book.Rect(knob, GR[1], GR[2], GR[3], GR[4])
 	end
 
 	return L
