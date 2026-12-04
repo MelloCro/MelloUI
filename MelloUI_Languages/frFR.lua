@@ -945,6 +945,8 @@ Lang:Add("frFR", {
 	["Who was that again? One click and the letter has its name."] = "C’était qui, déjà ? Un clic et la lettre a son destinataire.",
 	["Battle.net Friends' Characters"] = "Afficher les personnages de vos amis Battle.net",
 	["The list shows your Battle.net friends too, each with the characters the game has shown of them while they played. Off: your own characters only, and none of theirs noted."] = "La liste affiche aussi vos amis Battle.net et les personnages associés que le jeu a rencontrés. Désactivé : seuls vos personnages sont affichés.",
+	["Recent Names"] = "Noms récents",
+	["Guild And Friends While Typing"] = "Rechercher dans la guilde et les amis",
 	["Subject from the First Item"] = "Remplir le sujet automatiquement",
 	["An empty subject takes the name of the first item you attach, with its count for a stack. What you type yourself stays."] = "Si le sujet est vide, le nom du premier objet joint est utilisé, avec sa quantité s’il s’agit d’une pile. Un sujet que vous avez saisi reste inchangé.",
 	-- DemonGrimoires
@@ -1223,7 +1225,28 @@ Lang:Add("frFR", {
 	["Swing Badge"] = "Badge d'attaque",
 	["Swing Badge Size"] = "Taille de l'insigne de frappe",
 	["The size of your swing timer's weapon badge on your target's nameplate, or over the Personal Display."] = "La taille de l'insigne d'arme de votre minuteur de frappe sur la barre d'info de votre cible ou au-dessus de l'affichage personnel.",
+	["Friendly NPCs: Own Plate Size"] = "PNJ amicaux : taille des barres",
+	["These plates take the width and height set here instead of the game's."] = "Ces barres d’info utilisent la largeur et la hauteur définies ici plutôt que celles du jeu.",
+	["Friendly NPCs: Plate Width"] = "PNJ amicaux : largeur des barres",
+	["Friendly NPCs: Plate Height"] = "PNJ amicaux : hauteur des barres",
+	["Friendly NPCs: Cast Bar Height"] = "PNJ amicaux : hauteur d’incantation",
+	["The height of the cast bar on these nameplates. Game's: the height the game gives it."] = "Hauteur de la barre d’incantation de ces barres d’info. « Jeu » reprend la hauteur attribuée par le jeu.",
+	["Friendly NPCs: Health Text Size"] = "PNJ amicaux : taille des chiffres de vie",
+	["Friendly NPCs: Percent Beside The Bar"] = "PNJ amicaux : pourcentage à côté de la barre",
+	["Friendly NPCs: Percent Size"] = "PNJ amicaux : taille du pourcentage",
+	["Friendly NPCs: Name Size"] = "PNJ amicaux : taille du nom",
 	["The seconds left on a cast, at the right end of the cast bar on these nameplates."] = "Les secondes restantes d'une incantation, à l'extrémité droite de la barre d'incantation de ces barres de nom.", -- draft
+	["Friendly NPCs: Hide At Full Health"] = "PNJ amicaux : masquer à pleine santé",
+	["At full health only the name shows. The health bar shows as soon as they are hurt, and goes again once they are back at full health."] = "À pleine santé, seul le nom s’affiche. La barre de vie apparaît quand l’unité est blessée et disparaît lorsqu’elle retrouve toute sa santé.",
+	["Friendly Players: Own Plate Size"] = "Joueurs amicaux : taille des barres",
+	["Friendly Players: Plate Width"] = "Joueurs amicaux : largeur des barres",
+	["Friendly Players: Plate Height"] = "Joueurs amicaux : hauteur des barres",
+	["Friendly Players: Cast Bar Height"] = "Joueurs amicaux : hauteur d’incantation",
+	["Friendly Players: Health Text Size"] = "Joueurs amicaux : taille des chiffres de vie",
+	["Friendly Players: Percent Beside The Bar"] = "Joueurs amicaux : pourcentage à côté de la barre",
+	["Friendly Players: Percent Size"] = "Joueurs amicaux : taille du pourcentage",
+	["Friendly Players: Name Size"] = "Joueurs amicaux : taille du nom",
+	["Friendly Players: Hide At Full Health"] = "Joueurs amicaux : masquer à pleine santé",
 	-- PlateImpact
 	["Impact Effects"] = "Effets d'impact",
 	["Your target's nameplate reacts to the fight: hits flash, crits glow, interrupted casts shatter."] = "La barre d'info de votre cible réagit au combat : les coups clignotent, les critiques brillent et les incantations interrompues volent en éclats.",
@@ -2364,6 +2387,7 @@ Lang:Add("frFR", {
 	["Tray"] = "Plateau",
 	["MelloUI Minimap"] = "Minicarte MelloUI",
 	["The game's nameplates: pick a kind, click a part of it, change it."] = "Les barres d'info du jeu : choisissez un type, cliquez une de ses parties, modifiez-la.",
+	["The plates of everything you can attack"] = "Barres d’info des ennemis",
 	["Enemies"] = "Ennemis",
 	["Health bar"] = "Barre de vie",
 	["Health number"] = "Chiffre de vie",
@@ -2375,6 +2399,9 @@ Lang:Add("frFR", {
 	["Your debuffs"] = "Vos affaiblissements",
 	["The game's auras"] = "Les auras du jeu",
 	["Swing badge"] = "Badge d'attaque",
+	["Friendly NPCs' plates"] = "Barres d’info des PNJ amicaux",
+	["Friendly NPCs"] = "PNJ amicaux",
+	["Friendly players' plates, and the class medallion over their names in the open world"] = "Barres d’info des joueurs amicaux, avec le médaillon de classe au-dessus de leur nom dans le monde ouvert",
 	["Friendly players"] = "Joueurs alliés",
 	["Medallion"] = "Médaillon",
 	["Role ring"] = "Anneau de rôle",
@@ -2485,6 +2512,7 @@ Lang:Add("frFR", {
 	["Moved on the preview: use Place, or its Default place"] = "Déplacé dans l’aperçu : utilisez Placer ou Position par défaut.",
 	["Above The Name"] = "Au-dessus du nom",
 	["Only with Your Debuffs on"] = "Seulement avec Vos affaiblissements actifs",
+	["Hide At Full Health"] = "Masquer à pleine santé",
 	["Elite and Rare Marks: Nameplates"] = "Marques d'élite et de rare : barres d'info",
 	["Only with the UI Shade on (Look)"] = "Seulement avec l'Ombre de l'interface active (Apparence)",
 	["Hide This Bar"] = "Masquer cette barre",
@@ -2905,7 +2933,6 @@ Lang:Add("frFR", {
 	-- Core/Widgets.lua
 	["New"] = "Nouveau",
 	["Double-click to rename."] = "Double-cliquez pour renommer.",
-	["line"] = "ligne",
 	-- Core/ConfigPreview.lua
 	["Your player frame"] = "Votre cadre de joueur",
 	["The target frame, an elite enemy low on health"] = "Le portrait de la cible, un ennemi élite presque mort",
@@ -2943,6 +2970,7 @@ Lang:Add("frFR", {
 	-- Modules/Nameplates.lua
 	["%d px"] = "%d px",
 	["Your target"] = "Votre cible",
+	["Stormwind Guard"] = "Garde de Hurlevent",
 	["Lina Brightwater"] = "Lina Brightwater",
 	["The Nameplates switch is off: the game's own plate, none of MelloUI's parts on it."] = "Le module Barres d’info est désactivé : seule la barre du jeu s’affiche, sans aucun élément de MelloUI.",
 	["Click a part to pick it; its settings open beside it."] = "Cliquez sur un élément pour le sélectionner ; ses réglages s’ouvrent à côté.",
@@ -3217,6 +3245,14 @@ Lang:Add("frFR", {
 	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "Cliquez dans le champ, puis Ctrl+V pour coller  -  Échap ferme", -- draft
 	["Log cleared."] = "Journal effacé.",
 	["|cffff4040Error|r in module '%s' (%s): %s"] = "|cffff4040Erreur|r dans le module « %s » (%s) : %s",
+	-- Core/QuestObjectives.lua
+	["not there"] = "absent",
+	["still read"] = "en cours de lecture",
+	["still traced"] = "en cours de relevé",
+	[", complete"] = ", terminée",
+	["not read"] = "non lues",
+	["%d on map %s"] = "%d sur la carte %s",
+	["not traced"] = "non relevées",
 	-- Core/RareScannerLook.lua
 	["Rare"] = "Rare",
 	["Treasure"] = "Trésor",
@@ -3585,10 +3621,15 @@ Lang:Add("frFR", {
 	["%d,%d km"] = "%d,%d km",
 	["%d yd"] = "%d m",
 	["%.1f km"] = "%.1f km",
+	["The Route module is off; enable it under /mello."] = "Le module Itinéraire est désactivé ; activez-le avec /mello.",
+	["trainer for %s"] = "maître spécialisé en %s",
+	["Can't place you on this map, so no route to the nearest %s."] = "Impossible de vous situer sur cette carte : aucun itinéraire n'est disponible jusqu'au service le plus proche (%s).",
+	["No %s known on this continent yet."] = "Aucun service de type « %s » n'est encore connu sur ce continent.",
 	["Tracking nearest %s, closest one {dist} away"] = "En route vers le service le plus proche (%s) : {dist}",
 	["Profession Trainer"] = "Maître de métier",
 	["%s (yours)"] = "%s (déjà appris)",
 	["Nearest of any"] = "Profession la plus proche, toutes catégories",
+	["Remembered %s as a %s"] = "Lieu mémorisé : %s (%s).",
 	["Nearest: %s%s, %s"] = "Le plus proche : %s%s, %s",
 	["Stop route"] = "Arrêter l’itinéraire",
 	["nearest by road"] = "Le plus proche par la route",
@@ -3598,16 +3639,6 @@ Lang:Add("frFR", {
 	["Click to pick a profession and route to its nearest trainer. Right-click stops the route."] = "Clic : choisir un métier et tracer l'itinéraire jusqu'au maître le plus proche. Clic droit : arrêter l'itinéraire.",
 	["Click to route there by road. Right-click stops the route."] = "Clic : tracer l'itinéraire par la route. Clic droit : l'arrêter.",
 	["None known on this continent yet; it is remembered the first time you use one."] = "Aucun lieu connu sur ce continent. Sa position sera mémorisée à votre première visite.",
-	["The Route module is off; enable it under /mello."] = "Le module Itinéraire est désactivé ; activez-le avec /mello.",
-	["Route can't place you on this map (%s), so there is no route from here."] = "Impossible de vous situer sur cette carte (%s) : aucun itinéraire ne peut partir d’ici.",
-	["Route can't place that point on its map (%s), so there is no route to it."] = "Impossible de situer ce point sur sa carte (%s) : aucun itinéraire ne peut y mener.",
-	["Arrived: %s (%s)"] = "Arrivée à %s (%s)",
-	["Arrived: %s"] = "Arrivée à %s",
-	["Landed at %s (%s)"] = "Atterrissage à %s (%s)",
-	["Can't place you on this map, so no route to the nearest %s."] = "Impossible de vous situer sur cette carte : aucun itinéraire n'est disponible jusqu'au service le plus proche (%s).",
-	["No %s known on this continent yet."] = "Aucun service de type « %s » n'est encore connu sur ce continent.",
-	["trainer for %s"] = "maître spécialisé en %s",
-	["Remembered %s as a %s"] = "Lieu mémorisé : %s (%s).",
 	["The Route module is off."] = "Le module Itinéraire est désactivé.",
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "Activé : les appels des autres joueurs MelloUI pour vos donjons vous parviennent, et votre propre inscription les appelle.", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "Désactivé : aucun appel ne vous parvient, et votre inscription n’appelle personne.", -- draft
@@ -3964,6 +3995,8 @@ Lang:Add("frFR", {
 	["No spells of yours in this fight."] = "Vous n’avez lancé aucun sort pendant ce combat.",
 	["No healing in this fight."] = "Aucun soin pendant ce combat.",
 	["%s/s  #%d"] = "%s/s  n° %d",
+	-- Modules/SwingTimers.lua
+	["swing %6.2f  "] = "attaque %6.2f  ",
 	-- Modules/DemonGrimoires.lua
 	["Demon Grimoires: nothing noted yet. Summon each demon once."] = "Grimoires démoniaques : rien de noté pour l'instant. Invoquez chaque démon une fois.",
 	["Known"] = "Connu",
@@ -3974,6 +4007,10 @@ Lang:Add("frFR", {
 	["Summon your %s once and MelloUI notes what it knows."] = "Invoquez votre %s une fois et MelloUI note ce qu'il connaît.",
 	-- Modules/CustomSounds.lua
 	["Every sound Custom Sounds plays, yours to change: MelloUI's sound, the game's own, none, or any sound from SharedMedia, your own files included. A pick plays in every skin. Add your own files with the guide:"] = "Chaque son que jouent les Sons personnalisés, à votre goût : celui de MelloUI, celui du jeu, aucun, ou n'importe quel son de SharedMedia, vos propres fichiers compris. Un choix vaut pour chaque habillage. Ajoutez vos propres fichiers avec le guide :",
+	-- Modules/Nameplates.lua
+	["Shadow Bolt"] = "Trait de l’ombre",
+	["Holy Light"] = "Lumière sacrée",
+	["Flash Heal"] = "Soins rapides",
 	-- Modules/PlateImpact.lua
 	["Dodge"] = "Esquive",
 	["Parry"] = "Parade",
@@ -4003,6 +4040,18 @@ Lang:Add("frFR", {
 	["Keybind Mode ended for the fight. Your keys are saved."] = "Le mode Raccourcis a été fermé pour le combat. Vos raccourcis sont enregistrés.",
 	["Keybind Mode: your key bindings are saved."] = "Mode Raccourcis : vos raccourcis sont enregistrés.",
 	["Keybind Mode: the changes are undone."] = "Mode Raccourcis : les modifications ont été annulées.",
+	-- Modules/AuraProbe.lua
+	["Aura probe: %s"] = "Sonde d’auras : %s",
+	["Aura probe: the box for %s (top right your own buff, top left the listed spell, the bottom bar a debuff your group can dispel; the buffs and debuffs under it). Fight something, then /melloaura report."] = "Sonde d’auras : cadre de %s (amélioration personnelle en haut à droite, sort suivi en haut à gauche, affaiblissement dissipable par le groupe sur la barre du bas ; améliorations et affaiblissements en dessous). Entrez en combat, puis saisissez /melloaura report.",
+	["Aura probe: the game's aura container could not be made: %s"] = "Sonde d’auras : impossible de créer le conteneur d’auras du jeu : %s",
+	["Aura probe: hidden (/melloaura shows it again)."] = "Sonde d’auras : masquée (saisissez /melloaura pour la réafficher).",
+	["Aura probe: now %s."] = "Sonde d’auras : %s.",
+	["Aura probe: the top-left icon shows only spell %d."] = "Sonde d’auras : l’icône en haut à gauche n’affiche que le sort %d.",
+	["Aura probe: /melloaura spell <spell ID>, e.g. /melloaura spell 774 (Rejuvenation)."] = "Sonde d’auras : /melloaura spell <ID du sort>, par exemple /melloaura spell 774 (Récupération).",
+	["Aura probe: the buffs on %s now, spell ID and name (give one to /melloaura spell):"] = "Sonde d’auras : améliorations de %s, ID et nom des sorts (pour /melloaura spell) :",
+	["  (the rest are secret now: try again out of a fight)"] = "  (les autres sont masquées par le jeu : réessayez hors combat)",
+	["Aura probe: this client has no aura list to read."] = "Sonde d’auras : ce client ne fournit aucune liste d’auras.",
+	["  (no buffs)"] = "  (aucune amélioration)",
 	-- Modules/BagWindow.lua
 	["Legendary: "] = "Légendaire : ",
 	["Select"] = "Choisir",
@@ -4292,6 +4341,8 @@ Lang:Add("frFR", {
 	["In"] = "Dans",
 	["Sold by"] = "Vendu par",
 	-- MelloUI_Route/Route.lua
+	["Route can't place you on this map (%s), so there is no route from here."] = "Impossible de vous situer sur cette carte (%s) : aucun itinéraire ne peut partir d’ici.",
+	["Route can't place that point on its map (%s), so there is no route to it."] = "Impossible de situer ce point sur sa carte (%s) : aucun itinéraire ne peut y mener.",
 	["under a minute"] = "moins d’une minute",
 	["about %d min"] = "environ %d min",
 	["about %d h"] = "environ %d h",
@@ -4304,12 +4355,15 @@ Lang:Add("frFR", {
 	["Tracking %s"] = "Suivi de %s",
 	["Tracking quest %s: %s, {dist} away"] = "Suivi de la quête %s : %s, à {dist}",
 	["Tracking quest %s, {dist} away"] = "Suivi de la quête %s, à {dist}",
+	["Arrived: %s (%s)"] = "Arrivée à %s (%s)",
+	["Arrived: %s"] = "Arrivée à %s",
 	["Route: fly to %s · about %s"] = "Itinéraire : rejoindre %s · environ %s",
 	["Route: fly to %s"] = "Itinéraire : voler jusqu’à %s",
 	["Flight time: about %s"] = "Durée du vol : environ %s",
 	["Your route flies here"] = "Votre itinéraire passe par ici",
 	["Flying to %s, about %s"] = "En route vers %s, durée estimée : %s",
 	["Flying to %s"] = "En route vers %s",
+	["Landed at %s (%s)"] = "Atterrissage à %s (%s)",
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route : aucune zone nommée \"%s\". Écrivez son nom comme la carte l’affiche, ou omettez-le pour la zone où vous êtes.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route : ces coordonnées ne sont pas un lieu où Route peut aller.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route : tapez /way 45.2 63.8 pour un lieu de la carte de votre zone, ou /way Elwynn Forest 45.2 63.8.", -- draft
@@ -4625,6 +4679,7 @@ Lang:Add("frFR", {
 	["Copy window"] = "Fenêtre de copie",
 	["Heal Flight"] = "Effets de soin",
 	["Frame Effects"] = "Effets sur les cadres",
+	["none"] = "aucun",
 	["shared"] = "réglage commun",
 	-- kept: Core/Integrations.lua
 	["RareScanner"] = "RareScanner",
@@ -4640,6 +4695,7 @@ Lang:Add("frFR", {
 	["The game blocked an action of %s (%s). /mellobug shows a report to send."] = "Le jeu a bloqué une action de %s (%s). Saisissez /mellobug pour afficher un rapport à transmettre.",
 	["Blocked actions forgotten."] = "Les actions bloquées ont été effacées.",
 	-- kept: Core/Schedule.lua
+	["cvar uiScale = %s, useUiScale = %s"] = "Variables du jeu uiScale = %s, useUiScale = %s",
 	["UIParent scale = %s, effective = %s, size = %s x %s UI units"] = "Échelle de UIParent = %s, effective = %s, dimensions = %s × %s unités d’interface",
 	["physical screen = %s x %s px; a pixel-exact UI scale here would be %s"] = "Écran physique = %s × %s px. Échelle de l’interface pour un rendu au pixel près : %s",
 	["one UI unit = %s screen px"] = "Une unité d’interface = %s px à l’écran",
@@ -4649,9 +4705,26 @@ Lang:Add("frFR", {
 	["no refit since the last reload (the UI scale has not changed); /uiscaledump refit runs one"] = "Aucun réajustement depuis le dernier /reload (échelle inchangée). Utilisez /uiscaledump refit pour en lancer un.",
 	-- kept: Core/Companions.lua
 	["Route's road and quest objective data could not be loaded: %s. Until then routes follow only the paths you have walked, and a tracked quest keeps the game's own marker."] = "Les données des routes et des objectifs de quête d’Itinéraire n’ont pas pu être chargées : %s. En attendant, les itinéraires suivent uniquement les chemins que vous avez parcourus et les quêtes suivies conservent le repère du jeu.",
+	-- kept: Core/Overlaps.lua
+	["Polestar does this while it is on."] = "Polestar s’en charge tant qu’il est activé.",
+	["Polestar does this for its guide's quests while it is on."] = "Polestar s’en charge pour les quêtes de ses guides tant qu’il est activé.",
+	["Questie does this while its tooltips are on."] = "Questie s’en charge lorsque ses infobulles sont activées.",
+	["Lueur does this while it is on."] = "Lueur s’en charge lorsqu’elle est activée.",
 	-- kept: Core/QuestObjectives.lua
 	["item"] = "objet de quête",
+	["The game's quest places: MelloUI's marks %s, Questie %s, %d quests in your log, %d zones. Reading ..."] = "Lieux de quête du jeu : repères MelloUI %s, Questie %s, %d quêtes dans le journal, %d zones. Lecture en cours…",
+	["there"] = "présent",
+	["  The game's own switch (Options > Preset > Show Quest POIs & Blobs): %s, held on by MelloUI: %s."] = "  Option du jeu (Options > Préréglages > Afficher les points d’intérêt et les zones de quête) : %s ; maintenue activée par MelloUI : %s.",
+	["OFF"] = "DÉSACTIVÉ",
 	["unknown"] = "inconnu",
+	["yes"] = "oui",
+	["no"] = "non",
+	["  The reader stopped on an error: %s"] = "  La lecture s’est interrompue à cause d’une erreur : %s",
+	["  The reader is not through after %d seconds (zones %s, areas %s)."] = "  La lecture n’est pas terminée après %d s (zones %s, secteurs %s).",
+	["read"] = "lues",
+	["traced"] = "relevés",
+	["  %s (%d)%s: the game's map %d, on that map's list: %s, found on zone: %s, areas: %s"] = "  %s (%d)%s : carte du jeu %d, dans sa liste de quêtes : %s, zone trouvée : %s, secteurs : %s",
+	["  %d quests with a place from the game, %d without any."] = "  %d quêtes avec un lieu indiqué par le jeu, %d sans lieu.",
 	-- kept: Core/QuestieLook.lua
 	["quest"] = "quête",
 	["  also on the minimap: %s, %d px, draws %s%s"] = "  Également sur la minicarte : %s, %d px, affichage %s%s",
@@ -4665,6 +4738,7 @@ Lang:Add("frFR", {
 	["Food"] = "Nourriture",
 	-- kept: Core/Widgets.lua
 	["%d%%"] = "%d%%",
+	["line"] = "ligne",
 	-- kept: Core/Gamepad.lua
 	["Press the controller's buttons now: the dump opens in 8 seconds."] = "Appuyez maintenant sur les boutons de la manette. Le rapport s’ouvrira dans 8 secondes.",
 	-- kept: Core/Notice.lua
@@ -4680,6 +4754,8 @@ Lang:Add("frFR", {
 	["Quest Moments: the game's info lines %s"] = "Animations de quête : les messages de quête du jeu %s",
 	["Quest Moments: every quest line since the login played as a moment"] = "Animations de quête : tous les messages de quête depuis la connexion ont été affichés sous forme d’animation",
 	["  %s | %s | %s"] = "  %s | %s | %s",
+	-- kept: Core/GroupMoment.lua
+	["MelloUI Players: %d in the group as read, the moment %s, in a group %s"] = "Joueurs MelloUI : %d membres du groupe recensés ; animation %s ; en groupe : %s",
 	-- kept: Core/Config.lua
 	["Compatibility"] = "Compatibilité",
 	[" and "] = " et ",
@@ -4721,6 +4797,7 @@ Lang:Add("frFR", {
 	["code"] = "code",
 	["translations"] = "traductions",
 	-- kept: Core/ConfigLayout.lua
+	["A button beside the mailbox's To field lists your characters and your friends' to pick from."] = "Un bouton à côté du champ « À » permet de choisir vos personnages et ceux de vos amis.",
 	["The loot window's Discard button and Loot All Key."] = "Le bouton Jeter de la fenêtre de butin et la touche Tout ramasser.",
 	["arrows"] = "flèches",
 	-- kept: Core/Tutorial.lua
@@ -4940,6 +5017,7 @@ Lang:Add("frFR", {
 	["Mine"] = "Les miens", -- draft
 	-- kept: Modules/CustomSounds.lua
 	["From SharedMedia"] = "De SharedMedia",
+	["SFX %s"] = "Effet sonore %s",
 	["%s did not play (a new sound file needs a full client restart)."] = "Impossible de jouer %s. Tout nouveau fichier audio nécessite de relancer le jeu.",
 	["Custom Sounds: this client has no MuteSoundFile, the game's own sounds cannot be silenced; the custom ones play on top of them."] = "Sons personnalisés : ce client ne permet pas de couper les sons du jeu. Les sons personnalisés se superposent aux sons d’origine.",
 	["Custom Sounds: module %s, set %s, MuteSoundFile %s, %d files muted, channel %s, hook %s, %d wheel hooks, live log %s"] = "Sons personnalisés : module %s, ensemble %s, MuteSoundFile %s, %d fichiers rendus muets, canal %s, interception %s, %d interceptions de molette, journal en direct %s",
@@ -4972,18 +5050,6 @@ Lang:Add("frFR", {
 	["%d %s: %s  %.0f,%.0f - %.0f,%.0f  size %s  in a backdrop %s"] = "%d %s : %s  %.0f,%.0f - %.0f,%.0f  taille %s  dans un fond %s",
 	["holder of %s: shown=%s  %s"] = "Conteneur de %s : visible=%s  %s",
 	["fit %s: x%.3f on %.3f, default place %s"] = "Ajustement %s : ×%.3f sur %.3f, position par défaut %s",
-	-- kept: Modules/AuraProbe.lua
-	["Aura probe: %s"] = "Sonde d’auras : %s",
-	["Aura probe: the box for %s (top right your own buff, top left the listed spell, the bottom bar a debuff your group can dispel; the buffs and debuffs under it). Fight something, then /melloaura report."] = "Sonde d’auras : cadre de %s (amélioration personnelle en haut à droite, sort suivi en haut à gauche, affaiblissement dissipable par le groupe sur la barre du bas ; améliorations et affaiblissements en dessous). Entrez en combat, puis saisissez /melloaura report.",
-	["Aura probe: the game's aura container could not be made: %s"] = "Sonde d’auras : impossible de créer le conteneur d’auras du jeu : %s",
-	["Aura probe: hidden (/melloaura shows it again)."] = "Sonde d’auras : masquée (saisissez /melloaura pour la réafficher).",
-	["Aura probe: now %s."] = "Sonde d’auras : %s.",
-	["Aura probe: the top-left icon shows only spell %d."] = "Sonde d’auras : l’icône en haut à gauche n’affiche que le sort %d.",
-	["Aura probe: /melloaura spell <spell ID>, e.g. /melloaura spell 774 (Rejuvenation)."] = "Sonde d’auras : /melloaura spell <ID du sort>, par exemple /melloaura spell 774 (Récupération).",
-	["Aura probe: the buffs on %s now, spell ID and name (give one to /melloaura spell):"] = "Sonde d’auras : améliorations de %s, ID et nom des sorts (pour /melloaura spell) :",
-	["  (the rest are secret now: try again out of a fight)"] = "  (les autres sont masquées par le jeu : réessayez hors combat)",
-	["Aura probe: this client has no aura list to read."] = "Sonde d’auras : ce client ne fournit aucune liste d’auras.",
-	["  (no buffs)"] = "  (aucune amélioration)",
 	-- kept: Modules/HealProbe.lua
 	["Heal probe: listening (the dot %s). Heal your group in and out of a fight, then /melloheal report."] = "Sonde de soins : écoute en cours (point %s). Soignez votre groupe en combat et hors combat, puis saisissez /melloheal report.",
 	["Heal probe: stopped (%d casts noted; /melloheal report shows them)."] = "Sonde de soins : arrêtée (%d soins relevés ; /melloheal report affiche le rapport).",
@@ -5003,6 +5069,7 @@ Lang:Add("frFR", {
 	["Bag window: Rolling Money is off (Animations > Bars & Windows), or Reduce Motion is on."] = "Fenêtre des sacs : le défilement de l’argent est désactivé (Animations > Barres et fenêtres) ou la réduction des mouvements est active.",
 	["Bag window: open your bags to see the money roll."] = "Fenêtre des sacs : ouvrez vos sacs pour voir le défilement de l’argent.",
 	-- kept: Modules/MinimapPanel.lua
+	["Click to choose the minimap's shape and its square border."] = "Cliquez pour choisir la forme de la minicarte et sa bordure carrée.",
 	["No minimap cluster."] = "Le cadre de la minicarte est introuvable.",
 	["== MinimapCluster  %s L%d; Minimap L%d; backdrop L%d"] = "== MinimapCluster %s L%d, minicarte L%d, fond L%d",
 	["== size  asked %s x %s; map %s square, shows %s x %s (%s); Edit Mode's Size %s, container %s"] = "== Taille demandée %s × %s, carte %s carrée, affichage %s × %s (%s), taille en mode Édition %s, conteneur %s",
@@ -5066,6 +5133,10 @@ Lang:Add("frFR", {
 	["Level Orb"] = "Orbe de niveau",
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Le badge autour du niveau sur les cadres d'unité et les barres d'info. Les cadres déjà affichés changent après un /reload.",
 	["Portrait Ring"] = "Anneau des portraits",
+	-- kept: MelloUI_Oldschool/Modules/ProfessionsPanel.lua
+	["Click to choose the crafting page's and the recipe list's backgrounds."] = "Cliquez pour choisir le fond de la page d’artisanat et de la liste des recettes.",
+	["Page Background"] = "Fond de la page",
+	["Click to choose the book page's background."] = "Cliquez pour choisir le fond de la page du grimoire.",
 	-- kept: MelloUI_Oldschool/Modules/ChatPanel.lua
 	["%s: none"] = "%s : aucun",
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
@@ -5107,6 +5178,7 @@ Lang:Add("frFR", {
 	["|cffff4040Error|r in module 'Route' (after finding a way): %s"] = "|cffff4040Erreur|r dans le module Itinéraire (après la recherche d’un trajet) : %s",
 	[" straight"] = " en ligne droite",
 	["the boat"] = "le bateau",
+	["destination"] = "destination",
 	["World Marker: the game tracks %s; the marker hangs on it: %s"] = "Repère du monde : le jeu suit %s ; le marqueur s’y rattache : %s",
 	["Route: the road data could not be loaded (%s); routes follow the paths you have walked until the next /reload."] = "Itinéraire : impossible de charger les données des routes (%s) ; les itinéraires suivront les chemins parcourus jusqu’au prochain /reload.",
 	["|cffff4040Error|r in module 'Route' (building the road graph): %s"] = "|cffff4040Erreur|r dans le module Itinéraire (création du réseau routier) : %s",
@@ -5158,6 +5230,7 @@ Lang:Add("frFR", {
 	["  wanted on this window: %s %s"] = "  Réglage souhaité pour cette fenêtre : %s %s",
 	["  window: %s | its font object %s: %s"] = "  Fenêtre : %s | son objet de police %s : %s",
 	["  drawn line: %s | its font object %s: %s"] = "  Ligne affichée : %s | son objet de police %s : %s",
+	["  ChatFontNormal: %s"] = "  Police de discussion ChatFontNormal : %s",
 	["%s: watched %s, gliding now %s, glides %d, jumps %d; hooks: %s"] = "%s : surveillée %s, défilement en cours %s, %d défilements fluides, %d sauts, fonctions interceptées : %s",
 	["  drawn lines %s, messages %s, history readable %s, offset %s of %s (glide at %s, to %s)"] = "  Lignes affichées %s, messages %s, historique lisible %s, décalage %s sur %s (défilement à %s, vers %s)",
 	["  no drawn line to look at"] = "  Aucune ligne affichée à examiner",
@@ -5172,15 +5245,16 @@ Lang:Add("frFR", {
 	["  scroll offset the game's own (untainted): %s%s"] = "  Décalage de défilement du jeu (non contaminé) : %s%s",
 	["Last events (seconds, newest last):"] = "Derniers événements (en secondes, les plus récents en dernier) :",
 	-- kept: MelloUI_Chat/ChatView.lua
-	["Whisper someone"] = "Chuchoter à quelqu’un",
 	["Speak in say (/s )."] = "Parler sur le canal Dire (/s ).",
 	["Speak in party (/p )."] = "Parler sur le canal Groupe (/p ).",
 	["Speak in raid (/ra )."] = "Parler sur le canal Raid (/ra ).",
 	["Speak in instance (/i )."] = "Parler sur le canal Instance (/i ).",
 	["Speak in guild (/g )."] = "Parler sur le canal Guilde (/g ).",
 	["Speak in yell (/y )."] = "Parler sur le canal Crier (/y ).",
+	["Whisper someone"] = "Chuchoter à quelqu’un",
 	["Speak in whisper someone (/w )."] = "Envoyer un message privé (/w Nom).",
 	["Speak in emote (/e )."] = "Faire une emote (/e ).",
+	["The chat channels you are in, the ones you made with /join too: join, leave, invite."] = "Les canaux de discussion auxquels vous participez, y compris ceux créés avec /join : rejoindre, quitter, inviter.",
 	["Friends"] = "Amis",
 	["Your friends list."] = "Votre liste d’amis.",
 	["The damage meter's fights."] = "Les combats du compteur de dégâts.",
@@ -5266,133 +5340,6 @@ Lang:Add("frFR", {
 	["Target or talk to an NPC first."] = "Ciblez d’abord un PNJ ou parlez-lui.",
 	["%s  (NPC ID %d)"] = "%s  (ID du PNJ : %d)",
 	["Voice Over: this client has no text-to-speech API; the module will do nothing."] = "Voice Over : ce client ne prend pas en charge la synthèse vocale. Le module restera inactif.",
-
-	-- French translation updates
-	["Click to choose the minimap's shape and its square border."] = "Cliquez pour choisir la forme de la minicarte et sa bordure carrée.",
-	["Click to choose the crafting page's and the recipe list's backgrounds."] = "Cliquez pour choisir le fond de la page d’artisanat et de la liste des recettes.",
-	["Click to choose the book page's background."] = "Cliquez pour choisir le fond de la page du grimoire.",
-	["Friendly NPCs: Own Plate Size"] = "PNJ amicaux : taille des barres",
-	["These plates take the width and height set here instead of the game's."] = "Ces barres d’info utilisent la largeur et la hauteur définies ici plutôt que celles du jeu.",
-	["Friendly NPCs: Plate Width"] = "PNJ amicaux : largeur des barres",
-	["Friendly NPCs: Plate Height"] = "PNJ amicaux : hauteur des barres",
-	["Friendly NPCs: Cast Bar Height"] = "PNJ amicaux : hauteur d’incantation",
-	["The height of the cast bar on these nameplates. Game's: the height the game gives it."] = "Hauteur de la barre d’incantation de ces barres d’info. « Jeu » reprend la hauteur attribuée par le jeu.",
-	["Friendly NPCs: Health Text Size"] = "PNJ amicaux : taille des chiffres de vie",
-	["Friendly NPCs: Percent Beside The Bar"] = "PNJ amicaux : pourcentage à côté de la barre",
-	["Friendly NPCs: Percent Size"] = "PNJ amicaux : taille du pourcentage",
-	["Friendly NPCs: Name Size"] = "PNJ amicaux : taille du nom",
-	["Friendly NPCs: Hide At Full Health"] = "PNJ amicaux : masquer à pleine santé",
-	["At full health only the name shows. The health bar shows as soon as they are hurt, and goes again once they are back at full health."] = "À pleine santé, seul le nom s’affiche. La barre de vie apparaît quand l’unité est blessée et disparaît lorsqu’elle retrouve toute sa santé.",
-	["Friendly Players: Own Plate Size"] = "Joueurs amicaux : taille des barres",
-	["Friendly Players: Plate Width"] = "Joueurs amicaux : largeur des barres",
-	["Friendly Players: Plate Height"] = "Joueurs amicaux : hauteur des barres",
-	["Friendly Players: Cast Bar Height"] = "Joueurs amicaux : hauteur d’incantation",
-	["Friendly Players: Health Text Size"] = "Joueurs amicaux : taille des chiffres de vie",
-	["Friendly Players: Percent Beside The Bar"] = "Joueurs amicaux : pourcentage à côté de la barre",
-	["Friendly Players: Percent Size"] = "Joueurs amicaux : taille du pourcentage",
-	["Friendly Players: Name Size"] = "Joueurs amicaux : taille du nom",
-	["Friendly Players: Hide At Full Health"] = "Joueurs amicaux : masquer à pleine santé",
-	["The plates of everything you can attack"] = "Barres d’info des ennemis",
-	["Friendly NPCs' plates"] = "Barres d’info des PNJ amicaux",
-	["Friendly NPCs"] = "PNJ amicaux",
-	["Friendly players' plates, and the class medallion over their names in the open world"] = "Barres d’info des joueurs amicaux, avec le médaillon de classe au-dessus de leur nom dans le monde ouvert",
-	["Hide At Full Health"] = "Masquer à pleine santé",
-	["Stormwind Guard"] = "Garde de Hurlevent",
-	["Shadow Bolt"] = "Trait de l’ombre",
-	["Holy Light"] = "Lumière sacrée",
-	["Flash Heal"] = "Soins rapides",
-	["Page Background"] = "Fond de la page",
-	["destination"] = "destination",
-	["The chat channels you are in, the ones you made with /join too: join, leave, invite."] = "Les canaux de discussion auxquels vous participez, y compris ceux créés avec /join : rejoindre, quitter, inviter.",
-	["Lueur does this while it is on."] = "Lueur s’en charge lorsqu’elle est activée.",
-	["Without Questie: quests that had no mark or area on the map and the minimap show now."] = "Sans Questie : les quêtes sans marque ni zone sur la carte ou la minicarte s’affichent désormais.",
-	["MelloUI keeps the game's option Show Quest POIs & Blobs on while its quest marks are on: the game gives all quest places only with it."] = "MelloUI maintient activée l’option du jeu « Afficher les points d’intérêt et les zones de quête » tant que ses repères de quête sont actifs : le jeu ne fournit tous les lieux de quête que lorsque cette option est activée.",
-	["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Manette : les liens et les noms dans la discussion de MelloUI n’ouvrent plus les fenêtres du jeu, qui bloquaient les commandes de la manette.",
-	["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "Manette : le curseur ne sélectionne plus les boutons de MelloUI dans les fenêtres de butin, de division des piles et de courrier du jeu.",
-	["Nearest Turn In no longer takes the navigation back from your own map pin, a guide's step or the way to your corpse."] = "Quête à rendre la plus proche ne reprend plus la navigation lorsque vous avez posé votre propre repère, suivi une étape de guide ou pris la route vers votre cadavre.",
-	["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "Barres d’info : les PNJ et les joueurs amicaux ont leurs propres aperçus, positions et tailles. Les réglages des ennemis ne s’appliquent plus à leurs barres.",
-	["Friendly nameplates: Hide At Full Health shows only the name until they are hurt."] = "Barres d’info amicales : « Masquer à pleine santé » n’affiche que le nom tant que l’unité n’est pas blessée.",
-	["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "Temps de recharge des métiers : les recettes qui partagent un temps de recharge, comme les transmutations, n’affichent qu’un avis lorsqu’il est terminé.",
-	["Minimap without Questie: the game's blue quest circles give way to MelloUI's marks."] = "Minicarte sans Questie : les cercles bleus de quête du jeu laissent place aux marqueurs de MelloUI.", -- draft
-	["Map: with MelloUI's map off, the game's world map shows MelloUI's quest areas without Questie too."] = "Carte : avec la carte de MelloUI désactivée, la carte du monde du jeu affiche aussi les zones de quête de MelloUI sans Questie.", -- draft
-	["Services bar and minimap frame: no more blocked actions when an addon's minimap button changes in a fight."] = "Barre des services et cadre de la minicarte : plus d'actions bloquées quand le bouton de minicarte d'un addon change en combat.", -- draft
-	["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "Manette : l'opacité du fond laisse tranquilles les fenêtres de discussion cachées du jeu avec la vue de discussion minimale.", -- draft
-	["French: many more settings and messages are translated (thanks to woofix)."] = "Français : beaucoup plus de réglages et de messages sont traduits (merci à woofix).", -- draft
-	["Map and minimap without Questie: your quests show the game's own areas and points, in MelloUI's look."] = "Carte et minicarte sans Questie : vos quêtes affichent les zones et les points du jeu, dans le style de MelloUI.", -- draft
-	["Easter egg added."] = "Easter egg ajouté.", -- draft
-	["Damage meter: with MelloUI's meter off, the game's own meter can be moved in Edit Layout again."] = "Compteur de dégâts : avec le compteur de MelloUI désactivé, celui du jeu se déplace de nouveau dans Edit Layout.", -- draft
-	["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Barres d’info : les barres amicales qui n’affichent que le nom ne prennent plus de bordure au survol.",
-	["Chat: channels other addons use in the background no longer show up as tabs in the Minimal view."] = "Chat : les canaux que d'autres addons utilisent en arrière-plan n'apparaissent plus comme onglets dans la vue minimale.", -- draft
-	["Chat: One Line Per Message puts the time, channel, name and words on one line in the Minimal view."] = "Chat : Une ligne par message met l'heure, le canal, le nom et le texte sur une ligne dans la vue minimale.", -- draft
-	["Chat: Tab Switches Channel moves to the next chat you can speak in while you type."] = "Chat : Tab change de canal passe au chat suivant où vous pouvez parler pendant que vous écrivez.", -- draft
-	["Chat: Short Channel Tags shorten channel names in every game language, in both chat views."] = "Chat : les étiquettes courtes de canal raccourcissent les noms de canal dans toutes les langues du jeu, dans les deux vues du chat.", -- draft
-	["Map: quests Questie has no places for show the game's own quest area and marker, in MelloUI's look."] = "Carte : les quêtes pour lesquelles Questie n'a aucun lieu affichent la zone de quête et le marqueur du jeu, dans le style de MelloUI.", -- draft
-	["Personal Display: its own preview on the Personal tab. Drag the cast bar, text, swing badge or cooldowns to move them."] = "Affichage personnel : son propre aperçu dans l'onglet Personnel. Faites glisser la barre d'incantation, le texte, le badge d'attaque ou les temps de recharge pour les déplacer.", -- draft
-	["Map: in a battleground, its bases, towers and camps show who holds them, as on the game's own map."] = "Carte : dans un champ de bataille, ses bases, tours et camps montrent qui les tient, comme sur la carte du jeu.", -- draft
-	["Nameplate Designer: the health number and the percent move and size on their own, and the names have a size."] = "Concepteur de barres d'info : le chiffre de vie et le pourcentage se déplacent et se redimensionnent séparément, et les noms ont une taille.", -- draft
-	["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "Barres d'info : le badge de frappe se place après le pourcentage quand celui-ci est à côté de la barre.", -- draft
-	["Lueur: while its glow is on, Loot Sparkles' gathering glints step aside for it."] = "Lueur : tant que sa lueur est active, les reflets de récolte des Étincelles de butin s'effacent pour elle.", -- draft
-	["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2 : chaque minerai et chaque plante a sa propre icône sur la carte et la mini-carte.", -- draft
-	["Nameplate Designer: the preview wears the look your plates wear, the Oldschool frame set and Dark Mode too."] = "Éditeur de barres d’info : l’aperçu reprend le style de vos barres, y compris le style de cadres Oldschool et le mode sombre.",
-	["ManaRise: its mana, rage and energy fill now shows on MelloUI's action bars."] = "ManaRise : ses indicateurs de mana, de rage et d’énergie s’affichent désormais sur les barres d’action de MelloUI.",
-	["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "Barres d’info : Taille des chiffres de vie permet de les réduire. Pourcentage à côté de la barre garde la valeur au centre de la barre.",
-	["Nameplate Designer: drag the health numbers anywhere on the plate, size them, or hide them."] = "Éditeur de barres d’info : déplacez les chiffres de vie sur la barre, redimensionnez-les ou masquez-les.",
-	["Personal Display: Number On The Bars, Percent Beside shows your health and power amounts in the middle of the bars."] = "Affichage personnel : Valeur sur les barres, pourcentage à côté centre les valeurs de vie et de ressource sur les barres.",
-	["Personal Display: Text Size and Text Colour for all of its text."] = "Affichage personnel : réglez la taille et la couleur de l’ensemble de ses textes.",
-	["Map: Only The Tracked Quests and Focused Quest Only change the open map at once."] = "Carte : les options Quêtes suivies uniquement et Quête ciblée uniquement s’appliquent immédiatement à la carte ouverte.",
-	["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "Texte chinois : les titres et les en-têtes ont la bonne taille, et les caractères chinois remplacent les carrés.",
-	["The game's quest places: MelloUI's marks %s, Questie %s, %d quests in your log, %d zones. Reading ..."] = "Lieux de quête du jeu : repères MelloUI %s, Questie %s, %d quêtes dans le journal, %d zones. Lecture en cours…",
-	["  The game's own switch (Options > Preset > Show Quest POIs & Blobs): %s, held on by MelloUI: %s."] = "  Option du jeu (Options > Préréglages > Afficher les points d’intérêt et les zones de quête) : %s ; maintenue activée par MelloUI : %s.",
-	["  The reader stopped on an error: %s"] = "  La lecture s’est interrompue à cause d’une erreur : %s",
-	["  The reader is not through after %d seconds (zones %s, areas %s)."] = "  La lecture n’est pas terminée après %d s (zones %s, secteurs %s).",
-	["  %s (%d)%s: the game's map %d, on that map's list: %s, found on zone: %s, areas: %s"] = "  %s (%d)%s : carte du jeu %d, dans sa liste de quêtes : %s, zone trouvée : %s, secteurs : %s",
-	["  %d quests with a place from the game, %d without any."] = "  %d quêtes avec un lieu indiqué par le jeu, %d sans lieu.",
-	["%d on map %s"] = "%d sur la carte %s",
-	["none"] = "aucun",
-	[", complete"] = ", terminée",
-	["not there"] = "absent",
-	["there"] = "présent",
-	["yes"] = "oui",
-	["no"] = "non",
-	["OFF"] = "DÉSACTIVÉ",
-	["still read"] = "en cours de lecture",
-	["read"] = "lues",
-	["still traced"] = "en cours de relevé",
-	["traced"] = "relevés",
-	["not read"] = "non lues",
-	["not traced"] = "non relevées",
-	["swing %6.2f  "] = "attaque %6.2f  ",
-	["SFX %s"] = "Effet sonore %s",
-	["  ChatFontNormal: %s"] = "  Police de discussion ChatFontNormal : %s",
-	["Questie does this while its tooltips are on."] = "Questie s’en charge lorsque ses infobulles sont activées.",
-	["Polestar does this while it is on."] = "Polestar s’en charge tant qu’il est activé.",
-	["Polestar does this for its guide's quests while it is on."] = "Polestar s’en charge pour les quêtes de ses guides tant qu’il est activé.",
-	["The frame around progress bars: reputation, skills, professions, experience, tooltips and the damage meter."] = "Le cadre des barres de progression : réputation, compétences, métiers, expérience, encadrés d'aide et compteur de dégâts.",
-	["Unit Frame Border"] = "Bordure des cadres d’unité",
-	["Cast Bar Border"] = "Bordure de la barre de sorts",
-	["Personal Display Border"] = "Bordure de l'Affichage personnel",
-	["Container"] = "Conteneur",
-	["Bags by Kind"] = "Sacs par type",
-	["Attunements"] = "Accès",
-	[": %s"] = " : %s",
-	["auction house"] = "hôtel des ventes",
-	["profession trainer"] = "maître de métier",
-	["transmogrifier"] = "transmogrifieur",
-	["Riding trainer"] = "maître d’équitation",
-	["Its gathering nodes on MelloUI's map"] = "Ses points de récolte sur la carte de MelloUI",
-	["Replace ...?"] = "Remplacer… ?",
-	["Available"] = "Disponible",
-	["about %s"] = "environ %s",
-	["straight"] = "à vol d'oiseau",
-	["your corpse"] = "votre cadavre",
-	[", about %s"] = ", environ %s",
-	["elves"] = "elfes",
-	["trolls"] = "trolls",
-	["cvar uiScale = %s, useUiScale = %s"] = "Variables du jeu uiScale = %s, useUiScale = %s",
-	["MelloUI Players: %d in the group as read, the moment %s, in a group %s"] = "Joueurs MelloUI : %d membres du groupe recensés ; animation %s ; en groupe : %s",
-	["Recent Names"] = "Noms récents",
-	["Guild And Friends While Typing"] = "Rechercher dans la guilde et les amis",
-	["A button beside the mailbox's To field lists your characters and your friends' to pick from."] = "Un bouton à côté du champ « À » permet de choisir vos personnages et ceux de vos amis.",
 })
 
 -- No longer in the addon (kept for a line that comes back; never loaded):
@@ -5657,11 +5604,11 @@ Lang:Add("frFR", {
 -- stale: ["Configurator: the side list shows every page at once, with a dot for on, partly on or off. Home, Edit Layout, Profiles, Addons and Supporters are icon buttons above it."] = "Configurateur : la liste latérale montre toutes les pages d’un coup, avec un point pour activé, activé en partie ou désactivé. Accueil, Modifier la disposition, Profils, Addons et Soutiens sont des boutons à icône au-dessus.", -- draft
 -- stale: ["Container"] = "Conteneur",
 -- stale: ["Controller: Background Opacity leaves the game's hidden chat windows alone under the Minimal Chat View."] = "Manette : l'opacité du fond laisse tranquilles les fenêtres de discussion cachées du jeu avec la vue de discussion minimale.", -- draft
--- stale: ["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "Manette : les boutons de MelloUI dans les fenêtres de butin, de division de pile et de courrier du jeu restent hors du curseur de la manette.", -- draft
+-- stale: ["Controller: MelloUI's buttons on the game's loot, split and mail windows stay out of the controller's cursor."] = "Manette : le curseur ne sélectionne plus les boutons de MelloUI dans les fenêtres de butin, de division des piles et de courrier du jeu.",
 -- stale: ["Controller: MelloUI's copy window no longer takes the keyboard from the game's chat line. Click its text to select it."] = "Manette : la fenêtre de copie de MelloUI ne prend plus le clavier à la ligne de discussion du jeu. Cliquez sur son texte pour le sélectionner.", -- draft
 -- stale: ["Controller: a Lua error from any addon no longer ends in blocked buttons. In the controller UI MelloUI keeps errors out of the game's error window and lists them in /mellobug."] = "Manette : une erreur Lua d'un addon ne bloque plus les boutons de la manette. Tant que l'interface manette est active, MelloUI tient les erreurs à l'écart de la fenêtre d'erreurs du jeu et les liste dans /mellobug.", -- draft
 -- stale: ["Controller: a Lua error from any addon no longer ends in blocked controller buttons. MelloUI keeps errors out of the game's error window while the controller UI is on and lists them in /mellobug."] = "Manette : une erreur Lua d'un addon ne bloque plus les boutons de la manette. Tant que l'interface manette est active, MelloUI tient les erreurs à l'écart de la fenêtre d'erreurs du jeu et les liste dans /mellobug.", -- draft
--- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Manette : les liens et les noms du chat de MelloUI n’ouvrent plus les fenêtres du jeu, ce qui bloquait les boutons de la manette.", -- draft
+-- stale: ["Controller: links and names in MelloUI's chat no longer open the game's windows, which blocked the controller's buttons."] = "Manette : les liens et les noms dans la discussion de MelloUI n’ouvrent plus les fenêtres du jeu, qui bloquaient les commandes de la manette.",
 -- stale: ["Controller: the /mellobug report is now short enough for one comment; /mellobug full still has everything."] = "Manette : le rapport de /mellobug tient maintenant dans un seul commentaire ; /mellobug full montre toujours tout.", -- draft
 -- stale: ["Controller: the D-pad skips a window's close button and its tabs (B closes, LB / RB switch tabs), and a mouse click on the MelloUI button under the Game Menu closes the menu."] = "Manette : la croix directionnelle ignore le bouton de fermeture et les onglets des fenêtres (B ferme, LB/RB changent d’onglet). Un clic sur le bouton MelloUI sous le menu du jeu ferme aussi ce menu.",
 -- stale: ["Controller: the game's yellow pointer no longer shows over MelloUI's windows, and the button prompts are centred and easier to read."] = "Manette : le pointeur jaune du jeu ne s’affiche plus sur les fenêtres de MelloUI et les indications des touches sont centrées et plus lisibles.",
@@ -5830,7 +5777,7 @@ Lang:Add("frFR", {
 -- stale: ["Frames: Hide Heal Numbers on your portrait; the meter's numbers in a tab on your frame and each party frame; party: Flip, Mouseover Highlight, Raid's look in raid frames."] = "Cadres : Masquer les nombres de soins sur votre portrait ; les nombres du compteur dans un onglet sur votre cadre et chaque cadre de groupe ; groupe : Retourner, Surbrillance au survol, l'apparence de Raid sur les cadres de raid.", -- draft
 -- stale: ["French: many more settings and messages are translated (thanks to woofix)."] = "Français : beaucoup plus de réglages et de messages sont traduits (merci à woofix).", -- draft
 -- stale: ["Fresh start"] = "Nouveau départ", -- draft
--- stale: ["Friendly nameplates: Hide At Full Health shows only the name until they are hurt."] = "Barres de nom amicales : Masquer à pleine santé n’affiche que le nom tant qu’ils ne sont pas blessés.", -- draft
+-- stale: ["Friendly nameplates: Hide At Full Health shows only the name until they are hurt."] = "Barres d’info amicales : « Masquer à pleine santé » n’affiche que le nom tant que l’unité n’est pas blessée.",
 -- stale: ["Full experience"] = "Expérience complète", -- draft
 -- stale: ["Game menu"] = "Menu de jeu", -- draft
 -- stale: ["GatherMate2: every ore and every herb has its own icon on the map and the minimap."] = "GatherMate2 : chaque minerai et chaque plante a sa propre icône sur la carte et la mini-carte.", -- draft
@@ -6057,7 +6004,7 @@ Lang:Add("frFR", {
 -- stale: ["Mello's modules and their settings"] = "Les modules de Mello et leurs réglages", -- draft
 -- stale: ["MelloUI is free for everyone and always will be. These are the people who help keep it going. Thank you, all of you!"] = "MelloUI est gratuit pour tout le monde et le restera toujours. Voici les personnes qui le font vivre. Merci à vous tous !", -- draft
 -- stale: ["MelloUI is set up."] = "MelloUI est configuré.", -- draft
--- stale: ["MelloUI keeps the game's option Show Quest POIs & Blobs on while its quest marks are on: the game gives all quest places only with it."] = "MelloUI garde l’option du jeu Show Quest POIs & Blobs activée tant que ses marques de quête sont actives : le jeu ne donne tous les lieux de quête qu’avec elle.", -- draft
+-- stale: ["MelloUI keeps the game's option Show Quest POIs & Blobs on while its quest marks are on: the game gives all quest places only with it."] = "MelloUI maintient activée l’option du jeu « Afficher les points d’intérêt et les zones de quête » tant que ses repères de quête sont actifs : le jeu ne fournit tous les lieux de quête que lorsque cette option est activée.",
 -- stale: ["MelloUI's Quest Tracker on a parchment sheet, its text in dark ink. Works with the reskin on or off."] = "Le suivi des quêtes de MelloUI sur une feuille de parchemin, son texte à l'encre sombre. Fonctionne avec l'habillage activé ou non.", -- draft
 -- stale: ["MelloUI's Quest Tracker. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Le suivi des quêtes de MelloUI. Toujours : jamais estompé. En combat : estompé hors combat, de retour en combat. Au survol : estompé en permanence, affiché quand vous le survolez.", -- draft
 -- stale: ["MelloUI's additions to the game's nameplates: the large CC icon, quest markers, the threat line, combo points and name shading."] = "Les ajouts de MelloUI aux barres d'info : grande icône de contrôle, marqueurs de quête, ligne de menace, points de combo et ombre des noms.", -- draft
@@ -6106,13 +6053,13 @@ Lang:Add("frFR", {
 -- stale: ["Nameplates designer: your plate size and the parts you placed stay after a /reload, on the plates already on screen too."] = "Concepteur de barres de nom : la taille de vos barres et les éléments que vous avez placés restent après un /reload, y compris sur les barres déjà à l'écran.", -- draft
 -- stale: ["Nameplates: Cast Timer shows the seconds left on a cast at the end of the nameplate's cast bar (off at first, on the Cast bar tab)."] = "Barres de nom : le Minuteur d'incantation affiche les secondes restantes d'une incantation au bout de la barre d'incantation (désactivé au départ, dans l'onglet Barre d'incantation).", -- draft
 -- stale: ["Nameplates: Class Coloured Player Names. Players' names in their class colour, a switch each for enemy and friendly players."] = "Barres de nom : noms des joueurs en couleur de classe. Les noms des joueurs dans la couleur de leur classe, avec un interrupteur pour les ennemis et un pour les alliés.", -- draft
--- stale: ["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "Barres de nom : les PNJ amicaux et les joueurs amicaux ont leur propre aperçu, leurs positions et leurs tailles. Ce que vous réglez sous Ennemis ne change plus les barres amicales.", -- draft
+-- stale: ["Nameplates: Friendly NPCs and Friendly players have their own preview, places and sizes. What you set under Enemies no longer changes friendly plates."] = "Barres d’info : les PNJ et les joueurs amicaux ont leurs propres aperçus, positions et tailles. Les réglages des ennemis ne s’appliquent plus à leurs barres.",
 -- stale: ["Nameplates: Health Text Size makes the health numbers smaller, and Percent Beside The Bar keeps the number in the bar."] = "Barres d’info : Taille des chiffres de vie permet de les réduire. Pourcentage à côté de la barre garde la valeur au centre de la barre.",
 -- stale: ["Nameplates: Only My Debuffs for your debuffs on enemy nameplates (on by default)."] = "Barres d'info : Seulement mes affaiblissements pour vos affaiblissements sur les barres d'info ennemies (activé par défaut).", -- draft
 -- stale: ["Nameplates: With Your Pet shows the threat line and colours in solo fights while your pet is out."] = "Barres d'info : Avec votre familier affiche la ligne et les couleurs de menace en solo tant que votre familier est sorti.", -- draft
 -- stale: ["Nameplates: a name hidden in the Nameplate Designer stays hidden on players shown by a short name too."] = "Barres de nom : un nom masqué dans le concepteur de barres de nom reste masqué aussi pour les joueurs affichés avec un nom court.", -- draft
 -- stale: ["Nameplates: a targeted enemy player's name no longer shows twice over itself (first name over full name)."] = "Barres de nom : le nom d'un joueur ennemi ciblé ne s'affiche plus deux fois superposé (prénom sur nom complet).", -- draft
--- stale: ["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Barres de nom : les barres alliées qui n'affichent que le nom n'ont plus de bordure de barre au survol.", -- draft
+-- stale: ["Nameplates: friendly plates that show only the name no longer get a plate border on mouseover."] = "Barres d’info : les barres amicales qui n’affichent que le nom ne prennent plus de bordure au survol.",
 -- stale: ["Nameplates: names you hide for friendly NPCs, your pet's too, stay hidden after a fight or a revive."] = "Barres d'info : les noms masqués pour les PNJ amicaux, celui de votre familier aussi, restent masqués après un combat ou une résurrection.", -- draft
 -- stale: ["Nameplates: the combo points can be moved with a horizontal and a vertical offset."] = "Barres d'info : les points de combo peuvent être déplacés avec un décalage horizontal et un décalage vertical.", -- draft
 -- stale: ["Nameplates: the nameplate preview shows the enemy's name centred above the bar, as the plates do."] = "Barres d'info : l'aperçu de la barre d'info affiche le nom de l'ennemi centré au-dessus de la barre, comme sur les barres.", -- draft
@@ -6120,7 +6067,7 @@ Lang:Add("frFR", {
 -- stale: ["Nameplates: the swing badge steps past the percent when it stands beside the bar."] = "Barres d'info : le badge de frappe se place après le pourcentage quand celui-ci est à côté de la barre.", -- draft
 -- stale: ["Nameplates: your debuffs on enemy nameplates no longer show a clock sweep, and their numbers are coloured by the time left, red under 5 seconds."] = "Barres d'info : vos affaiblissements sur les barres d'info ennemies n'affichent plus d'horloge, et leurs nombres sont colorés selon le temps restant, en rouge sous 5 secondes.", -- draft
 -- stale: ["Names in chat"] = "Noms dans la discussion", -- draft
--- stale: ["Nearest Turn In no longer takes the navigation back from your own map pin, a guide's step or the way to your corpse."] = "« Quête à rendre la plus proche » ne reprend plus la navigation à votre propre repère de carte, à l’étape d’un guide ni au chemin vers votre cadavre.", -- draft
+-- stale: ["Nearest Turn In no longer takes the navigation back from your own map pin, a guide's step or the way to your corpse."] = "Quête à rendre la plus proche ne reprend plus la navigation lorsque vous avez posé votre propre repère, suivi une étape de guide ou pris la route vers votre cadavre.",
 -- stale: ["New motion: Big Cooldowns, quest progress, Level Up, crits, combo points, reminders, the zone's name, reputation gains; Impact Effects reach your target frame."] = "Nouveau mouvement : grands temps de recharge, progression de quête, prise de niveau, critiques, points de combo, rappels, le nom de zone, gains de réputation ; les effets d'impact atteignent votre cadre de cible.", -- draft
 -- stale: ["New power lights ahead of the bar, which grows into it; a big gain sparks at its edge (energy's steady ticks do not)."] = "La nouvelle ressource s'allume devant la barre, qui grandit jusqu'à elle ; un gros gain étincelle à son bord (les tics réguliers de l'énergie non).", -- draft
 -- stale: ["New: Detach From Portrait on the Reminders page gives the reminder button its own place, moved in Edit Layout."] = "Nouveau : Détacher du portrait sur la page Rappels donne au bouton de rappel sa propre place, à régler avec Modifier la disposition.", -- draft
@@ -6230,7 +6177,7 @@ Lang:Add("frFR", {
 -- stale: ["Previews: a dragged part stays inside; indicators: right-click to remove, spell groups to drag onto your frame (heals over time, defensives ...)."] = "Aperçus : une partie glissée reste dedans ; indicateurs : clic droit pour retirer, groupes de sorts à glisser sur votre cadre (soins sur la durée, défensifs...).", -- draft
 -- stale: ["Print the repair cost, the gold gained from selling junk and what Restock bought for you."] = "Écrit le coût des réparations, l'or gagné en vendant la camelote et ce que Réapprovisionner a acheté pour vous.", -- draft
 -- stale: ["Procs and auras in the title font, as the window titles. Off: in the text font, as the numbers."] = "Déclenchements et auras en police de titre, comme les titres des fenêtres. Désactivé : en police de texte, comme les chiffres.", -- draft
--- stale: ["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "Temps de recharge de métier : les recettes qui partagent un temps de recharge, comme les transmutations, donnent un seul avis quand il est terminé.", -- draft
+-- stale: ["Profession Cooldowns: recipes that share a cooldown, like the transmutes, give one notice when it is over."] = "Temps de recharge des métiers : les recettes qui partagent un temps de recharge, comme les transmutations, n’affichent qu’un avis lorsqu’il est terminé.",
 -- stale: ["Professions: a recipe that needs no reagents, like a poison with Reagent Economy, gets a count and a second Create button."] = "Métiers : une recette qui ne demande aucun composant, comme un poison avec Reagent Economy, reçoit un nombre et un second bouton Créer.", -- draft
 -- stale: ["Profiles: a /reload or a login no longer switches your Edit Mode layout back to Modern; your character keeps the layout you picked."] = "Profils : un /reload ou une connexion ne remet plus votre disposition du Mode Édition sur Moderne ; votre personnage garde la disposition que vous avez choisie.",
 -- stale: ["Profiles: a profile now carries your Edit Mode layout too, so the action bars, bags and every frame you moved stand in the same place on every character that uses it."] = "Profils : un profil inclut désormais aussi votre disposition du mode Édition. Ainsi, les barres d’action, les sacs et tous les cadres que vous avez déplacés restent au même endroit sur chaque personnage qui utilise ce profil.",
@@ -6706,7 +6653,7 @@ Lang:Add("frFR", {
 -- stale: ["Windows framed in gold, snapped ones sharing one rim; the widget column's rows on gold cards, in motion; new class portraits; the Personal Display in gold and in motion."] = "Fenêtres encadrées d'or, celles accolées partageant un même cadre ; les lignes de la colonne de widgets sur des cartes dorées, en mouvement ; de nouveaux portraits de classe ; l'Affichage personnel en or et en mouvement.", -- draft
 -- stale: ["With Heal Effects on (Frame Effects > Heals): the light of a heal you cast gathers at your character's middle instead of on the cast bar, and flies from there to the party or raid frame of the one you heal. It follows the display's place and the camera's zoom."] = "Avec Effets de soin actif (Effets de cadre > Soins) : la lumière d'un soin que vous incantez se rassemble au milieu de votre personnage au lieu de la barre d'incantation, et vole de là jusqu'au cadre de groupe ou de raid de celui que vous soignez. Elle suit la place de l'affichage et le zoom de la caméra.", -- draft
 -- stale: ["With a choice of rewards: take the one with the highest item level over what you wear in its slot, among those you can use; when none is better, the one that sells for the most."] = "Avec un choix de récompenses : prend celle dont le niveau d'objet dépasse le plus ce que vous portez à cet emplacement, parmi celles que vous pouvez utiliser ; si aucune n'est meilleure, celle qui se vend le plus cher.", -- draft
--- stale: ["Without Questie: quests that had no mark or area on the map and the minimap show now."] = "Sans Questie : les quêtes qui n’avaient ni marque ni zone sur la carte et la minicarte s’affichent maintenant.", -- draft
+-- stale: ["Without Questie: quests that had no mark or area on the map and the minimap show now."] = "Sans Questie : les quêtes sans marque ni zone sur la carte ou la minicarte s’affichent désormais.",
 -- stale: ["World Marker: off screen, its arrow rides an oval round the middle of the screen, as the game's own focus marker does."] = "Marqueur du monde : hors de l'écran, sa flèche suit un ovale autour du centre de l'écran, comme le marqueur de focus du jeu lui-même.",
 -- stale: ["World Marker: on a quest it stands on the game's own point, at its real height, even when you look down from a hill."] = "Marqueur du monde : sur une quête, il se place sur le point du jeu lui-même, à sa vraie hauteur, même quand vous regardez depuis une colline.",
 -- stale: ["Write these lines in the chat instead of showing them on the screen. They show there even while Chat Notices is off."] = "Écrit ces lignes dans la discussion au lieu de les afficher à l'écran. Elles s'y affichent même si Avis dans la discussion est désactivé.", -- draft

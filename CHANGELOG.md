@@ -9,6 +9,7 @@
 - Fixed: right-clicking a pet ability like Growl on MelloUI's action bars to switch its autocast was blocked by the game. It now goes through the game's own pet command.
 - Fixed: selling items with a right-click at a vendor could be blocked by the game for a whole session. That session MelloUI had just switched on the game's Combined Bags option, which its bag window uses. It now only changes that option while the game loads or logs out. If the bag window is switched on while the option is off, it asks for a /reload.
 - Fixed: the fold arrow on MelloUI's bag bar had the same problem with the game's own bag bar setting. The arrow still folds and opens the bar at once, and your choice is saved when you log out or /reload.
+- French: Route's arrival and landing messages, Services' messages, the friendly nameplate settings and their preview, the chat's speak buttons and the last English lines of the configurator are translated (thanks to woofix).
 
 ## 2.1.115
 
