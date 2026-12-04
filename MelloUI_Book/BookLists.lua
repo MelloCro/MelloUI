@@ -15,11 +15,17 @@
 --     a double click wears it, a drag takes it to a bar (as the game's); Equip and Save for the picked one when it is
 --     not worn, Delete for it (Save and Delete asked first: MelloUI:Confirm); a name and New Set make a set of the
 --     worn gear (the shirt and the tabard left out, the main hand's icon: as the game's New Set).
+--   The slots a set leaves out (the game's slot.ignored, PaperDollFrame_IgnoreSlotsForSet): picking a set marks the
+--     ones it leaves out, the name field's focus starts a new set's (the shirt and the tabard: the game's New Set),
+--     the flyout's Ignore / Include (BookFlyout.lua) change them and offer Save again; Save and New keep the marks as
+--     shown; the view or the page closed clears them.
 --
 --   Lists.Build(book)   once, with the page
 --   Lists.Show(view)    "titles", "sets", anything else: none (the stats)
 --   Lists.View()        the view shown (nil: none)
 --   Lists.Refresh()     the shown list read again (the page's events)
+--   Lists.PageShown(on) the page shown or hidden (the marks and the flyout's arrows)
+--   Lists.CanMark() / Lists.Marked(slot) / Lists.Mark(slot, on)   the marks (BookFlyout.lua)
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -53,7 +59,6 @@ local LIST_Y1 = { titles = 890, sets = 782 }
 -- the painted scroll groove (its slot x 1248 .. 1259) and how far down it runs on each page
 local GROOVE_X0, GROOVE_X1 = 1247, 1260
 local GROOVE_Y = { titles = { 290, 894 }, sets = { 289, 776 } }
-local KNOB_W, KNOB_H = 12, 44
 -- the sets' painted controls: three buttons, the name field, the New Set button (each plate's rim)
 local FOOT = {
 	{ "equip", { 761, 791, 916, 832 }, "Equip" },
@@ -73,6 +78,9 @@ local data = {}            -- the list shown: { id, name, icon, worn, lost }
 local offset = 0
 local selectedSet          -- the set picked in the sets' list
 local foot = {}            -- the sets' buttons and the new set's name
+local marks = {}           -- [slot] = true: left out of the set's save, as shown on the slots
+local newSet               -- a new set's name being typed (the game's New Set open)
+local dirty                -- a mark changed since the set was picked (Save offered again, as the game's)
 
 local function U(px)
 	return Book.U(px)
@@ -104,6 +112,77 @@ local function Picked()
 	end
 end
 
+-- the marks drawn on the slots and the flyout's list read again
+local function MarksShown()
+	if Book.Flyout then
+		Book.Flyout.Marks()
+	end
+end
+
+-- the game's list of slots left out of the next save, from the marks
+local function ApplyMarks()
+	C_EquipmentSet.ClearIgnoredSlotsForSave()
+	for slot in pairs(marks) do
+		C_EquipmentSet.IgnoreSlotForSave(slot)
+	end
+end
+
+-- a set picked: the slots it leaves out (PaperDollFrame_IgnoreSlotsForSet)
+local function LoadMarks(id)
+	wipe(marks)
+	local ok, slots = pcall(C_EquipmentSet.GetIgnoredSlots, id)
+	for slot, ignored in pairs(ok and type(slots) == "table" and slots or {}) do
+		if ignored == true then
+			marks[slot] = true
+		end
+	end
+	ApplyMarks()
+	dirty = nil
+	MarksShown()
+end
+
+-- the game's New Set: the shirt and the tabard left out
+local function NewMarks()
+	wipe(marks)
+	marks[4], marks[19] = true, true
+	ApplyMarks()
+	dirty = nil
+	MarksShown()
+end
+
+local function ClearMarks()
+	local had = next(marks) or newSet or dirty
+	wipe(marks)
+	newSet, dirty = nil, nil
+	if had then
+		C_EquipmentSet.ClearIgnoredSlotsForSave()
+	end
+	MarksShown()
+end
+
+function Lists.CanMark()
+	return view == "sets" and (selectedSet ~= nil or newSet == true)
+end
+
+function Lists.Marked(slot)
+	return marks[slot] == true
+end
+
+function Lists.Mark(slot, on)
+	if not Lists.CanMark() then
+		return
+	end
+	if on then
+		C_EquipmentSet.IgnoreSlotForSave(slot)
+	else
+		C_EquipmentSet.UnignoreSlotForSave(slot)
+	end
+	marks[slot] = on and true or nil
+	dirty = true
+	MarksShown()
+	Draw()
+end
+
 local function Row_OnClick(self)
 	local d = self.data
 	if not d then
@@ -116,7 +195,8 @@ local function Row_OnClick(self)
 			x.worn = x.id == d.id
 		end
 	else
-		selectedSet = d.id
+		selectedSet, newSet = d.id, nil
+		LoadMarks(d.id)
 	end
 	Draw()
 end
@@ -237,7 +317,7 @@ function Draw()
 	if view == "sets" then
 		local d = Picked()
 		foot.equip:SetEnabled(d ~= nil and not d.worn)
-		foot.save:SetEnabled(d ~= nil and not d.worn)
+		foot.save:SetEnabled(d ~= nil and (not d.worn or dirty == true))
 		foot.delete:SetEnabled(d ~= nil)
 	end
 end
@@ -283,8 +363,11 @@ local function ReadSets()
 	table.sort(data, function(a, b)
 		return a.name < b.name
 	end)
-	if not still then
+	if not still and selectedSet then
 		selectedSet = nil
+		if not newSet then
+			ClearMarks()
+		end
 	end
 end
 
@@ -322,14 +405,11 @@ local function Save()
 		text = Lang.F("Save your worn gear into the set %s?", d.name),
 		accept = "Save",
 		onAccept = function()
-			-- (the set's own left-out slots stay left out: PaperDollFrame_IgnoreSlotsForSet)
-			C_EquipmentSet.ClearIgnoredSlotsForSave()
-			for slot, ignored in pairs(C_EquipmentSet.GetIgnoredSlots(id) or {}) do
-				if ignored then
-					C_EquipmentSet.IgnoreSlotForSave(slot)
-				end
-			end
+			-- (the slots marked are what it leaves out: the set's own, as changed in the flyout; laid again, in case
+			-- another window changed the game's list meanwhile)
+			ApplyMarks()
 			C_EquipmentSet.SaveEquipmentSet(id)
+			dirty = nil
 		end,
 	})
 end
@@ -365,11 +445,24 @@ local function New()
 	end
 	box:SetText("")
 	box:ClearFocus()
-	-- (the game's own New Set leaves the shirt and the tabard out; its icon: the main hand's)
-	C_EquipmentSet.ClearIgnoredSlotsForSave()
-	C_EquipmentSet.IgnoreSlotForSave(4)
-	C_EquipmentSet.IgnoreSlotForSave(19)
+	-- (the slots marked are left out: a new set's start with the shirt and the tabard, as the game's own New Set, the
+	-- flyout may have changed them; New Set pressed without the field: those two; its icon: the main hand's)
+	if not newSet then
+		NewMarks()
+	end
+	ApplyMarks()
 	C_EquipmentSet.CreateEquipmentSet(name, GetInventoryItemTexture("player", 16) or 134400)
+	ClearMarks()
+end
+
+-- the name field taken: a new set is being made (the game's New Set): nothing picked, its marks
+local function StartNew()
+	if view ~= "sets" or newSet then
+		return
+	end
+	selectedSet, newSet = nil, true
+	NewMarks()
+	Draw()
 end
 
 local DO = { equip = Equip, save = Save, delete = Delete, new = New }
@@ -404,7 +497,10 @@ local function BuildFoot(book)
 	end)
 	Perf.SetScript(box, "OnEscapePressed", box.ClearFocus)
 	Perf.SetScript(box, "OnTextChanged", Field_Hint)
-	Perf.SetScript(box, "OnEditFocusGained", Field_Hint)
+	Perf.SetScript(box, "OnEditFocusGained", function(self)
+		Field_Hint(self)
+		StartNew()
+	end)
 	Perf.SetScript(box, "OnEditFocusLost", Field_Hint)
 	foot.name = box
 	foot.all[#foot.all + 1] = box
@@ -446,15 +542,7 @@ function Lists.Build(book)
 	list:SetHeight(U(ListHeight()))
 	list:EnableMouseWheel(true)
 	Perf.SetScript(list, "OnMouseWheel", OnWheel)
-	bar = CreateFrame("Slider", nil, frame)
-	bar:SetOrientation("VERTICAL")
-	bar:SetValueStep(1)
-	bar:SetObeyStepOnDrag(true)
-	local knob = Book.Piece(bar, "knob", "OVERLAY")
-	knob:SetSize(U(KNOB_W), U(KNOB_H))
-	bar:SetThumbTexture(knob)
-	Perf.SetScript(bar, "OnValueChanged", function(_, v)
-		v = floor(v + 0.5)
+	bar = Book.ScrollBar(frame, function(v)
 		if v ~= offset then
 			offset = v
 			Draw()
@@ -476,6 +564,14 @@ function Lists.Show(v)
 		return
 	end
 	frame:SetShown(view ~= nil)
+	if was == "sets" and view ~= "sets" then
+		ClearMarks()
+	elseif view == "sets" and was ~= "sets" and selectedSet then
+		LoadMarks(selectedSet)
+	end
+	if Book.Flyout then
+		Book.Flyout.Arrows(view == "sets")
+	end
 	if not view then
 		foot.name:ClearFocus()
 		return
@@ -495,4 +591,24 @@ end
 
 function Lists.View()
 	return view
+end
+
+-- the page shown again: a picked set's marks and the arrows back; hidden: the marks cleared (as the game's pane's
+-- hide), the flyout closed
+function Lists.PageShown(on)
+	if on then
+		if view == "sets" and selectedSet then
+			LoadMarks(selectedSet)
+		end
+		if Book.Flyout then
+			Book.Flyout.Arrows(view == "sets")
+		end
+	else
+		if Book.Flyout then
+			Book.Flyout.Hide()
+		end
+		if view == "sets" then
+			ClearMarks()
+		end
+	end
 end

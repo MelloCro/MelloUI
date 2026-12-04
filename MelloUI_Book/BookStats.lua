@@ -8,6 +8,12 @@
 -- reads (a sum, a ratio) is worked out only when every read is plain. A row the game leaves out at 0 is left out
 -- only when its value is plain and 0 (the user, 2026-12-04: Critical Strike too).
 --
+-- In a fight the game hands the page secret numbers: they cannot be tested for 0 or added up, so a row read secret
+-- shows as it last did from plain reads (left out or not, its colour, its tooltip, its text), and no row comes or
+-- goes and no box changes (the user in game, 2026-12-04: "stats are switching places, picture 1 is in combat,
+-- picture 2 is outside of combat"). Its live number stays where it is the same number written the same way (an
+-- attribute's "183"); the rest show the number from before the fight until the fight ends (PLAYER_REGEN_ENABLED).
+--
 --   Stats.Groups()          the groups for the boxes, in the book's order: { key, title, rows = { row, ... } }
 --   row = { label, text | secret + fmt, mood (1 up, -1 down), icon (an atlas), tip(row, tooltip) }
 --
@@ -74,18 +80,32 @@ local function Row(key)
 		rows[key] = r
 	end
 	r.label, r.text, r.secret, r.fmt, r.mood, r.icon, r.tip, r.hide, r.lines = nil, nil, nil, nil, nil, nil, nil, nil, nil
+	r.blind, r.pfmt, r.pval = nil, nil, nil
 	return r
 end
 
--- the row's value: a plain number in `fmt` (or the text given), a secret as it is
+-- the row's value: a plain number in `fmt` (or the text given), a secret as it is (the row then read blind: Settle)
 local function SetValue(r, v, fmt, plainText)
 	if v == nil then
 		r.text = "--"
 	elseif Secret(v) then
-		r.secret, r.fmt = v, fmt or "%s"
+		r.secret, r.fmt, r.blind = v, fmt or "%s", true
 	else
 		r.text = plainText or format(fmt or "%s", v)
+		r.pfmt, r.pval = fmt, v
 	end
+end
+
+-- true, and the row marked blind, when any of the reads is secret (a missing read is not): the row's caller then
+-- leaves its value unset and Settle gives it the one from its last plain reads
+local function Blind(r, ...)
+	for i = 1, select("#", ...) do
+		if Secret((select(i, ...))) then
+			r.blind = true
+			return true
+		end
+	end
+	return false
 end
 
 local function HideAtZero(r, v)
@@ -106,14 +126,16 @@ local function Mood(pos, neg)
 end
 
 local function Lines(r, ...)
-	r.lines = r.lines or {}
-	wipe(r.lines)
+	local t = r.buf or {}   -- (one table a row, made once)
+	r.buf = t
+	wipe(t)
 	for i = 1, select("#", ...) do
 		local s = select(i, ...)
 		if type(s) == "string" and s ~= "" then
-			r.lines[#r.lines + 1] = s
+			t[#t + 1] = s
 		end
 	end
+	r.lines = t
 end
 
 -- what a stat does, in the game's own words (the user in game, 2026-12-04: hovering a stat "does not actually show
@@ -191,7 +213,8 @@ local function Power()
 	return r
 end
 
--- (the user's fix, 2026-12-04: it follows while the page shows -- the page asks again on SPEED_UPDATE and while moving)
+-- (the user's fix, 2026-12-04: it follows while the page shows -- the page asks again on SPEED_UPDATE and while moving;
+-- read secret in a fight it says "--", not the speed from before it: a fight slows and hastes)
 local function MoveSpeed()
 	local r = Row("speed")
 	r.label = G("STAT_MOVEMENT_SPEED", "Movement Speed")
@@ -210,6 +233,9 @@ local function ItemLevel()
 	local r = Row("itemlevel")
 	r.label = G("STAT_AVERAGE_ITEM_LEVEL", "Item Level")
 	local overall, equipped = Call(GetAverageItemLevel)
+	if Blind(r, overall, equipped) then
+		return r
+	end
 	local v = Num(equipped) or Num(overall)
 	SetValue(r, v, nil, v and format("%d", floor(v)))
 	if Num(overall) and Num(equipped) then
@@ -233,6 +259,9 @@ local function Durability()
 	r.label = G("DURABILITY", "Durability")
 	local sum, n, low = 0, 0, nil
 	for _, slot in ipairs(DURABLE) do
+		if Blind(r, Call(GetInventoryItemDurability, slot)) then
+			return r
+		end
 		local f = Stats.Durability(slot)
 		if f then
 			sum, n = sum + f, n + 1
@@ -271,6 +300,7 @@ local function Attribute(i)
 	r.label = G("SPELL_STAT" .. STAT_INDEX[i] .. "_NAME", token:sub(1, 1) .. token:sub(2):lower())
 	local base, stat, pos, neg = Call(UnitStat, "player", STAT_INDEX[i])
 	SetValue(r, stat, "%d")
+	Blind(r, pos, neg)   -- (its colour then the one from before)
 	r.mood = Mood(pos, neg)
 	if not AnySecret(base, stat, pos, neg) then
 		local parts = format("%d", stat)
@@ -298,12 +328,16 @@ end
 --------------------------------------------------------------------------------
 
 local function Damage(r, lo, hi, pos, neg, speed)
+	if Blind(r, lo, hi) then
+		return
+	end
 	if AnySecret(lo, hi) then
 		SetValue(r, lo, "%d")
 		return
 	end
 	local a, b = max(floor(lo), 1), max(ceil(hi), 1)
 	SetValue(r, 0, nil, format("%d - %d", a, b))
+	Blind(r, pos, neg, speed)
 	r.mood = Mood(pos, neg)
 	if Num(speed) and speed > 0 then
 		Lines(r, format("%s %.2f", G("ATTACK_SPEED_COLON", "Attack Speed:"), speed),
@@ -354,6 +388,9 @@ local function AttackPower(key, label, fn, ranged)
 	local r = Row(key)
 	r.label = label
 	local base, pos, neg = Call(fn, "player")
+	if Blind(r, base, pos, neg) then
+		return r
+	end
 	if AnySecret(base, pos, neg) then
 		SetValue(r, base, "%d")
 		return r
@@ -379,9 +416,16 @@ local CR_HIT_MELEE, CR_HIT_RANGED, CR_HIT_SPELL = _G.CR_HIT_MELEE or 6, _G.CR_HI
 local function Hit()
 	local r = Row("hit")
 	r.label = G("STAT_HIT_CHANCE", "Hit")
-	local m = (Num(Call(GetCombatRatingBonus, CR_HIT_MELEE)) or 0) + (Num(Call(GetHitModifier)) or 0)
-	local rg = (Num(Call(GetCombatRatingBonus, CR_HIT_RANGED)) or 0) + (Num(Call(GetRangedHitModifier)) or 0)
-	local s = (Num(Call(GetCombatRatingBonus, CR_HIT_SPELL)) or 0) + (Num(Call(GetSpellHitModifier)) or 0)
+	local mr, mm = Call(GetCombatRatingBonus, CR_HIT_MELEE), Call(GetHitModifier)
+	local rr, rm = Call(GetCombatRatingBonus, CR_HIT_RANGED), Call(GetRangedHitModifier)
+	local sr, sm = Call(GetCombatRatingBonus, CR_HIT_SPELL), Call(GetSpellHitModifier)
+	-- (read secret, the sum is not worked out from the plain ones: a secret was 0 here, and the row went away)
+	if Blind(r, mr, mm, rr, rm, sr, sm) then
+		return r
+	end
+	local m = (Num(mr) or 0) + (Num(mm) or 0)
+	local rg = (Num(rr) or 0) + (Num(rm) or 0)
+	local s = (Num(sr) or 0) + (Num(sm) or 0)
 	local v = max(m, rg, s)
 	SetValue(r, v, nil, format("%.2f%%", v))
 	HideAtZero(r, v)
@@ -396,6 +440,9 @@ local function Crit()
 	local r = Row("crit")
 	r.label = G("STAT_CRITICAL_STRIKE", "Critical Strike")
 	local s, rg, m = Call(GetSpellCritChance), Call(GetRangedCritChance), Call(GetCritChance)
+	if Blind(r, s, rg, m) then
+		return r
+	end
 	if AnySecret(s, rg, m) then
 		SetValue(r, m, "%.2f%%")
 		return r
@@ -414,6 +461,9 @@ local function Haste()
 	local m = Call(GetMeleeHaste)
 	local rb, ammo = Call(GetRangedHaste)
 	local s = Call(UnitSpellHaste, "player")
+	if Blind(r, m, rb, ammo, s) then
+		return r
+	end
 	if AnySecret(m, s) then
 		SetValue(r, m, "%.2f%%")
 		return r
@@ -432,6 +482,9 @@ local function Expertise()
 	local r = Row("expertise")
 	r.label = G("STAT_EXPERTISE", "Expertise")
 	local e, oh, rg = Call(GetExpertise)
+	if Blind(r, e, oh, rg) then
+		return r
+	end
 	if AnySecret(e) then
 		SetValue(r, e, "%.1f%%")
 		return r
@@ -464,6 +517,9 @@ local function SpellPower()
 	local low, high
 	for school = 2, _G.MAX_SPELL_SCHOOLS or 7 do
 		local v = Call(GetSpellBonusDamage, school)
+		if Blind(r, v) then
+			return r
+		end
 		if not Num(v) then
 			SetValue(r, v, "%d")
 			return r
@@ -510,6 +566,9 @@ local function Defense()
 	r.label = G("DEFENSE", "Defense")
 	local base, mod = Call(UnitDefenseSkill, "player")
 	local level = Num(Call(UnitLevel, "player"))
+	if Blind(r, base, mod) then
+		return r
+	end
 	if AnySecret(base, mod) or not level then
 		SetValue(r, base, "%d")
 		return r
@@ -553,6 +612,7 @@ local function Armor()
 	r.label = G("STAT_ARMOR", "Armor")
 	local _, effective, _, bonus = Call(UnitArmor, "player")
 	SetValue(r, effective, "%d", Num(effective) and Big(effective))
+	Blind(r, bonus)
 	r.mood = Mood(bonus, bonus)
 	local P = C_PaperDollInfo
 	if Num(effective) and P then
@@ -582,6 +642,7 @@ local function Resistance(s)
 	r.icon = s[5]
 	local _, _, effective, bonus = Call(UnitResistance, "player", s[4])
 	SetValue(r, effective, "%d", Num(effective) and Big(effective))
+	Blind(r, bonus)
 	r.mood = Mood(bonus, bonus)
 	if Num(effective) then
 		Lines(r, GameLine(_G.PaperDollFrame_SetResistanceTooltips, r.label, effective, "player", s[4]))
@@ -603,10 +664,53 @@ local groups = {
 	{ key = "defense", title = "STAT_CATEGORY_DEFENSE", fallback = "Defense", rows = {} },
 }
 
+-- what each row last showed from plain reads (its text, colour, tooltip, whether it was left out; the header's
+-- rule): a row read blind takes it, its live number kept only where it is the same number written the same way. A
+-- row with no plain reads yet (the page first opened in a fight) shows what its reads give.
+local seen = {}
+local function Settle(r)
+	local s = seen[r.key]
+	if not r.blind then
+		if not s then
+			s = { lines = {} }
+			seen[r.key] = s
+		end
+		s.text, s.mood, s.hide = r.text, r.mood, r.hide
+		local ok, again = false, nil
+		if r.pfmt and r.pval ~= nil then
+			ok, again = pcall(format, r.pfmt, r.pval)
+		end
+		s.same = (ok and again == r.text) or false
+		wipe(s.lines)
+		if r.lines then
+			for i, line in ipairs(r.lines) do
+				s.lines[i] = line
+			end
+		end
+		return
+	end
+	if not s then
+		return
+	end
+	r.hide, r.mood = s.hide, s.mood
+	if not (r.lines and r.lines[1]) then
+		r.lines = s.lines   -- (a row with lines of its own in the fight keeps them: an attribute's game line)
+	end
+	if r.secret ~= nil and s.same then
+		return   -- (the live number, written as before)
+	end
+	if r.secret == nil and r.text ~= nil then
+		return   -- (a plain value read whole; only its colour was secret)
+	end
+	r.secret, r.fmt, r.text = nil, nil, s.text
+end
+Stats.Settle = Settle   -- (the tests)
+
 local function Fill(g, ...)
 	wipe(g.rows)
 	for i = 1, select("#", ...) do
 		local r = select(i, ...)
+		Settle(r)
 		if not r.hide then
 			g.rows[#g.rows + 1] = r
 		end
@@ -648,4 +752,5 @@ Stats.EVENTS = {
 	"UNIT_DEFENSE", "COMBAT_RATING_UPDATE", "SPELL_POWER_CHANGED", "SPEED_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
 	"SKILL_LINES_CHANGED", "PLAYER_DAMAGE_DONE_MODS", "UPDATE_INVENTORY_DURABILITY", "MERCHANT_SHOW",
 	"MERCHANT_CLOSED", "PLAYER_AVG_ITEM_LEVEL_UPDATE",
+	"PLAYER_REGEN_ENABLED",   -- (the fight's end: the rows read plain again)
 }

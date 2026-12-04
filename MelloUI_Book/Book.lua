@@ -6,22 +6,33 @@
 -- hotkey, opens our tab instead"; "its just important that the gear, stats, and functionality stays and functions
 -- like the default one does". On by default (the module's switch on the Windows page, the Character pick).
 --
--- Stage 1 (this file and BookCharacter.lua): the Character page, Oldschool's book (the one painted background the user
--- saved, 2026-12-04). The keys bound to the game's Character Info (TOGGLECHARACTER0) and the Character micro button
--- open the book while the Oldschool look dresses MelloUI's own windows (Kit area "copy"); the Modern and Default looks
--- keep the game's window until their skins are picked. The pages not built yet: their bookmarks and ribbons open the
+-- Stage 1 (this file, BookCharacter.lua, BookReputation.lua): the Character and Reputation pages, Oldschool's book
+-- (the one painted background the user saved, 2026-12-04). The keys bound to the game's Character Info
+-- (TOGGLECHARACTER0), its Reputation (TOGGLECHARACTER2) and the Character micro button open the book while the
+-- Oldschool look dresses MelloUI's own windows (Kit area "copy"); the Modern and Default looks keep the game's window
+-- until their skins are picked. The pages not built yet: their bookmarks and ribbons open the
 -- game's window for them (its micro button, clicked by a secure button), out of a fight.
 --
--- The book itself is a plain window (Kit:OwnWindow, painting + bare: the picture is the whole window): it opens,
--- closes and moves in a fight. What only secure code may do (use a worn item, click the game's micro buttons) lies
--- over it in secure buttons of their own, parented to UIParent and laid over their places out of a fight only
--- (Book.Secure): they leave as a fight starts and come back after it, so nothing protected ever hangs on the book.
+-- The book itself is a plain window (Kit:OwnWindow, painting + bare: the picture is the whole window). What only
+-- secure code may do (use a worn item, click the game's micro buttons) lies over it in secure buttons of their own,
+-- laid over their places out of a fight (Book.Secure, BookFight.lua): nothing protected ever hangs on the book. The
+-- slots' covers stay up in a fight (a trinket is used from the book in one), so in a fight the book opens and closes
+-- by one secure toggle (MelloUIBookToggle: its keys, its close, Escape, the micro button) and is not dragged.
 --
---   MelloUI.Book.Toggle() / Show() / Hide()     (the binding MELLOUI_BOOK_CHARACTER, the micro button's cover)
+-- Its pages (2.1.116: Character, Reputation, Skills, PvP): each one painting of the same frame (only its two pages and its
+-- lit ribbon differ, the frame, the close and the tabs pixel for pixel the same: the user, 2026-12-04, "i dont want
+-- windows resizing all the time when im switching categories and tabs"), its parts on a holder of its own, built on
+-- its first show. A built page's ribbon turns to it; the game's keys open the book on theirs (TOGGLECHARACTER0 the
+-- Character page, TOGGLECHARACTER2 the Reputation page, TOGGLECHARACTER4 the PvP page; Skills has no key on this
+-- client), as does the game's own code opening its window on that tab.
+--
+--   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
+--   Book.SetPage(key)   the book turned to that page (built on its first show; its secure parts follow: BookFight.lua)
+--   Book.Pages[key] = { key, art, Build(holder), EVENTS, Wants(event, ...), Refresh(what), OnShow(), OnHide(), frame }
 --   Book.U(px), Book.Rect(region, x0, y0, x1, y1)  the painting's pixels (1469 x 1002) in the book's units
 --   Book.Text(parent, font, role)  role "ink" (dark ink, parchment), "plate" (a dark plate), "title" (the banner)
 --   Book.Ink(fs, role), Book.Tip(frame, text)
---   Book.Secure(target, setup)   a secure button over `target` while the book shows out of a fight
+--   Book.Secure(target, setup[, opts])   a secure button over `target` while the book shows (BookFight.lua)
 --   Book.Piece / Book.Over / Book.Button   the painted controls' states (ChatGPT's states picture)
 --------------------------------------------------------------------------------
 
@@ -34,6 +45,10 @@ local Kit = MelloUI.Kit
 local Book = rawget(MelloUI, "Book") or {}
 MelloUI.Book = Book
 Book.Pages = Book.Pages or {}
+-- the secure toggles the book's keys click, one for each page a key of the game's opens (BookFight.lua makes them)
+Book.TOGGLE_NAME = "MelloUIBookToggle"
+Book.TOGGLE = "CLICK " .. Book.TOGGLE_NAME .. ":LeftButton"
+Book.TOGGLES = { character = Book.TOGGLE_NAME, reputation = "MelloUIBookReputation", pvp = "MelloUIBookPvP" }
 
 local function Tr(s)
 	return W.Tr(s)
@@ -50,9 +65,18 @@ local K = 800 / BODY_PX         -- the book's body 800 units wide (the game's ow
 Book.K = K
 local GRAB_PX = 212             -- the drag band: the top down to the banner's foot
 
-local SPEC = { file = MEDIA .. "Oldschool\\character.tga", coords = { 0, PIC_W / CANVAS_W, 0, PIC_H / CANVAS_H },
-	grab = GRAB_PX * K }
-local PAINTING = { oldschool = SPEC, modern = SPEC, default = SPEC }
+-- a page's painting (its page.art: Media/Oldschool/<art>.tga, the same canvas and trim for every page)
+local paintings = {}
+local function Painting(art)
+	local p = paintings[art]
+	if not p then
+		local spec = { file = MEDIA .. "Oldschool\\" .. art .. ".tga", coords = { 0, PIC_W / CANVAS_W, 0, PIC_H / CANVAS_H },
+			grab = GRAB_PX * K }
+		p = { oldschool = spec, modern = spec, default = spec }
+		paintings[art] = p
+	end
+	return p
+end
 
 function Book.U(px)
 	return px * K
@@ -172,10 +196,11 @@ end
 -- each piece scaled to the painted control it lies on, in states.tga (512 x 128): a tab plate lit (picked, and fainter
 -- under the pointer), the plate pressed, the brass scroll knob, the soft gold band of a list's picked line.
 --   Book.Piece(parent, name[, layer, sub]) -> texture   a piece (lit, pressed, knob, band)
---   Book.Over(texture, rect)          a plate's piece over the painted plate at rect (picture px), glow and all
---   Book.Button(parent, rect, label, onClick[, title, line]) -> b   a painted plate made a button: its label live
---                                     text, lit under the pointer, pressed while held, faded when disabled;
---                                     b:SetPicked(on) keeps it lit (a tab's page shown)
+--   Book.Over(texture, rect[, rel])   a plate's piece over the painted plate at rect (picture px from rel's top
+--                                     left, the book's by default), glow and all
+--   Book.Button(parent, rect, label, onClick[, title, line, rel]) -> b   a painted plate made a button: its label
+--                                     live text, lit under the pointer, pressed while held, faded when disabled;
+--                                     b:SetPicked(on) keeps it lit (a tab's page shown); rect from rel's top left
 --------------------------------------------------------------------------------
 
 local STATES = MEDIA .. "Oldschool\\states.tga"
@@ -194,12 +219,12 @@ function Book.Piece(parent, name, layer, sub)
 	return t
 end
 
-function Book.Over(t, rect)
+function Book.Over(t, rect, rel)
 	local p = PIECE[t.melloPiece]
 	local w = (p[3] - p[1]) * (rect[3] - rect[1]) / PLATE_W
 	local h = (p[4] - p[2]) * (rect[4] - rect[2]) / PLATE_H
 	local cx, cy = (rect[1] + rect[3]) / 2, (rect[2] + rect[4]) / 2
-	Book.Rect(t, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+	Book.Rect(t, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, rel)
 end
 
 local function ButtonLook(b)
@@ -246,13 +271,13 @@ local function Button_SetPicked(self, on)
 	ButtonLook(self)
 end
 
-function Book.Button(parent, rect, label, onClick, title, line)
+function Book.Button(parent, rect, label, onClick, title, line, rel)
 	local b = CreateFrame("Button", nil, parent)
-	Book.Rect(b, rect[1], rect[2], rect[3], rect[4])
+	Book.Rect(b, rect[1], rect[2], rect[3], rect[4], rel)
 	b.lit = Book.Piece(b, "lit", "ARTWORK", 1)
-	Book.Over(b.lit, rect)
+	Book.Over(b.lit, rect, rel)
 	b.down = Book.Piece(b, "pressed", "ARTWORK", 2)
-	Book.Over(b.down, rect)
+	Book.Over(b.down, rect, rel)
 	b.text = Book.Text(b, "GameFontNormal", "plate")
 	b.text:SetPoint("CENTER")
 	b.text:SetWordWrap(false)
@@ -271,53 +296,22 @@ function Book.Button(parent, rect, label, onClick, title, line)
 	return b
 end
 
---------------------------------------------------------------------------------
--- the secure buttons over the book (out of a fight only)
---------------------------------------------------------------------------------
-
-local secure = {}
-Book.secureButtons = secure
-
-function Book.Secure(target, setup)
-	local o = { target = target, setup = setup }
-	secure[#secure + 1] = o
-	return o
-end
-
-local function SecureShown()
-	return Book.frame and Book.frame:IsShown() and not InCombatLockdown()
-end
-
--- laid over their places (made the first time, out of a fight) the one way MelloUI lays a secure button over one of
--- its own (MelloUI.Reminders.OverlayPlace: by measure on UIParent, never anchored to the book); a secure driver hides
--- them the moment a fight starts (never left over the screen if the book closes in it); taken off when the book
--- closes, laid again after it moved or the fight ended
-function Book.LaySecure()
-	local on = SecureShown()
-	local place = MelloUI.Reminders and MelloUI.Reminders.OverlayPlace
-	for _, o in ipairs(secure) do
-		local b = o.button
-		if on and place and o.target:IsVisible() then
-			if not b then
-				b = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
-				b:RegisterForClicks("AnyUp")
-				b:SetAttribute("useOnKeyDown", false)
-				o.setup(b, o.target)
-				o.button = b
-			end
-			b:SetFrameStrata(Book.frame:GetFrameStrata())
-			b:SetFrameLevel(o.target:GetFrameLevel() + 3)
-			if place(b, o.target) then
-				RegisterStateDriver(b, "visibility", "[combat] hide; show")
-			else
-				UnregisterStateDriver(b, "visibility")
-				b:Hide()
-			end
-		elseif b and not InCombatLockdown() then
-			UnregisterStateDriver(b, "visibility")
-			b:Hide()
-		end
-	end
+-- a list's scroll knob in its painted groove (the brass knob as a slider's thumb), every list of the book's: the
+-- caller lays it over the groove (Book.Rect), gives it its range (SetMinMaxValues, SetValue) and shows it only when the
+-- list runs past its room; onValue(step) as the player drags it
+function Book.ScrollBar(parent, onValue)
+	local bar = CreateFrame("Slider", nil, parent)
+	bar:SetOrientation("VERTICAL")
+	bar:SetValueStep(1)
+	bar:SetObeyStepOnDrag(true)
+	local p = PIECE.knob
+	local knob = Book.Piece(bar, "knob", "OVERLAY")
+	knob:SetSize(Book.U(p[3] - p[1]), Book.U(p[4] - p[2]))
+	bar:SetThumbTexture(knob)
+	Perf.SetScript(bar, "OnValueChanged", function(_, v)
+		onValue(math.floor(v + 0.5))
+	end)
+	return bar
 end
 
 --------------------------------------------------------------------------------
@@ -354,13 +348,39 @@ end
 
 local NOT_YET = "Opens the game's window for this page: the book's own comes later. Not in a fight."
 
--- a page the book has not got yet: the game's window by its micro button (a secure click), the book closed
+-- a page the book has not got yet: the game's window by its micro button (a secure click), the book closed. The
+-- game's Character window it opens stays the game's (Book.dooring: GameOpened leaves it be while the click runs)
+local function Door_PreClick()
+	Book.dooring = true
+end
+
+local function Door_PostClick()
+	Book.dooring = nil
+	Book.Hide()
+end
+
 local function GameDoor(b, buttonName)
 	b:SetAttribute("type", "click")
 	b:SetAttribute("clickbutton", rawget(_G, buttonName))
-	b:SetScript("PostClick", function()
-		Book.Hide()
-	end)
+	b:SetScript("PreClick", Door_PreClick)
+	b:SetScript("PostClick", Door_PostClick)
+end
+
+-- the ribbons' names: the picked page's in the picked colour (the lit ribbon is painted on each page's picture)
+local ribbons = {}
+local function PickRibbons()
+	local picked = Book.page and Book.page.key
+	for key, strip in pairs(ribbons) do
+		W.Paint(strip, key == picked and "selectedTrim" or "text", "text")
+	end
+end
+
+-- a built page's ribbon clicked by plain code (no secure cover over it: the fight's first open): the page turned
+function Book.Turn(key)
+	if Book.frame and Book.frame:IsShown() and not (Book.page and Book.page.key == key) then
+		MelloUI:PlayUISound("page")
+		Book.SetPage(key)
+	end
 end
 
 local function Strip(parent, text, x, y, width, picked, short)
@@ -396,18 +416,31 @@ local function BuildMarkers(f)
 			end)
 		end
 	end
-	for i, r in ipairs(RIBBONS) do
+	for _, r in ipairs(RIBBONS) do
+		local key = r[1]
 		local name = Name(r[5], r[6])
-		local picked = i == 1
-		local b = Marker(f, 1335, r[2], 1462, r[3], name, not picked and Tr(NOT_YET) or nil)
-		Strip(b, name, 1398, r[4], 112, picked, r[7])
-		if not picked and rawget(_G, "CharacterMicroButton") then
+		local built = Book.Pages[key] ~= nil
+		local b = Marker(f, 1335, r[2], 1462, r[3], name, not built and Tr(NOT_YET) or nil)
+		ribbons[key] = Strip(b, name, 1398, r[4], 112, false, r[7])
+		if built then
+			-- (a page of the book's: its secure cover turns to it, in a fight too, the page's own covers with it --
+			-- BookFight.lua; the plain button only while no cover is laid)
+			b:SetScript("OnClick", function()
+				Book.Turn(key)
+			end)
+			Book.Secure(b, function(s)
+				s:RegisterForClicks("LeftButtonUp")
+				Book.Fight.Clicker(s, key, true)
+				Book.Tip(s, name)
+			end, { fight = true, template = "SecureHandlerClickTemplate" })
+		elseif rawget(_G, "CharacterMicroButton") then
 			Book.Secure(b, function(s)
 				GameDoor(s, "CharacterMicroButton")
 				Book.Tip(s, name, Tr(NOT_YET))
 			end)
 		end
 	end
+	PickRibbons()
 	-- the painted close button
 	local close = CreateFrame("Button", nil, f)
 	Book.Rect(close, 1286, 132, 1340, 186)
@@ -420,6 +453,18 @@ local function BuildMarkers(f)
 	hl:SetAllPoints()
 	hl:SetTexture("Interface\\Buttons\\UI-Common-MouseHilight")
 	hl:SetBlendMode("ADD")
+	-- (its secure cover: the toggle, in a fight too, with the slots' covers)
+	Book.Secure(close, function(s)
+		s:RegisterForClicks("LeftButtonUp")
+		Book.Fight.Clicker(s)
+		Book.Tip(s, Name("CLOSE", "Close"))
+		s:HookScript("OnEnter", function()
+			close:LockHighlight()
+		end)
+		s:HookScript("OnLeave", function()
+			close:UnlockHighlight()
+		end)
+	end, { fight = true, template = "SecureHandlerClickTemplate" })
 end
 
 --------------------------------------------------------------------------------
@@ -442,12 +487,9 @@ local function Flush()
 end
 
 local function OnEvent(_, event, ...)
-	if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
-		-- (REGEN_DISABLED comes just before the fight's lock: the secure buttons can still leave)
-		-- (in a fight their state driver hides them; after it they are laid again where the book is now)
-		if event == "PLAYER_REGEN_ENABLED" then
-			Book.LaySecure()
-		end
+	if event == "GLOBAL_MOUSE_DOWN" then
+		Book.Pressed()
+		return
 	end
 	local page = Book.page
 	if not page then
@@ -462,52 +504,143 @@ local function OnEvent(_, event, ...)
 	end
 end
 
+-- the character's name on the crimson banner, on every page (the game's window has it as its title on each tab:
+-- UnitPVPName, its PvP rank or title with it); each page asks for it as it shows and on the name's events
+local NAME = { 400, 150, 970, 206 }
+local nameText
+
+function Book.UpdateName()
+	if not nameText then
+		return
+	end
+	local ok, name = pcall(UnitPVPName, "player")
+	if not ok or name == nil then
+		name = UnitName("player")
+	end
+	nameText:SetText(name)   -- (SetText takes a secret as it is)
+end
+
+local function BuildName(f)
+	nameText = Book.Text(f, "GameFontNormalLarge", "title")
+	Book.Rect(nameText, NAME[1], NAME[2], NAME[3], NAME[4])
+	nameText:SetJustifyH("CENTER")
+	nameText:SetJustifyV("MIDDLE")
+end
+
+-- a page's events heard (while it shows) or not
+local function Listen(page, on)
+	wipe(pending)
+	for _, e in ipairs(page.EVENTS) do
+		if on then
+			pcall(events.RegisterEvent, events, e)
+		else
+			pcall(events.UnregisterEvent, events, e)
+		end
+	end
+end
+
 local function Book_OnShow()
 	local page = Book.page
-	for _, e in ipairs(page.EVENTS) do
-		pcall(events.RegisterEvent, events, e)
-	end
-	events:RegisterEvent("PLAYER_REGEN_DISABLED")
-	events:RegisterEvent("PLAYER_REGEN_ENABLED")
+	Listen(page, true)
+	pcall(events.RegisterEvent, events, "GLOBAL_MOUSE_DOWN")   -- (a click on it brings it in front: Book.Pressed)
 	page.OnShow()
+	Book.Fight.Shown(true)
+	Book.Raise()
 	Book.LaySecure()
 end
 
+-- (closed: the secure holder hides its covers with it; they stay laid for its next open, a fight's too)
 local function Book_OnHide()
 	events:UnregisterAllEvents()
 	wipe(pending)
-	Book.LaySecure()
+	Book.Fight.Shown(false)
 	local page = Book.page
 	if page and page.OnHide then
 		page.OnHide()
 	end
 end
 
-function Book.Build()
+-- a page's own holder on the book (its parts hidden with it while another page shows), the page built on it the
+-- first time it shows
+local function PageFrame(page)
+	if not page.frame then
+		local holder = CreateFrame("Frame", nil, Book.frame)
+		holder:SetAllPoints(Book.frame)
+		holder:SetFrameLevel(Book.frame:GetFrameLevel() + 1)
+		page.frame = holder
+		page.Build(holder)
+	end
+	return page.frame
+end
+
+-- the book turned to a page: the one shown put away (its events, its OnHide), the new one built if need be, its
+-- painting, the ribbons' names, its events and OnShow while the book is open; its secure parts follow (out of a
+-- fight; in one the secure cover or key that turned it already did: BookFight.lua)
+function Book.SetPage(key)
+	local page, f = Book.Pages[key], Book.frame
+	if not (page and f) or (Book.page == page and page.frame) then
+		return
+	end
+	local old, open = Book.page, f:IsShown()
+	if old and old ~= page then
+		if open then
+			Listen(old, false)
+		end
+		if old.frame then
+			old.frame:Hide()
+		end
+		if open and old.OnHide then
+			old.OnHide()
+		end
+	end
+	Book.page = page
+	PageFrame(page):Show()
+	Book.shell:SetPainting(Painting(page.art))
+	PickRibbons()
+	if open then
+		Listen(page, true)
+		page.OnShow()
+	end
+	Book.Fight.Page(key)
+	if open then
+		Book.LaySecure()
+	end
+end
+
+function Book.Build(key)
 	if Book.frame then
 		return Book.frame
 	end
+	Book.page = Book.Pages[key or "character"] or Book.Pages.character
 	local f = CreateFrame("Frame", "MelloUIBookFrame", UIParent)
 	f:SetSize(PIC_W * K, PIC_H * K)
-	f:SetFrameStrata("HIGH")
-	f:SetToplevel(true)
+	-- (the game's Character window's strata, so a window the game opens over it -- the trade window, the bags, a
+	-- vendor -- comes in front as over the game's; not toplevel, which the game would raise in a fight too, over the
+	-- covers a fight keeps where they were laid: raised by Book.Raise instead, out of a fight, as it opens and when
+	-- clicked; its layers flattened as a toplevel window's are)
+	f:SetFrameStrata("MEDIUM")
+	f:SetFlattensRenderLayers(true)
 	f:EnableMouse(true)
 	f:Hide()
 	Book.frame = f
-	Book.shell = Kit:OwnWindow(f, { area = "copy", painting = PAINTING, bare = true, escape = true, fit = true,
+	Book.shell = Kit:OwnWindow(f, { area = "copy", painting = Painting(Book.page.art), bare = true, escape = true, fit = true,
 		sounds = true, mover = { key = "MelloUIBook", label = Name("CHARACTER_BUTTON", "Character"), plainDrag = "always",
+		locked = function()
+			return Book.Fight.Locked()   -- (not dragged in a fight while its covers are up)
+		end,
 		default = function(frame)
 			MelloUI:PlayPoint(frame, "CENTER")
 		end } })
 	BuildMarkers(f)
+	BuildName(f)
 	events = CreateFrame("Frame")
 	Perf.SetScript(events, "OnEvent", OnEvent)
-	Book.page = Book.Pages.character
-	Book.page.Build(f)
+	PageFrame(Book.page)
+	Book.Fight.Page(Book.page.key)
 	Perf.HookScript(f, "OnShow", Book_OnShow)
 	Perf.HookScript(f, "OnHide", Book_OnHide)
-	-- (moved or scaled: the secure buttons laid again where it is now; they draw nothing, and while it is dragged the
-	-- mouse is held, so they need no hiding meanwhile)
+	-- (moved or scaled: the secure buttons laid again where it is now, put away while it is closed; they draw nothing,
+	-- and while it is dragged the mouse is held, so they need no hiding meanwhile)
 	Perf.HookScript(f, "OnSizeChanged", Book.LaySecure)
 	hooksecurefunc(f, "StopMovingOrSizing", Book.LaySecure)
 	MelloUI:On("scale", Book.LaySecure, "MelloUI_Book")
@@ -520,7 +653,11 @@ end
 --------------------------------------------------------------------------------
 
 local M
-local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", "MELLOUI_BOOK_CHARACTER" } })
+-- (the game's Character keys and any the player gave the book's own binding: the secure toggle, so the book opens and
+-- closes in a fight with its covers)
+local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
+	{ "TOGGLECHARACTER2", "CLICK " .. Book.TOGGLES.reputation .. ":LeftButton" },
+	{ "TOGGLECHARACTER4", "CLICK " .. Book.TOGGLES.pvp .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE } })
 Book.keys = keys
 local cover
 
@@ -542,25 +679,42 @@ function Book.Active()
 	return true
 end
 
-function Book.Show()
+-- key: the page to open on (nil: the one it shows)
+function Book.Show(key)
 	if not Book.Active() then
 		return
 	end
-	Book.Build():Show()
+	local f = Book.frame or Book.Build(key)
+	if key then
+		Book.SetPage(key)
+	end
+	f:Show()
 end
 
 function Book.Hide()
 	if Book.frame then
+		if Book.Fight and Book.Fight.Hold() then
+			return   -- (in a fight with its covers up: as it ends; the toggle closes it now)
+		end
 		Book.frame:Hide()
 	end
 end
 
-function Book.Toggle()
-	if Book.frame and Book.frame:IsShown() then
+-- as the game's ToggleCharacter(tab): open on that page; open on it already, closed; open on another, turned to it
+function Book.Toggle(key)
+	key = type(key) == "string" and key or "character"
+	local f = Book.frame
+	if not (f and f:IsShown()) then
+		Book.Show(key)
+	elseif Book.page and Book.page.key == key then
 		Book.Hide()
 	else
-		Book.Show()
+		Book.SetPage(key)
 	end
+end
+
+local function MicroClick()
+	Book.Toggle("character")
 end
 
 local function CoverTip(self)
@@ -580,10 +734,17 @@ end
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
 	local on = Book.Active()
+	-- (the toggle the keys click: made out of a fight, else as it ends; one that could not be made leaves the keys and
+	-- the button to the game's own window)
+	if on and not Book.Fight.Ready() and Book.Fight.broken then
+		on = false
+	end
+	Book.standing = on
 	keys:Take(on)
 	local button = rawget(_G, "CharacterMicroButton")
 	if on and button and not cover then
-		cover = MelloUI.Keys.Cover(button, { onClick = Book.Toggle, onEnter = CoverTip })
+		cover = MelloUI.Keys.Cover(button, { onClick = MicroClick, onEnter = CoverTip })
+		Book.Fight.Micro(cover, CoverTip)   -- (in a fight a secure cover over it: BookFight.lua)
 	end
 	if cover then
 		cover:SetShown(on)
@@ -593,10 +754,45 @@ function Book.Follow()
 	end
 end
 
+-- the game's own code opening its Character window on a tab the book has a page for (whatever tab it was asked for:
+-- the game's window shown with that tab is what counts): an enchant, a stone or a kit waiting for its item (the game's
+-- ENCHANT_SPELL_SELECTED: ShowCharacterFrameIfMatchesContext, Camelot/CharacterFrame.lua), a reputation link, another
+-- addon's ToggleCharacter. The book in its place, out of a fight: the game's window closed through the game's own
+-- HideUIPanel (its secure panel delegate), the book opened on that page or turned to it and brought in front. In a
+-- fight the game's window stays (an addon may not close it then); while the book does not stand in (Book.standing),
+-- the game's window is the one; a ribbon's door opening the game's window for a page the book has not got leaves it.
+local GAME_TABS = { { "PaperDollFrame", "character" }, { "ReputationFrame", "reputation" }, { "SkillsFrame", "skills" },
+	{ "PVPRankFrame", "pvp" } }
+
+local function GameOpened()
+	-- (the Gamepad UI: the game's window left to the player, as every game panel MelloUI would close there)
+	if Book.dooring or not Book.standing or InCombatLockdown() or MelloUI.Safe.GamepadUI() then
+		return
+	end
+	local game = rawget(_G, "CharacterFrame")
+	if not (game and game:IsShown()) then
+		return
+	end
+	for _, tab in ipairs(GAME_TABS) do
+		local sub, key = rawget(_G, tab[1]), tab[2]
+		if Book.Pages[key] and sub and sub:IsShown() then
+			HideUIPanel(game)
+			if Book.frame and Book.frame:IsShown() then
+				Book.SetPage(key)
+				Book.Raise()
+				Book.LaySecure()
+			else
+				Book.Show(key)
+			end
+			return
+		end
+	end
+end
+
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",
 	new = "2.1.116",
-	desc = "MelloUI's own Character window in place of the game's: the Character key and button open it. A book with your gear, your hero and every stat on one spread, durability on each piece and your item level. With the Oldschool look for now; the Modern and Default looks keep the game's window until theirs is ready.",
+	desc = "MelloUI's own Character window in place of the game's: the Character key and button open it. A book with your gear, your hero and every stat on one spread, durability on each piece and your item level, and your reputations on a page of their own (the Reputation key opens it). With the Oldschool look for now; the Modern and Default looks keep the game's window until theirs is ready.",
 	flavour = "Your gear and stats in one book.",
 	enabledByDefault = true,   -- (the user, 2026-12-04: on by default, a switch gives the game's window back)
 	defaults = {},
@@ -610,6 +806,9 @@ function M:OnEnable(db)
 	if not Book.listening then
 		Book.listening = true
 		MelloUI:On("look:copy", Book.Follow, "MelloUI_Book")
+		if type(rawget(_G, "ToggleCharacter")) == "function" then
+			hooksecurefunc("ToggleCharacter", GameOpened)
+		end
 	end
 	Book.Follow()
 end

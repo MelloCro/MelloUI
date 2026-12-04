@@ -9,6 +9,12 @@
 ## IconTexture: Interface\AddOns\MelloUI\Media\Textures\LogoIcon.tga
 
 Book.lua
+BookFight.lua
 BookStats.lua
 BookCharacter.lua
 BookLists.lua
+BookFlyout.lua
+BookTree.lua
+BookReputation.lua
+BookSkills.lua
+BookPvP.lua

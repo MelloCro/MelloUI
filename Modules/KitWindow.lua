@@ -47,7 +47,7 @@
 --                            must be named); held while a question of
 --                            MelloUI:Confirm is shown
 --     mover = { key, anchor, default, save, reset, min, max, base, plainDrag,
---               label, page, group, placeholder, resize },
+--               label, page, group, placeholder, resize, locked },
 --                            MelloUI:RegisterMover(frame, shell.grab, ...)
 --                            with the crest kept on the screen with it; no
 --                            default: centred. label / page / group /
@@ -918,6 +918,15 @@ function Shell:LayPainting()
 	end
 end
 
+-- (2.1.116, MelloUI_Book's pages) another painting for the same window, the same size: laid now when it is built
+-- (else at its first open)
+function Shell:SetPainting(painting)
+	self.painting = painting
+	if self.paintingBuilt then
+		self:LayPainting()
+	end
+end
+
 -- MelloUI.Skin's follower (the painted windows'): Default <-> Modern -- the look laid again, the window's listeners told
 -- (the kit's look unchanged)
 function Shell.SkinSwitched(shell)
@@ -1430,7 +1439,7 @@ function Kit:OwnWindow(frame, opts)
 			key = mover.key, anchor = mover.anchor, default = mover.default or Centre, save = mover.save, reset = mover.reset,
 			min = mover.min, max = mover.max, base = mover.base, plainDrag = mover.plainDrag, with = shell.bounds,
 			label = mover.label, page = mover.page, group = mover.group, placeholder = mover.placeholder,
-			resize = mover.resize,
+			resize = mover.resize, locked = mover.locked,
 		})
 	end
 
@@ -1496,7 +1505,7 @@ function Kit:OwnPaintedWindow(shell, opts)
 			key = mover.key, anchor = mover.anchor, default = mover.default or Centre, save = mover.save, reset = mover.reset,
 			min = mover.min, max = mover.max, base = mover.base, plainDrag = mover.plainDrag, with = shell.bounds,
 			label = mover.label, page = mover.page, group = mover.group, placeholder = mover.placeholder,
-			resize = mover.resize,
+			resize = mover.resize, locked = mover.locked,
 		})
 	end
 	shell:BuildPainting()

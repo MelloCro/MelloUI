@@ -8,9 +8,9 @@
 -- item icons, its text, the model. Nothing is drawn: no frame, bar or plate of MelloUI's own.
 --
 -- The slots are plain buttons on the book (made on its first open, as the rest of the page); a right click uses the
--- item as the game's slot does (UseInventoryItem is protected) through a secure button laid over each slot out of a
--- fight (Book.Secure): in a fight a slot still picks up, links and shows its tooltip, but does not use. While the
--- page is hidden it hears nothing.
+-- item as the game's slot does (UseInventoryItem is protected) through a secure button laid over each slot
+-- (Book.Secure, laid out of a fight and kept up in one: BookFight.lua; the book opened for the first time in a fight
+-- has none until the fight ends). While the page is hidden it hears nothing.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -21,7 +21,7 @@ local Book = MelloUI.Book
 local Lang = MelloUI.Lang
 local Tr = Lang and Lang.T or function(s) return s end
 
-local Page = { key = "character" }
+local Page = { key = "character", art = "character" }
 Book.Pages = Book.Pages or {}
 Book.Pages.character = Page
 
@@ -50,7 +50,6 @@ local SLOTS = {
 local MODEL = { 238, 296, 548, 832 }     -- the arch and its pedestal
 -- the three round buttons: each painted disc, its gold rim included (measured: x 300 .. 346, y 274 .. 320 the first)
 local TURN = { { 299, 273, 349, 321 }, { 368, 273, 418, 321 }, { 437, 273, 487, 321 } }
-local NAME = { 400, 150, 970, 206 }      -- the crimson banner
 local LEVEL = { 220, 224, 565, 264 }     -- the plate over the arch
 -- the three tab plates over the right page (ChatGPT's redraw of them pasted into the painting, 2026-12-04: the user,
 -- "we are missing the stats category on top next to titles and Equipment Sets"), each painted plate's rim
@@ -74,6 +73,11 @@ local QUALITY_EDGE = 4     -- px the quality's edge round a slot's icon (about 3
 -- at their top right
 local MARK_SIZE = 20
 local MARK_CORNER = { L = "BOTTOMRIGHT", R = "TOPLEFT", F = "TOPRIGHT" }
+-- how far past its edges a mark takes the click, left, right, top, bottom (the user in game, 2026-12-04: "the cogwheel
+-- icons are hard to click on"): drawn as it was, its click grown most toward the model (nothing there takes a click
+-- but the model's turn), 3 into the 4 units left of the gap to the next slot, 4 into its own slot's corner; a weapon's
+-- 7 into the 9 left to the next weapon, 8 up toward the pedestal
+local MARK_GRAB = { L = { 4, 10, 4, 3 }, R = { 10, 4, 3, 4 }, F = { 4, 7, 8, 4 } }
 local PAD_X, PAD_TOP, PAD_BOTTOM = 18, 28, 10
 
 --------------------------------------------------------------------------------
@@ -109,7 +113,10 @@ end
 local Slot = {}
 
 function Slot.Tooltip(self)
-	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	-- (while a flyout tray shows, at the tray: as the game's EquipmentFlyout_SetTooltipAnchor)
+	if not (Book.Flyout and Book.Flyout.TipOwner()) then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	end
 	local ok, shown = pcall(GameTooltip.SetInventoryItem, GameTooltip, "player", self.id, nil, true)
 	local has = ok and shown
 	if not has then
@@ -120,6 +127,9 @@ end
 
 local function Slot_OnEnter(self)
 	self.hovered = true
+	if Book.Flyout then
+		Book.Flyout.SlotEnter(self)
+	end
 	Slot.Tooltip(self)
 end
 
@@ -128,9 +138,23 @@ local function Slot_OnLeave(self)
 	GameTooltip_Hide()
 end
 
+-- a spell waiting for its item (an enchant, a sharpening stone; the user, 2026-12-04: "I wanted to select a piece of
+-- gear to put enchantment on"): the game's slot gives it the item by PickupInventoryItem, forbidden to plain code
+-- then; the slot's secure cover gives it (its "target-slot", any click: SecureTemplates' item targeting), and plain
+-- code leaves the item where it is
+local function Targeting()
+	local fn = rawget(_G, "SpellIsTargeting")
+	return fn ~= nil and fn() == true
+end
+
 -- left click picks the item up (or puts the cursor's item in), modified clicks link, try on or socket, as the
 -- game's slot does; the right click's use is the secure part (type2 "item")
 local function Slot_PostClick(self, button)
+	local was = self.targeting   -- (the secure cover: a spell waited as its click began)
+	self.targeting = nil
+	if was or Targeting() then
+		return
+	end
 	if IsModifiedClick() then
 		if button == "RightButton" and IsModifiedClick("SOCKETITEM") and SocketInventoryItem then
 			SocketInventoryItem(self.id)
@@ -148,30 +172,44 @@ local function Slot_PostClick(self, button)
 end
 
 local function Slot_OnDragStart(self)
-	PickupInventoryItem(self.id)
+	if not Targeting() then
+		PickupInventoryItem(self.id)
+	end
 end
 
--- the secure button over a slot (Book.Secure): its right click uses the worn item ("/use <slot>"), the rest as the
--- slot's own
+local function Slot_PreClick(self)
+	self.targeting = Targeting()
+end
+
+-- the secure button over a slot (Book.Secure): its right click uses the worn item ("/use <slot>"), any click gives a
+-- waiting spell the slot's item ("target-slot"), the rest as the slot's own
 local function SlotSecure(s, slot)
 	s.id, s.slotName, s.slot = slot.id, slot.slotName, slot
 	s:RegisterForDrag("LeftButton")
 	s:SetAttribute("type2", "item")
 	s:SetAttribute("item", tostring(slot.id))
+	s:SetAttribute("target-slot", slot.id)
 	for _, mod in ipairs({ "shift-", "ctrl-", "alt-" }) do
 		s:SetAttribute(mod .. "type2", "none")
 	end
+	s:SetScript("PreClick", Slot_PreClick)
 	s:SetScript("PostClick", Slot_PostClick)
 	s:SetScript("OnDragStart", Slot_OnDragStart)
 	s:SetScript("OnReceiveDrag", Slot_OnDragStart)
 	s:SetScript("OnEnter", function(self)
-		self.slot.hovered = true
-		Slot.Tooltip(self.slot)
+		Slot_OnEnter(self.slot)
 	end)
 	s:SetScript("OnLeave", function(self)
 		self.slot.hovered = nil
 		GameTooltip_Hide()
 	end)
+end
+
+-- (the user, 2026-12-04: "i think that the item slot button is overlayed on top of the cogwheel button") the slot's
+-- Enchant Mark, which takes the mouse over the slot's secure cover (Book.Secure's over: its stand-in on the cover)
+local function MarkOver(slot)
+	local marks = rawget(MelloUI, "EnchantMarks")
+	return marks and marks.Mark and marks.Mark(slot) or nil
 end
 
 local function BuildSlots(book)
@@ -181,6 +219,7 @@ local function BuildSlots(book)
 			local b = CreateFrame("Button", nil, book)
 			b.id, b.slotName, b.emptyTexture, b.index, b.side = id, s[1], empty, i, s[2]
 			local x0, y0, x1, y1 = SlotRect(s[2], s[3])
+			b.rect = { x0, y0, x1, y1 }   -- (the painted slot: the flyout's arrow and tray are laid from it)
 			Book.Rect(b, x0 + 1.5, y0 + 1.5, x1 - 1.5, y1 - 1.5)
 			b:SetFrameLevel(book:GetFrameLevel() + 10)
 			b.aspect = (x1 - x0) / (y1 - y0)
@@ -192,7 +231,8 @@ local function BuildSlots(book)
 			b:SetScript("OnEnter", Slot_OnEnter)
 			b:SetScript("OnLeave", Slot_OnLeave)
 			slots[#slots + 1] = b
-			Book.Secure(b, SlotSecure)
+			-- (kept up in a fight, on the page's own secure holder: BookFight.lua)
+			Book.Secure(b, SlotSecure, { fight = true, page = "character", over = MarkOver })
 		end
 	end
 end
@@ -247,6 +287,10 @@ local function DressSlot(b)
 	b.fits:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
 	b.fits:SetBlendMode("ADD")
 	b.fits:Hide()
+	-- the game's shade on a piece the waiting enchant (or an open scrapper, ...) can't take: ContextShade
+	b.context = b:CreateTexture(nil, "OVERLAY", nil, 3)
+	b.context:SetAllPoints()
+	b.context:Hide()
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
 	hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
@@ -274,6 +318,51 @@ local function ShowQuality(b, qc)
 		b.glow:SetVertexColor(qc.r, qc.g, qc.b)
 	end
 	b.glow:SetShown(qc and true or false)
+end
+
+-- the game's item context (an enchant, a stone or a kit waiting for its item; the scrapper open; ...): a piece it can't
+-- take shaded as the game's own slot shades it (ItemButtonTemplate.lua's ItemContextOverlay: black at 0.8 over the
+-- button), by the game's own rule (ItemButtonUtil.GetItemContextMatchResultForItem, ItemUtil.lua); none while nothing
+-- asks for an item, none on an empty slot
+local CONTEXT_SHADE = 0.8
+local where
+local function ContextShade(b)
+	if not b.context then
+		return
+	end
+	local util, loc = rawget(_G, "ItemButtonUtil"), rawget(_G, "ItemLocation")
+	local off = false
+	if util and util.GetItemContextMatchResultForItem and util.ItemContextMatchResult and loc and loc.CreateEmpty then
+		where = where or loc:CreateEmpty()
+		where:SetEquipmentSlot(b.id)
+		local ok, res = pcall(util.GetItemContextMatchResultForItem, where)
+		off = ok and res == util.ItemContextMatchResult.Mismatch
+	end
+	if off then
+		b.context:SetColorTexture(Colour("BLACK_FONT_COLOR"))
+		b.context:SetAlpha(CONTEXT_SHADE)
+	end
+	b.context:SetShown(off)
+end
+
+local function ContextChanged()
+	for _, b in ipairs(slots) do
+		ContextShade(b)
+	end
+end
+
+-- heard while the page shows, as the game's own slots hear it (ItemButtonMixin:PostOnShow / PostOnHide)
+local contextOwner = {}
+local function HearContext(on)
+	local util = rawget(_G, "ItemButtonUtil")
+	if not (util and util.Event and util.Event.ItemContextChanged and util.RegisterCallback) then
+		return
+	end
+	if on then
+		pcall(util.RegisterCallback, util.Event.ItemContextChanged, ContextChanged, contextOwner)
+	else
+		pcall(util.UnregisterCallback, util.Event.ItemContextChanged, contextOwner)
+	end
 end
 
 function Page.UpdateSlot(b)
@@ -313,6 +402,7 @@ function Page.UpdateSlot(b)
 	else
 		b.dura:Hide()
 	end
+	ContextShade(b)
 	if b.hovered then
 		Slot.Tooltip(b)
 	end
@@ -452,15 +542,7 @@ end
 -- the name on the banner and the level line on the plate
 --------------------------------------------------------------------------------
 
-local nameText, levelText
-
-local function UpdateName()
-	local ok, name = pcall(UnitPVPName, "player")
-	if not ok or name == nil then
-		name = UnitName("player")
-	end
-	nameText:SetText(name)   -- (SetText takes a secret as it is)
-end
+local levelText
 
 local function UpdateLevel()
 	local level = UnitLevel("player")
@@ -661,10 +743,6 @@ end
 function Page.Build(book)
 	INK_UP = { MelloUI.QuestInk.InkOf(Colour("GREEN_FONT_COLOR")) }
 	INK_DOWN = { MelloUI.QuestInk.InkOf(Colour("RED_FONT_COLOR")) }
-	nameText = Book.Text(book, "GameFontNormalLarge", "title")
-	Book.Rect(nameText, NAME[1], NAME[2], NAME[3], NAME[4])
-	nameText:SetJustifyH("CENTER")
-	nameText:SetJustifyV("MIDDLE")
 	levelText = Book.Text(book, "GameFontNormal", "plate")
 	Book.Rect(levelText, LEVEL[1], LEVEL[2], LEVEL[3], LEVEL[4])
 	levelText:SetJustifyH("CENTER")
@@ -673,11 +751,11 @@ function Page.Build(book)
 	-- Enchant Marks (Reminders' cogs on the game's character window, its one system): on the book's slots too
 	local marks = rawget(MelloUI, "EnchantMarks")
 	if marks then
-		local buttons, corners = {}, {}
+		local buttons, corners, grab = {}, {}, {}
 		for _, b in ipairs(slots) do
-			buttons[b.id], corners[b.id] = b, MARK_CORNER[b.side]
+			buttons[b.id], corners[b.id], grab[b.id] = b, MARK_CORNER[b.side], MARK_GRAB[b.side]
 		end
-		marks.Attach("book", book, buttons, corners, MARK_SIZE)
+		marks.Attach("book", Book.frame, buttons, corners, MARK_SIZE, grab)
 	end
 	BuildModel(book)
 	for key in pairs(BOX) do
@@ -706,7 +784,7 @@ function Page.Refresh(what)
 		UpdateModel()
 	end
 	if what == "all" or what.name then
-		UpdateName()
+		Book.UpdateName()   -- (the banner's, every page's: Book.lua)
 		UpdateLevel()
 	end
 	if what == "all" or what.stats then
@@ -726,6 +804,10 @@ function Page.Wants(event, unit)
 		return nil
 	end
 	if event == "MODIFIER_STATE_CHANGED" then
+		-- (Alt over a slot opens its flyout, let go closes one not kept open: BookFlyout.lua)
+		if Book.Flyout then
+			Book.Flyout.Modifier()
+		end
 		for _, b in ipairs(slots) do
 			if b.hovered then
 				Slot.Tooltip(b)
@@ -733,8 +815,11 @@ function Page.Wants(event, unit)
 		end
 		return nil
 	end
-	if event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_REGEN_DISABLED" then
+	if event == "PLAYER_REGEN_DISABLED" then
 		return nil
+	end
+	if event == "PLAYER_REGEN_ENABLED" then
+		return "stats"   -- (the rows read plain again after a fight: BookStats.lua's header)
 	end
 	if event == "UNIT_MODEL_CHANGED" then
 		return "model"
@@ -756,19 +841,24 @@ function Page.Wants(event, unit)
 	return "stats"
 end
 
+-- (the page turned away from while the book stays open: told as a hide, the marks' list closed)
 local function MarksChanged()
 	local marks = rawget(MelloUI, "EnchantMarks")
 	if marks and Book.frame then
-		marks.Changed(Book.frame)
+		marks.Changed(Page.frame and not Page.frame:IsShown() and Page.frame or Book.frame)
 	end
 end
 
 function Page.OnShow()
 	Page.ShowSlots()
+	HearContext(true)
+	Book.Lists.PageShown(true)
 	Page.Refresh("all")
 	MarksChanged()
 end
 
 function Page.OnHide()
+	HearContext(false)
+	Book.Lists.PageShown(false)
 	MarksChanged()
 end

@@ -1,0 +1,357 @@
+--------------------------------------------------------------------------------
+-- MelloUI Book - the fold list (Book.Tree)
+--
+-- (2.1.116) One list for every page of the book that shows one of the game's folding lists: Reputation and Skills now,
+-- Currency and Statistics later (CLAUDE.md rule 5: one system per job). Taken out of BookReputation.lua when the
+-- Skills page came (the user, 2026-12-04: "Onto Skills now"; docs/plans/book-skills.md).
+--
+-- The rows lie on the left page's parchment panel of the Reputation spread (every such page is that spread, its
+-- painting shared but for the lit ribbon and the right page): 19 rows of 32 px from y 252, the groove at the panel's
+-- right. Their pieces are ChatGPT's (reputation_states.tga): the group's dark plate and the sub-group's smaller one,
+-- the brass fold button (plus, minus, each pressed), the bar frame and its fill, the at-war band; the book's own gold
+-- band (states.tga) under the picked row, faint under the pointer; its knob in the groove.
+--
+--   local L = Book.Tree.New(spec)   spec = {
+--     data          the rows, the page's table (L.data): { index, name, kind = "group" | "sub" | another (a line),
+--                   depth = 1 .. 3, collapsed, bar = { frac, colour, text, hoverText } or nil, pick (a click picks
+--                   it), folds (a click on the row folds it), lit (lit under the pointer though never picked), war
+--                   (the at-war band), inkEnd (where its name ends, picture px from the row's left) }
+--     Selected()    -> the game's picked line's index
+--     Pick(d)       a row that picks was clicked (the page picks it in the game)
+--     Fold(d)       a fold asked by the row or its button (the page calls the game's expand / collapse, then updates)
+--     Extras(r), DrawExtras(r, d, sel, over)   (optional) a page's own parts on a row (on r.content), drawn with it
+--     OnDraw()      (optional) after the rows: the page's details
+--     nudge         (optional) a pressed row's name and bar 1 px right and down (the game's Skills rows)
+--   }
+--   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place
+--   L.Enter(row), L.Leave(row)   (a page's own part under the pointer counts as its row); L.hovered
+--   Book.Tree.Atlas(parent, piece, layer, sub), .SetPiece(t, piece), .Fill(t, x0, y0, x1, y1, frac, colour, rel),
+--   .RGB(colour), .BAR_X
+--------------------------------------------------------------------------------
+
+local _, ns = ...
+local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
+local Perf = MelloUI.Perf:Scope("MelloUI_Book (Tree)")
+local Book = MelloUI.Book
+
+local Tree = {}
+Book.Tree = Tree
+
+local max, min = math.max, math.min
+
+--------------------------------------------------------------------------------
+-- where the rows are on the painting (picture px of the trimmed 1469 x 1002 background, measured 2026-12-04 on the
+-- Reputation spread: docs/plans/book-reputation.md) and the pieces' atlas
+--------------------------------------------------------------------------------
+
+local ATLAS = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\reputation_states.tga"
+local ATLAS_W, ATLAS_H = 512, 256
+local PIECE = {
+	group = { 0, 0, 510, 34 }, sub = { 0, 36, 486, 70 }, war = { 0, 72, 510, 112 }, bar = { 0, 114, 230, 140 },
+	fill = { 232, 114, 441, 126 }, plus = { 0, 142, 22, 164 }, minus = { 24, 142, 46, 164 },
+	plusDown = { 48, 142, 70, 164 }, minusDown = { 72, 142, 94, 164 }, boxOff = { 96, 142, 142, 188 },
+	tick = { 144, 142, 172, 167 },
+}
+-- rows of 32 px from y 252 across the panel, as many as the groove runs; inside a row (px from its top left): the
+-- indent of each depth, the bar at the right end, its dark well
+local LIST_X0, LIST_X1, LIST_Y0, ROW_H, ROWS = 116, 626, 252, 32, 19
+local ROW_W = LIST_X1 - LIST_X0
+local INDENT = { 0, 26, 50 }            -- a group; a sub-group or a group's line; a sub-group's line
+local BAR_X, BAR_Y, BAR_W, BAR_H = 280, 3, 230, 26
+local WELL = { 11, 6, 220, 18 }         -- the bar's well inside it
+local GROOVE = { 635, 255, 647, 873 }
+local WAR_A, HOVER_A = 0.85, 0.45
+Tree.BAR_X, Tree.ROW_W = BAR_X, ROW_W
+
+local function U(px)
+	return Book.U(px)
+end
+
+function Tree.SetPiece(t, name)
+	local p = PIECE[name]
+	t:SetTexCoord(p[1] / ATLAS_W, p[3] / ATLAS_W, p[2] / ATLAS_H, p[4] / ATLAS_H)
+end
+
+function Tree.Atlas(parent, name, layer, sub)
+	local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub)
+	t:SetTexture(ATLAS)
+	Tree.SetPiece(t, name)
+	return t
+end
+
+-- a piece laid `width` px wide by its two ends, its middle left out (its caps never squeezed), at its own height from
+-- y0: the group plate under another page's heading (the PvP page's "Next Rewards at Rank N"); rect from rel's top left
+function Tree.Ends(left, right, name, x0, y0, width, rel)
+	local p = PIECE[name]
+	local half = math.floor(width / 2 + 0.5)
+	local h = p[4] - p[2]
+	Book.Rect(left, x0, y0, x0 + half, y0 + h, rel)
+	left:SetTexCoord(p[1] / ATLAS_W, (p[1] + half) / ATLAS_W, p[2] / ATLAS_H, p[4] / ATLAS_H)
+	Book.Rect(right, x0 + half, y0, x0 + width, y0 + h, rel)
+	right:SetTexCoord((p[3] - (width - half)) / ATLAS_W, p[3] / ATLAS_W, p[2] / ATLAS_H, p[4] / ATLAS_H)
+end
+
+-- a game colour (a ColorMixin, or an old { r, g, b }), white when the game has none
+function Tree.RGB(c)
+	if type(c) == "table" then
+		if c.GetRGB then
+			return c:GetRGB()
+		end
+		if c.r then
+			return c.r, c.g, c.b
+		end
+	end
+	return 1, 1, 1
+end
+
+-- a bar's fill in its well (x0 .. x1): as far as frac, its piece cut to match (never squeezed), in the game's colour;
+-- hidden when empty
+function Tree.Fill(t, x0, y0, x1, y1, frac, colour, rel)
+	t:SetShown(frac > 0)
+	if frac > 0 then
+		local p = PIECE.fill
+		Book.Rect(t, x0, y0, x0 + (x1 - x0) * frac, y1, rel)
+		t:SetTexCoord(p[1] / ATLAS_W, (p[1] + (p[3] - p[1]) * frac) / ATLAS_W, p[2] / ATLAS_H, p[4] / ATLAS_H)
+		t:SetVertexColor(Tree.RGB(colour))
+	end
+end
+
+--------------------------------------------------------------------------------
+-- a list (one a page, made as the page is built; its rows made once and filled again)
+--------------------------------------------------------------------------------
+
+function Tree.New(spec)
+	local L = { data = spec.data }
+	local list, knob
+	local rows = {}
+	local offset = 0
+
+	local function FoldLook(r, down)
+		local d = r.data
+		if d then
+			Tree.SetPiece(r.fold.face, (d.collapsed and "plus" or "minus") .. (down and "Down" or ""))
+		end
+	end
+
+	-- (the game's Skills rows: the pressed row's content 1 px right and down until the button lets go)
+	local function Nudge(r, down)
+		if not spec.nudge then
+			return
+		end
+		local c = r.content
+		local x, y = down and U(1) or 0, down and -U(1) or 0
+		c:ClearAllPoints()
+		c:SetPoint("TOPLEFT", r, "TOPLEFT", x, y)
+		c:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", x, y)
+	end
+
+	local function Fold(d)
+		spec.Fold(d)
+	end
+
+	local function Row_OnClick(self)
+		local d = self.data
+		if not d then
+			return
+		end
+		if d.folds then
+			Fold(d)
+			return
+		end
+		if d.pick then
+			spec.Pick(d)
+		end
+		L.Draw()
+	end
+
+	local function Row_OnMouseDown(self)
+		local d = self.data
+		if d and d.folds then
+			FoldLook(self, true)
+		end
+		Nudge(self, true)
+	end
+
+	local function Row_OnMouseUp(self)
+		FoldLook(self, false)
+		Nudge(self, false)
+	end
+
+	local function Row_OnEnter(self)
+		local d = self.data
+		if d and (d.bar or d.pick or d.lit) then
+			L.hovered = d
+			L.Draw()
+		end
+	end
+
+	local function Row_OnLeave(self)
+		FoldLook(self, false)
+		Nudge(self, false)
+		if L.hovered and L.hovered == self.data then
+			L.hovered = nil
+			L.Draw()
+		end
+	end
+	L.Enter, L.Leave = Row_OnEnter, Row_OnLeave
+
+	local function Fold_OnClick(self)
+		local d = self:GetParent().data
+		if d then
+			Fold(d)
+		end
+	end
+
+	local function Fold_OnMouseDown(self)
+		FoldLook(self:GetParent(), true)
+	end
+
+	local function Fold_OnMouseUp(self)
+		FoldLook(self:GetParent(), false)
+	end
+
+	local function MakeRow(i)
+		local r = CreateFrame("Button", nil, list)
+		r:SetSize(U(ROW_W), U(ROW_H))
+		r:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * U(ROW_H))
+		r.war = Tree.Atlas(r, "war", "BACKGROUND", 0)
+		Book.Rect(r.war, 0, -2, ROW_W, ROW_H + 2, r)
+		r.war:SetAlpha(WAR_A)
+		r.band = Book.Piece(r, "band", "BACKGROUND", 1)
+		Book.Rect(r.band, 0, -2, ROW_W, ROW_H + 2, r)
+		r.plate = Tree.Atlas(r, "group", "BACKGROUND", 2)
+		-- (its name and bar on a frame of their own that a press nudges; a page's own parts on it too)
+		local c = CreateFrame("Frame", nil, r)
+		c:SetAllPoints()
+		r.content = c
+		r.head = Book.Text(c, "GameFontNormal", "plate")
+		r.head:SetJustifyH("LEFT")
+		r.head:SetJustifyV("MIDDLE")
+		r.head:SetWordWrap(false)
+		r.ink = Book.Text(c, "GameFontHighlight", "ink")
+		r.ink:SetJustifyH("LEFT")
+		r.ink:SetJustifyV("MIDDLE")
+		r.ink:SetWordWrap(false)
+		r.bar = Tree.Atlas(c, "bar", "ARTWORK", 0)
+		Book.Rect(r.bar, BAR_X, BAR_Y, BAR_X + BAR_W, BAR_Y + BAR_H, c)
+		r.fill = Tree.Atlas(c, "fill", "ARTWORK", 1)
+		r.barText = Book.Text(c, "GameFontHighlightSmall", "plate")
+		Book.Rect(r.barText, BAR_X + WELL[1], BAR_Y, BAR_X + WELL[3], BAR_Y + BAR_H, c)
+		r.barText:SetJustifyH("CENTER")
+		r.barText:SetJustifyV("MIDDLE")
+		r.barText:SetWordWrap(false)
+		-- the fold button (a sub-group's own; a row that folds folds by its whole width too, as the game's header)
+		r.fold = CreateFrame("Button", nil, r)
+		r.fold.face = Tree.Atlas(r.fold, "minus", "ARTWORK")
+		r.fold.face:SetAllPoints()
+		Perf.SetScript(r.fold, "OnClick", Fold_OnClick)
+		Perf.SetScript(r.fold, "OnMouseDown", Fold_OnMouseDown)
+		Perf.SetScript(r.fold, "OnMouseUp", Fold_OnMouseUp)
+		if spec.Extras then
+			spec.Extras(r)
+		end
+		Perf.SetScript(r, "OnClick", Row_OnClick)
+		Perf.SetScript(r, "OnMouseDown", Row_OnMouseDown)
+		Perf.SetScript(r, "OnMouseUp", Row_OnMouseUp)
+		Perf.SetScript(r, "OnEnter", Row_OnEnter)
+		Perf.SetScript(r, "OnLeave", Row_OnLeave)
+		rows[i] = r
+		return r
+	end
+
+	local function DrawBar(r, d)
+		local b = d.bar
+		r.bar:SetShown(b ~= nil)
+		r.barText:SetShown(b ~= nil)
+		if not b then
+			r.fill:Hide()
+			return
+		end
+		Tree.Fill(r.fill, BAR_X + WELL[1], BAR_Y + WELL[2], BAR_X + WELL[3], BAR_Y + WELL[4], b.frac, b.colour, r.content)
+		r.barText:SetText(L.hovered == d and b.hoverText or b.text)
+	end
+
+	local function DrawRow(r, d, sel)
+		local x = INDENT[d.depth]
+		local header = d.kind == "group" or d.kind == "sub"
+		local over = L.hovered == d
+		r.data = d
+		r:EnableMouse(d.pick or d.folds or d.lit or false)
+		r.plate:SetShown(header)
+		r.fold:SetShown(header)
+		r.head:SetShown(header)
+		r.ink:SetShown(not header)
+		if header then
+			Tree.SetPiece(r.plate, d.kind)
+			local p = PIECE[d.kind]
+			Book.Rect(r.plate, x, -1, x + p[3] - p[1], p[4] - p[2] - 1, r)
+			Book.Rect(r.fold, x + 3, 5, x + 25, 27, r)
+			FoldLook(r, false)
+			Book.Rect(r.head, x + 32, 0, d.bar and BAR_X - 8 or ROW_W - 10, ROW_H, r.content)
+			r.head:SetText(d.name)
+		else
+			Book.Rect(r.ink, x + 6, 0, d.inkEnd or (BAR_X - 8), ROW_H, r.content)
+			r.ink:SetText(d.name)
+		end
+		-- (the game's highlight: an at-war row always lit in its red, brighter under the pointer and brightest picked;
+		-- another row picked or under the pointer on the book's gold band)
+		local pickable = d.pick or d.lit
+		local picked = d.pick and d.index == sel
+		r.war:SetShown(pickable and d.war or false)
+		r.war:SetAlpha(picked and 1 or over and WAR_A or WAR_A * 0.75)
+		r.band:SetShown(pickable and not d.war and (picked or over) or false)
+		r.band:SetAlpha(picked and 1 or HOVER_A)
+		DrawBar(r, d)
+		if spec.DrawExtras then
+			spec.DrawExtras(r, d, sel, over)
+		end
+	end
+
+	function L.Draw()
+		if not list then
+			return
+		end
+		local data = L.data
+		local top = max(0, #data - ROWS)
+		offset = max(0, min(offset, top))
+		local sel = spec.Selected()
+		for i = 1, ROWS do
+			local r = rows[i] or MakeRow(i)
+			local d = data[offset + i]
+			if d then
+				DrawRow(r, d, sel)
+			else
+				r.data = nil
+			end
+			r:SetShown(d ~= nil)
+		end
+		knob:SetMinMaxValues(0, top)
+		knob:SetValue(offset)
+		knob:SetShown(top > 0)
+		if spec.OnDraw then
+			spec.OnDraw()
+		end
+	end
+
+	local function OnWheel(_, delta)
+		offset = offset - delta * 3
+		L.Draw()
+	end
+
+	function L.Build(holder)
+		list = CreateFrame("Frame", nil, holder)
+		list:SetPoint("TOPLEFT", Book.frame, "TOPLEFT", U(LIST_X0), -U(LIST_Y0))
+		list:SetSize(U(ROW_W), U(ROWS * ROW_H))
+		list:EnableMouseWheel(true)
+		Perf.SetScript(list, "OnMouseWheel", OnWheel)
+		knob = Book.ScrollBar(holder, function(v)
+			if v ~= offset then
+				offset = v
+				L.Draw()
+			end
+		end)
+		Book.Rect(knob, GROOVE[1], GROOVE[2], GROOVE[3], GROOVE[4])
+	end
+
+	return L
+end

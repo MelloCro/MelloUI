@@ -4747,14 +4747,18 @@ do
 		MK.Lay(mark)
 	end
 
-	-- one mark on a slot button (the game's, or another window's: MK.Attach), at its corner, `size` px (MK.SIZE)
-	function MK.Make(button, slot, corner, size)
+	-- one mark on a slot button (the game's, or another window's: MK.Attach), at its corner, `size` px (MK.SIZE);
+	-- `grab` { left, right, top, bottom }: how far past its edges it takes the click (drawn as it is)
+	function MK.Make(button, slot, corner, size, grab)
 		local W = MelloUI.Widgets
 		size = size or MK.SIZE
 		local over = MK.OVER * size / MK.SIZE
 		local mark = W.GlyphButton(button, size, "check")
 		mark.slot, mark.glyph = slot, "check"
 		mark:SetPoint(corner, button, corner, corner:find("RIGHT") and over or -over, corner:find("TOP") and over or -over)
+		if grab then
+			mark:SetHitRectInsets(-grab[1], -grab[2], -grab[3], -grab[4])
+		end
 		mark:SetFrameLevel((Num(button:GetFrameLevel()) or 1) + 6)
 		mark.melloList, mark.melloGet, mark.melloSet = true, MK.Get, MK.Set
 		mark.Refresh = MK.Lay
@@ -4795,7 +4799,7 @@ do
 			local button = o.buttons[slot]
 			local corner = o.corners[slot] or MK.CORNER[slot]
 			if button and corner then
-				local mark = MK.Make(button, slot, corner, o.size)
+				local mark = MK.Make(button, slot, corner, o.size, o.grab[slot])
 				mark.melloWindow = o.window   -- (its list opens over that window: MK.Host)
 				o.marks[slot] = mark
 			end
@@ -4803,11 +4807,26 @@ do
 	end
 
 	-- (2.1.116) another window's slots wear the marks: `buttons` [slot] = its slot button, `corners` [slot] = the
-	-- mark's corner on it (default: the game window's), `size` the mark's px; nothing made until it shows. Its show and
-	-- hide call MelloUI.EnchantMarks.Changed()
-	function MK.Attach(key, window, buttons, corners, size)
-		MK.others[key] = { window = window, buttons = buttons, corners = corners or {}, size = size, marks = {} }
+	-- mark's corner on it (default: the game window's), `size` the mark's px, `grab` [slot] = how far past its edges
+	-- each mark takes the click (MK.Make; none: its own square); nothing made until it shows. Its show and hide call
+	-- MelloUI.EnchantMarks.Changed()
+	function MK.Attach(key, window, buttons, corners, size, grab)
+		MK.others[key] = { window = window, buttons = buttons, corners = corners or {}, size = size, grab = grab or {},
+			marks = {} }
 		MK.Shown()
+	end
+
+	-- (2.1.116; the user: "i think that the item slot button is overlayed on top of the cogwheel button") the mark on
+	-- another window's slot `button` (nil: none made yet), for a frame that window lays over the slot (the book's
+	-- secure cover: its stand-in of the mark, BookFight.lua)
+	function MK.MarkOf(button)
+		for _, o in pairs(MK.others) do
+			for slot, b in pairs(o.buttons) do
+				if b == button then
+					return o.marks[slot]
+				end
+			end
+		end
 	end
 
 	function MK.Event(_, event, unit)
@@ -4891,9 +4910,11 @@ do
 		Perf.HookScript(paper, "OnHide", MK.Hidden)
 	end
 
-	-- the calls another window makes (MelloUI's book): Attach once, Changed at each show and hide
+	-- the calls another window makes (MelloUI's book): Attach once, Changed at each show and hide, Mark for a slot's
+	-- mark as it lays a frame of its own over the slot
 	MelloUI.EnchantMarks = {
 		Attach = MK.Attach,
+		Mark = MK.MarkOf,
 		Changed = function(window)
 			if window and not window:IsShown() then
 				MK.Hidden()

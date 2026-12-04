@@ -56,7 +56,8 @@ CEILINGS = {
     "dump-slash": 57,
     "start-moving": 0,
     "animation-group": 3,
-    "new-ticker": 9,   # (2026-11-06: Zygor's reader: no hook on its methods can be used, they yield. Opt-in, with Zygor only)
+    "new-ticker": 10,  # (2026-11-06: Zygor's reader: no hook on its methods can be used, they yield. Opt-in, with Zygor only)
+    # (2026-12-04: the book's PvP page, the game's own one-second season countdown, run only while the page shows)
     # (2026-11-15: #23's post-hook on C_Container.SplitContainerItem, raised to 1 for it, is gone again -- the bag
     # window's + slot tells a held bag item by its locked slot, M.Plus.FromView -- so back to none)
     "hook-bag-call": 0,
@@ -335,10 +336,12 @@ CHECKS = {
                                 # game's map's close under MelloUI's map's X) -- one helper, G.ClickThrough, made
                                 # lazily out of a fight, laid by Reminders.OverlayPlace, one click phase (AnyDown)
                                 "Core/Gamepad.lua",
-                                # (2.1.116) the book's slots' use and its bookmarks' doors to the game's windows: made
-                                # lazily out of a fight on UIParent, laid by Reminders.OverlayPlace, hidden in a fight
-                                # by a secure state driver (MelloUI_Book/Book.lua's Book.Secure)
-                                "MelloUI_Book/Book.lua"]},
+                                # (2.1.116) the book's slots' use, its close and its bookmarks' doors to the game's
+                                # windows: made lazily out of a fight on a secure holder of the book's on UIParent,
+                                # laid by Reminders.OverlayPlace; the doors hidden in a fight by a secure state driver,
+                                # the slots and the close kept up, the book then closed by its secure toggle only
+                                # (MelloUI_Book/BookFight.lua's Book.Secure)
+                                "MelloUI_Book/BookFight.lua"]},
                       "a secure button: made lazily out of combat, laid by rect on UIParent, one click phase "
                       "(Core/Reminders.lua's Attach / OverlayPlace, Core/EditLayoutBridge.lua)"),
     # (0.17.0) a column of lines made by hand: a new line put first in a list
