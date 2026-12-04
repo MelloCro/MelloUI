@@ -54,13 +54,11 @@ local Tree = Book.Tree
 local Atlas, RGB = Tree.Atlas, Tree.RGB
 local BAR_X, ROW_W = Tree.BAR_X, Tree.ROW_W
 -- the picked faction: the name plate's well, the standing under it, the wide bar's well (the level plate pasted into
--- the painting), the description's room, the three painted checkboxes (their middles) and their labels
+-- the painting), the description's room (the three painted checkboxes: Tree.Check)
 local NAME = { 851, 245, 1170, 282 }
 local STANDING = { 846, 305, 1177, 341 }
 local BIG = { 812, 371, 1206, 400 }
 local DESC_X, DESC_Y, DESC_W, DESC_LINES = 792, 465, 440, 8
-local BOX_X, BOX_Y, LABEL_X, BOX_RIGHT = 795, { 729.5, 786.5, 843.5 }, 832, 1232
-local DIM_A = 0.47
 
 local function U(px)
 	return Book.U(px)
@@ -351,22 +349,17 @@ Page.list = L   -- (the tests and the dumps)
 local nameText, standingText, bigFill, bigText, desc, accountLine
 local boxes = {}
 
-local function Box_OnEnter(self)
-	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	Book.TipLine(self.tip, "NORMAL_FONT_COLOR")
-	GameTooltip:Show()
-end
-
-local function Box_OnClick(self)
-	local sel = Selected()
-	local fd = sel > 0 and Read(sel)
-	if not (fd and self:IsEnabled()) then
-		return
+-- a box's click on the picked faction: the game's call, then the page again (nothing picked: nothing done)
+local function OnPicked(fn)
+	return function(on)
+		local sel = Selected()
+		local fd = sel > 0 and Read(sel)
+		if not fd then
+			return false
+		end
+		fn(sel, fd, on)
+		Update()
 	end
-	local on = not self.checked
-	self.onClick(sel, fd, on)
-	MelloUI:PlayUISound(on and "check_on" or "check_off")
-	Update()
 end
 
 -- (the game's three: ReputationDetailAtWarCheckboxMixin, ReputationDetailInactiveCheckboxMixin,
@@ -419,44 +412,13 @@ local function BuildDetails(holder)
 	accountLine:SetJustifyH("LEFT")
 	accountLine:SetText(G("REPUTATION_TOOLTIP_ACCOUNT_WIDE_LABEL", "Account-wide"))
 	for i, spec in ipairs(BOXES) do
-		local y = BOX_Y[i]
-		local b = CreateFrame("Button", nil, holder)
-		Book.Rect(b, BOX_X - 24, y - 24, BOX_RIGHT, y + 24)
-		b.off = Atlas(b, "boxOff", "ARTWORK", 1)
-		Book.Rect(b.off, BOX_X - 23, y - 23, BOX_X + 23, y + 23)
-		b.tick = Atlas(b, "tick", "ARTWORK", 2)
-		Book.Rect(b.tick, BOX_X - 14, y - 13.5, BOX_X + 14, y + 11.5)
-		b.label = Book.Text(b, "GameFontHighlight", "ink")
-		Book.Rect(b.label, LABEL_X, y - 20, BOX_RIGHT, y + 20)
-		b.label:SetJustifyH("LEFT")
-		b.label:SetJustifyV("MIDDLE")
-		b.label:SetText(G(spec[2], spec[3]))
-		b.tip = G(spec[4], spec[5])
-		b.onClick = spec[6]
-		Perf.SetScript(b, "OnClick", Box_OnClick)
-		Perf.SetScript(b, "OnEnter", Box_OnEnter)
-		Perf.SetScript(b, "OnLeave", GameTooltip_Hide)
-		boxes[spec[1]] = b
+		boxes[spec[1]] = Tree.Check(holder, i, G(spec[2], spec[3]), G(spec[4], spec[5]), OnPicked(spec[6]))
 	end
 	Page.parts = { name = nameText, standing = standingText, bar = bigText, fill = bigFill, desc = desc,
 		account = accountLine, boxes = boxes }   -- (the tests and the dumps)
 end
 
--- a checkbox as the game sets it: enabled or not (its face greyed, its label dim), ticked or not, its label's ink
--- (At War's red while it can be set)
-local function SetBox(b, enabled, checked, ink)
-	b:SetEnabled(enabled)
-	b.checked = checked and true or false
-	b.off:SetShown(not enabled)
-	b.tick:SetShown(b.checked)
-	b.tick:SetAlpha(enabled and 1 or DIM_A)
-	if ink and enabled then
-		b.label:SetTextColor(ink[1], ink[2], ink[3])
-	else
-		Book.Ink(b.label, "text")
-	end
-	b.label:SetAlpha(enabled and 1 or DIM_A)
-end
+local SetBox = Tree.SetCheck
 
 function DrawDetails()
 	local sel = Selected()

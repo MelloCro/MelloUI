@@ -184,7 +184,7 @@ local CHANGELOG = {
 		"New (Oldschool): the Character window is a book, with each piece's durability on its slot and your item level.",
 		"Character book: with Equipment Sets open, an arrow on each gear slot (or Alt over it) swaps in a piece from your bags.",
 		"Character book: right-click a trinket in it to use it, in a fight too; click a piece to enchant it.",
-		"Character book: Reputation is a page of its own now, opened by its ribbon or the game's Reputation key.",
+		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
 		"Character book: Skills is a page too, with a weapon skill's hit and crit against your level and raid bosses.",
 		"Character book: PvP is a page too, with your rank on the game's dial, the season's end and your next rewards.",
 		"Fixed (Default skin): the role pictures were cut off-centre.",

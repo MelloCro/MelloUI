@@ -1416,6 +1416,23 @@ function CU.Foot()
 	CU.Lay()
 	SB.Key()
 end
+
+-- (2.1.116) how many the foot shows while this window holds the bags (nil: the game's bags do): the book's Currency
+-- page keeps Show on Backpack to it (MelloUI_Book/BookCurrency.lua), as the game keeps it to its backpack's width
+function CU.Limit()
+	if M.isEnabled and not M.Aside() then
+		return CU.MAX
+	end
+	return nil
+end
+
+-- a currency put on or off the backpack by MelloUI (the book's Currency page): the foot at once while it shows (laid
+-- with the window when it opens)
+MelloUI:On("currency:backpack", function()
+	if win.frame and win.frame:IsShown() then
+		CU.Foot()
+	end
+end, "Bag window: a currency put on or off the backpack")
 end
 
 -- every button made since the last time dressed as the game's bag slots

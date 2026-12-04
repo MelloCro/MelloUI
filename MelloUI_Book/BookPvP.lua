@@ -90,27 +90,8 @@ local function MF()
 end
 
 -- the game's colour codes in a text turned to ink for the parchment; its highlighted numbers (white on the game's
--- dark pane) in the darker title ink, as the sketch the user approved
-local HI
-local function Ink(s)
-	local QI = MelloUI.QuestInk
-	if not (QI and QI.InkCodes) or type(s) ~= "string" then
-		return s
-	end
-	if HI == nil then
-		local c = QI.INK and QI.INK.title
-		HI = c and format("|cff%02x%02x%02x", floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5), floor(c[3] * 255 + 0.5))
-			or false
-	end
-	if HI then
-		s = s:gsub("|cnHIGHLIGHT_FONT_COLOR:", "\001")
-	end
-	s = QI.InkCodes(s)
-	if HI then
-		s = s:gsub("\001", HI)
-	end
-	return s
-end
+-- dark pane) in the darker title ink, as the sketch the user approved (the book's own: BookTree.lua)
+local Ink = Tree.Ink
 
 -- a text with its colour codes taken out (a heading on a plate: the plate's own colour)
 local function Bare(s)

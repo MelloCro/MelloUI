@@ -18,3 +18,4 @@ BookTree.lua
 BookReputation.lua
 BookSkills.lua
 BookPvP.lua
+BookCurrency.lua

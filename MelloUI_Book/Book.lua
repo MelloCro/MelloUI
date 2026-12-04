@@ -19,12 +19,13 @@
 -- slots' covers stay up in a fight (a trinket is used from the book in one), so in a fight the book opens and closes
 -- by one secure toggle (MelloUIBookToggle: its keys, its close, Escape, the micro button) and is not dragged.
 --
--- Its pages (2.1.116: Character, Reputation, Skills, PvP): each one painting of the same frame (only its two pages and its
--- lit ribbon differ, the frame, the close and the tabs pixel for pixel the same: the user, 2026-12-04, "i dont want
--- windows resizing all the time when im switching categories and tabs"), its parts on a holder of its own, built on
--- its first show. A built page's ribbon turns to it; the game's keys open the book on theirs (TOGGLECHARACTER0 the
--- Character page, TOGGLECHARACTER2 the Reputation page, TOGGLECHARACTER4 the PvP page; Skills has no key on this
--- client), as does the game's own code opening its window on that tab.
+-- Its pages (2.1.116: Character, Reputation, Skills, PvP, Currency): each one painting of the same frame (only its two
+-- pages and its lit ribbon differ, the frame, the close and the tabs pixel for pixel the same: the user, 2026-12-04,
+-- "i dont want windows resizing all the time when im switching categories and tabs"), its parts on a holder of its
+-- own, built on its first show. A built page's ribbon turns to it; the game's keys open the book on theirs
+-- (TOGGLECHARACTER0 the Character page, TOGGLECHARACTER2 the Reputation page, TOGGLECHARACTER4 the PvP page,
+-- TOGGLECURRENCY the Currency page, dead while its list is empty as the game's; Skills has no key on this client), as
+-- does the game's own code opening its window on that tab (the game's backpack currencies open the Currency tab so).
 --
 --   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
 --   Book.SetPage(key)   the book turned to that page (built on its first show; its secure parts follow: BookFight.lua)
@@ -49,6 +50,7 @@ Book.Pages = Book.Pages or {}
 Book.TOGGLE_NAME = "MelloUIBookToggle"
 Book.TOGGLE = "CLICK " .. Book.TOGGLE_NAME .. ":LeftButton"
 Book.TOGGLES = { character = Book.TOGGLE_NAME, reputation = "MelloUIBookReputation", pvp = "MelloUIBookPvP" }
+Book.TOGGLES.currency = "MelloUIBookCurrency"
 
 local function Tr(s)
 	return W.Tr(s)
@@ -647,6 +649,23 @@ function Book.Build(key)
 	return f
 end
 
+-- (BookFight.lua, as a fight starts: the last moment before its lock) the book made if it never opened this session,
+-- closed, with every page whose covers stay up in a fight (Page.fightCovers: the Character page's slots), so a book
+-- first opened in that fight, or turned there from another page, has them: what acts in a fight is made before it
+-- (EllesmereUI's own spellbook; memory ellesmereui-secure-buttons). Only while it stands in for the game's window.
+function Book.Prepare()
+	if InCombatLockdown() or not Book.standing then
+		return false
+	end
+	Book.Build()
+	for _, page in pairs(Book.Pages) do
+		if page.fightCovers and not page.frame then
+			PageFrame(page):SetShown(page == Book.page)
+		end
+	end
+	return true
+end
+
 --------------------------------------------------------------------------------
 -- when the book stands in for the game's window: the module on, the Oldschool look on MelloUI's own windows, the
 -- game's Character window allowed (its game rule)
@@ -657,7 +676,8 @@ local M
 -- closes in a fight with its covers)
 local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLECHARACTER2", "CLICK " .. Book.TOGGLES.reputation .. ":LeftButton" },
-	{ "TOGGLECHARACTER4", "CLICK " .. Book.TOGGLES.pvp .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE } })
+	{ "TOGGLECHARACTER4", "CLICK " .. Book.TOGGLES.pvp .. ":LeftButton" },
+	{ "TOGGLECURRENCY", "CLICK " .. Book.TOGGLES.currency .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE } })
 Book.keys = keys
 local cover
 
@@ -762,7 +782,7 @@ end
 -- fight the game's window stays (an addon may not close it then); while the book does not stand in (Book.standing),
 -- the game's window is the one; a ribbon's door opening the game's window for a page the book has not got leaves it.
 local GAME_TABS = { { "PaperDollFrame", "character" }, { "ReputationFrame", "reputation" }, { "SkillsFrame", "skills" },
-	{ "PVPRankFrame", "pvp" } }
+	{ "PVPRankFrame", "pvp" }, { "TokenFrame", "currency" } }
 
 local function GameOpened()
 	-- (the Gamepad UI: the game's window left to the player, as every game panel MelloUI would close there)

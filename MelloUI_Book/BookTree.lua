@@ -1,8 +1,8 @@
 --------------------------------------------------------------------------------
 -- MelloUI Book - the fold list (Book.Tree)
 --
--- (2.1.116) One list for every page of the book that shows one of the game's folding lists: Reputation and Skills now,
--- Currency and Statistics later (CLAUDE.md rule 5: one system per job). Taken out of BookReputation.lua when the
+-- (2.1.116) One list for every page of the book that shows one of the game's folding lists: Reputation, Skills and
+-- Currency now, Statistics later (CLAUDE.md rule 5: one system per job). Taken out of BookReputation.lua when the
 -- Skills page came (the user, 2026-12-04: "Onto Skills now"; docs/plans/book-skills.md).
 --
 -- The rows lie on the left page's parchment panel of the Reputation spread (every such page is that spread, its
@@ -17,16 +17,24 @@
 --                   it), folds (a click on the row folds it), lit (lit under the pointer though never picked), war
 --                   (the at-war band), inkEnd (where its name ends, picture px from the row's left) }
 --     Selected()    -> the game's picked line's index
---     Pick(d)       a row that picks was clicked (the page picks it in the game)
+--     Pick(d, row)  a row that picks was clicked (the page picks it in the game; row: its button, for a tooltip)
 --     Fold(d)       a fold asked by the row or its button (the page calls the game's expand / collapse, then updates)
 --     Extras(r), DrawExtras(r, d, sel, over)   (optional) a page's own parts on a row (on r.content), drawn with it
 --     OnDraw()      (optional) after the rows: the page's details
+--     Leave(row)    (optional) the pointer left a row (the Currency page's tooltip)
 --     nudge         (optional) a pressed row's name and bar 1 px right and down (the game's Skills rows)
 --   }
 --   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place
 --   L.Enter(row), L.Leave(row)   (a page's own part under the pointer counts as its row); L.hovered
 --   Book.Tree.Atlas(parent, piece, layer, sub), .SetPiece(t, piece), .Fill(t, x0, y0, x1, y1, frac, colour, rel),
---   .RGB(colour), .BAR_X
+--   .RGB(colour), .BAR_X, .ROW_W, .INDENT, .DIM_A
+--
+-- The right page's parts those pages share (the same painting under them):
+--   Tree.Check(holder, i, label, tip, onClick)   the i-th painted checkbox (Reputation's three, Currency's two):
+--                 onClick(on) -> false when nothing was done (no sound); b.off, b.tick, b.label, b.checked
+--   Tree.SetCheck(b, enabled, checked, ink)       as the game sets one (greyed face and dim label when off)
+--   Tree.Ink(text)  the game's colour codes in a text turned to the parchment's ink, its highlighted numbers (white
+--                 on the game's dark pane) in the darker title ink
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -61,7 +69,12 @@ local BAR_X, BAR_Y, BAR_W, BAR_H = 280, 3, 230, 26
 local WELL = { 11, 6, 220, 18 }         -- the bar's well inside it
 local GROOVE = { 635, 255, 647, 873 }
 local WAR_A, HOVER_A = 0.85, 0.45
-Tree.BAR_X, Tree.ROW_W = BAR_X, ROW_W
+-- the right page's painted checkboxes (their middles; their labels from LABEL_X to BOX_RIGHT) and the dim of a part
+-- that is off
+local BOX_X, BOX_Y, LABEL_X, BOX_RIGHT = 795, { 729.5, 786.5, 843.5 }, 832, 1232
+local DIM_A = 0.47
+Tree.BAR_X, Tree.ROW_W, Tree.ROW_H, Tree.INDENT, Tree.DIM_A = BAR_X, ROW_W, ROW_H, INDENT, DIM_A
+Tree.MIDDLE = { (LIST_X0 + LIST_X1) / 2, LIST_Y0 + ROWS * ROW_H / 2 }   -- the list panel's middle (a page's spinner)
 
 local function U(px)
 	return Book.U(px)
@@ -117,6 +130,84 @@ function Tree.Fill(t, x0, y0, x1, y1, frac, colour, rel)
 end
 
 --------------------------------------------------------------------------------
+-- the right page's shared parts: the ink of a game text, the painted checkboxes
+--------------------------------------------------------------------------------
+
+local HI
+function Tree.Ink(s)
+	local QI = MelloUI.QuestInk
+	if not (QI and QI.InkCodes) or type(s) ~= "string" then
+		return s
+	end
+	if HI == nil then
+		local c = QI.INK and QI.INK.title
+		HI = c and string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5),
+			math.floor(c[3] * 255 + 0.5)) or false
+	end
+	if HI then
+		s = s:gsub("|cnHIGHLIGHT_FONT_COLOR:", "\001")
+	end
+	s = QI.InkCodes(s)
+	if HI then
+		s = s:gsub("\001", HI)
+	end
+	return s
+end
+
+local function Check_OnEnter(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	Book.TipLine(self.tip, "NORMAL_FONT_COLOR")
+	GameTooltip:Show()
+end
+
+local function Check_OnClick(self)
+	if not self:IsEnabled() then
+		return
+	end
+	local on = not self.checked
+	if self.onClick(on) ~= false then
+		MelloUI:PlayUISound(on and "check_on" or "check_off")
+	end
+end
+
+function Tree.Check(holder, i, label, tip, onClick)
+	local y = BOX_Y[i]
+	local b = CreateFrame("Button", nil, holder)
+	Book.Rect(b, BOX_X - 24, y - 24, BOX_RIGHT, y + 24)
+	b.off = Tree.Atlas(b, "boxOff", "ARTWORK", 1)
+	Book.Rect(b.off, BOX_X - 23, y - 23, BOX_X + 23, y + 23)
+	b.tick = Tree.Atlas(b, "tick", "ARTWORK", 2)
+	Book.Rect(b.tick, BOX_X - 14, y - 13.5, BOX_X + 14, y + 11.5)
+	b.label = Book.Text(b, "GameFontHighlight", "ink")
+	Book.Rect(b.label, LABEL_X, y - 20, BOX_RIGHT, y + 20)
+	b.label:SetJustifyH("LEFT")
+	b.label:SetJustifyV("MIDDLE")
+	b.label:SetText(label)
+	b.tip = tip
+	b.onClick = onClick
+	Perf.SetScript(b, "OnClick", Check_OnClick)
+	Perf.SetScript(b, "OnEnter", Check_OnEnter)
+	Perf.SetScript(b, "OnLeave", GameTooltip_Hide)
+	return b
+end
+
+-- a checkbox as the game sets it: enabled or not (its face greyed, its label dim), ticked or not, its label's ink
+-- (Reputation's At War: red while it can be set)
+function Tree.SetCheck(b, enabled, checked, ink)
+	b:SetEnabled(enabled)
+	b.checked = checked and true or false
+	b.off:SetShown(not enabled)
+	b.tick:SetShown(b.checked)
+	b.tick:SetAlpha(enabled and 1 or DIM_A)
+	if ink and enabled then
+		b.label:SetTextColor(ink[1], ink[2], ink[3])
+	else
+		Book.Ink(b.label, "text")
+	end
+	b.label:SetAlpha(enabled and 1 or DIM_A)
+end
+
+--------------------------------------------------------------------------------
 -- a list (one a page, made as the page is built; its rows made once and filled again)
 --------------------------------------------------------------------------------
 
@@ -159,7 +250,7 @@ function Tree.New(spec)
 			return
 		end
 		if d.pick then
-			spec.Pick(d)
+			spec.Pick(d, self)
 		end
 		L.Draw()
 	end
@@ -188,6 +279,9 @@ function Tree.New(spec)
 	local function Row_OnLeave(self)
 		FoldLook(self, false)
 		Nudge(self, false)
+		if spec.Leave then
+			spec.Leave(self)
+		end
 		if L.hovered and L.hovered == self.data then
 			L.hovered = nil
 			L.Draw()

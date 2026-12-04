@@ -8,9 +8,10 @@
 -- item icons, its text, the model. Nothing is drawn: no frame, bar or plate of MelloUI's own.
 --
 -- The slots are plain buttons on the book (made on its first open, as the rest of the page); a right click uses the
--- item as the game's slot does (UseInventoryItem is protected) through a secure button laid over each slot
--- (Book.Secure, laid out of a fight and kept up in one: BookFight.lua; the book opened for the first time in a fight
--- has none until the fight ends). While the page is hidden it hears nothing.
+-- item as the game's slot does (UseInventoryItem is protected) through a secure button over each slot (Book.Secure,
+-- made out of a fight and kept up in one: BookFight.lua). The page is made as a fight starts if the book never showed
+-- it (fightCovers: Book.Prepare), so the slots' covers are there for a book first opened in a fight. While the page is
+-- hidden it hears nothing.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -21,7 +22,7 @@ local Book = MelloUI.Book
 local Lang = MelloUI.Lang
 local Tr = Lang and Lang.T or function(s) return s end
 
-local Page = { key = "character", art = "character" }
+local Page = { key = "character", art = "character", fightCovers = true }
 Book.Pages = Book.Pages or {}
 Book.Pages.character = Page
 
