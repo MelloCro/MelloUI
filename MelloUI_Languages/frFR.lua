@@ -2586,6 +2586,8 @@ Lang:Add("frFR", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Appel de donjon : celui qui appelle obtient une seule liste de tous ceux qui ont rejoint, avec un bouton Inviter pour chacun.", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Appel de donjon : un nouveau bouton Services sous la minicarte l’active et le désactive.", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "Corrigé (apparence par défaut) : les images des rôles étaient découpées hors centre.", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Corrigé : un clic droit sur une technique de familier comme Grondement dans vos barres pour basculer son incantation automatique était bloqué.", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Corrigé : vendre des objets par clic droit chez un marchand pouvait être bloqué pendant toute une session.", -- draft
 	["Report a problem"] = "Signaler un problème",
 	["Voice pack"] = "Pack de voix",
 	["open or close this window"] = "ouvrir ou fermer cette fenêtre",

@@ -2511,6 +2511,8 @@ Lang:Add("ptBR", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Chamado de masmorra: quem chama recebe uma única lista de todos que entraram, com um botão Convidar para cada um.", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Chamado de masmorra: um novo botão de Serviços sob o minimapa o liga e desliga.", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "Corrigido (visual padrão): as imagens das funções eram recortadas fora do centro.", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Corrigido: clicar com o botão direito em uma habilidade de ajudante como Rosnar nas suas barras para alternar o lançamento automático era bloqueado.", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Corrigido: vender itens com clique direito em um vendedor podia ficar bloqueado por uma sessão inteira.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
 	["open or close this window"] = "abre ou fecha esta janela", -- draft

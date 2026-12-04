@@ -1446,7 +1446,11 @@ BUG.FIELDS = { "MerchantFrame", "BankFrame", "ItemButtonUtil", "ItemLocation", "
 	-- (2.1.99; the 2.1.96 report: the game's buff frame errored on a secret in its own combat-change update -- it ran
 	-- tainted, its error window's pad footer then turned the pad's sets -- while its aura updates of the same second
 	-- ran clean: only that path reads isInEditMode and visibleSetting, both the game's Edit Mode's writes)
-	"BuffFrame", "DebuffFrame", "EditModeManagerFrame" }
+	"BuffFrame", "DebuffFrame", "EditModeManagerFrame",
+	-- (2.1.116; a player's 2.1.115 report: the vendor's tab and the bank's fields MelloUI's, every one written in the
+	-- shows' run after their bag open -- which reads the game's note of Combined Bags, written by its own handler of a
+	-- setting changed from MelloUI's run: Modules/BagWindow.lua's SetCombined)
+	"ContainerFrameSettingsManager" }
 -- (2.1.99) tables inside them, and the game's CVar cache (CvarUtil.lua: a CVAR_UPDATE writes it unchecked, its own
 -- comment: a tainted cached value taints every later read)
 BUG.INNER = { { "BuffFrame", "AuraContainer" }, { "DebuffFrame", "AuraContainer" }, { "CVarCallbackRegistry", "cvarValueCache" } }

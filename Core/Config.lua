@@ -182,6 +182,8 @@ local CHANGELOG = {
 		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each.",
 		"Dungeon Call: a new Services button under the minimap switches it off and on.",
 		"Fixed (Default skin): the role pictures were cut off-centre.",
+		"Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked.",
+		"Fixed: selling items with a right-click at a vendor could be blocked for a whole session.",
 	} },
 	{ version = "2.1.115", lines = {
 		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",

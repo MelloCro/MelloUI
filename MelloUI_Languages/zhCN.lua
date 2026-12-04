@@ -2511,6 +2511,8 @@ Lang:Add("zhCN", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "地下城召集：发起者会得到一份所有加入者的名单，每人旁边都有一个邀请按钮。", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "地下城召集：小地图下方新增一个服务按钮，用来开关它。", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "修复（默认外观）：职责图片裁切偏离中心。", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "修复：在动作条上右键点击宠物技能（如低吼）切换自动施放时会被阻止。", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "修复：在商人处右键出售物品可能在整个游戏会话中被阻止。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
 	["open or close this window"] = "打开或关闭此窗口", -- draft

@@ -2511,6 +2511,8 @@ Lang:Add("koKR", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "던전 소집: 부른 사람은 참여한 모든 사람의 목록 하나를 받고, 사람마다 초대 버튼이 있습니다.", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "던전 소집: 미니맵 아래의 새 서비스 버튼으로 켜고 끕니다.", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "수정 (기본 스킨): 역할 그림이 중앙에서 벗어나게 잘려 있었습니다.", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "수정: 행동 단축바에서 포효 같은 소환수 기술을 오른쪽 클릭해 자동 시전을 전환하면 차단되던 문제.", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "수정: 상인에게 오른쪽 클릭으로 아이템을 판매하는 것이 한 세션 내내 차단될 수 있던 문제.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
 	["open or close this window"] = "이 창 열기 또는 닫기", -- draft

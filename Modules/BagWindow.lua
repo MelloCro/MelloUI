@@ -2309,18 +2309,36 @@ local function Hook()
 end
 
 -- Combined Bags held on while this is on (the game's own setting: a CVar),
--- put back as it was when this goes off
-local function HoldCombined(on)
+-- put back as it was when this goes off.
+-- (2.1.116; a player's /mellobug of 2026-12-03: every right-click sell at a vendor forbidden, out of combat, for a whole
+-- session -- UseContainerItem, the game's own bag click) Setting it fires the game's USE_COMBINED_BAGS_CHANGED inside the
+-- call (a synchronous event), so the game's handler ran in MelloUI's run and its note of the setting
+-- (ContainerFrameSettingsManager.isUsingCombinedBags) kept MelloUI's taint for the rest of the session. Every bag open
+-- reads that note -- the vendor's and the bank's own OnShow open the bags first -- so the vendor's tab
+-- (MerchantFrame.selectedTab) and the bank's type were written in that taint, and the bag click read them on its way to
+-- UseContainerItem. So the setting is never changed in a session: only at MelloUI's own load (ADDON_LOADED: before the
+-- game's VARIABLES_LOADED start-up, which reads it and writes the note in the game's own run) and at the logout or
+-- /reload (PLAYER_LOGOUT: the next load reads it). Switched on in a session with the setting off, the game's own bags
+-- stay until a /reload (Capture asks for it). (Fields of M, not locals: the file is at Lua's 200 locals.)
+function M.SetCombined(on)
 	local db = M.db
+	if not db then
+		return
+	end
 	if on then
 		if not GetCVarBool("combinedBags") then
 			db.combinedWas = false
 			SetCVar("combinedBags", 1)
 		end
-	elseif db and db.combinedWas == false then
+	elseif db.combinedWas == false then
 		db.combinedWas = nil
 		SetCVar("combinedBags", 0)
 	end
+end
+
+-- the game's bags are its one combined window now (the setting on; the Gamepad UI always uses it)
+function M.CombinedNow()
+	return GetCVarBool("combinedBags") or MelloUI.Safe.GamepadUI() and true or false
 end
 
 -- The game's window is moved under the holder only while it is closed (at
@@ -2337,9 +2355,13 @@ function Capture()
 		return
 	end
 	M.pending = nil
+	if not M.CombinedNow() then
+		-- (2.1.116, SetCombined above) the game's setting off: it is set at the logout or /reload, never here
+		MelloUI:AskReload("MelloUI's bag window is on: type /reload to finish putting the game's bags away.")
+		return
+	end
 	hidden = hidden or CreateFrame("Frame", nil, UIParent)
 	hidden:Hide()
-	HoldCombined(true)
 	gameParent[g] = g:GetParent()
 	g:SetParent(hidden)
 	if r then
@@ -2381,7 +2403,7 @@ local function Release()
 	if r and gameParent[r] then
 		r:SetParent(gameParent[r])
 	end
-	HoldCombined(false)
+	-- (2.1.116: the player's own Combined Bags given back at the logout or /reload, SetCombined)
 end
 
 --------------------------------------------------------------------------------
@@ -3409,7 +3431,10 @@ function LayoutSoon()
 end
 
 local OnEvent = Shared("OnEvent of the bag window", function(_, event, arg1)
-	if event == "PLAYER_REGEN_DISABLED" then
+	if event == "PLAYER_LOGOUT" then
+		-- (2.1.116) the game's Combined Bags as the next load wants it (SetCombined: never in a session)
+		M.SetCombined(M.isEnabled and not M.Aside())
+	elseif event == "PLAYER_REGEN_DISABLED" then
 		-- (2.1.25, MelloCro/MelloUI#1) a fight starting, the lockdown not yet on: every slot's button made now if the
 		-- window never was, so none is made in the fight
 		if not M.pooled then
@@ -3480,6 +3505,7 @@ function M:Apply()
 	end
 	events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	events:RegisterEvent("PLAYER_REGEN_DISABLED")   -- (2.1.25: the buttons made before a fight's lockdown)
+	events:RegisterEvent("PLAYER_LOGOUT")   -- (2.1.116: the game's Combined Bags set there, SetCombined)
 	if self.isEnabled and not M.Aside() then
 		Hook()
 		Capture()
@@ -5606,6 +5632,15 @@ function Bulk.Listen()
 end
 return Bulk   -- (M.Bulk: the module's start and switches, the tests)
 end)()
+
+-- (2.1.116) at MelloUI's own ADDON_LOADED, while this is on: the game's Combined Bags on before the game's start-up reads
+-- it (SetCombined above: never set later in the session)
+function M:OnAddonLoaded(db)
+	self.db = db
+	if not M.Aside() then
+		M.SetCombined(true)
+	end
+end
 
 function M:OnEnable(db)
 	self.db = db

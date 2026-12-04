@@ -2511,6 +2511,8 @@ Lang:Add("ruRU", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Сбор в подземелье: тот, кто зовёт, получает один список всех присоединившихся с кнопкой «Пригласить» у каждого.", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Сбор в подземелье: новая кнопка услуг под мини-картой включает и выключает его.", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "Исправлено (стандартный облик): изображения ролей были обрезаны не по центру.", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Исправлено: щелчок правой кнопкой по способности питомца вроде «Рыка» на панелях для переключения автоприменения блокировался.", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Исправлено: продажа предметов торговцу правой кнопкой мыши могла блокироваться на весь сеанс.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
 	["open or close this window"] = "открыть или закрыть это окно", -- draft

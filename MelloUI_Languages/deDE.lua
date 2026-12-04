@@ -2518,6 +2518,8 @@ Lang:Add("deDE", {
 	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Dungeon-Ruf: Wer ruft, bekommt eine Liste aller, die beigetreten sind, mit je einem Einladen-Knopf.", -- draft
 	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Dungeon-Ruf: Ein neuer Dienste-Knopf unter der Minikarte schaltet ihn aus und ein.", -- draft
 	["Fixed (Default skin): the role pictures were cut off-centre."] = "Behoben (Standard-Skin): Die Rollenbilder waren nicht mittig ausgeschnitten.", -- draft
+	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Behoben: Ein Rechtsklick auf eine Begleiterfähigkeit wie Knurren in deinen Leisten, um das automatische Zaubern umzuschalten, wurde blockiert.", -- draft
+	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Behoben: Das Verkaufen von Gegenständen per Rechtsklick beim Händler konnte für eine ganze Sitzung blockiert werden.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",
 	["open or close this window"] = "dieses Fenster öffnen oder schließen",

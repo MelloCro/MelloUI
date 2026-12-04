@@ -652,7 +652,7 @@ end
 -- (2.1.114, players' ask: with the pet bar off they keep Growl, Blood Pact and the like on their own bars) a pet's
 -- ability on an action bar: the game's autocast sparkle on it -- the corners while the ability can cast by itself,
 -- the turning shine while that is on -- as the game's own action buttons show it (ActionButton.lua's UpdateFlash) and
--- as the pet bar does; a right click switches it (PRE_CLICK and PostClick). The overlay is our own button's part
+-- as the pet bar does; a right click switches it (PRE_CLICK, B.UpdateAutoCast's line). The overlay is our own button's part
 -- (ActionButtonTemplate's AutoCastOverlay), its two methods touch nothing but itself.
 -- The attribute "mellonoauto" is what the click's secure half goes by: the pet spell held here that is KNOWN to
 -- have no autocast (a voidwalker's Sacrifice, a succubus' Seduction), whose right click casts as on the game's bars.
@@ -673,6 +673,27 @@ local function PetSpell(action)
 end
 A.PetSpell = PetSpell
 
+-- (2.1.116; a player's blocked-action report, 2026-12-03: Growl on a bar, "forbidden" with each right click) the
+-- switch is the game's own pet command run by the button's secure half: C_ActionBar.ToggleAutoCastPetAction is the
+-- game's alone (forbidden to addon code even out of a fight), /petautocasttoggle is a secure command. The command line
+-- for the ability in the slot is written here, out of a fight, beside the spell it is for ("mellopetid"); the secure
+-- half sends a right click there (the button "mellopetauto": a macro) only while the slot still holds that spell
+local PET_AUTO = "/petautocasttoggle "
+
+local function PetAutoLine(id)
+	local api = rawget(_G, "C_Spell")
+	local fn = type(api) == "table" and api.GetSpellName
+	if not fn then
+		return nil
+	end
+	local ok, name = pcall(fn, id)
+	name = ok and Plain(name) or nil
+	if type(name) ~= "string" or name == "" or name:find("[%[%];\n]") then
+		return nil   -- (a name the command's options would misread: no switch rather than a wrong one)
+	end
+	return PET_AUTO .. name
+end
+
 function B.UpdateAutoCast(self)
 	local action = self.hasAction and self.action or nil
 	local can = action and Ask("IsAutoCastPetAction", action) and true or false
@@ -684,32 +705,25 @@ function B.UpdateAutoCast(self)
 	if not self.clicks or InCombatLockdown() then
 		return
 	end
-	local none
+	local none, id, line
 	if action and not can and PetOut() then
 		none = PetSpell(action)
+	end
+	if can then
+		id = PetSpell(action)
+		line = id and PetAutoLine(id) or nil
+		id = line and id or nil
 	end
 	if self:GetAttribute("mellonoauto") ~= none then
 		self:SetAttribute("mellonoauto", none)
 	end
-end
-
--- a right click's release on a pet's ability: its autocast switched. By the secure half's own rule (PRE_CLICK), so
--- the click that cast nothing is the one that switches, and no other
-local function ToggleAutoCast(self)
-	local action = self.action
-	if not (action and Ask("IsAutoCastPetAction", action)) then
-		return
+	if self:GetAttribute("mellopetid") ~= id then
+		self:SetAttribute("mellopetid", id)
 	end
-	local id = PetSpell(action)
-	if not id or self:GetAttribute("mellonoauto") == id then
-		return
-	end
-	local toggle = Api("ToggleAutoCastPetAction")
-	if toggle then
-		pcall(toggle, action)
+	if self:GetAttribute("*macrotext-mellopetauto") ~= line then
+		self:SetAttribute("*macrotext-mellopetauto", line)
 	end
 end
-A.ToggleAutoCast = ToggleAutoCast
 
 -- the key's text (the game's binding of the button's command, or a click binding on ours)
 function B.UpdateHotkeys(self)
@@ -849,8 +863,6 @@ end, "script")
 local PostClick = Shared("OnClick after an action button of ours", function(self, button, down)
 	if button == "Keybind" then
 		self:SetButtonState(down and "PUSHED" or "NORMAL")
-	elseif button == "RightButton" and not down and self.clicks then
-		ToggleAutoCast(self)   -- (2.1.114; the sparkle follows with the game's PET_BAR_UPDATE)
 	end
 	self:UpdateState()
 	if FLY.Refresh then
@@ -869,9 +881,10 @@ end, "script")
 -- where the game's opens (above a horizontal bar, left of an upright one, popupOffset over the button, at its scale).
 -- The click itself goes no further: the game's flyout is never opened from a button of ours
 -- (2.1.114) a right click on a pet's ability (the slot's "spell" of the kind "pet") casts nothing, press and release:
--- its release switches the ability's autocast (PostClick's ToggleAutoCast), as the game's own action buttons and the
--- pet bar take a right click. An ability known to have no autocast (the button's "mellonoauto", B.UpdateAutoCast)
--- casts as every other click does
+-- it switches the ability's autocast, as the game's own action buttons and the pet bar take a right click; (2.1.116)
+-- by the button "mellopetauto", the game's /petautocasttoggle for the spell the slot holds (B.UpdateAutoCast), which
+-- the secure click runs once, at the release the button acts on. A slot changed in a fight, its line not written yet,
+-- switches nothing. An ability known to have no autocast (the button's "mellonoauto") casts as every other click does
 local PRE_CLICK = [[
 	local page = self:GetAttribute("actionpage")
 	local kind, id, sub
@@ -879,6 +892,9 @@ local PRE_CLICK = [[
 		kind, id, sub = GetActionInfo(self:GetID() + (page - 1) * 12)
 	end
 	if button == "RightButton" and kind == "spell" and sub == "pet" and self:GetAttribute("mellonoauto") ~= id then
+		if self:GetAttribute("mellopetid") == id then
+			return "mellopetauto"
+		end
 		return false
 	end
 	if kind == "flyout" then
@@ -1043,6 +1059,8 @@ local function NewButton(bar, n, i, page)
 	btn.commandName = Field(game, "commandName") or (COMMAND[n] .. i)
 	btn.bindingAction = btn.commandName
 	btn:SetAttribute("type", "action")
+	-- (2.1.116: a pet ability's right click, PRE_CLICK; "*": with a modifier held too, as the game's bars switch it)
+	btn:SetAttribute("*type-mellopetauto", "macro")
 	btn:SetAttribute("typerelease", "actionrelease")
 	btn:SetAttribute("checkselfcast", true)
 	btn:SetAttribute("checkfocuscast", true)

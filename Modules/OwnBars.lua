@@ -1539,8 +1539,18 @@ function BM:IsBarUserExpanded()
 	return self.expandBar
 end
 
+-- (2.1.116) The arrow's click folds or opens our bar at once; the game's expandBagBar setting follows at the logout or
+-- /reload (B.OnEvent's PLAYER_LOGOUT, listened to from the first click on). Setting it fires the game's
+-- EXPAND_BAG_BAR_CHANGED inside the call (a synchronous event): set from this click, the game's own manager
+-- (MainMenuBarBagManager: its expandBar, its bag buttons, its bar's layout) ran in MelloUI's taint for the rest of the
+-- session -- the trap of Combined Bags (Modules/BagWindow.lua's SetCombined, a player's forbidden vendor sells). The
+-- game's own bar is put away while ours stands in, so it waits for the next load as the setting does.
 function BM:ToggleExpandBar()
-	SetCVar("expandBagBar", not GetCVarBool("expandBagBar"))
+	self:SetExpandBar(not self.expandBar)
+	if B.events and not B.saveAtLogout then
+		B.saveAtLogout = true
+		pcall(B.events.RegisterEvent, B.events, "PLAYER_LOGOUT")
+	end
 end
 
 local function ExpandAgain()
@@ -2310,6 +2320,14 @@ local function BuildBags()
 end
 
 B.OnEvent = Shared("Own Bars: the bag bar's expand state", function(_, event, a1, a2)
+	if event == "PLAYER_LOGOUT" then
+		-- (2.1.116) the arrow's last pick into the game's setting, for the next load (BM:ToggleExpandBar: never in a
+		-- session); a change the game made itself meanwhile came here as its event, so the two agree then
+		if BM.expandBar ~= (GetCVarBool("expandBagBar") and true or false) then
+			SetCVar("expandBagBar", BM.expandBar)
+		end
+		return
+	end
 	if not OB.standing.bags then
 		return
 	end
