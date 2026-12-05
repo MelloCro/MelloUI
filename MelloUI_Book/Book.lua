@@ -63,9 +63,11 @@ Book.TOGGLES.currency = "MelloUIBookCurrency"
 -- (2.1.116, the Spellbook window: its key, and the pet book key on its Pet chapter, "page:chapter")
 Book.TOGGLES.spellbook = "MelloUIBookSpellbook"
 Book.TOGGLES["spellbook:pet"] = "MelloUIBookPetbook"
+-- (2.1.116, the Talents window: its key, BookTalents.lua)
+Book.TOGGLES.talents = "MelloUIBookTalents"
 -- the book's windows: a bookmark each along the top, its own ribbons down the side (its pages: page.window, the
 -- Character window's by default), the page it opens on first
-Book.WINDOWS = { character = "character", spellbook = "spellbook" }
+Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents" }
 Book.last = {}   -- [window] = the page of it last shown (a bookmark turns back to it)
 
 local function Tr(s)
@@ -360,6 +362,68 @@ function Book.Button(parent, rect, label, onClick, title, line, rel)
 	Perf.SetScript(b, "OnDisable", ButtonLook)
 	ButtonLook(b)
 	return b
+end
+
+-- the search field on a page's painted search plate (the Spellbook's, the Talents'): rect the plate (picture px), the
+-- magnifier at its left, `hint` while it is empty and not typed in; onSearch(box) a quarter second after the typing
+-- stops, on Enter, and on Escape (the text cleared first)
+local function Search_Now(box)
+	box.soon = nil
+	box.onSearch(box)
+end
+
+local function Search_OnTextChanged(self, user)
+	self.hint:SetShown(self:GetText() == "" and not self:HasFocus())
+	if user and not self.soon then
+		self.soon = true
+		C_Timer.After(0.25, self.later)
+	end
+end
+
+local function Search_OnFocusGained(self)
+	self.hint:Hide()
+end
+
+local function Search_OnFocusLost(self)
+	self.hint:SetShown(self:GetText() == "")
+end
+
+local function Search_OnEnterPressed(self)
+	self:ClearFocus()
+	Search_Now(self)
+end
+
+local function Search_OnEscapePressed(self)
+	self:SetText("")
+	self:ClearFocus()
+	Search_Now(self)
+end
+
+function Book.SearchBox(holder, r, hint, onSearch)
+	local box = CreateFrame("EditBox", nil, holder)
+	Book.Rect(box, r[1] + 46, r[2] + 4, r[3] - 22, r[4] - 4)
+	box:SetFrameLevel(holder:GetFrameLevel() + 20)
+	box:SetFontObject(W.FontObject("GameFontHighlight"))
+	box:SetAutoFocus(false)
+	box:SetMaxLetters(40)
+	box.icon = holder:CreateTexture(nil, "OVERLAY")
+	box.icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+	local cy = (r[2] + r[4]) / 2
+	Book.Rect(box.icon, r[1] + 20, cy - 10, r[1] + 40, cy + 10)
+	box.icon:SetVertexColor(0.8, 0.8, 0.8)
+	box.hint = W.Text(box, "GameFontHighlight", nil, "mutedText")
+	box.hint:SetPoint("LEFT", 0, 0)
+	box.hint:SetText(hint)
+	box.onSearch = onSearch
+	box.later = function()
+		Search_Now(box)
+	end
+	Perf.SetScript(box, "OnTextChanged", Search_OnTextChanged)
+	Perf.SetScript(box, "OnEditFocusGained", Search_OnFocusGained)
+	Perf.SetScript(box, "OnEditFocusLost", Search_OnFocusLost)
+	Perf.SetScript(box, "OnEnterPressed", Search_OnEnterPressed)
+	Perf.SetScript(box, "OnEscapePressed", Search_OnEscapePressed)
+	return box
 end
 
 -- a list's scroll knob in its painted groove (the brass knob as a slider's thumb), every list of the book's: the
@@ -812,7 +876,8 @@ local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLECHARACTER4", "CLICK " .. Book.TOGGLES.pvp .. ":LeftButton" },
 	{ "TOGGLECURRENCY", "CLICK " .. Book.TOGGLES.currency .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE },
 	{ "TOGGLESPELLBOOK", "CLICK " .. Book.TOGGLES.spellbook .. ":LeftButton" },
-	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" } })
+	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" },
+	{ "TOGGLETALENTS", "CLICK " .. Book.TOGGLES.talents .. ":LeftButton" } })
 Book.keys = keys
 local cover
 
@@ -900,6 +965,30 @@ local function SpellCoverTip(self)
 end
 local spellCover
 
+-- (2.1.116) the Talents micro button: the book's Talents window; before the first talent point the game's button is
+-- disabled and its click does nothing (its tooltip says when talents come), so does the cover's
+local function TalentMicroClick()
+	local page = Book.Pages.talents
+	if page and page.KeyDead and page.KeyDead() then
+		return
+	end
+	Book.Toggle("talents")
+end
+
+local function TalentCoverTip(self)
+	local button = rawget(_G, "TalentMicroButton")
+	local page = Book.Pages.talents
+	if button and button.disabledTooltip and page and page.KeyDead and page.KeyDead() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(Name("TALENTS_BUTTON", "Talents"))
+		Book.TipLine(button.disabledTooltip, "RED_FONT_COLOR")
+		GameTooltip:Show()
+		return
+	end
+	MicroTip(self, Name("TALENTS_BUTTON", "Talents"), "TOGGLETALENTS")
+end
+local talentCover
+
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
 	local on = Book.Active()
@@ -925,6 +1014,14 @@ function Book.Follow()
 	end
 	if spellCover then
 		spellCover:SetShown(on)
+	end
+	local talentButton = rawget(_G, "TalentMicroButton")
+	if on and talentButton and Book.Pages.talents and not talentCover then
+		talentCover = MelloUI.Keys.Cover(talentButton, { onClick = TalentMicroClick, onEnter = TalentCoverTip })
+		Book.Fight.Micro(talentCover, TalentCoverTip, "talents")
+	end
+	if talentCover then
+		talentCover:SetShown(on)
 	end
 	if not on then
 		Book.Hide()
@@ -974,28 +1071,46 @@ end
 -- (2.1.116) the game's own code opening its Spellbook (PlayerSpellsUtil: the Trainer's "open spellbook", Settings'
 -- Assisted Combat button, another addon's call; its keys and micro button are the book's already): the book in its
 -- place on its Spellbook window, out of a fight, as GameOpened does for the Character window. The game's window that
--- holds the Spellbook also holds Talents: only its Spellbook shown counts
+-- holds the Spellbook also holds Talents (BookTalents.lua, its Talents window): the tab it shows counts. Another
+-- player's talents (inspect) and a talent build's link stay the game's window (its IsInspecting)
+local function SpellsPage(game)
+	local book, talents = game.SpellBookFrame, game.TalentsFrame
+	if book and book:IsShown() then
+		return "spellbook"
+	end
+	if talents and talents:IsShown() then
+		local ok, inspecting = pcall(game.IsInspecting or error, game)
+		return (ok and not inspecting) and "talents" or nil
+	end
+	return nil
+end
+Book.SpellsPage = SpellsPage   -- (BookPad.lua: the page the book covers the game's window on)
+
 local function SpellbookOpened()
-	if Book.dooring or not Book.standing or InCombatLockdown() or MelloUI.Safe.GamepadUI() or not Book.Pages.spellbook then
+	if Book.dooring or not Book.standing or InCombatLockdown() or MelloUI.Safe.GamepadUI() then
 		return
 	end
 	local game = rawget(_G, "PlayerSpellsFrame")
-	local book = game and game.SpellBookFrame
-	if not (game and game:IsShown() and book and book:IsShown()) then
+	if not (game and game:IsShown()) then
+		return
+	end
+	local key = SpellsPage(game)
+	if not (key and Book.Pages[key]) then
 		return
 	end
 	HideUIPanel(game)
 	if Book.frame and Book.frame:IsShown() then
-		Book.SetPage("spellbook")
+		Book.SetPage(key)
 		Book.Raise()
 		Book.LaySecure()
 	else
-		Book.Show("spellbook")
+		Book.Show(key)
 	end
 end
 
 local SPELL_OPENERS = { "ToggleSpellBookFrame", "OpenToSpellBookTab", "OpenToSpellBookTabAtSpell",
-	"OpenToSpellBookTabAtCategory", "TogglePlayerSpellsFrame" }
+	"OpenToSpellBookTabAtCategory", "TogglePlayerSpellsFrame", "OpenToClassTalentsTab", "ToggleClassTalentFrame",
+	"ToggleClassTalentOrSpecFrame" }
 
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",

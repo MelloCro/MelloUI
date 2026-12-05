@@ -185,7 +185,7 @@ local CHANGELOG = {
 		"Character book: right-click a trinket in it to use it, in a fight too; click a piece to enchant it.",
 		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
 		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
-		"New (Oldschool): the Spellbook is a book: General spells on the left page, the line you pick with a ribbon on the right, each page's name carved in. It casts and turns in a fight too.",
+		"New (Oldschool): the Spellbook is a book (General spells left, the line you pick right, casting in a fight), and so are Talents: your trees summed up left, the one you pick right.",
 		"New (Oldschool): the minimap matches the books: square in a chart frame, the Services buttons on a rail under it.",
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
 		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",

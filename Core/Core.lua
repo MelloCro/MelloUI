@@ -1750,6 +1750,9 @@ end
 --                       (the Rare Alert: a rare spotted, on the Master channel)
 --     each look's own:  "dungeon_call" (2.1.116: a Dungeon Call arriving; Modern's
 --                       file, Oldschool's, the game's kit under the Default skin)
+--     the talents':     "talent_spend", "talent_refund", "talent_apply",
+--                       "talent_done", "talent_spec" (2.1.116: the book's
+--                       Talents page, the game's own kits)
 -- Every MelloUI window plays its UI sounds through here, never PlaySound
 -- itself (audit, 2026-09-24: Dynamic UI, Voice Over, the Quest List and the
 -- mover each called it directly; Tools/lint/check_panels.py holds it).
@@ -1807,6 +1810,13 @@ do
 		-- heard in game 2026-12-04), on the Master channel so it is heard
 		dungeon_call   = { file = "SFX\\Modern_DungeonCall.ogg", oldschool = "SFX\\DungeonCall.ogg",
 			kit = "PVP_THROUGH_QUEUE", alt = "RAID_WARNING", channel = "Master", skinned = true },
+		-- (2.1.116) the book's Talents page (MelloUI_Book): the game's own talent sounds, as its talent window plays
+		-- them (a rank learned, one taken back, Apply Changes, the change done, another spec activated)
+		talent_spend   = { kit = "UI_CLASS_TALENT_NODE_SPEND", alt = "IG_MAINMENU_OPTION_CHECKBOX_ON" },
+		talent_refund  = { kit = "UI_CLASS_TALENT_NODE_REFUND", alt = "IG_MAINMENU_OPTION_CHECKBOX_OFF" },
+		talent_apply   = { kit = "UI_CLASS_TALENT_APPLY_CHANGES", alt = "IG_MAINMENU_OPTION" },
+		talent_done    = { kit = "UI_CLASS_TALENT_APPLY_COMPLETE", alt = "IG_MAINMENU_OPTION" },
+		talent_spec    = { kit = "UI_CLASS_TALENT_SPEC_ACTIVATE", alt = "IG_MAINMENU_OPTION" },
 	}
 	for _, sound in pairs(SOUNDS) do
 		if sound.file then

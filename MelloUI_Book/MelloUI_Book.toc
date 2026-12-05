@@ -21,4 +21,5 @@ BookPvP.lua
 BookCurrency.lua
 BookStatistics.lua
 BookSpells.lua
+BookTalents.lua
 BookPad.lua

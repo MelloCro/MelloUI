@@ -1207,6 +1207,9 @@ local function MakeRibbon(holder, i)
 	return r
 end
 
+-- the pieces the Talents page shares (BookTalents.lua: the same spread, its ribbons, slots and carvings)
+Page.Shared = { Art = Art, InFrame = InFrame, Ribbon = MakeRibbon, L = L, CARVINGS = L.CARVINGS }
+
 --------------------------------------------------------------------------------
 -- the pages drawn (plain code: after the driver turned them, in a fight too)
 --------------------------------------------------------------------------------
@@ -1896,7 +1899,6 @@ end
 -- the search: the typed text runs the game's full search as it changes (its preview list comes later), its results on
 -- the right page; empty, the picked line back; in a fight it waits for the fight's end
 local function SearchNow()
-	P.searchSoon = nil
 	local text = Txt(P.search:GetText()) or ""
 	text = text:match("^%s*(.-)%s*$")
 	local want = text ~= "" and text or nil
@@ -1912,47 +1914,9 @@ local function SearchNow()
 	Page.Update()
 end
 
-local function Search_OnTextChanged(self, user)
-	self.hint:SetShown(self:GetText() == "" and not self:HasFocus())
-	if user and not P.searchSoon then
-		P.searchSoon = true
-		C_Timer.After(0.25, SearchNow)
-	end
-end
-
+-- (the field itself the book's, shared with the Talents page: Book.SearchBox)
 local function MakeSearch(holder)
-	local r = L.SEARCH
-	local box = CreateFrame("EditBox", nil, holder)
-	Book.Rect(box, r[1] + 46, r[2] + 4, r[3] - 22, r[4] - 4)
-	box:SetFrameLevel(holder:GetFrameLevel() + 20)
-	box:SetFontObject(W.FontObject("GameFontHighlight"))
-	box:SetAutoFocus(false)
-	box:SetMaxLetters(40)
-	box.icon = Texture(holder, "OVERLAY")
-	box.icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
-	local cy = (r[2] + r[4]) / 2
-	Book.Rect(box.icon, r[1] + 20, cy - 10, r[1] + 40, cy + 10)
-	box.icon:SetVertexColor(0.8, 0.8, 0.8)
-	box.hint = W.Text(box, "GameFontHighlight", nil, "mutedText")
-	box.hint:SetPoint("LEFT", 0, 0)
-	box.hint:SetText(G("SPELLBOOK_SEARCH_INSTRUCTIONS", "Search"))
-	Perf.SetScript(box, "OnTextChanged", Search_OnTextChanged)
-	Perf.SetScript(box, "OnEditFocusGained", function(self)
-		self.hint:Hide()
-	end)
-	Perf.SetScript(box, "OnEditFocusLost", function(self)
-		self.hint:SetShown(self:GetText() == "")
-	end)
-	Perf.SetScript(box, "OnEnterPressed", function(self)
-		self:ClearFocus()
-		SearchNow()
-	end)
-	Perf.SetScript(box, "OnEscapePressed", function(self)
-		self:SetText("")
-		self:ClearFocus()
-		SearchNow()
-	end)
-	return box
+	return Book.SearchBox(holder, L.SEARCH, G("SPELLBOOK_SEARCH_INSTRUCTIONS", "Search"), SearchNow)
 end
 
 -- a ribbon pressed while searching (the driver's "ribbon", or the pet book key): the search cleared, the right page on

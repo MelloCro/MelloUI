@@ -274,9 +274,10 @@ local function PageFor(game)
 		end
 		return nil
 	elseif game == rawget(_G, "PlayerSpellsFrame") then
-		local spells = game.SpellBookFrame
-		if Book.Pages.spellbook and spells and spells:IsShown() then
-			return "spellbook"
+		-- (its Spellbook or its Talents: Book.lua's SpellsPage, inspecting another player left to the game's)
+		local key = Book.SpellsPage and Book.SpellsPage(game)
+		if key and Book.Pages[key] then
+			return key
 		end
 	end
 	return nil
