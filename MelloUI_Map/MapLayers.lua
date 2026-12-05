@@ -195,6 +195,7 @@ local TEXT = {
 	raids = "%d raids",
 	doors = "%d dungeons and raids",
 	spread = "Click: zoom in",
+	from = "Marked by %s",   -- (2.1.116: a HandyNotes plugin's door, the plugin's name)
 }
 
 --------------------------------------------------------------------------------
@@ -914,6 +915,19 @@ local function DungeonInfoOf(pin)
 	if not inst and J.Named and d.name then
 		inst = J.Named(d.name)
 	end
+	-- (2.1.116) a HandyNotes plugin's door: the first instance its words name (Blackrock Mountain's: Blackrock Depths)
+	for _, k in ipairs(not inst and d.keys or EMPTY) do
+		inst = J.Get(k)
+		if inst then
+			break
+		end
+	end
+	for _, n in ipairs(not inst and J.Named and d.names or EMPTY) do
+		inst = J.Named(n)
+		if inst then
+			break
+		end
+	end
 	return J, inst
 end
 
@@ -973,17 +987,24 @@ local function EntranceFill(tip, pin)
 	local d = pin.data
 	pcall(QL.MarkTip, tip, "entrance", { name = d.name, dungeonID = d.dungeonID or 0, raid = d.kind == 2,
 		source = d.source }, false)
+	local P = MelloUI.Look.TipPalette()
+	local gold, text = P.selectedTrim, P.text
+	-- (2.1.116) a HandyNotes plugin's door: its own words where they say more than the data's levels, and whose it is
+	if d.note then
+		tip:AddLine(d.note, text[1], text[2], text[3], true)
+	end
 	local _, inst = DungeonInfoOf(pin)
 	if inst then
-		local P = MelloUI.Look.TipPalette()
-		local gold, text = P.selectedTrim, P.text
-		local line = BossLine(inst)
+		local line = not d.many and BossLine(inst)
 		if line then
 			tip:AddLine(line, text[1], text[2], text[3], true)
 		end
 		tip:AddLine(ClickLine(inst), gold[1], gold[2], gold[3])
-		tip:Show()
 	end
+	if d.plugin then
+		tip:AddLine(W.Tr(TEXT.from):format(d.plugin), text[1], text[2], text[3], true)
+	end
+	tip:Show()
 end
 
 local function EntranceTip(pin)
@@ -993,13 +1014,17 @@ local function EntranceTip(pin)
 	local d = pin.data
 	local word = d.kind == 2 and TEXT.raid or TEXT.dungeon
 	local line = d.levels and W.Tr(TEXT.levels):format(word, LevelText(d.levels)) or W.Tr(word)
+	-- (2.1.116) a HandyNotes plugin's door: its own words, and whose mark it is
+	line = d.note and (line .. "\n" .. d.note) or line
+	local by = d.plugin and ("\n" .. W.Tr(TEXT.from):format(d.plugin)) or ""
 	local J, inst = DungeonInfoOf(pin)
 	if inst then
-		local bosses = BossLine(inst)
-		local name = (J and J.Shown) and J.Shown(inst) or d.name   -- (2.1.60: in the client's language)
-		return name, line .. (bosses and ("\n" .. bosses) or "") .. "\n" .. ClickLine(inst)
+		local bosses = not d.many and BossLine(inst)
+		-- (2.1.60: in the client's language; a door to several instances its own name)
+		local name = (not d.many and J and J.Shown) and J.Shown(inst) or d.name
+		return name, line .. (bosses and ("\n" .. bosses) or "") .. "\n" .. ClickLine(inst) .. by
 	end
-	return d.name, line
+	return d.name, line .. by
 end
 
 -- (1.2.0) a click on a door: its page in Dungeon Info (the map's column)
@@ -1013,10 +1038,26 @@ end
 
 local ENTRANCE = { Mark(T.ENTRANCE_MARK[1], nil, EntranceTip), Mark(T.ENTRANCE_MARK[2], nil, EntranceTip) }
 ENTRANCE[1].click, ENTRANCE[2].click = EntranceClick, EntranceClick
+
+-- (2.1.116) a HandyNotes plugin's door: the same mark, tooltip and click; a right click its plugin's own menu (hide
+-- the note, a waypoint), as its other notes on this map
+local function DoorClick(pin, button, anchor)
+	if button ~= "RightButton" then
+		EntranceClick(pin, button)
+		return
+	end
+	local AP, d = ns.AddonPins, pin.data
+	if AP and AP.NodeClickAt and anchor and not pin.members and type(d) == "table" and d.node then
+		AP.NodeClickAt(d.node, button, anchor)
+	end
+end
+local DOOR = { Mark(T.ENTRANCE_MARK[1], nil, EntranceTip), Mark(T.ENTRANCE_MARK[2], nil, EntranceTip) }
+DOOR[1].click, DOOR[2].click, DOOR[1].right, DOOR[2].right = DoorClick, DoorClick, true, true
+
 -- (with the Quest List: its own entrance tooltip, the quests done there with it)
-local function EntranceSpec(kind)
+local function EntranceSpec(kind, plugin)
 	local QL = rawget(MelloUI, "QuestList")
-	local spec = ENTRANCE[kind]
+	local spec = (plugin and DOOR or ENTRANCE)[kind]
 	if type(QL) == "table" and QL.MarkTip then
 		spec.fillTip = EntranceFill
 	end
@@ -1043,9 +1084,176 @@ local function DoorLaid(laid, row)
 	return false
 end
 
+-- (2.1.116) a place on a map in world yards: its continent, x, y (a plugin's door in two maps' notes -- the Stockade's
+-- in Stormwind City's and in Elwynn Forest's -- told as one by DoorLaid)
+local function DoorPlace(mapID, x, y)
+	if not (C_Map.GetWorldPosFromMapPos and CreateVector2D) then
+		return nil
+	end
+	local ok, cont, pos = pcall(C_Map.GetWorldPosFromMapPos, mapID, CreateVector2D(x, y))
+	local wx, wy = XY(ok and pos or nil)
+	cont = ok and Finite(cont) or nil
+	if not (cont and wx) then
+		return nil
+	end
+	return cont, wx, wy
+end
+
+-- (2.1.116) the quest data's key of a plugin's door to one instance: the area it names while the data has it, else the
+-- data's door of the same name ("Sunken Temple"), else 0 (its levels and quests unknown)
+local function DataID(data, key, name)
+	if not data then
+		return 0
+	end
+	if key and data.dungeonLevel and data.dungeonLevel[key] then
+		return key
+	end
+	local want = DoorKey(name)
+	for _, row in ipairs(data.entrances or EMPTY) do
+		if row[1] and row[1] ~= 0 and type(row[2]) == "string" and DoorKey(row[2]) == want then
+			return row[1]
+		end
+	end
+	return 0
+end
+
+-- (2.1.116) what a door is a door to, as strings to compare (added to `out`): its key ("id:717"), its name as doors are
+-- told apart ("name:stockade"), its Dungeon Info instance ("di:717": "Ahn'Qiraj Temple" and "Temple of Ahn'Qiraj" one)
+local function DoorIds(id, name, out)
+	out = out or {}
+	if id and id ~= 0 then
+		out[#out + 1] = "id:" .. id
+	end
+	if type(name) == "string" and name ~= "" then
+		out[#out + 1] = "name:" .. DoorKey(name)
+	end
+	local J = rawget(MelloUI, "DungeonInfo")
+	if type(J) == "table" and J.Get and J.Named then
+		local inst = (id and id ~= 0 and J.Get(id)) or (type(name) == "string" and name ~= "" and J.Named(name)) or nil
+		if type(inst) == "table" and inst.key then
+			out[#out + 1] = "di:" .. inst.key
+		end
+	end
+	return out
+end
+
+-- (2.1.116; the user, 2026-12-05: "Handynotes seems to have added their own dungeon entrance locations on the map, make
+-- sure that they are reskined and MelloUI own are hidden when people use HandyNotes", "and clicking on them on the map
+-- Opens the Dungeon Info") while a HandyNotes plugin shows doors (AddonPins.Doors) they are the map's, in MelloUI's
+-- marks with its tooltip and its click, at every zoom; MelloUI's own of the same doors step aside (GiveWay). Its words
+-- stay where they say more than the data's levels ("Back entrance", the wings); a door to several instances (Blackrock
+-- Mountain) opens the first it names. Answers what its doors name ([one of DoorIds] = { its doors' places }), false
+-- with none: MelloUI's own as before
+local function PluginDoors()
+	local AP = ns.AddonPins
+	local ids = {}
+	for _, p in ipairs(S.canvas.places) do
+		if p.kind == "zone" or p.kind == "city" then
+			ids[#ids + 1] = p.id
+		end
+	end
+	local list = AP and AP.Doors and AP.Doors(ids)
+	S.doorsFrom = (list and #list > 0) and "plugin" or "data"
+	if S.doorsFrom ~= "plugin" then
+		return false
+	end
+	local pins, data, laid, claims = S.pins, Data(), {}, {}
+	for _, d in ipairs(list) do
+		local key = DoorKey(d.name)
+		local cont, wx, wy = DoorPlace(d.map, d.x, d.y)
+		local row = { 0, d.name, cont, wx, wy }   -- (DoorLaid's: [3] the continent, [4] x, [5] y)
+		if not (cont and DoorLaid(laid[key], row)) then
+			local doors = laid[key] or {}
+			laid[key] = doors
+			doors[#doors + 1] = row
+			local single = #d.keys == 1
+			local id = single and DataID(data, d.keys[1], d.name) or 0
+			local lv = id ~= 0 and data and data.dungeonLevel and data.dungeonLevel[id] or nil
+			lv = lv and (lv[1] or 0) > 0 and lv or nil
+			-- (its levels are the data's, in their colours, where the data has them: the rest of its words kept)
+			local note = lv and d.note and d.note:gsub("^Levels %d+%-%d+%.?%s*", "") or d.note
+			note = note ~= "" and note or nil
+			local pin = pins:SetAt("entrances", "hn:" .. (#doors == 1 and d.name or (d.name .. "#" .. #doors)), d.map, d.x,
+				d.y, EntranceSpec(d.kind, true))
+			if pin then
+				pin.data = { name = d.name, kind = d.kind, levels = lv, dungeonID = id, source = "plugin", note = note,
+					many = not single, keys = d.keys, names = d.names, plugin = AP.PluginTitle(d.plugin),
+					node = { d.plugin, d.map, d.coord } }
+				-- (what it is a door to: every area and name its words give, and their Dungeon Info instances)
+				local named = DoorIds(nil, d.name)
+				for _, k in ipairs(d.keys) do
+					DoorIds(k, nil, named)
+				end
+				for _, n in ipairs(d.names) do
+					DoorIds(nil, n, named)
+				end
+				for _, i in ipairs(named) do
+					local at = claims[i] or {}
+					claims[i] = at
+					at[#at + 1] = row
+				end
+			end
+		end
+	end
+	return claims
+end
+
+-- (2.1.116; the user, 2026-12-05, of the doors only MelloUI marks: "Keep those doors") MelloUI's own doors give way to
+-- a plugin's: of each instance a plugin's doors name, as many of MelloUI's as the plugin has doors to it, the nearest to
+-- them first; the rest stay (Dire Maul's other wings, Gnomeregan's and Maraudon's second doors), and so do those of an
+-- instance no plugin door names (Naxxramas). `own`: MelloUI's laid doors { key, ids (DoorIds), cont, x, y }
+local function GiveWay(claims, own)
+	local groups = {}
+	for _, m in ipairs(own) do
+		local by
+		for _, i in ipairs(m.ids) do
+			for _, row in ipairs(claims[i] or EMPTY) do
+				by = by or {}
+				by[row] = true
+			end
+		end
+		if by then
+			-- (one instance a group: its Dungeon Info instance, else its name -- DoorIds' last)
+			local g = m.ids[#m.ids]
+			local group = groups[g] or { doors = {}, by = {} }
+			groups[g] = group
+			group.doors[#group.doors + 1] = m
+			for row in pairs(by) do
+				group.by[row] = true
+			end
+		end
+	end
+	for _, group in pairs(groups) do
+		local n = 0
+		for row in pairs(group.by) do
+			n = n + 1
+			for _, m in ipairs(group.doors) do
+				local far = math.huge
+				if m.cont and row[3] == m.cont then
+					local dx, dy = row[4] - m.x, row[5] - m.y
+					far = dx * dx + dy * dy
+				end
+				m.near = math.min(m.near or math.huge, far)
+			end
+		end
+		table.sort(group.doors, function(a, b)
+			if a.near ~= b.near then
+				return a.near < b.near
+			end
+			return a.key < b.key
+		end)
+		for i = 1, math.min(n, #group.doors) do
+			S.pins:Remove("entrances", group.doors[i].key)
+		end
+	end
+end
+
 local function Entrances()
 	local pins, data = S.pins, Data()
 	pins:Clear("entrances")
+	S.doorsStale = false
+	local claims = PluginDoors()
+	local own = {}   -- (with a plugin's doors: MelloUI's laid ones, for GiveWay)
 	local seen = {}
 	-- (a door only one side uses, the City of Dalaran's: yours; both while the side is unknown)
 	local mine = T.DATA_SIDE[Side()]
@@ -1060,10 +1268,14 @@ local function Entrances()
 				laid[#laid + 1] = row
 				local lv = data.dungeonLevel and data.dungeonLevel[id]
 				-- (the first door its name, each other "name#2" ...: its own pin; its name the dungeon's)
-				local pin = pins:Set("entrances", #laid == 1 and name or (name .. "#" .. #laid), wx, wy, EntranceSpec(kind))
+				local at = #laid == 1 and name or (name .. "#" .. #laid)
+				local pin = pins:Set("entrances", at, wx, wy, EntranceSpec(kind))
 				if pin then
 					pin.data = { name = name, kind = kind, levels = lv and (lv[1] or 0) > 0 and lv or nil, dungeonID = id,
 						source = "data" }
+					if claims then
+						own[#own + 1] = { key = at, ids = DoorIds(id, name), cont = row[3], x = row[4], y = row[5] }
+					end
 				end
 			end
 		end
@@ -1079,15 +1291,16 @@ local function Entrances()
 			local pin = pins:SetAt("entrances", name, l.mapID, l.x, l.y, EntranceSpec(kind))
 			if pin then
 				pin.data = { name = name, kind = kind, source = "learned" }
+				if claims then
+					local cont, x, y = DoorPlace(l.mapID, l.x, l.y)
+					own[#own + 1] = { key = name, ids = DoorIds(nil, name), cont = cont, x = x, y = y }
+				end
 			end
 		end
 	end
 	-- (the client's own entrances on each continent: the ones the data lacks)
 	local api = rawget(_G, "C_EncounterJournal")
-	if not (api and api.GetDungeonEntrancesForMap) then
-		return
-	end
-	for _, p in ipairs(S.canvas.places) do
+	for _, p in ipairs((api and api.GetDungeonEntrancesForMap) and S.canvas.places or EMPTY) do
 		if p.kind == "continent" or p.isle then
 			local ok, list = pcall(api.GetDungeonEntrancesForMap, p.id)
 			for _, e in ipairs(ok and type(list) == "table" and list or EMPTY) do
@@ -1099,10 +1312,17 @@ local function Entrances()
 					local pin = pins:SetAt("entrances", name, p.id, x, y, EntranceSpec(kind))
 					if pin then
 						pin.data = { name = name, kind = kind, source = "client" }
+						if claims then
+							local cont, wx, wy = DoorPlace(p.id, x, y)
+							own[#own + 1] = { key = name, ids = DoorIds(nil, name), cont = cont, x = wx, y = wy }
+						end
 					end
 				end
 			end
 		end
+	end
+	if claims then
+		GiveWay(claims, own)
 	end
 end
 
@@ -1260,6 +1480,8 @@ function Layers.Open()
 		Entrances()
 		Places()
 		CaveMouths()
+	elseif S.doorsStale then
+		Entrances()   -- (2.1.116: a HandyNotes plugin's doors changed while the map was closed)
 	end
 	if not S.spirits then
 		S.spirits = Spirits()   -- (2.1.92: until Questie's list is there, at each open)
@@ -1940,6 +2162,9 @@ function Layers.Tick(elapsed)
 		return
 	end
 	S.wait = T.EVERY
+	if S.doorsStale and S.built then
+		Entrances()   -- (2.1.116: a HandyNotes plugin's doors changed: laid again)
+	end
 	local mapID = PlayerMap()
 	if mapID then
 		Player(mapID)
@@ -1958,6 +2183,15 @@ end
 -- same rule as the world's; `seen` that canvas's own (the members it shows)
 function Layers.Group(pins, mapID, seen)
 	Group(mapID, pins, seen)
+end
+
+-- (2.1.116) HandyNotes laid its notes again (a plugin's door hidden, its group switched, a plugin on or off): the doors
+-- laid again at the next beat while the map shows, else at its next open; and whose doors the map shows
+function Layers.DoorsStale()
+	S.doorsStale = true
+end
+function Layers.DoorsFrom()
+	return S.doorsFrom
 end
 
 -- the window closed

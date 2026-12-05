@@ -1316,6 +1316,12 @@ function M:Search()
 	return Search
 end
 
+-- (2.1.116) whose dungeon and raid doors the map shows: "plugin" (a HandyNotes plugin's), "data" (MelloUI's own), nil
+-- until the map first opens (the Addons page's Who does what)
+function M:DoorsFrom()
+	return Layers.DoorsFrom()
+end
+
 -- (2.1.49) the Gamepad UI's cover of the game's map (MapGamepad.lua): the window's table, the map's width for a window
 -- of height h (its 3 : 2 kept, as the grip sizes it), the standard width (the player's grip size or the default), the
 -- pin under a canvas point -- its press (the pin's click, a pin of several spread) and its tooltip

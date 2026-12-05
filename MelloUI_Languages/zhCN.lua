@@ -2507,11 +2507,6 @@ Lang:Add("zhCN", {
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
-	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "地下城召集：发起者会得到一份所有加入者的名单，每人旁边都有一个邀请按钮。", -- draft
-	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "地下城召集：小地图下方新增一个服务按钮，用来开关它。", -- draft
-	["Fixed (Default skin): the role pictures were cut off-centre."] = "修复（默认外观）：职责图片裁切偏离中心。", -- draft
-	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "修复：在动作条上右键点击宠物技能（如低吼）切换自动施放时会被阻止。", -- draft
-	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "修复：在商人处右键出售物品可能在整个游戏会话中被阻止。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
 	["open or close this window"] = "打开或关闭此窗口", -- draft
@@ -2949,6 +2944,7 @@ Lang:Add("zhCN", {
 	["Its gathering nodes in MelloUI's icons"] = "它的采集点使用 MelloUI 的图标", -- draft
 	["its nodes"] = "它的采集点", -- draft
 	["Its notes on MelloUI's map."] = "它的标注显示在 MelloUI 的地图上。", -- draft
+	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "插件的地下城和团队副本入口（HandyNotes: WoW Forever 的）使用 MelloUI 的标记，点击打开地下城信息。插件标记了的入口，MelloUI 自己的标记会隐藏；只有 MelloUI 标记的入口保留。", -- draft
 	["Its notes on MelloUI's map"] = "它的标注显示在 MelloUI 地图上", -- draft
 	["its notes"] = "它的标注", -- draft
 	["The World Marker's arrow round your character, its wisp and the Level Up card's wisp center on the main screen it keeps for the game, not between your screens."] = "世界标记围绕角色的箭头、它的小精灵以及升级卡片的小精灵，都以它留给游戏的主屏幕为中心，而不是在两块屏幕之间。", -- draft
@@ -2993,6 +2989,9 @@ Lang:Add("zhCN", {
 	["Quest givers and objective marks on the maps"] = "地图上的任务给予者和目标标记", -- draft
 	["Flight masters on MelloUI's map"] = "MelloUI 地图上的飞行管理员", -- draft
 	["Questie's hidden while the Flight masters layer is on"] = "飞行管理员图层开启时 Questie 的图标隐藏", -- draft
+	["Dungeon and raid entrances on MelloUI's map"] = "MelloUI 地图上的地下城和团队副本入口", -- draft
+	["A HandyNotes plugin, in MelloUI's marks"] = "HandyNotes 插件，使用 MelloUI 的标记", -- draft
+	["MelloUI marks the doors the plugin doesn't"] = "插件没有标记的入口由 MelloUI 标记", -- draft
 	["Rare alerts"] = "稀有警报", -- draft
 	["MelloUI's Rare Alert steps aside"] = "MelloUI 的稀有警报让位", -- draft
 	["MelloUI's Rare Alert"] = "MelloUI 的稀有警报", -- draft
@@ -3174,6 +3173,7 @@ Lang:Add("zhCN", {
 	["Back a step"] = "后退一步", -- draft
 	-- MelloUI_Map/MapLayers.lua
 	["Cave entrance"] = "洞穴入口", -- draft
+	["Marked by %s"] = "标记来源：%s", -- draft
 	-- MelloUI_Map/MapBoats.lua
 	["%s (estimate)"] = "%s（估算）", -- draft
 	["Arrives in %s in about %s"] = "抵达%s，约 %s 后", -- draft
@@ -3609,6 +3609,8 @@ Lang:Add("zhCN", {
 -- stale: ["Draws the way to your map waypoint on the world map and the minimap, along roads you have walked before."] = "在世界地图和小地图上沿你走过的道路画出通往地图路径点的路线。", -- draft
 -- stale: ["Druid Forms on the player frame too: your other two powers in one row under the power bar, split in two, each with its number. The Personal Display shows them the same way."] = "德鲁伊形态现在也显示在玩家框体上：另外两种能量在能量条下方的一行里，分成两半，各带数值。个人显示也以同样方式显示。", -- draft
 -- stale: ["Druid Forms: buffs and debuffs anchored to the player frame hang under its row instead of covering it."] = "德鲁伊形态：锚定在玩家框体上的增益和减益效果显示在其能量条下方，不再遮住它。", -- draft
+-- stale: ["Dungeon Call: a new Services button under the minimap switches it off and on."] = "地下城召集：小地图下方新增一个服务按钮，用来开关它。", -- draft
+-- stale: ["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "地下城召集：发起者会得到一份所有加入者的名单，每人旁边都有一个邀请按钮。", -- draft
 -- stale: ["Dungeon Info counts the drops it sees fall, with chances; /dungeoninfo export lets you send yours in for everyone."] = "地下城信息统计看到的掉落及几率；/dungeoninfo export 可把你的数据分享给所有人。", -- draft
 -- stale: ["Dungeon Info: a Trash section on every dungeon, the rare drops of its other creatures with who drops them."] = "地下城信息：每个地下城增加“小怪”部分，列出其他生物的稀有掉落及掉落者。", -- draft
 -- stale: ["Dungeon Info: a new look, every dungeon's picture on its row and its pages, never stretched."] = "地下城信息：全新外观，每个地下城的图片显示在其行和页面上，绝不拉伸。", -- draft
@@ -3676,6 +3678,7 @@ Lang:Add("zhCN", {
 -- stale: ["Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies."] = "战斗历史：承受和死亡标签，“更多”里有吸收、打断、驱散、可避免伤害和对敌人的伤害。", -- draft
 -- stale: ["Fight History: click anyone for their spells, and see who died, to what, and what hit them."] = "战斗历史：点击任何人查看其法术，并查看谁死了、死于什么、受到了什么攻击。", -- draft
 -- stale: ["Fill texture for every bar whose own Bar Texture is Shared (each sits with its bars, on their own page). Custom files go into MelloUI\\Media\\Textures and are listed in Media\\CustomTextures.lua."] = "每个自身“条材质”为“共享”的条的填充材质（每项都和它的条在同一页面上）。自定义文件放进MelloUI\\Media\\Textures，并列在Media\\CustomTextures.lua中。", -- draft
+-- stale: ["Fixed (Default skin): the role pictures were cut off-centre."] = "修复（默认外观）：职责图片裁切偏离中心。", -- draft
 -- stale: ["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "修复（Oldschool）：姓名板的等级徽章会按姓名板设计器中的位置移动和缩放。", -- draft
 -- stale: ["Fixed (Oldschool): popups that ask you to type, such as renaming a hunter pet, show their text box again."] = "修复（Oldschool）：需要输入文字的弹窗（如给猎人宠物改名）重新显示输入框。", -- draft
 -- stale: ["Fixed a Lua error from the game's party frames at login (mask textures)."] = "修复了登录时游戏小队框体的一个 Lua 错误（遮罩纹理）。", -- draft
@@ -3706,6 +3709,8 @@ Lang:Add("zhCN", {
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "修复：小队、团队及其他单位框体现在会将死亡玩家和灵魂的生命条与能量条显示为空。", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "修复：MelloUI 地图上的任务发布者标记不再显示为拉伸的黄色色块。", -- draft
 -- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "修复：提醒、小部件和小地图下方的服务按钮以完整大小和自身形状高亮，团队框架的鼠标悬停光晕再次贴合框架。", -- draft
+-- stale: ["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "修复：在动作条上右键点击宠物技能（如低吼）切换自动施放时会被阻止。", -- draft
+-- stale: ["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "修复：在商人处右键出售物品可能在整个游戏会话中被阻止。", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "修复：背包窗口旁的行囊和材料包标签页重新显示图标。", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "修复：名称设置现在对精简聊天视图和密语窗口生效。", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "修复：引导步骤就在身边时的世界标记；任务列表中的职业任务；地下城信息的物品品质和重复首领。", -- draft
@@ -4506,6 +4511,7 @@ Lang:Add("zhCN", {
 -- stale: ["Titles, headers, dialog names, mail and book text, and the kit's title face on the painted plates; a Font Style puts it back to 100% (its faces bring their own correction). Not the Quest Tracker's title and section headers or Combat Text's notices: they have sizes of their own."] = "标题、题头、对话名字、邮件和书籍文字，以及手绘牌匾上套件的标题字体；字体风格会把它恢复到100%（它的字体自带校正）。不包括任务追踪器的标题和分区题头，也不包括战斗文字的通知：它们有自己的大小。", -- draft
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "鼠标提示：暗色背景新增边框选项：暗色、游戏自带、无，或 SharedMedia 边框。SharedMedia 背景可用于鼠标提示、聊天框以及小队和团队框体。", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "鼠标提示为公会、阵营、等级和任务目标着色。宏备份已移除：游戏会保存你的设置。", -- draft
+-- stale: ["Tooltips in the book's look: paper or stone in an iron frame, the name on a dark band, the health bar in its trough."] = "书本外观的鼠标提示：铁框中的纸张或石面，名字在深色横条上，生命条在其凹槽中。", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "鼠标提示：同时使用 Questie 和 Polestar 时，生物的任务目标不再显示两遍。以 Questie 的文字为准，MelloUI 自己的物品行也会让给 Questie。", -- draft
 -- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "银行和公会银行里的两个按钮。存入会把已勾选种类的每一组物品从背包移入，取出会把它自己勾选的种类移出。右键点击按钮来选择种类。", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "输入一个增益，或能提供增益的物品，例如卷轴、药剂或食物，让“你的增益效果”一并监视。任何等级都算。物品只在你带着时提醒，点击即可使用。", -- draft

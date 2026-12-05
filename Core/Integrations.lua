@@ -280,7 +280,9 @@ I.LIST = {
 	{ key = "HandyNotes", name = "HandyNotes", folders = { "HandyNotes" }, group = "map",
 	  url = "https://www.curseforge.com/wow/addons/handynotes",
 	  does = { "Its notes on MelloUI's map.",
-		"A plugin's rares wear MelloUI's rare seal, on the map and the minimap. While RareScanner shows its rares, they step aside." },
+		"A plugin's rares wear MelloUI's rare seal, on the map and the minimap. While RareScanner shows its rares, they step aside.",
+		-- (2.1.116; the user, 2026-12-05: MelloUI_Map/MapLayers.lua's PluginDoors)
+		"A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay." },
 	  short = "Its notes on MelloUI's map",
 	  links = { { "Map layers", map = true } },
 	  parts = { { "its notes", function()
@@ -769,6 +771,15 @@ function I.Jobs()
 		places and "HandyNotes: NPCs (Forever), in MelloUI's icons"
 			or (installed and "Questie's innkeepers and mailboxes" or "Not shown (HandyNotes: NPCs (Forever) adds them)"),
 		places and installed and "Questie's of the same kinds hidden on MelloUI's map" or nil }
+	-- (2.1.116) the doors: a HandyNotes plugin's while one shows them (MelloUI_Map/MapLayers.lua's PluginDoors)
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	local doors = type(Map) == "table" and type(Map.DoorsFrom) == "function" and Map:DoorsFrom() or nil
+	if doors == "plugin" then
+		rows[#rows + 1] = { "Dungeon and raid entrances on MelloUI's map", "A HandyNotes plugin, in MelloUI's marks",
+			"MelloUI marks the doors the plugin doesn't" }
+	else
+		rows[#rows + 1] = { "Dungeon and raid entrances on MelloUI's map", "MelloUI" }
+	end
 	if By("rare") == "Polestar" then
 		rows[#rows + 1] = { "Rare alerts", "Polestar", "MelloUI's Rare Alert steps aside" }
 	else

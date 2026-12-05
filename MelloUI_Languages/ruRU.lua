@@ -2507,11 +2507,6 @@ Lang:Add("ruRU", {
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
-	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Сбор в подземелье: тот, кто зовёт, получает один список всех присоединившихся с кнопкой «Пригласить» у каждого.", -- draft
-	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Сбор в подземелье: новая кнопка услуг под мини-картой включает и выключает его.", -- draft
-	["Fixed (Default skin): the role pictures were cut off-centre."] = "Исправлено (стандартный облик): изображения ролей были обрезаны не по центру.", -- draft
-	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Исправлено: щелчок правой кнопкой по способности питомца вроде «Рыка» на панелях для переключения автоприменения блокировался.", -- draft
-	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Исправлено: продажа предметов торговцу правой кнопкой мыши могла блокироваться на весь сеанс.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
 	["open or close this window"] = "открыть или закрыть это окно", -- draft
@@ -2949,6 +2944,7 @@ Lang:Add("ruRU", {
 	["Its gathering nodes in MelloUI's icons"] = "Его точки сбора в значках MelloUI", -- draft
 	["its nodes"] = "его точки", -- draft
 	["Its notes on MelloUI's map."] = "Его заметки на карте MelloUI.", -- draft
+	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Входы в подземелья и рейды из плагина (HandyNotes: WoW Forever) получают значки MelloUI, а щелчок открывает сведения о подземельях. Там, где плагин отмечает вход, собственный значок MelloUI скрывается; входы, которые отмечает только MelloUI, остаются.", -- draft
 	["Its notes on MelloUI's map"] = "Его заметки на карте MelloUI", -- draft
 	["its notes"] = "его заметки", -- draft
 	["The World Marker's arrow round your character, its wisp and the Level Up card's wisp center on the main screen it keeps for the game, not between your screens."] = "Стрелка мирового маркера вокруг персонажа, её огонёк и огонёк карточки уровня центрируются на главном экране, который он оставляет для игры, а не между вашими экранами.", -- draft
@@ -2993,6 +2989,9 @@ Lang:Add("ruRU", {
 	["Quest givers and objective marks on the maps"] = "Выдающие задания и отметки целей на картах", -- draft
 	["Flight masters on MelloUI's map"] = "Распорядители полётов на карте MelloUI", -- draft
 	["Questie's hidden while the Flight masters layer is on"] = "Значки Questie скрыты, пока включён слой распорядителей полётов", -- draft
+	["Dungeon and raid entrances on MelloUI's map"] = "Входы в подземелья и рейды на карте MelloUI", -- draft
+	["A HandyNotes plugin, in MelloUI's marks"] = "Плагин HandyNotes, со значками MelloUI", -- draft
+	["MelloUI marks the doors the plugin doesn't"] = "MelloUI отмечает входы, которых нет в плагине", -- draft
 	["Rare alerts"] = "Оповещения о редких", -- draft
 	["MelloUI's Rare Alert steps aside"] = "Оповещение о редких MelloUI уступает место", -- draft
 	["MelloUI's Rare Alert"] = "Оповещение о редких MelloUI", -- draft
@@ -3174,6 +3173,7 @@ Lang:Add("ruRU", {
 	["Back a step"] = "На шаг назад", -- draft
 	-- MelloUI_Map/MapLayers.lua
 	["Cave entrance"] = "Вход в пещеру", -- draft
+	["Marked by %s"] = "Отмечено: %s", -- draft
 	-- MelloUI_Map/MapBoats.lua
 	["%s (estimate)"] = "%s (примерно)", -- draft
 	["Arrives in %s in about %s"] = "Прибывает в %s примерно через %s", -- draft
@@ -3609,6 +3609,8 @@ Lang:Add("ruRU", {
 -- stale: ["Draws the way to your map waypoint on the world map and the minimap, along roads you have walked before."] = "Рисует путь к путевой точке на карте мира и мини-карте по дорогам, по которым вы уже ходили.", -- draft
 -- stale: ["Druid Forms on the player frame too: your other two powers in one row under the power bar, split in two, each with its number. The Personal Display shows them the same way."] = "Облики друида теперь и на рамке игрока: два других ресурса в одной строке под полосой ресурса, разделённой надвое, каждый со своим числом. Личный дисплей показывает их так же.", -- draft
 -- stale: ["Druid Forms: buffs and debuffs anchored to the player frame hang under its row instead of covering it."] = "Облики друида: баффы и дебаффы, привязанные к рамке игрока, висят под её полосой, а не закрывают её.", -- draft
+-- stale: ["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Сбор в подземелье: новая кнопка услуг под мини-картой включает и выключает его.", -- draft
+-- stale: ["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Сбор в подземелье: тот, кто зовёт, получает один список всех присоединившихся с кнопкой «Пригласить» у каждого.", -- draft
 -- stale: ["Dungeon Info counts the drops it sees fall, with chances; /dungeoninfo export lets you send yours in for everyone."] = "Сведения о подземельях считают выпадающую добычу с шансами; /dungeoninfo export позволяет отправить свою для всех.", -- draft
 -- stale: ["Dungeon Info: a Trash section on every dungeon, the rare drops of its other creatures with who drops them."] = "Сведения о подземельях: раздел «Мелочь» в каждом подземелье, редкая добыча прочих существ и кто её роняет.", -- draft
 -- stale: ["Dungeon Info: a new look, every dungeon's picture on its row and its pages, never stretched."] = "Сведения о подземельях: новый вид, картинка каждого подземелья в строке и на страницах, никогда не растянутая.", -- draft
@@ -3676,6 +3678,7 @@ Lang:Add("ruRU", {
 -- stale: ["Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies."] = "История боёв: вкладки Получено и Смерти, а в «Ещё» — поглощения, прерывания, рассеивания, избегаемый урон и урон по противникам.", -- draft
 -- stale: ["Fight History: click anyone for their spells, and see who died, to what, and what hit them."] = "История боёв: щёлкните любого, чтобы увидеть его заклинания, и кто погиб, от чего и что по нему попало.", -- draft
 -- stale: ["Fill texture for every bar whose own Bar Texture is Shared (each sits with its bars, on their own page). Custom files go into MelloUI\\Media\\Textures and are listed in Media\\CustomTextures.lua."] = "Текстура заливки каждой полосы, у которой собственная «Текстура полос» — «Общая» (каждая находится рядом со своими полосами, на их странице). Свои файлы кладите в MelloUI\\Media\\Textures и перечисляйте в Media\\CustomTextures.lua.", -- draft
+-- stale: ["Fixed (Default skin): the role pictures were cut off-centre."] = "Исправлено (стандартный облик): изображения ролей были обрезаны не по центру.", -- draft
 -- stale: ["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "Исправлено (Oldschool): значок уровня на индикаторе здоровья перемещается и меняет размер так, как его размещает конструктор индикаторов.", -- draft
 -- stale: ["Fixed (Oldschool): popups that ask you to type, such as renaming a hunter pet, show their text box again."] = "Исправлено (Oldschool): окна, где нужно ввести текст, например переименование питомца охотника, снова показывают поле ввода.", -- draft
 -- stale: ["Fixed a Lua error from the game's party frames at login (mask textures)."] = "Исправлена ошибка Lua рамок группы игры при входе (текстуры масок).", -- draft
@@ -3706,6 +3709,8 @@ Lang:Add("ruRU", {
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "Исправлено: рамки группы, рейда и другие рамки теперь показывают пустые полосы здоровья и ресурса у мёртвых игроков и духов.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "Исправлено: метки квестодателей на карте MelloUI больше не выглядят растянутыми жёлтыми пятнами.", -- draft
 -- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Исправлено: напоминания, виджеты и кнопки услуг под миникартой подсвечиваются в полный размер и своей формой, а подсветка рамок рейда при наведении снова совпадает с рамкой.", -- draft
+-- stale: ["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Исправлено: щелчок правой кнопкой по способности питомца вроде «Рыка» на панелях для переключения автоприменения блокировался.", -- draft
+-- stale: ["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Исправлено: продажа предметов торговцу правой кнопкой мыши могла блокироваться на весь сеанс.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "Исправлено: вкладки рюкзака и сумки для реагентов рядом с окном сумок снова показывают свои значки.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "Исправлено: настройка «Имена» теперь работает в минимальном виде чата и в окне шёпота.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "Исправлено: мировой маркер на шаге гида рядом с вами; классовые задания в списке заданий; качество предметов и повторяющиеся боссы в «Сведениях о подземельях».", -- draft
@@ -4506,6 +4511,7 @@ Lang:Add("ruRU", {
 -- stale: ["Titles, headers, dialog names, mail and book text, and the kit's title face on the painted plates; a Font Style puts it back to 100% (its faces bring their own correction). Not the Quest Tracker's title and section headers or Combat Text's notices: they have sizes of their own."] = "Заголовки, шапки, имена в диалогах, текст писем и книг и шрифт заголовков набора на рисованных табличках; стиль шрифтов возвращает его на 100% (его начертания несут свою поправку). Не заголовок и заголовки разделов отслеживания заданий и не оповещения «Текста боя»: у них свои размеры.", -- draft
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "Подсказка: выбор рамки для тёмного фона: тёмная, игровая, без рамки или рамка SharedMedia. Фоны SharedMedia работают для подсказок, чата и рамок группы и рейда.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "Подсказки окрашивают гильдии, фракции, уровни и цели заданий. Резервной копии макросов больше нет: игра сама хранит ваши настройки.", -- draft
+-- stale: ["Tooltips in the book's look: paper or stone in an iron frame, the name on a dark band, the health bar in its trough."] = "Подсказки в стиле книги: бумага или камень в железной рамке, имя на тёмной полосе, полоса здоровья в своём желобе.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "Подсказки: с Questie и Polestar цели задания у существа больше не показываются дважды. Остаются строки Questie, а собственная строка MelloUI на предмете тоже уступает Questie.", -- draft
 -- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Две кнопки в банке и гильдейском банке. «Положить» переносит все стопки отмеченных видов из сумок в банк, «Забрать» выносит свои отмеченные виды. Щёлкните кнопку правой кнопкой, чтобы выбрать её виды.", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "Введите положительный эффект или предмет, который его даёт, например свиток, эликсир или еду, и «Ваши положительные эффекты» будет следить и за ним. Учитывается любой ранг. О предмете напоминает, пока он есть в сумках, а щелчок использует его.", -- draft

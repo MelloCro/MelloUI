@@ -2514,11 +2514,6 @@ Lang:Add("deDE", {
 	["Addons"] = "Addons",
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Die Addons, mit denen MelloUI zusammenarbeitet: was es mit jedem macht und wo ihre Einstellungen sind.",
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Neu: Dungeon-Ruf. Deine Anmeldung im Dungeonbrowser ruft die anderen MelloUI-Spieler, die zum Dungeon passen; sie wählen eine Rolle und treten bei.", -- draft
-	["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Dungeon-Ruf: Wer ruft, bekommt eine Liste aller, die beigetreten sind, mit je einem Einladen-Knopf.", -- draft
-	["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Dungeon-Ruf: Ein neuer Dienste-Knopf unter der Minikarte schaltet ihn aus und ein.", -- draft
-	["Fixed (Default skin): the role pictures were cut off-centre."] = "Behoben (Standard-Skin): Die Rollenbilder waren nicht mittig ausgeschnitten.", -- draft
-	["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Behoben: Ein Rechtsklick auf eine Begleiterfähigkeit wie Knurren in deinen Leisten, um das automatische Zaubern umzuschalten, wurde blockiert.", -- draft
-	["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Behoben: Das Verkaufen von Gegenständen per Rechtsklick beim Händler konnte für eine ganze Sitzung blockiert werden.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",
 	["open or close this window"] = "dieses Fenster öffnen oder schließen",
@@ -2957,6 +2952,7 @@ Lang:Add("deDE", {
 	["Its gathering nodes in MelloUI's icons"] = "Seine Sammelpunkte in MelloUIs Symbolen", -- draft
 	["its nodes"] = "seine Sammelpunkte",
 	["Its notes on MelloUI's map."] = "Seine Notizen auf MelloUIs Karte.",
+	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Die Dungeon- und Schlachtzugseingänge eines Plugins (die von HandyNotes: WoW Forever) tragen MelloUIs Markierungen, und ein Klick öffnet die Dungeon-Info. Wo es einen Eingang markiert, tritt MelloUIs eigene Markierung davon zurück; die Eingänge, die nur MelloUI markiert, bleiben.", -- draft
 	["Its notes on MelloUI's map"] = "Seine Notizen auf MelloUIs Karte",
 	["its notes"] = "seine Notizen",
 	["The World Marker's arrow round your character, its wisp and the Level Up card's wisp center on the main screen it keeps for the game, not between your screens."] = "Der Pfeil der Weltmarkierung um deinen Charakter, ihr Irrlicht und das Irrlicht der Stufenaufstiegskarte richten sich auf den Hauptbildschirm aus, den es für das Spiel freihält, nicht zwischen deinen Bildschirmen.",
@@ -3001,6 +2997,9 @@ Lang:Add("deDE", {
 	["Quest givers and objective marks on the maps"] = "Questgeber und Zielmarkierungen auf den Karten",
 	["Flight masters on MelloUI's map"] = "Flugmeister auf MelloUIs Karte",
 	["Questie's hidden while the Flight masters layer is on"] = "Questies ausgeblendet, solange die Ebene Flugmeister an ist",
+	["Dungeon and raid entrances on MelloUI's map"] = "Dungeon- und Schlachtzugseingänge auf MelloUIs Karte", -- draft
+	["A HandyNotes plugin, in MelloUI's marks"] = "Ein HandyNotes-Plugin, in MelloUIs Markierungen", -- draft
+	["MelloUI marks the doors the plugin doesn't"] = "MelloUI markiert die Eingänge, die das Plugin nicht markiert", -- draft
 	["Rare alerts"] = "Seltenen-Alarme",
 	["MelloUI's Rare Alert steps aside"] = "MelloUIs Seltenen-Alarm tritt zurück",
 	["MelloUI's Rare Alert"] = "MelloUIs Seltenen-Alarm",
@@ -3625,6 +3624,7 @@ Lang:Add("deDE", {
 	["%d raids"] = "%d Schlachtzüge",
 	["%d dungeons and raids"] = "%d Dungeons und Schlachtzüge",
 	["Click: zoom in"] = "Klick: hineinzoomen",
+	["Marked by %s"] = "Markiert von %s", -- draft
 	-- MelloUI_Map/MapBoats.lua
 	["%s (estimate)"] = "%s (geschätzt)", -- draft
 	["Arrives in %s in about %s"] = "Ankunft in %s in etwa %s", -- draft
@@ -3801,13 +3801,14 @@ Lang:Add("deDE", {
 	["Darnassus"] = "Darnassus", -- draft
 	["Orgrimmar"] = "Orgrimmar", -- draft
 	["Thunder Bluff"] = "Donnerfels", -- draft
+	-- MelloUI_Book/Book.lua
+	["Guild"] = "Gilde",
 	-- MelloUI_Chat/ChatView.lua
 	["Say"] = "Sagen",
 	["Yell"] = "Schreien",
 	["Emote"] = "Emote",
 	["Raid Warning"] = "Schlachtzugswarnung",
 	["Instance"] = "Instanz",
-	["Guild"] = "Gilde",
 	["Officer"] = "Offizier",
 	["Says"] = "sagt",
 	["Yells"] = "schreit",
@@ -4191,8 +4192,18 @@ Lang:Add("deDE", {
 	-- kept: MelloUI_Route/Guides.lua
 	["The step before: RestedXP goes back to it while it is not done yet. A done one is only shown here, and RestedXP stays on its own step."] = "Der vorige Schritt: Ist er noch nicht erledigt, geht RestedXP zu ihm zurück. Ein erledigter wird hier nur angezeigt, und RestedXP bleibt auf seinem eigenen Schritt.", -- draft
 	["Shows the next step here, back up to RestedXP's own step."] = "Zeigt hier den nächsten Schritt, bis zurück zu RestedXPs eigenem Schritt.", -- draft
+	-- kept: MelloUI_Book/BookStats.lua
+	["%.1f%%"] = "%.1f%%",
 	-- kept: MelloUI_Chat/ChatView.lua
+	["Speak in say (/s )."] = "Sagen (/s ).",
+	["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
+	["Speak in raid (/ra )."] = "Im Schlachtzug sprechen (/ra ).",
+	["Speak in instance (/i )."] = "In der Instanz sprechen (/i ).",
+	["Speak in guild (/g )."] = "In der Gilde sprechen (/g ).",
+	["Speak in yell (/y )."] = "Schreien (/y ).",
 	["Whisper someone"] = "Jemandem zuflüstern",
+	["Speak in whisper someone (/w )."] = "Jemandem zuflüstern (/w ).",
+	["Speak in emote (/e )."] = "Emote (/e ).",
 	["The chat channels you are in, the ones you made with /join too: join, leave, invite."] = "Die Chatkanäle, in denen du bist, auch die mit /join erstellten: beitreten, verlassen, einladen.",
 	["Friends"] = "Freunde",
 	["Your friends list."] = "Deine Freundesliste.",
@@ -4201,7 +4212,6 @@ Lang:Add("deDE", {
 	["MelloUI's chat settings."] = "MelloUIs Chat-Einstellungen.",
 	["The game's combat log filter: what the Combat Log tab shows."] = "Der Kampflog-Filter des Spiels: was der Reiter Kampflog zeigt.",
 	-- kept: MelloUI_DungeonInfo/DungeonInfoPanel.lua
-	["%.1f%%"] = "%.1f%%",
 	["<0.1%"] = "<0,1%",
 	-- kept: MelloUI_VoiceOver/VoiceOver.lua
 	["Spoken's lines in MelloUI's Voice Over widget: the speaker's face, name and words, a ring as the line plays, and its buttons. Move it with Edit Layout."] = "Spokens Zeilen in MelloUIs Vertonungs-Widget: Gesicht, Name und Worte des Sprechers, ein Ring, während die Zeile läuft, und seine Knöpfe. Verschiebe es mit „Layout bearbeiten“.", -- draft
@@ -4509,6 +4519,8 @@ Lang:Add("deDE", {
 -- stale: ["Draws the way to your map waypoint on the world map and the minimap, along roads you have walked before."] = "Zeichnet den Weg zu deinem Wegpunkt auf der Weltkarte und der Minikarte, entlang der Straßen, die du schon gegangen bist.", -- draft
 -- stale: ["Druid Forms on the player frame too: your other two powers in one row under the power bar, split in two, each with its number. The Personal Display shows them the same way."] = "Druidengestalten jetzt auch am Spielerfenster: deine beiden anderen Ressourcen in einer Zeile unter der Ressourcenleiste, zweigeteilt, jede mit ihrer Zahl. Die Persönliche Anzeige zeigt sie genauso.", -- draft
 -- stale: ["Druid Forms: buffs and debuffs anchored to the player frame hang under its row instead of covering it."] = "Druidengestalten: Am Spielerrahmen verankerte Stärkungs- und Schwächungszauber hängen unter seiner Leiste, statt sie zu verdecken.", -- draft
+-- stale: ["Dungeon Call: a new Services button under the minimap switches it off and on."] = "Dungeon-Ruf: Ein neuer Dienste-Knopf unter der Minikarte schaltet ihn aus und ein.", -- draft
+-- stale: ["Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each."] = "Dungeon-Ruf: Wer ruft, bekommt eine Liste aller, die beigetreten sind, mit je einem Einladen-Knopf.", -- draft
 -- stale: ["Dungeon Info counts the drops it sees fall, with chances; /dungeoninfo export lets you send yours in for everyone."] = "Dungeon-Info zählt die Beute, die es fallen sieht, mit Chancen; /dungeoninfo export lässt dich deine für alle einsenden.", -- draft
 -- stale: ["Dungeon Info: a Trash section on every dungeon, the rare drops of its other creatures with who drops them."] = "Dungeon-Info: ein Abschnitt Trash in jedem Dungeon, die seltenen Beutestücke seiner anderen Kreaturen mit ihrem Fundort.", -- draft
 -- stale: ["Dungeon Info: a new look, every dungeon's picture on its row and its pages, never stretched."] = "Dungeon-Info: ein neues Aussehen, das Bild jedes Dungeons auf seiner Zeile und seinen Seiten, nie gestreckt.", -- draft
@@ -4576,6 +4588,7 @@ Lang:Add("deDE", {
 -- stale: ["Fight History: Taken and Deaths tabs, and More for absorbs, interrupts, dispels, avoidable damage and damage to enemies."] = "Kampfverlauf: Reiter Erlitten und Tode, und Mehr für Absorptionen, Unterbrechungen, Bannungen, vermeidbaren Schaden und Schaden an Gegnern.", -- draft
 -- stale: ["Fight History: click anyone for their spells, and see who died, to what, and what hit them."] = "Kampfverlauf: Klick auf jemanden für seine Zauber, und sieh, wer woran gestorben ist und was ihn getroffen hat.", -- draft
 -- stale: ["Fill texture for every bar whose own Bar Texture is Shared (each sits with its bars, on their own page). Custom files go into MelloUI\\Media\\Textures and are listed in Media\\CustomTextures.lua."] = "Die Füllung für jeden Balken, dessen eigene Balkentextur „Gemeinsam“ ist (jede steht bei ihren Balken, auf deren eigener Seite). Eigene Dateien kommen nach MelloUI\\Media\\Textures und werden in Media\\CustomTextures.lua aufgeführt.", -- draft
+-- stale: ["Fixed (Default skin): the role pictures were cut off-centre."] = "Behoben (Standard-Skin): Die Rollenbilder waren nicht mittig ausgeschnitten.", -- draft
 -- stale: ["Fixed (Oldschool): a nameplate's level badge moves and resizes as the Nameplate Designer places it."] = "Behoben (Oldschool): Das Stufenabzeichen einer Namensplakette bewegt und vergrößert sich so, wie der Namensplaketten-Designer es platziert.", -- draft
 -- stale: ["Fixed (Oldschool): popups that ask you to type, such as renaming a hunter pet, show their text box again."] = "Behoben (Oldschool): Popups, die eine Eingabe verlangen, etwa das Umbenennen eines Jägerbegleiters, zeigen ihr Textfeld wieder.", -- draft
 -- stale: ["Fixed a Lua error from the game's party frames at login (mask textures)."] = "Ein Lua-Fehler der Gruppenrahmen des Spiels beim Einloggen ist behoben (Maskentexturen).", -- draft
@@ -4609,6 +4622,8 @@ Lang:Add("deDE", {
 -- stale: ["Fixed: party, raid and other unit frames now show empty health and power bars for dead players and ghosts."] = "Behoben: Gruppen-, Schlachtzugs- und andere Einheitenfenster zeigen für tote Spieler und Geister jetzt leere Gesundheits- und Energieleisten.", -- draft
 -- stale: ["Fixed: quest givers' marks on MelloUI's map no longer show as stretched yellow blobs."] = "Behoben: Die Markierungen der Questgeber auf MelloUIs Karte erscheinen nicht mehr als verzerrte gelbe Flecken.", -- draft
 -- stale: ["Fixed: reminders, widgets and the service buttons under the minimap light up at their full size and in their own shape, and raid frame mouseover glows fit the frame again."] = "Behoben: Erinnerungen, Widgets und die Dienst-Knöpfe unter der Minikarte leuchten in voller Größe und in ihrer eigenen Form auf, und das Leuchten über Schlachtzugsfenstern passt wieder zum Fenster.", -- draft
+-- stale: ["Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked."] = "Behoben: Ein Rechtsklick auf eine Begleiterfähigkeit wie Knurren in deinen Leisten, um das automatische Zaubern umzuschalten, wurde blockiert.", -- draft
+-- stale: ["Fixed: selling items with a right-click at a vendor could be blocked for a whole session."] = "Behoben: Das Verkaufen von Gegenständen per Rechtsklick beim Händler konnte für eine ganze Sitzung blockiert werden.", -- draft
 -- stale: ["Fixed: the Backpack's and the Reagent Bag's tabs beside the bag window show their icons again."] = "Behoben: Die Reiter für Rucksack und Reagenzientasche neben dem Taschenfenster zeigen wieder ihre Symbole.", -- draft
 -- stale: ["Fixed: the Names setting now works in the Minimal chat view and the whisper window."] = "Behoben: Die Einstellung Namen wirkt jetzt in der minimalen Chatansicht und im Flüsterfenster.", -- draft
 -- stale: ["Fixed: the World Marker on a guide's step beside you; the Quest List's class quests; Dungeon Info's item quality and repeated bosses."] = "Behoben: die Weltmarkierung bei einem Leitfaden-Schritt direkt neben dir; die Klassenquests der Questliste; Gegenstandsqualität und wiederholte Bosse in Dungeon-Info.", -- draft
@@ -5165,14 +5180,6 @@ Lang:Add("deDE", {
 -- stale: ["Someone offers to resurrect you: the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "Jemand bietet an, dich wiederzubeleben: die Restzeit und Annehmen oder Ablehnen beim Darüberfahren. Das Popup des Spiels ist so lange durchsichtig und klickdurchlässig.", -- draft
 -- stale: ["Someone summons you: where to, the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "Jemand beschwört dich: wohin, die Restzeit und Annehmen oder Ablehnen beim Darüberfahren. Das Popup des Spiels ist so lange durchsichtig und klickdurchlässig.", -- draft
 -- stale: ["Space between the name / debuff row and the crowd-control icon."] = "Abstand zwischen dem Namen / der Schwächungszauberreihe und dem Kontrollverlust-Symbol.", -- draft
--- stale: ["Speak in emote (/e )."] = "Emote (/e ).",
--- stale: ["Speak in guild (/g )."] = "In der Gilde sprechen (/g ).",
--- stale: ["Speak in instance (/i )."] = "In der Instanz sprechen (/i ).",
--- stale: ["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
--- stale: ["Speak in raid (/ra )."] = "Im Schlachtzug sprechen (/ra ).",
--- stale: ["Speak in say (/s )."] = "Sagen (/s ).",
--- stale: ["Speak in whisper someone (/w )."] = "Jemandem zuflüstern (/w ).",
--- stale: ["Speak in yell (/y )."] = "Schreien (/y ).",
 -- stale: ["Spell groups for every class: one layout for all your characters; a spell you switch off is your class's own tweak."] = "Zaubergruppen für jede Klasse: ein Layout für alle deine Charaktere; ein Zauber, den du ausschaltest, gilt nur für deine Klasse.", -- draft
 -- stale: ["Split Stack: the mouse wheel changes the amount (Shift: ten at a time), and a ½ button halves the stack."] = "Stapel teilen: Das Mausrad ändert die Menge (Umschalt: zehn auf einmal), und ein ½-Knopf halbiert den Stapel.", -- draft
 -- stale: ["Spoken: MelloUI works with it. While it reads quests, MelloUI's Voice Over stays quiet."] = "Spoken: MelloUI arbeitet damit zusammen. Solange es Quests vorliest, schweigt MelloUIs Vertonung.", -- draft
@@ -5424,6 +5431,7 @@ Lang:Add("deDE", {
 -- stale: ["Titles, headers, dialog names, mail and book text, and the kit's title face on the painted plates; a Font Style puts it back to 100% (its faces bring their own correction). Not the Quest Tracker's title and section headers or Combat Text's notices: they have sizes of their own."] = "Titel, Überschriften, Dialognamen, Brief- und Buchtext sowie die Titelschrift des Kits auf den gemalten Schildern; ein Schriftstil setzt sie auf 100 % zurück (seine Schriften bringen ihre eigene Korrektur mit). Nicht die Titel- und Abschnittsüberschriften der Questverfolgung oder die Hinweise des Kampftexts: Sie haben eigene Größen.", -- draft
 -- stale: ["Tooltip: a Border choice for the Dark background: Dark, the game's own, none, or a SharedMedia border. SharedMedia backgrounds work for tooltips, the chat and party and raid frames."] = "Tooltip: eine Rahmen-Auswahl für den dunklen Hintergrund: Dunkel, der des Spiels, keiner oder ein SharedMedia-Rahmen. SharedMedia-Hintergründe gehen für Tooltips, den Chat und Gruppen- und Schlachtzugsfenster.", -- draft
 -- stale: ["Tooltips colour guilds, factions, levels and quest objectives. Macro Backup is gone: the game keeps your settings."] = "Tooltips färben Gilden, Fraktionen, Stufen und Questziele. Die Makro-Sicherung ist weg: Das Spiel behält deine Einstellungen.", -- draft
+-- stale: ["Tooltips in the book's look: paper or stone in an iron frame, the name on a dark band, the health bar in its trough."] = "Tooltips im Look des Buchs: Papier oder Stein in einem Eisenrahmen, der Name auf einem dunklen Band, der Gesundheitsbalken in seiner Rinne.", -- draft
 -- stale: ["Tooltips: with Questie and Polestar, a creature's quest objectives are no longer listed twice. Questie's lines are the ones, and MelloUI's own item line steps aside for Questie too."] = "Tooltips: Mit Questie und Polestar stehen die Questziele einer Kreatur nicht mehr doppelt da. Questies Zeilen gelten, und MelloUIs eigene Gegenstandszeile tritt auch für Questie zurück.", -- draft
 -- stale: ["Two buttons in the bank and the guild bank. Deposit moves every stack of the kinds you ticked from your bags in, Take Out moves its own ticked kinds out. Right-click a button to pick its kinds."] = "Zwei Buttons in der Bank und der Gildenbank. Einlagern bewegt jeden Stapel der angehakten Arten aus deinen Taschen hinein, Entnehmen bewegt seine eigenen angehakten Arten heraus. Rechtsklicke einen Button, um seine Arten auszuwählen.", -- draft
 -- stale: ["Type a buff, or an item that gives one such as a scroll, an elixir or food, for Your Buffs to watch too. Every rank counts. An item is reminded while you carry one, and a click uses it."] = "Gib einen Stärkungszauber ein oder einen Gegenstand, der einen gibt, etwa eine Schriftrolle, ein Elixier oder Essen. Deine Stärkungszauber achtet dann auch darauf. Jeder Rang zählt. An einen Gegenstand wirst du erinnert, solange du einen dabeihast, und ein Klick benutzt ihn.", -- draft

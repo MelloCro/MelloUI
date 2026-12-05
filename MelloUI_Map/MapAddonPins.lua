@@ -81,6 +81,9 @@ local T = {
 	SHOW_WORLD = 3,          -- HBD_PINS_WORLDMAP_SHOW_WORLD
 	DEPTH = 8,               -- parents walked up from a map this canvas does not have (a micro zone's, a cave's)
 	PICTURES = { "texture", "icon", "Texture", "Icon" },   -- (2.1.53) where an addon's icon frame keeps its picture
+	-- (2.1.116) a HandyNotes node at a dungeon's or a raid's door: its picture's atlas (lower case), 1 a dungeon, 2 a raid
+	-- (HandyNotes: WoW Forever's quest-type pictures; the client's own door atlases for any other plugin)
+	DOOR_ATLAS = { ["questlog-questtypeicon-dungeon"] = 1, ["questlog-questtypeicon-raid"] = 2, dungeon = 1, raid = 2 },
 }
 AddonPins.T = T
 
@@ -821,6 +824,12 @@ local function NodeAtlas(state, coord)
 end
 AddonPins.NodeAtlas = NodeAtlas
 
+-- (2.1.116) a node at a dungeon's or a raid's door, by its picture's atlas (T.DOOR_ATLAS): 1 a dungeon, 2 a raid, nil
+local function DoorKind(state, coord)
+	local atlas = NodeAtlas(state, coord)
+	return atlas and T.DOOR_ATLAS[atlas:lower()] or nil
+end
+
 -- (2.1.92) the map's Rares switch (Map.lua's SWITCHES, the HandyNotes group): the plugins' rares shown at all
 local function RaresOn()
 	local Map = MelloUI.modules and MelloUI.modules.Map
@@ -870,7 +879,8 @@ Sources[1] = function(id, add)
 						break
 					end
 					value, guard = coord, guard + 1
-					coord = Finite(coord)
+					-- (2.1.116) a door: the map's entrances' layer lays it (AddonPins.Doors), never here too
+					coord = not DoorKind(state, value) and Finite(coord) or nil
 					local rare = coord and RareNode(state, value)
 					local chest = coord and not rare and chestSeal and TreasureNode(state, value)
 					if coord and not (rare and rares) then
@@ -906,6 +916,95 @@ Sources[1] = function(id, add)
 			end
 		end
 	end
+end
+
+-- (2.1.116; the user, 2026-12-05: "Handynotes seems to have added their own dungeon entrance locations on the map, make
+-- sure that they are reskined and MelloUI own are hidden when people use HandyNotes", "and clicking on them on the map
+-- Opens the Dungeon Info") the plugins' doors (HandyNotes: WoW Forever's since its v6), one owner a kind: while a plugin
+-- shows any they are the map's doors, laid by MapLayers' Entrances in MelloUI's marks, its tooltip and its click
+-- (Dungeon Info), and MelloUI's own data's doors are left out. Every enabled plugin's door nodes on the maps `ids`:
+-- { kind, name, note (their {area:id:name} words read), keys (the area ids named, the label's first), names, map, x, y,
+-- plugin, coord } a door; nil while HandyNotes is not used (MapLayers lays MelloUI's own then, as with an empty list)
+local function Words(s, keys, names)
+	s = Text(s)
+	if not s then
+		return nil
+	end
+	return (s:gsub("{(%a+):(%d+):?([^}]*)}", function(kind, id, fallback)
+		local name
+		if kind == "area" then
+			local n = tonumber(id)
+			local ok, area = pcall(C_Map.GetAreaInfo, n)
+			name = ok and Text(area) or nil
+			name = name ~= "" and name or nil   -- (an area the client has no name for: the plugin's own word)
+			keys[#keys + 1] = n
+			names[#names + 1] = name or fallback
+			if name and fallback ~= "" and fallback ~= name then
+				names[#names + 1] = fallback
+			end
+		end
+		return name or fallback
+	end))
+end
+
+function AddonPins.Doors(ids)
+	local hn = Used("HandyNotes") and Ace("HandyNotes")
+	if not (hn and type(hn.plugins) == "table" and hn.db and hn.db.profile) then
+		return nil
+	end
+	local okE, on = pcall(hn.IsEnabled, hn)
+	if okE and not on then
+		return nil
+	end
+	local enabled = type(hn.db.profile.enabledPlugins) == "table" and hn.db.profile.enabledPlugins or {}
+	local Town = ns.TownMarks
+	local mine = Town and Town.Used() and Town.T.PLUGIN or nil   -- (its places are MapTownMarks', as in Sources[1])
+	local list = {}
+	for name, handler in pairs(hn.plugins) do
+		if name ~= mine and enabled[name] and type(handler) == "table" and type(handler.GetNodes2) == "function" then
+			for _, id in ipairs(ids) do
+				local ok, iter, state, value = pcall(handler.GetNodes2, handler, id, false)
+				local guard = 0
+				while ok and type(iter) == "function" and guard < 5000 do
+					local okN, coord, map2 = pcall(iter, state, value)
+					if not okN or coord == nil then
+						break
+					end
+					value, guard = coord, guard + 1
+					local kind, at = DoorKind(state, coord), Finite(coord)
+					if kind and at then
+						local okP, node = pcall(Field, state, coord)
+						local keys, names = {}, {}
+						local okL, label = pcall(Field, node, "label")
+						local okT, note = pcall(Field, node, "note")
+						local door = Words(okL and label or nil, keys, names)
+						if okP and door and door ~= "" then
+							list[#list + 1] = { kind = kind, name = door, note = Words(okT and note or nil, keys, names),
+								keys = keys, names = names, map = map2 or id, x = floor(at / 10000) / 10000,
+								y = (at % 10000) / 10000, plugin = name, coord = at }
+						end
+					end
+				end
+			end
+		end
+	end
+	return list
+end
+
+-- (2.1.116) a node's click by its { plugin, map, coord } (a plugin's door in MapLayers' entrances: its menu, right-click)
+function AddonPins.NodeClickAt(data, button, anchor)
+	NodeClick({ spec = { data = data } }, button, anchor)
+end
+
+-- (2.1.116) the name a plugin goes by on its door's tooltip: its folder's title (HandyNotes: WoW Forever)
+function AddonPins.PluginTitle(name)
+	local api = rawget(_G, "C_AddOns")
+	local get = api and api.GetAddOnMetadata or rawget(_G, "GetAddOnMetadata")
+	if type(name) ~= "string" or type(get) ~= "function" then
+		return name
+	end
+	local ok, title = pcall(get, "HandyNotes_" .. name, "Title")
+	return ok and Text(title) or name
 end
 
 -- (2.1.61; the user, 2026-11-20: "we have stated that we have compatibility, but we didnt make new icons for the
@@ -1226,6 +1325,9 @@ end
 -- HandyNotes or GatherMate2 drew their pins again (on the game's map): ours again while the map shows
 local function Redrawn()
 	S.stale = true
+	if ns.Layers and ns.Layers.DoorsStale then
+		ns.Layers.DoorsStale()   -- (2.1.116: a plugin's doors may have changed: the entrances laid again)
+	end
 end
 
 local hookedSources = {}
