@@ -188,12 +188,15 @@ local SHEETS_AFTER = {
 	{ "parchment_character", "Character Window", values = CHARACTER_PARCHMENT, on = "pane" },
 	{ "parchment_tooltip", "Tooltips" },
 	{ "parchment_dialog", "Dialogs" },     -- (user, 2026-09-24: the popup dialogs, "add a parchment to it")
+	-- (2.1.116; the user, 2026-12-05: the chart "With Parchment and Without it" -- "Yes, parchment default")
+	{ "parchment_minimap", "Minimap", new = "2.1.116" },
 }
 local SHEET_DESC = {
 	parchment_tracker = "The game's objective tracker on parchment, in dark ink.",
 	parchment_character = "The character window on parchment: under the right pane, or over the whole window.",
 	parchment_tooltip = "Tooltips on parchment, in dark ink.",
 	parchment_dialog = "Popups, the colour picker, ready checks and the split box on parchment.",
+	parchment_minimap = "The minimap's Chart frame with its parchment margin, the zone name and the coordinates in dark ink. Off: the plain stone frame with a crimson banner.",
 }
 do
 	local list = MelloUI.ParchmentAreas
@@ -216,7 +219,8 @@ end
 -- The settings: the defaults, and the options where each stood in the list
 -- (`after` / `before`: M:AddPart's anchors)
 part.defaults = { reskin = true, preloadArt = true, raidBorderPlace = "both", parchment_tracker = false,
-	parchment_character = "off", parchment_tooltip = false, parchment_dialog = false, parchmentStyle = "paper" }
+	parchment_character = "off", parchment_tooltip = false, parchment_dialog = false, parchment_minimap = true,
+	parchmentStyle = "paper" }
 local opts = {}
 -- (el-13, the user 2026-10-30: "One row for all skins") the reskin's switch has no row of its own: Look > General's
 -- Skin picks it (`setBy`: Oldschool there, MelloUI.Skin.Pick -- the reskin on, UI Modifications on; Default or

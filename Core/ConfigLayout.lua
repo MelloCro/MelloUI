@@ -766,6 +766,8 @@ function L.Define(R, Link)
 	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_character")
 	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_tooltip", { gate = "UIModifications.TooltipPanel" })
 	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_dialog")
+	-- (2.1.116) the minimap's Chart frame, with its parchment margin or without
+	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_minimap", { gate = "UIModifications.MinimapKit" })
 
 	-- Windows (the picker: the registry's windows). A kit panel's row here is
 	-- live on the CURRENT pick's Painted Skin, not on the panel owning the
@@ -1206,6 +1208,9 @@ function L.Define(R, Link)
 	R("Minimap", "minimap:element", "Layout", "MinimapPanel.height", { when = SQUARE })
 	-- (the frame round the square map: only the minimap wears it -- a link on Oldschool > Borders)
 	R("Minimap", "minimap:border", "Look", "MinimapPanel.squareBorder", { picture = true, when = SQUARE })
+	-- (2.1.116: the Chart frame's parchment, its one place on Oldschool > Parchment)
+	Link("Minimap", "minimap:border", "Look", "UIModifications.parchment_minimap", "Parchment",
+		{ when = { key = "MinimapPanel.squareBorder", value = "chart", line = "Only with the Chart frame" } })
 	R("Minimap", "services:element", "General", "Services.!enabled", { name = "Services Bar" })
 	R("Minimap", "services:element", "General", "Services.showBar")
 	R("Minimap", "services:element", "Layout", "Services.buttonLayout")

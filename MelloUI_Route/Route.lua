@@ -7813,6 +7813,10 @@ function M.PlaceDistanceLine()
 	if mp and mp.ColumnSlot then
 		rel, relPoint, x, y, justify, maxW = mp:ColumnSlot("route")
 	end
+	-- (2.1.116) in ink on the minimap's chart parchment, its gold again off it
+	if mp and mp.ColumnInkText then
+		mp:ColumnInkText(text)
+	end
 	rel, relPoint, x, y = rel or Minimap, relPoint or "BOTTOM", x or 0, y or -2
 	local at = mm.lineAt
 	if at and at[1] == rel and at[2] == relPoint and at[3] == x and at[4] == y and at[5] == justify and at[6] == maxW then

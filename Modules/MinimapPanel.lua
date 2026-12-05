@@ -70,6 +70,11 @@ local pieceOf = MelloUI.Kept.pieceOf
 -- corner, at the heavy weight (the minimap's size class); `preview` for the
 -- picker
 local BORDERS = {
+	-- (2.1.116; the user's pick D of docs/plans/minimap-oldschool.md, 2026-12-05: "Yes, build it") the chart: MinimapKit's
+	-- one frame round the map with its parchment margin or without (UI Modifications' parchment_minimap), the zone name
+	-- on its label, the clock in its time box, the buttons on its brass caps, Services on its rail under it (LaySquare);
+	-- `file` the picker's picture
+	{ value = "chart", label = "Chart frame", chart = true, file = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Minimap\\chart_preview" },
 	{ value = "window", label = "Window frame", prefix = "window/frame", scale = 1, gem = true, piece = "window/frame_gem_tl" },
 	{ value = "single", label = "Single rail", prefix = "window/single", scale = 1.6, piece = "window/single_tl" },
 	-- (0.24.0, the chat's look: the user's pick 1C of BuildData/output/column_questlist_sketch, 2026-10-15: "the 1c
@@ -119,7 +124,11 @@ local M = MelloUI:RegisterModule("MinimapPanel", {
 	title = "Minimap",
 	desc = "MelloUI's minimap: its size, square shape and the Services bar under it. Off: the game's own minimap.",
 	enabledByDefault = true,
-	defaults = { shape = "round", squareBorder = "window", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
+	-- (2.1.116, the user, 2026-12-05: "Yes, make it default": the Chart frame the default Square Border; without
+	-- Oldschool's painted minimap it falls back to the Chat panel as the window frame did: Border. Then "Make Shape
+	-- default to Square too": Square the default Shape, was round -- without the painted skin the map was square
+	-- already: Square)
+	defaults = { shape = "square", squareBorder = "chart", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
 	-- the old Size taken over once (Size.Migrate): this machine's step, never
 	-- in a profile
 	keep = { "sizeMigrated" },
@@ -167,7 +176,7 @@ end
 -- The Square Border laid: the saved one while the core draws it (the Chat panel, None) or the painted skin dresses
 -- the map, else the Chat panel (the user's pick 1C: a painted border needs the painted skin)
 local function Border()
-	local b = BORDER[M.db and M.db.squareBorder or "window"] or BORDER.window
+	local b = BORDER[M.db and M.db.squareBorder or "chart"] or BORDER.chart
 	if b.panel or b.value == "none" then
 		return b
 	end
@@ -185,6 +194,11 @@ local function Square()
 		return M.db ~= nil and M.db.shape == "square"
 	end
 	return true
+end
+
+-- (2.1.116) the chart laid round the map now (MinimapKit's: Border's "chart", LaySquare)
+local function ChartOn()
+	return Dress.on and dresser.ChartLaid ~= nil and dresser:ChartLaid() and true or false
 end
 
 -- The column's shade (0.14.0, the UI shade's minimap area: Kit:ShadeElement,
@@ -320,6 +334,7 @@ local Size = {
 	dialHeld = false,    -- the dial is placed from here (Size.Place)
 	dialAt = {},         -- (0.22.0) where it was last placed from here: point, rel, x, y (Size.Dial)
 	zoomHeld = false,    -- the zoom buttons too
+	NO_ZOOM = {},        -- (2.1.116) none of them placed here: the chart holds them (Size.Place)
 	coordsHeld = false,  -- the player's coordinates too
 }
 
@@ -579,7 +594,8 @@ function Size.Place(home, cw, ch, s, force)
 		local moved = not (Same(cw, home.mapW) and Same(ch, home.mapH))
 		if moved or Size.zoomHeld then
 			Size.zoomHeld = moved
-			for _, z in ipairs(home.zoom) do
+			-- (2.1.116: not while the chart holds the zoom buttons on its brass caps; it puts them back as it lets go)
+			for _, z in ipairs(ChartOn() and Size.NO_ZOOM or home.zoom) do
 				z.frame:ClearAllPoints()
 				z.frame:SetPoint("CENTER", map, "CENTER", z.x * kx, z.y * ky)
 			end
@@ -945,7 +961,51 @@ function M:WantsServices()
 		return false
 	end
 	local b = Border()
-	return b.panel or b.prefix ~= nil or (b.style ~= nil and Kit.BorderStyles ~= nil and Kit.BorderStyles[b.style] ~= nil) or false
+	-- (2.1.116: the chart's rail under it -- Services asks M:ServicesChart for its look)
+	return b.panel or b.chart or b.prefix ~= nil or (b.style ~= nil and Kit.BorderStyles ~= nil and Kit.BorderStyles[b.style] ~= nil)
+		or false
+end
+
+-- (2.1.116) Services' row on the chart's rail under the frame: nil unless the chart is laid with Services merged; else
+-- the dresser's numbers for it (the frame's width, the slots' size, how many a row: MinimapKit's ChartServices)
+function M:ServicesChart()
+	if not (ChartOn() and skin and skin.square and self:WantsServices()) then
+		return nil
+	end
+	return dresser:ChartServices(skin.square)
+end
+
+-- (2.1.116) the chart's rail and slots off Services' bar and buttons (its row laid another way)
+function M:ServicesUnchart()
+	if dresser and dresser.ChartUnservice then
+		dresser:ChartUnservice()
+	end
+end
+
+-- (2.1.116) the line under the map (Route's distance, the coordinates) on the chart's parchment: its text in ink
+function M:ColumnInk()
+	return ChartOn() and dresser:ChartInk() or false
+end
+
+-- (2.1.116) a string of that line (Route's distance, Core/Coords.lua's coordinates) in ink while it lies on the
+-- chart's parchment, in its own colour again after (QuestInk: the colour its owner gives it followed meanwhile). Asked
+-- where its owner places it (the bus's 'column'); -> whether it is inked
+local columnInked = setmetatable({}, { __mode = "k" })
+function M:ColumnInkText(fs)
+	local QI = MelloUI.QuestInk
+	local on = self:ColumnInk()
+	if not (fs and QI) or (columnInked[fs] or false) == on then
+		return on
+	end
+	columnInked[fs] = on or nil
+	QI.WatchColour(fs)
+	if on then
+		QI.Ink(fs, "auto")
+	else
+		QI.Plain(fs)
+		fs:SetTextColor(QI.GameColour(fs))
+	end
+	return on
 end
 
 -- What Services says of its row under the map (the contract Services fills,
@@ -1466,8 +1526,21 @@ local function PlaceBand(onFrame, f, b, groups)
 	end
 end
 
+-- the Services bar laid out again, without calling back
+local function ServicesLayout()
+	local services = MelloUI:GetModule("Services")
+	if services and services.isEnabled and services.LayoutForMinimap then
+		services:LayoutForMinimap()
+	end
+end
+
 local function LaySquare()
 	local square = active and Square()
+	-- (2.1.116) the chart lets go of what it took (the zoom buttons, the mail, the corner buttons' pictures) before
+	-- anything is laid again, unless it stays: the size's pass then places the zoom buttons as before
+	if ChartOn() and not (square and Border().chart) then
+		dresser:ChartOff()
+	end
 	-- the map's Width and Height first (its crop is the square mask), or the
 	-- game's size back
 	Size.Lay()
@@ -1548,6 +1621,29 @@ local function LaySquare()
 		PlaceBand(true, f, b, groups)
 		return
 	end
+	-- (2.1.116) the chart: MinimapKit's frame round the map (LayChart: its opening on the map, the mail and zoom
+	-- buttons on its foot's caps, the dial faded), the zone band on its label and the tracking button, the calendar and
+	-- the clock on its top (PlaceBand: the band's movers saved and put back as for every frame, the dresser's
+	-- BandOnRail), Services' row on its rail under it (Services lays it there: ColumnSlot, M:ServicesChart)
+	if b.chart then
+		if skin.divider then
+			skin.divider:Hide()
+		end
+		if not dresser:LayChart(f, b, map, over) then
+			PlaceBand(false)
+			f:Hide()
+			return
+		end
+		f:Show()
+		PlaceBand(true, f, b, nil)
+		-- (Services lays its row on the rail as wide as the frame: laid again when it was laid before the chart, or
+		-- for another width -- the frame's look, the map's size; ServicesLayout calls nothing back)
+		local bar = merged and ServicesBar()
+		if bar and not Same(PlainWidth(bar, nil), PlainWidth(f, nil)) then
+			ServicesLayout()
+		end
+		return
+	end
 	-- (0.19.8) a style of the border library's (the thin rims, the NewUI2 rims, 0.20.1's Stone rail) at the heavy
 	-- weight (the style's range kept, its studs on), as regions of this frame, its own shade; (0.20.1, the user: "the
 	-- header up there should be normally on top of the map and fit its width, the services cant connect to it") laid
@@ -1598,14 +1694,6 @@ local function LaySquare()
 		end
 	end
 	f:Show()
-end
-
--- the Services bar laid out again, without calling back
-local function ServicesLayout()
-	local services = MelloUI:GetModule("Services")
-	if services and services.isEnabled and services.LayoutForMinimap then
-		services:LayoutForMinimap()
-	end
 end
 
 -- the map's frame laid, then the column under it (below): what hangs from
@@ -1922,6 +2010,9 @@ end
 --   dresser:RingSize(cw, ch), :RingShown(show), :RingRect()      its ring (Size.Place, LaySquare, Column.Frame)
 --   dresser:BandPlate(), :PlateShown(on), :BandUnpanel(), :BandOnRail(f, b, groups), :BandHome()   the zone plate
 --   dresser:LayRails(f, b, map, bar, over), :LayPicture(f, b, map, over)    its square borders (LaySquare)
+--   (2.1.116) dresser:LayChart(f, b, map, over), :ChartLaid(), :ChartOff()   the chart frame (LaySquare, ChartOn)
+--   dresser:ChartLine(), :ChartInk()   the line on its foot (ColumnSlot, ColumnInk)
+--   dresser:ChartServices(f), :ChartUnservice()   Services' row on its rail (ServicesChart, ServicesUnchart)
 --   dresser:Dump(msg)               /mmdump's painted part
 -- M.Lay: what the dresser borrows (the column's shade, the divider, the measures)
 --------------------------------------------------------------------------------
@@ -2070,6 +2161,7 @@ M.Lay = {
 
 local LINE_GAP = 2        -- the distance line under what it hangs from
 local LINE_H = 12         -- its height when Route cannot say
+local BAR_HOME = -26      -- (2.1.116) Services' Bar Distance From The Minimap as shipped: under the chart, right under it
 
 -- a region's edges on the screen (pixels); nil when one cannot be read
 -- plainly: the addon's one reader (MelloUI.Safe.ScreenRect, Core.lua)
@@ -2105,7 +2197,8 @@ end
 -- the Services bar while it shows beside the block, not merged into it
 function Column.LooseBar()
 	local bar = ServicesBar()
-	if bar and not Column.Merged() then
+	-- (2.1.116: on the chart's rail it hangs under the frame, merged or not)
+	if bar and (not Column.Merged() or ChartOn()) then
 		return bar
 	end
 	return nil
@@ -2158,6 +2251,30 @@ function M:ColumnSlot(part)
 	-- (2.1.41; the user's pick, 2026-11-11: "Right under the map picture") the coordinates share the distance line's
 	-- slot (Core/Coords.lua stands them just left of Route's text while it shows); Route's text keeps room for them
 	local coords = part == "coords"
+	-- (2.1.116) the chart: Services' rail under its frame; the line on its foot (MinimapKit's ChartLine: its middle up
+	-- from the foot, its room in from the sides past the foot's buttons), centred, or Route's text at its right end
+	-- while the coordinates stand left of it
+	local f = ChartOn() and skin and skin.square
+	if f then
+		local y, inL, inR, drop = dresser:ChartLine()
+		if part == "services" then
+			if Column.Merged() then
+				return f, "BOTTOM", 0, -drop
+			end
+			-- (not merged: its own box, Bar Distance From The Minimap from the frame's foot -- its default right under it)
+			local services = MelloUI:GetModule("Services")
+			local db = services and services.db
+			return f, "BOTTOM", 0, (tonumber(db and db.barOffset) or BAR_HOME) - BAR_HOME - drop
+		else
+			local top = y + (Column.SlotHeight() or LINE_H) / 2
+			if part == "route" and Column.CoordsHeight() then
+				local w = PlainWidth(f, nil)
+				local maxW = w and math.max(40, w - inL - inR - (Column.CoordsWidth() or 0)) or nil
+				return f, "BOTTOMRIGHT", -inR, top, "RIGHT", maxW
+			end
+			return f, "BOTTOM", 0, top
+		end
+	end
 	if part == "services" then
 		if Column.Merged() then
 			return map, "BOTTOM", 0, -M:DividerHeight()

@@ -555,9 +555,18 @@ local Column = {
 	-- x 0.75 of its opening: its opaque box past the map); the game's own
 	-- frame art (the container) when the Minimap Kit is off; (0.24.0, the one
 	-- look) the Chat panel: MinimapPanel's PANEL, its pad round the map, its
-	-- zone row and gap over it (22 + 4), the band inside that row
+	-- zone row and gap over it (22 + 4), the band inside that row; (2.1.116) the Chart frame with its parchment
+	-- (MelloUI_Oldschool/Media/MinimapChart.lua's p.open, less the 1 over the map; Services' rail hangs under it as a
+	-- loose bar does)
 	RAILS = { window = { 17, 17.375, 16.625, 17.375 }, single = { 5.6, 5.6, 5.6, 5.6 }, red = { 9.875, 11.75, 9.875, 11.75 },
-		iron = { 9.875, 11.75, 9.875, 11.75 }, none = { 0, 0, 0, 0 }, panel = { 6, 26, 6, 6 } },
+		iron = { 9.875, 11.75, 9.875, 11.75 }, none = { 0, 0, 0, 0 }, panel = { 6, 26, 6, 6 },
+		chart = { 15.992, 36.76, 15.992, 25.904 } },
+	-- (2.1.116) the Chart frame's Services rail and brass buttons (MelloUI_Oldschool/Media/MinimapChart.lua, its
+	-- parchment frame -- the stone one is smaller; Services.lua's Chart.Lay): the rail `drop` under the frame's foot,
+	-- `perRow` cells of `cell` a row, `rowGap` between rows, `pad` round them (Groups: one row; All Buttons: Services'
+	-- AllRows of `allPerRow`, nine to the rail's row); the buttons (28.08 wide, their middles on the brass caps 6.136
+	-- in from the sides, 6.372 under the top, 8.26 over the foot) reach past the frame's sides, top and foot
+	CHART = { drop = 2, cell = 26, rowGap = 4.7, pad = 7.5, perRow = 9, allPerRow = 5, reach = { 7.904, 7.668, 5.78 } },
 	RING = { 20.65, 20.65, 20.65, 20.65 },
 	GAME = { 8.5, 14, 8.5, 14 },
 	-- the window frame's bottom gem corners paint below its bottom rail
@@ -1682,9 +1691,10 @@ function Column.Model(f)
 	local rk = ((kit and not square) and sw / 198 or k) * z
 	k = k * z
 	local panel = border == "panel"
+	local chart = kit and square and border == "chart"
 	local merged = kit and square and (border == "window" or border == "single" or panel) and c.merge and c.bar or false
 	local row
-	if c.bar then
+	if c.bar and not chart then
 		if c.groups then
 			row = Column.ROW_GROUPS
 		elseif merged then
@@ -1712,6 +1722,22 @@ function Column.Model(f)
 		-- the zone plate on the frame's top rail (the Chat panel's: in its zone row)
 		Column.Put(piece, frame[1], frame[2] - (panel and 0 or 2) * k, frame[3], bt)
 		bar = Column.Put(col.barRect, frame[1], bt, frame[3], frame[4])
+	elseif chart then
+		-- (2.1.116) the Chart frame round the map, its brass buttons reaching past its corners, the Services rail
+		-- hanging under its foot as wide as it, merged or not (MinimapPanel's Column.LooseBar); Route's line and the
+		-- coordinates lie inside its foot
+		local d = Column.CHART
+		Column.Put(frame, mL - rim[1] * rk, mT - rim[2] * rk, mR + rim[3] * rk, mB + rim[4] * rk)
+		local reach = d.reach
+		Column.Put(piece, frame[1] - reach[1] * k, frame[2] - reach[2] * k, frame[3] + reach[1] * k,
+			frame[4] + reach[3] * k)
+		if c.bar then
+			local rows = c.groups and 1 or ceil(c.allRows * d.allPerRow / d.perRow)
+			local bt = frame[4] + d.drop * k
+			loose = Column.Put(col.loose, frame[1], bt, frame[3],
+				bt + (rows * d.cell + (rows - 1) * d.rowGap + 2 * d.pad) * k)
+			bar = loose
+		end
 	else
 		Column.Put(frame, mL - rim[1] * rk, mT - rim[2] * rk, mR + rim[3] * rk, mB + rim[4] * rk)
 		-- the zone band at home (175 x 16, 15 right of the cluster's middle,

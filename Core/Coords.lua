@@ -263,14 +263,20 @@ local function Place()
 	if not (line and line.on) then
 		return
 	end
+	-- (2.1.116) in ink on the minimap's chart parchment (MinimapPanel's ColumnInkText), the mouse's numbers then
+	-- without their gold: written again at the next beat
+	local panel = Panel()
+	local inked = (panel and panel.ColumnInkText and panel:ColumnInkText(line.text)) or false
+	if line.inked ~= inked then
+		line.inked, line.shown = inked, nil
+	end
 	local rel, point, x, y, justify
 	local route, rw = RouteText()
 	if route then
 		rel, point, x, y, justify = route, "TOPRIGHT", -(rw + T.GAP), 0, "RIGHT"
 	else
-		local mp = Panel()
-		if mp then
-			rel, point, x, y, justify = mp:ColumnSlot("coords")
+		if panel then
+			rel, point, x, y, justify = panel:ColumnSlot("coords")
 		end
 		rel, point, x, y = rel or Minimap, point or "BOTTOM", x or 0, y or -2
 	end
@@ -300,7 +306,8 @@ local function Beat(_, elapsed)
 	local _, x, y = Coords.MinimapMouse(Area())
 	local mouse = x and Coords.Text(x, y)
 	if mouse then
-		text = MelloUI.Icons.Markup(T.POINTER, T.ICON, line.text) .. " " .. MelloUI:PaletteCode(T.GOLD) .. mouse .. "|r"
+		local gold = not line.inked and MelloUI:PaletteCode(T.GOLD)
+		text = MelloUI.Icons.Markup(T.POINTER, T.ICON, line.text) .. " " .. (gold and (gold .. mouse .. "|r") or mouse)
 	else
 		local _, px, py = Coords.Player()
 		text = (px and Coords.Text(px, py)) or ""

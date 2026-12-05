@@ -3401,81 +3401,157 @@ local function LayRim(b, game)
 	b.rim:SetPoint("TOPLEFT", b, "TOPLEFT", -5 * k, 4 * k)
 end
 
+-- (2.1.116) Services' row on the minimap's chart (Oldschool's Cartographer's chart round the square map, Services
+-- merged: MinimapPanel's ServicesChart, its numbers from the painted skin's dresser, which draws the rail and slots):
+-- each button in its slot, at most `perRow` a row, more rows growing the rail -- every service fits, now and later
+local Chart = {}
+
+-- the chart's numbers while Services lies on its rail, else nil
+function Chart.Get()
+	local mp = MelloUI:GetModule("MinimapPanel")
+	return mp and mp.isEnabled and mp.ServicesChart and mp:ServicesChart() or nil
+end
+
+-- a button in its slot: no rim of ours, the kit's or the game's; the icon over the slot's body (Round Icons' mask on
+-- a plain icon; a set's picture whole, its own ring) -> the icon's crop
+function Chart.Icon(b, of, round, chart)
+	b.rimGame = false
+	b.rim:Hide()
+	if b.disc then
+		b.disc:Hide()
+	end
+	for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
+		if b[key] then
+			b[key]:Hide()
+		end
+	end
+	b.ringedIcon = (of and MelloUI.Widgets.IconRinged(of.icon)) and true or nil
+	local crop = 0
+	if round and not b.ringedIcon then
+		b.icon:AddMaskTexture(b.mask)
+		crop = ROUND_CROP
+	else
+		b.icon:RemoveMaskTexture(b.mask)
+	end
+	chart.Slot(b, true)
+	local w = chart.body * chart.icon
+	b.icon:ClearAllPoints()
+	b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+	b.icon:SetSize(w, w)
+	if b.ringedIcon then
+		MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
+	end
+	return crop
+end
+
+-- the row on the rail: the buttons the slots' size, at most chart.perRow a row (wrapped rows share them evenly), each
+-- row spread across the frame's width inside the rail's padding, the bar as tall as its rows
+function Chart.Lay(chart)
+	local n = math.max(1, #bar.buttons)
+	local rows = math.ceil(n / chart.perRow)
+	local per = math.ceil(n / rows)
+	local cell, pad, rowGap, width = chart.body, chart.pad, chart.rowGap, chart.width
+	bar:SetSize(width, rows * cell + (rows - 1) * rowGap + 2 * pad)
+	local icon = cell * chart.icon
+	for i, b in ipairs(bar.buttons) do
+		local row, col = math.floor((i - 1) / per), (i - 1) % per
+		local inRow = math.min(per, n - row * per)
+		local x = (width - cell) / 2
+		if inRow > 1 then
+			x = pad + col * (cell + (width - 2 * pad - inRow * cell) / (inRow - 1))
+		end
+		b:SetSize(cell, cell)
+		b:ClearAllPoints()
+		b:Show()
+		b:SetPoint("TOPLEFT", x, -(pad + row * (cell + rowGap)))
+		b.icon:SetSize(icon, icon)
+		if b.ringedIcon then
+			MelloUI.Icons.Fit(b.icon)
+		end
+	end
+end
+
 local function LayoutBar()
 	if not bar then
 		return
 	end
-	local rows = math.ceil(#KINDS / PER_ROW)
-	-- a medallion needs room for its rim; on the kit every icon has one
-	-- (round or square), and the BUTTON is the rim: the icon is fitted
-	-- into its opening
-	local ring, kit = RowRing()
-	local icon, gap = ICON, GAP
-	local cell = icon * ring
-	local inset = kit and 0 or (cell - icon) / 2
-	local merged = Merged()
-	local perRow, pad, width, height = PER_ROW
-	local vgap = gap   -- (between two rows)
-	if GroupsOn() then
-		-- one row of groups, GAP above and under it
-		perRow, pad = #bar.buttons, GAP
-		width, cell, gap = GroupRow()
-		icon = cell / ring
-		inset = kit and 0 or (cell - icon) / 2
-		height = cell + 2 * pad
+	-- (2.1.116) on the chart's rail (Chart.Get), else the grid
+	local chart = Chart.Get()
+	if chart then
+		Chart.Lay(chart)
 	else
-		width = PER_ROW * cell + (PER_ROW + 1) * gap
-		if merged then
-			-- as wide as the map: the cells made smaller where five do not fit
-			-- the game's map at 100 % (user, 2026-09-23: "the buttons are not
-			-- quite fitting the borders"), smaller still only on a narrower map
-			-- (never grown with a wider one: MAP_HOME), then spread evenly
-			-- across it; the rows minGap apart, as at 100 %
-			local map = MapFrame()
-			local okW, mapW = pcall(map.GetWidth, map)
-			if okW and mapW and not IsSecret(mapW) and mapW > 0 then
-				width = mapW
-				local minGap = 4
-				local fit = (math.min(mapW, MAP_HOME) - (PER_ROW + 1) * minGap) / PER_ROW
-				if cell > fit then
-					local k = fit / cell
-					cell, icon = fit, icon * k
-					inset = kit and 0 or (cell - icon) / 2
+		local rows = math.ceil(#KINDS / PER_ROW)
+		-- a medallion needs room for its rim; on the kit every icon has one
+		-- (round or square), and the BUTTON is the rim: the icon is fitted
+		-- into its opening
+		local ring, kit = RowRing()
+		local icon, gap = ICON, GAP
+		local cell = icon * ring
+		local inset = kit and 0 or (cell - icon) / 2
+		local merged = Merged()
+		local perRow, pad, width, height = PER_ROW
+		local vgap = gap   -- (between two rows)
+		if GroupsOn() then
+			-- one row of groups, GAP above and under it
+			perRow, pad = #bar.buttons, GAP
+			width, cell, gap = GroupRow()
+			icon = cell / ring
+			inset = kit and 0 or (cell - icon) / 2
+			height = cell + 2 * pad
+		else
+			width = PER_ROW * cell + (PER_ROW + 1) * gap
+			if merged then
+				-- as wide as the map: the cells made smaller where five do not fit
+				-- the game's map at 100 % (user, 2026-09-23: "the buttons are not
+				-- quite fitting the borders"), smaller still only on a narrower map
+				-- (never grown with a wider one: MAP_HOME), then spread evenly
+				-- across it; the rows minGap apart, as at 100 %
+				local map = MapFrame()
+				local okW, mapW = pcall(map.GetWidth, map)
+				if okW and mapW and not IsSecret(mapW) and mapW > 0 then
+					width = mapW
+					local minGap = 4
+					local fit = (math.min(mapW, MAP_HOME) - (PER_ROW + 1) * minGap) / PER_ROW
+					if cell > fit then
+						local k = fit / cell
+						cell, icon = fit, icon * k
+						inset = kit and 0 or (cell - icon) / 2
+					end
+					gap = (mapW - PER_ROW * cell) / (PER_ROW + 1)
+					vgap = minGap
 				end
-				gap = (mapW - PER_ROW * cell) / (PER_ROW + 1)
-				vgap = minGap
+			end
+			pad = vgap
+			height = rows * cell + (rows + 1) * vgap
+		end
+		bar:SetSize(width, height)
+		for i, b in ipairs(bar.buttons) do
+			local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
+			b:SetSize(kit and cell or icon, kit and cell or icon)
+			b:ClearAllPoints()
+			b:Show()
+			b:SetPoint("TOPLEFT", gap + col * (cell + gap) + inset, -(pad + row * (cell + vgap) + inset))
+			if b.rim then
+				LayRim(b, b.rimGame)   -- (the rim at this size: the game's ring under the Default skin, MelloUI.Skin)
+			end
+			if b.ringedIcon then
+				-- (0.25.0) one of the set's icons, at this size: as large as the old rim reached round the icon, and its
+				-- round light the same in every look (it wears no kit rim); the game's map icon in its ring's opening
+				local w = icon * RINGED_GROW * (b.rimGame and GAME_OPENING or 1)
+				b.icon:SetSize(w, w)
+				MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
+				RingedLight(b)
+			else
+				LayLight(b, M.db.roundIcons and true or false, kit)
 			end
 		end
-		pad = vgap
-		height = rows * cell + (rows + 1) * vgap
-	end
-	bar:SetSize(width, height)
-	for i, b in ipairs(bar.buttons) do
-		local col, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
-		b:SetSize(kit and cell or icon, kit and cell or icon)
-		b:ClearAllPoints()
-		b:Show()
-		b:SetPoint("TOPLEFT", gap + col * (cell + gap) + inset, -(pad + row * (cell + vgap) + inset))
-		if b.rim then
-			LayRim(b, b.rimGame)   -- (the rim at this size: the game's ring under the Default skin, MelloUI.Skin)
-		end
-		if b.ringedIcon then
-			-- (0.25.0) one of the set's icons, at this size: as large as the old rim reached round the icon, and its
-			-- round light the same in every look (it wears no kit rim); the game's map icon in its ring's opening
-			local w = icon * RINGED_GROW * (b.rimGame and GAME_OPENING or 1)
-			b.icon:SetSize(w, w)
-			MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
-			RingedLight(b)
-		else
-			LayLight(b, M.db.roundIcons and true or false, kit)
-		end
-	end
-	if kit then
-		for _, b in ipairs(bar.buttons) do
-			for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
-				local rim = b[key]
-				if rim and rim:IsShown() and rim.icon then
-					MelloUI.Kit:SlotPlaceIcon(rim)
+		if kit then
+			for _, b in ipairs(bar.buttons) do
+				for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
+					local rim = b[key]
+					if rim and rim:IsShown() and rim.icon then
+						MelloUI.Kit:SlotPlaceIcon(rim)
+					end
 				end
 			end
 		end
@@ -3518,6 +3594,14 @@ local function ApplyIconShape()
 	local round = M.db.roundIcons and true or false
 	local kit = KitOn()
 	local Skin = rawget(MelloUI, "Skin")
+	-- (2.1.116) on the chart's rail: each button in its slot (Chart.Icon); else the rail and the slots off
+	local chart = Chart.Get()
+	if not chart then
+		local mp = MelloUI:GetModule("MinimapPanel")
+		if mp and mp.ServicesUnchart then
+			mp:ServicesUnchart()
+		end
+	end
 	for _, b in ipairs(bar.buttons) do
 		if not b.mask then
 			b.mask = b:CreateMaskTexture()
@@ -3527,62 +3611,66 @@ local function ApplyIconShape()
 		end
 		local of = b.kind or b.group
 		local crop = 0
-		local game = of and Skin and Skin.Icon(of.icon) or nil
-		b.rimGame = game and true or false
-		LayRim(b, game)   -- (every pass: the button's size is the bar's, laid after it was made)
-		if b.disc then
-			b.disc:SetShown(game and true or false)
-		end
-		b.ringedIcon = (of and MelloUI.Widgets.IconRinged(of.icon)) and true or nil
-		if b.ringedIcon then
-			-- (0.25.0) one of the set's Services icons: whole, its own disc and ring, as large as the old rim
-			-- reached round the button, with no rim of ours or the kit's over it (Round Icons or not); (1.2.4) under
-			-- the Default skin the game's map icon for it in the game's gold ring, on its dark disc, as large
-			b.icon:RemoveMaskTexture(b.mask)
-			b.rim:SetShown(game and true or false)
-			for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
-				if b[key] then
-					b[key]:Hide()
-				end
-			end
-			local w = b:GetWidth() * RINGED_GROW * (game and GAME_OPENING or 1)
-			b.icon:ClearAllPoints()
-			b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
-			b.icon:SetSize(w, w)
-			MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
-			RingedLight(b)
+		if chart then
+			crop = Chart.Icon(b, of, round, chart)
 		else
-			if round then
-				b.icon:AddMaskTexture(b.mask)
-				crop = ROUND_CROP
-				b.rim:SetShown(not kit)
-			else
-				b.icon:RemoveMaskTexture(b.mask)
-				b.rim:Hide()
+			local game = of and Skin and Skin.Icon(of.icon) or nil
+			b.rimGame = game and true or false
+			LayRim(b, game)   -- (every pass: the button's size is the bar's, laid after it was made)
+			if b.disc then
+				b.disc:SetShown(game and true or false)
 			end
-			-- the hover glow takes the icon's shape too (user, 2026-09-26: "they
-			-- turn round, but the Highlight Glow stays a square"; 2026-10-04: the
-			-- round light, no square one cut round)
-			LayLight(b, round, kit)
-			-- the kit's rim (SR2 round; square for square icons), the icon in
-			-- its opening; the game's anchors back when the kit is off
-			if kit then
-				local want = KitRim(b, round)
-				for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
-					if b[key] then
-						b[key]:SetShown(b[key] == want)
-					end
-				end
-				want.icon = b.icon
-				MelloUI.Kit:SlotPlaceIcon(want)
-			else
+			b.ringedIcon = (of and MelloUI.Widgets.IconRinged(of.icon)) and true or nil
+			if b.ringedIcon then
+				-- (0.25.0) one of the set's Services icons: whole, its own disc and ring, as large as the old rim
+				-- reached round the button, with no rim of ours or the kit's over it (Round Icons or not); (1.2.4) under
+				-- the Default skin the game's map icon for it in the game's gold ring, on its dark disc, as large
+				b.icon:RemoveMaskTexture(b.mask)
+				b.rim:SetShown(game and true or false)
 				for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
 					if b[key] then
 						b[key]:Hide()
 					end
 				end
+				local w = b:GetWidth() * RINGED_GROW * (game and GAME_OPENING or 1)
 				b.icon:ClearAllPoints()
-				b.icon:SetAllPoints(b)
+				b.icon:SetPoint("CENTER", b, "CENTER", 0, 0)
+				b.icon:SetSize(w, w)
+				MelloUI.Icons.Fit(b.icon)   -- (a game picture at most its own size)
+				RingedLight(b)
+			else
+				if round then
+					b.icon:AddMaskTexture(b.mask)
+					crop = ROUND_CROP
+					b.rim:SetShown(not kit)
+				else
+					b.icon:RemoveMaskTexture(b.mask)
+					b.rim:Hide()
+				end
+				-- the hover glow takes the icon's shape too (user, 2026-09-26: "they
+				-- turn round, but the Highlight Glow stays a square"; 2026-10-04: the
+				-- round light, no square one cut round)
+				LayLight(b, round, kit)
+				-- the kit's rim (SR2 round; square for square icons), the icon in
+				-- its opening; the game's anchors back when the kit is off
+				if kit then
+					local want = KitRim(b, round)
+					for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
+						if b[key] then
+							b[key]:SetShown(b[key] == want)
+						end
+					end
+					want.icon = b.icon
+					MelloUI.Kit:SlotPlaceIcon(want)
+				else
+					for _, key in ipairs({ "kitRoundRim", "kitSquareRim" }) do
+						if b[key] then
+							b[key]:Hide()
+						end
+					end
+					b.icon:ClearAllPoints()
+					b.icon:SetAllPoints(b)
+				end
 			end
 		end
 		Pic(b.icon, of and of.icon, crop)   -- (laid: its copy for the size it has now)
@@ -3595,7 +3683,7 @@ local function ApplyIconShape()
 		end
 	end
 	local merged = Merged()
-	BarStone(merged)
+	BarStone(merged and not chart)   -- (the chart's rail is the row's ground)
 	if bar.SetBackdrop then
 		local plain = false
 		if merged then
@@ -3605,6 +3693,9 @@ local function ApplyIconShape()
 			plain = not SetKitBox(bar, kit)
 		end
 		PlainBarBox(plain)
+	end
+	if chart then
+		chart.Rail(bar, true)
 	end
 	-- the nearest-service menu and the trays on the same box (SV1)
 	MenuBox(kit)
@@ -3937,6 +4028,10 @@ end, M)
 function M:ColumnRow()
 	if not (self.isEnabled and self.db and self.db.showBar and GroupsOn()) then
 		return false, nil
+	end
+	-- (2.1.116: on the chart's rail its rows are the bar's own height)
+	if bar and Chart.Get() then
+		return true, nil
 	end
 	local _, cell = GroupRow()
 	return true, cell + 2 * GAP

@@ -399,6 +399,10 @@ function Kit:ChoicePicture(tile, kind, choice)
 			-- a rail family (the minimap's square borders): a small nine-slice
 			-- of it round the stone, as it is laid on the real frame
 			Nine(tile, choice, size)
+		elseif choice.file then
+			-- (2.1.116) a picture of its own (the minimap's Chart frame: its tile, made with its art) over the stone
+			local t = Layer(tile, LAYER_PIECE, 2)
+			t:SetTexture(choice.file)
 		elseif choice.piece then
 			self:Apply(Layer(tile, LAYER_PIECE, 2), choice.piece)
 		else

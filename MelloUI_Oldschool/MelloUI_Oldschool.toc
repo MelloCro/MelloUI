@@ -82,6 +82,8 @@ Modules\CastBarPanel.lua
 Modules\RaidFramePanel.lua
 Modules\ActionBarPanel.lua
 Modules\BackpackPanel.lua
+# (2.1.116) the minimap's chart: its numbers (Tools/make_minimap_chart.py), then what lays them
+Media\MinimapChart.lua
 Modules\MinimapKit.lua
 Modules\TrackerPanel.lua
 Modules\SocialPanel.lua
