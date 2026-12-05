@@ -670,7 +670,7 @@ local function DrawRibbons()
 				Book.Fit(r.label, U(S.L.RIB_NAME[3]))
 			end
 			local lit = picked or (D.searching and D.found[i])
-			W.Paint(r.label, lit and "selectedTrim" or "text", "text")
+			Book.Light(r.label, lit and "lit" or "plate")
 			r.tipTitle = g.name
 		end
 	end

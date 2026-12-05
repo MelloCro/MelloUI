@@ -124,6 +124,20 @@ function Book.Ink(fs, role)
 	end
 end
 
+-- (2.1.116; the user, 2026-12-05, after the backpack's ivory names: "Yes, book too") a text on the book's dark painted
+-- plates, ribbons, bookmarks and banner in the plates' light inks (QuestInk's INK, fixed as the parchment's inks are:
+-- the palette's paint taken off it): "plate" a name (ivory), "title" the banner's name (cream), "lit" a picked or lit
+-- one (light gold), "faint" a hint (grey)
+local LIGHT = { plate = "plate", title = "plateTitle", lit = "plateLit", faint = "plateFaint" }
+function Book.Light(fs, which)
+	local QI = MelloUI.QuestInk
+	local c = fs and QI and QI.INK and QI.INK[LIGHT[which] or "plate"]
+	if c then
+		Kit:Unpaint(fs, "text")
+		fs:SetTextColor(c[1], c[2], c[3])
+	end
+end
+
 -- a text of the book's: the font object MelloUI's font pick sets (W.Text), its colour by where it lies
 function Book.Text(parent, font, role)
 	local fs
@@ -139,10 +153,12 @@ function Book.Text(parent, font, role)
 			Book.Ink(fs, "title")
 		end
 	elseif role == "title" then
-		fs = W.Text(parent, font, nil, "selectedTrim")
+		fs = W.Text(parent, font)
+		Book.Light(fs, "title")
 		Kit:TitleFont(fs, true)
 	else
-		fs = W.Text(parent, font, nil, "text")
+		fs = W.Text(parent, font)
+		Book.Light(fs, "plate")
 	end
 	return fs
 end
@@ -411,7 +427,8 @@ function Book.SearchBox(holder, r, hint, onSearch)
 	local cy = (r[2] + r[4]) / 2
 	Book.Rect(box.icon, r[1] + 20, cy - 10, r[1] + 40, cy + 10)
 	box.icon:SetVertexColor(0.8, 0.8, 0.8)
-	box.hint = W.Text(box, "GameFontHighlight", nil, "mutedText")
+	box.hint = W.Text(box, "GameFontHighlight")
+	Book.Light(box.hint, "faint")
 	box.hint:SetPoint("LEFT", 0, 0)
 	box.hint:SetText(hint)
 	box.onSearch = onSearch
@@ -510,11 +527,11 @@ end
 local function PickRibbons()
 	local picked = Book.page and Book.page.key
 	for key, strip in pairs(ribbons) do
-		W.Paint(strip, key == picked and "selectedTrim" or "text", "text")
+		Book.Light(strip, key == picked and "lit" or "plate")
 	end
 	local win = Book.page and Book.page.window or "character"
 	for key, strip in pairs(marks) do
-		W.Paint(strip, key == win and "selectedTrim" or "text", "text")
+		Book.Light(strip, key == win and "lit" or "plate")
 	end
 end
 
@@ -532,7 +549,8 @@ function Book.OpenWindow(win)
 end
 
 local function Strip(parent, text, x, y, width, picked, short)
-	local fs = W.Text(parent, "GameFontNormalSmall", nil, picked and "selectedTrim" or "text")
+	local fs = W.Text(parent, "GameFontNormalSmall")
+	Book.Light(fs, picked and "lit" or "plate")
 	fs:SetPoint("CENTER", Book.frame, "TOPLEFT", x * K, -y * K)
 	fs:SetWidth(width * K)
 	fs:SetWordWrap(false)

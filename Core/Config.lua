@@ -187,7 +187,7 @@ local CHANGELOG = {
 		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
 		"New (Oldschool): the Spellbook is a book (General spells left, the line you pick right, casting in a fight), and so are Talents: your trees summed up left, the one you pick right.",
 		"New (Oldschool): tooltips match the books: paper with the Parchment background, stone without, in the books' font and ink with room between the lines.",
-		"New (Oldschool): the minimap matches the books: square in a chart frame, the Services buttons on a rail under it.",
+		"New (Oldschool): your bag window matches the books, brass rims on every slot, and the minimap is square in a chart frame with the Services buttons on a rail under it.",
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
 		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",
 	} },

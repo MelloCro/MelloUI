@@ -446,7 +446,7 @@ function Tree.New(spec)
 		local gold = spec.goldPick and header
 		if gold and r.gold ~= (picked and true or false) then   -- (painted only when it changes)
 			r.gold = picked and true or false
-			MelloUI.Widgets.Paint(r.head, picked and "selectedTrim" or "text", "text")
+			Book.Light(r.head, picked and "lit" or "plate")
 		end
 		r.war:SetShown(pickable and d.war or false)
 		r.war:SetAlpha(picked and 1 or over and WAR_A or WAR_A * 0.75)

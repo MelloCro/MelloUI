@@ -87,6 +87,9 @@
 --     bare = true,           (2.1.116, MelloUI_Book; the user, 2026-12-04: "the windows are 1 background with the stats
 --                            and functionality on top") with painting: the painting is the whole window, its edge
 --                            and corners painted in -- no rim, no shade band and no kit rail round it
+--     cover = true,          (2.1.116, MelloUI_Book's backpack: docs/plans/backpack-oldschool.md) another dressing
+--                            stands in for the kit's while the kit's look is on (shell:Cover): the kit's dressing
+--                            not made, its anchors hidden, the close and the drag band the cover's to lay
 --     fit = true,            scaled down to fit the screen (never up, not
 --                            while the mover holds the user's scale), on
 --                            every show and UI scale change
@@ -130,6 +133,15 @@
 --                                hidden window reads Kit:IsOn(area) again on
 --                                its next show
 --   shell:Fit()   shell:SetEscape(on)
+--   shell:Cover(on[, grab])      (2.1.116) another dressing stands in for the
+--                                kit's while the kit's look is on (on), or
+--                                the kit's back (off): covered, the kit's
+--                                reps are off, its dressing waits in the
+--                                queue, its anchors (shell:Painted) hide,
+--                                the close stays where the cover lays it,
+--                                the drag band reaches `grab` (a negative
+--                                y) and nothing reaches past the edges
+--                                (Overhang). shell.covered: the state
 --   shell:SetBackground(value)   the page's piece (opts.background) laid
 --                                again: `value` a new choice, nil the
 --                                window's own read again (a window without
@@ -370,7 +382,7 @@ function Shell:Replace(region, opts)
 	local rep = Kit:Replace(region, opts)
 	if rep then
 		self.reps[#self.reps + 1] = rep
-		if self.kit then
+		if self.kit and not self.covered then
 			rep:Enable()
 		end
 	end
@@ -395,7 +407,7 @@ local function Reported(ok, ...)
 end
 
 function Shell:Kit(fn, ...)
-	if self.kit then
+	if self.kit and not self.covered then
 		return Reported(pcall(fn, Kit, ...))
 	end
 	local q = self.queue
@@ -481,8 +493,8 @@ end
 -- puts it)
 function Shell:LayClose()
 	local close = self.close
-	if not close then
-		return
+	if not close or (self.kit and self.covered) then
+		return   -- (covered: where the cover lays it)
 	end
 	close:ClearAllPoints()
 	if self.game then
@@ -513,7 +525,7 @@ end
 function Shell:Painted(region)
 	if region then
 		self.paintedOnly[#self.paintedOnly + 1] = region
-		region:SetShown(self.kit)
+		region:SetShown(self.kit and not self.covered)
 	end
 	return region
 end
@@ -810,7 +822,7 @@ function Shell:LayGrab()
 	local grab = self.grab
 	grab:ClearAllPoints()
 	grab:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 0, 0)
-	local foot = self.kit and self.grabBottom or self.flatGrab
+	local foot = self.kit and (self.covered and self.coverGrab or self.grabBottom) or self.flatGrab
 	if self.game then
 		foot = -MelloUI.Skin.WINDOW.bar   -- (the game's window frame: its title bar)
 	end
@@ -975,7 +987,8 @@ function Shell:Switch(on)
 	if not self.game then
 		self:LevelOwn()
 	end
-	if on then
+	-- (2.1.116: covered, another dressing stands in for the kit's -- its reps off, its anchors hidden: shell:Cover)
+	if on and not self.covered then
 		-- (the kit's anchors shown first: its reps and its dressing stand on them)
 		for i = 1, #painted do
 			painted[i]:SetShown(true)
@@ -996,7 +1009,7 @@ function Shell:Switch(on)
 		for i = 1, #painted do
 			painted[i]:SetShown(false)
 		end
-		if not self.painting then
+		if not on and not self.painting then
 			self:BuildModern()
 			-- (after the plates' own switch -- off, the title and the close back where they found them: 0.20.1)
 			if self.game then
@@ -1035,6 +1048,21 @@ function Shell:SetKit(on)
 	self:Switch(on)
 	if self.fit then
 		self:Fit()
+	end
+end
+
+-- (2.1.116, MelloUI_Book's backpack) another dressing stands in for the kit's while the kit's look is on, or the kit's
+-- back; `grab`: the drag band's foot meanwhile (a negative y). Laid again now while the kit's look is on
+function Shell:Cover(on, grab)
+	on = on and true or false
+	self.coverGrab = tonumber(grab) or self.coverGrab
+	if on == (self.covered or false) then
+		self:LayGrab()
+		return
+	end
+	self.covered = on
+	if self.kit then
+		self:Switch(true)
 	end
 end
 
@@ -1090,7 +1118,7 @@ function Shell:Overhang()
 		local out = MelloUI.Skin.WINDOW.out
 		return out[1], out[2], out[3], out[4]
 	end
-	if not self.kit then
+	if not self.kit or self.covered then
 		return 0, 0, 0, 0
 	end
 	local out = Kit:OuterRailOutset()
@@ -1270,7 +1298,7 @@ function Kit:OwnWindow(frame, opts)
 		frame = frame, area = opts.area, kit = self:IsOn(opts.area) and true or false,
 		reps = {}, queue = {}, plains = {}, onKit = {}, bounds = {}, paintedOnly = {}, modernOnly = {}, game = false,
 		fit = opts.fit and true or false, sounds = opts.sounds and true or false,
-		background = opts.background,
+		background = opts.background, covered = opts.cover and true or false,
 		-- (the modern look's: its content inset, the drag band of each look)
 		inset = tonumber(opts.inset) or FLAT.IN, grabBottom = opts.grabBottom or GRAB_BOTTOM, flatGrab = -FLAT.STRIP,
 	}, Shell)

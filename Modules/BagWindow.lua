@@ -217,6 +217,12 @@ local G = {
 	-- below the ring, TAB_GAP apart
 	REAGENT = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag or 5,
 	TAB_SCALE = 0.7, TAB_Y = 68, TAB_GAP = 4,
+	-- (2.1.116) what the book's backpack lays otherwise (M.Look: its own while it dresses the bags): a heading's and a
+	-- group's own height, the room a heading's name takes past it, a folded one's mark, the name's inset (folded: past
+	-- the mark), the Junk worth's and Sell Junk's inset from the heading's right, the room Sell Junk takes, a group's
+	-- name inset, the money's inset past the side's
+	HEAD_H = 17, GROUP_HEAD_H = 23, HEAD_PAD = 4, FOLD_W = 14, TEXT_IN = 1, FOLD_IN = 14, WORTH_IN = 1, SELL_IN = 0,
+	SELL_W = 0, GROUP_TEXT_IN = 19, MONEY_IN = -4,
 }
 -- the grid from the player's Columns and Item Size
 local function Clamp(v, lo, hi, default)
@@ -1196,6 +1202,9 @@ function SB.Together()
 end
 
 function SB.KitTints()
+	if S == BAGS and M.Look.on then
+		return true   -- (2.1.116: the book's backpack tints its rims: M.Look)
+	end
 	local panel = MelloUI:GetModule("BackpackPanel")
 	return panel and panel.TintsSlots and panel:TintsSlots() or false
 end
@@ -1237,6 +1246,9 @@ end
 
 function SB.Mark(b, bag)
 	local c = bag and S.bagColour[bag] or false
+	if S == BAGS and M.Look.on then
+		M.Look.d:Tint(b, c)   -- (2.1.116: the book's pale rim in the bag's colour)
+	end
 	local m = SB.marks[b]
 	if not c then
 		if m and m.on then
@@ -1297,6 +1309,7 @@ function SB.Key()
 		SB.parts[i] = nil
 	end
 	key:SetText(table.concat(SB.parts, "    "))
+	M.Look.Ink(key)
 	key:ClearAllPoints()
 	local CU = M.Currencies
 	local last = CU and CU.n > 0 and CU.buttons[CU.n]
@@ -1390,6 +1403,7 @@ function CU.Lay()
 				b.index, b.name = i, MelloUI.Safe.Text(info.name)
 				MelloUI.Icons.Set(b.icon, Number(info.iconFileID) or 134400, CU.ICON)
 				b.count:SetText(CU.Count(count))
+				M.Look.Ink(b.count)
 				local w = math.ceil(b.count:GetStringWidth()) + 2 + CU.ICON
 				b:SetWidth(w)
 				b:ClearAllPoints()
@@ -1446,6 +1460,12 @@ local function Dress()
 	if S.undressed == 0 then
 		return
 	end
+	-- (2.1.116: the book's backpack in its own slot frames, the bags' only: M.Look)
+	if S == BAGS and M.Look.on then
+		M.Look.d:Slots(S.made, #S.made)
+		S.undressed, S.dressedPitch = 0, pitch
+		return
+	end
 	local panel = MelloUI:GetModule("BackpackPanel")
 	if panel and panel.DressSlots and panel:DressSlots(S.made, #S.made, { pitch, pitch }) then
 		S.undressed, S.dressedPitch = 0, pitch
@@ -1465,12 +1485,12 @@ end
 local function HeadingWidth(h, key)
 	local w = Num(h.text:GetStringWidth()) or 0
 	if Folded(key) then
-		w = w + 14
+		w = w + G.FOLD_W
 	end
 	if key == "junk" then
-		w = w + 10 + (Num(h.worth:GetStringWidth()) or 0)
+		w = w + 10 + math.max(Num(h.worth:GetStringWidth()) or 0, G.SELL_W)
 	end
-	return w + 4
+	return w + G.HEAD_PAD
 end
 
 local HeadingClick = Shared("OnClick on a bag window heading", function(self)
@@ -1540,9 +1560,15 @@ local function Heading(key, name)
 end
 
 local function LayHeading(h, folded)
+	h:SetHeight(G.HEAD_H)
 	h.text:ClearAllPoints()
-	h.text:SetPoint("LEFT", h, "LEFT", folded and 14 or 1, 0)
-	h.plus:SetShown(folded)
+	h.text:SetPoint("LEFT", h, "LEFT", folded and G.FOLD_IN or G.TEXT_IN, 0)
+	-- (2.1.116: the book's backpack draws its own fold mark: M.Look)
+	h.plus:SetShown(folded and not (S == BAGS and M.Look.on))
+	if h.worth then
+		h.worth:ClearAllPoints()
+		h.worth:SetPoint("RIGHT", h, "RIGHT", -G.WORTH_IN, 0)
+	end
 end
 
 -- (0.20.4) a group's heading over its kinds: its name with the kit's gold caret (down while open, right while folded:
@@ -1608,6 +1634,16 @@ local function LayGroupHead(h, folded, count)
 	W.Caret(h.caret, 12, folded and "right" or "down")
 	h.count:SetText(folded and count or "")
 	h:SetWidth((Num(h.text:GetStringWidth()) or 0) + 18 + (folded and 40 or 0))
+	-- (2.1.116: the book's backpack: its own plate and fold mark under the name, M.Look)
+	h:SetHeight(G.GROUP_HEAD_H)
+	local book = S == BAGS and M.Look.on
+	h.text:ClearAllPoints()
+	if book then
+		h.text:SetPoint("LEFT", h, "LEFT", G.GROUP_TEXT_IN, 0)
+	else
+		h.text:SetPoint("LEFT", h.caret, "RIGHT", 6, 0)
+	end
+	h.caret:SetShown(not book)
 end
 
 -- (0.20.4, stage 2 of bag_kinds_sketch; the user, 2026-10-11: "picking up an item does not show that i can manually
@@ -1785,6 +1821,9 @@ local function LayPlus(i, key, x, y)
 	b:ClearAllPoints()
 	b:SetPoint("TOPLEFT", S.content, "TOPLEFT", x, -y)
 	b:Show()
+	if M.Look.d then
+		M.Look.d:Plus(b, S == BAGS and M.Look.on)   -- (2.1.116: the book's slot and its brass +, or back)
+	end
 end
 
 local function LayLine(i, y)
@@ -1881,11 +1920,17 @@ local function GroupCount(i, n, holding)
 end
 
 -- the layout's place (one table: no closure per layout) -- x, y, the row's height, whether anything is laid yet,
--- whether a line is asked for before the next thing laid, the lines laid, the + slots laid
-local at = { x = 0, y = 0, rowH = 0, laid = false, lineDue = false, nLines = 0, nPlus = 0 }
+-- whether a line is asked for before the next thing laid, the lines laid, the + slots laid; (2.1.116) the book's
+-- backpack: its dresser while it lays the concept's rows, the kinds of the row held (M.Look.row), whether a row lies
+-- above (a seam over the next), the seams laid
+local at = { x = 0, y = 0, rowH = 0, laid = false, lineDue = false, nLines = 0, nPlus = 0, book = false, held = 0,
+	above = false, nSeams = 0 }
 
--- a new row under what is laid
+-- a new row under what is laid (the row held in the book's look laid first: M.Look.Flush)
 local function NewRow()
+	if at.held > 0 then
+		M.Look.Flush()
+	end
 	if at.x > 0 or at.rowH > 0 then
 		at.y = at.y + at.rowH + G.ROW_GAP
 	end
@@ -1895,10 +1940,19 @@ end
 -- the line asked for, before the next thing laid: never at the top, never two at once
 local function DueLine()
 	if at.lineDue and at.laid then
+		local plate = at.x == 0 and at.rowH == 0   -- (a group's plate the last laid: a folded group's)
 		NewRow()
-		at.nLines = at.nLines + 1
-		LayLine(at.nLines, at.y + 1)
-		at.y = at.y + G.LINE_GAP
+		if at.book then
+			-- (2.1.116: the book's look: the line ends the row, a seam over the next marks it; under a plate, with room)
+			at.above = true
+			if plate then
+				at.y = at.y + G.ROW_GAP / 2
+			end
+		else
+			at.nLines = at.nLines + 1
+			LayLine(at.nLines, at.y + 1)
+			at.y = at.y + G.LINE_GAP
+		end
 	end
 	at.lineDue = false
 end
@@ -1946,7 +2000,8 @@ end
 -- the bottom rail; the fixed G.SIDE / G.FOOT where those are larger (the plain look, a thin rail)
 local function Insets()
 	local side, foot, moneyY = G.SIDE, G.FOOT, G.MONEY_Y
-	if win.shell and win.shell.kit and Kit.OuterRailInset then
+	-- (2.1.116: the book's backpack: its own insets, G's while it dresses the bags -- M.Look.Heights)
+	if win.shell and win.shell.kit and Kit.OuterRailInset and not M.Look.on then
 		local ins = Kit:OuterRailInset()
 		side = math.max(side, math.max(ins[1], ins[2]) + G.PANEL_PAD + G.EDGE_GAP)
 		moneyY = math.max(moneyY, ins[4] + G.EDGE_GAP)
@@ -1965,9 +2020,65 @@ local function Insets()
 	end
 	if win.money then
 		win.money:ClearAllPoints()
-		win.money:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -side + 4, moneyY)
+		win.money:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -side - G.MONEY_IN, moneyY)
 	end
 	M.GameLook()
+end
+
+-- (2.1.116, the Oldschool backpack: docs/plans/backpack-oldschool.md) While Oldschool's look dresses the bags and
+-- MelloUI_Book is loaded, the bag window wears the book's backpack (MelloUI_Book/BookBag.lua, the dresser d): its
+-- frame, top row, money strip, slot frames, plates, grooves and side ribbons stand in for the kit's (the shell covered:
+-- shell:Cover), the window still growing with its kinds. The bags' view only: the bank by kind keeps the kit's.
+--   M.Look.Set(d)       the dresser (BookBag.lua, as it loads)
+--   M.Look.on           the book's look on now; M.Look.Sync() follows the shell's look (its OnKit)
+--   M.Look.Heights(on)  G's heights and insets: the dresser's (d.G), else the window's own (M.Look.PLAIN)
+--   M.Look.Ink(fs)      a text on the money strip in dark ink while the book's look is on
+-- The dresser: d.G, d.GRAB (the drag band's foot), d:Dress(win, on) (off: everything it laid undone), d:Lay(win, G)
+-- (each layout, last), d:Slots(buttons, n), d:Tint(b, colour), d:Heading(h, w, folded), d:Group(h, folded, w),
+-- d:Seam(i, x, y, len, down), d:Seams(n), d:Plus(b, on), d:Tabs(tabs, open). (The user's pick of round 2, 2026-12-05:
+-- "Concept's, ivory") its rows the concept's: M.Look.Flush
+M.Look = { on = false, row = {}, PLAIN = { TOP = G.TOP, SIDE = G.SIDE, FOOT = G.FOOT, MONEY_Y = G.MONEY_Y, HEAD = G.HEAD,
+	HEAD_H = G.HEAD_H, GROUP_H = G.GROUP_H, GROUP_HEAD_H = G.GROUP_HEAD_H, LINE_GAP = G.LINE_GAP, HEAD_PAD = G.HEAD_PAD,
+	FOLD_W = G.FOLD_W, TEXT_IN = G.TEXT_IN, FOLD_IN = G.FOLD_IN, WORTH_IN = G.WORTH_IN, SELL_IN = G.SELL_IN,
+	SELL_W = G.SELL_W, GROUP_TEXT_IN = G.GROUP_TEXT_IN, MONEY_IN = G.MONEY_IN, ROW_GAP = G.ROW_GAP } }
+
+function M.Look.Set(d)
+	M.Look.d = d
+	if win.shell then
+		win.shell:Cover(d ~= nil, d and d.GRAB)
+		M.Look.Sync()
+	end
+end
+
+function M.Look.Sync()
+	local L = M.Look
+	local want = (L.d and win.shell and win.shell.kit) and true or false
+	if want == L.on then
+		return
+	end
+	L.on = want
+	L.d:Dress(win, want)
+	win.searchTo = nil            -- (the search row laid again: FitSearch)
+	BAGS.undressed = #BAGS.made   -- (every slot dressed again: Dress)
+end
+
+function M.Look.Heights(on)
+	local L = M.Look
+	local from = (on and L.d and L.d.G) or L.PLAIN
+	for key, v in pairs(L.PLAIN) do
+		G[key] = from[key] or v
+	end
+end
+
+function M.Look.Ink(fs)
+	local QI = MelloUI.QuestInk
+	if fs and QI and QI.InkText and QI.PlainText then
+		if M.Look.on then
+			QI.InkText(fs)
+		else
+			QI.PlainText(fs)
+		end
+	end
 end
 
 -- (lk-12, stage 2; the user's pick 1A of default_windows_sketch, 2026-10-29: "MelloUI's categories inside the game's
@@ -1997,8 +2108,110 @@ function M.GameLook()
 		win.money:SetPoint("RIGHT", win.coins, "RIGHT", 0, 0)
 	end
 	if win.panel then
-		win.panel:SetShown(not game)
+		win.panel:SetShown(not game and not M.Look.on)   -- (2.1.116: the book's backpack: its stone round the items)
 	end
+end
+
+-- (2.1.116) a kind's place in the layout: the next of the row held in the book's look, else the one laid at once
+-- (M.Look.row: kept and used again, no table per layout)
+function M.Look.Hold(book)
+	local i = 0
+	if book then
+		i = at.held + 1
+		at.held = i
+	end
+	local k = M.Look.row[i]
+	if not k then
+		k = {}
+		M.Look.row[i] = k
+	end
+	return k
+end
+
+-- a kind laid: its heading at x, y of the content (its plate the book's while it dresses the bags), its items under
+-- it from `off` further in, its + slot, the count of a folded kind
+function M.Look.Kind(k, x, y, off)
+	local h, key, cols, n = k.h, k.key, k.cols, k.n
+	h:ClearAllPoints()
+	h:SetPoint("TOPLEFT", S.content, "TOPLEFT", x, -y)
+	h:SetWidth(k.w)
+	if at.book then
+		at.book:Heading(h, k.w, k.folded)
+	end
+	h:Show()
+	x, y = x + off, y + G.HEAD
+	if key == "empty" then
+		h.free = 0
+		for j = 1, k.zero and 0 or n do
+			local e = S.empties[j]
+			local b = SlotButton(e.bag, e.slot)
+			if b then   -- (2.1.25: none made in a fight)
+				FillEmpty(b, e.free, e.bag)
+				Place(b, x + ((j - 1) % cols) * G.PITCH, y + math.floor((j - 1) / cols) * G.PITCH)
+			end
+			h.free = h.free + (e.free or 1)
+		end
+		if k.zero then
+			local b = Move.ZeroButton()
+			FillEmpty(b, 0)
+			Place(b, x, y)
+		end
+	else
+		local list, shown = k.list, k.shown
+		for j = 1, shown do
+			local e = list[j]
+			local b = SlotButton(e.bag, e.slot)
+			if b then   -- (2.1.25: none made in a fight)
+				Fill(b, e)
+				Place(b, x + ((j - 1) % cols) * G.PITCH, y + math.floor((j - 1) / cols) * G.PITCH)
+			end
+		end
+		if k.plus then
+			at.nPlus = at.nPlus + 1
+			LayPlus(at.nPlus, key, x + (shown % cols) * G.PITCH, y + math.floor(shown / cols) * G.PITCH)
+		end
+	end
+	local fold = S.folds[key]
+	if k.folded then
+		fold:SetText(n)
+		fold:ClearAllPoints()
+		fold:SetPoint("BOTTOMLEFT", S.content, "TOPLEFT", x + G.SLOT + 3, -(y + G.SLOT))
+		fold:Show()
+	else
+		fold:Hide()
+	end
+	k.list = nil   -- (no hold on the bags' table)
+end
+
+-- a seam in the book's stone (its dresser's d:Seam), the next of this layout's
+function M.Look.Seam(x, y, len, down)
+	at.nSeams = at.nSeams + 1
+	at.book:Seam(at.nSeams, x, y, len, down)
+end
+
+-- the row held in the book's look laid as the concept lays it (the user's pick, 2026-12-05: "Concept's, ivory"): the
+-- room the row leaves shared out between its kinds, each in the middle of its share and its items in the middle of its
+-- plate; a seam between its kinds, and one over it when a row lies above
+function M.Look.Flush()
+	local n, row = at.held, M.Look.row
+	at.held = 0
+	local y, h = at.y, at.rowH
+	if at.above then
+		M.Look.Seam(4, y - G.ROW_GAP / 2, G.CONTENT_W - 8)
+	end
+	local pad = math.max(0, G.CONTENT_W - at.x) / n
+	local x = 0
+	for i = 1, n do
+		local k = row[i]
+		local w = k.w
+		M.Look.Kind(k, x + pad / 2, y, (w - (k.cols * G.PITCH - G.GAP)) / 2)
+		x = x + w + pad
+		if i < n then
+			M.Look.Seam(x + G.KIND_GAP / 2, y - 2, h + 4, true)
+			x = x + G.KIND_GAP
+		end
+	end
+	at.above = true
 end
 
 -- (0.21.1) the kinds laid in the view S, on its content, on G's grid (set for it): the height they take
@@ -2009,6 +2222,8 @@ local function LayKinds()
 	at.x, at.y, at.rowH, at.laid, at.lineDue, at.nLines, at.nPlus = 0, 0, 0, false, false, 0, 0
 	local holding = CursorItem() ~= nil   -- (an item held: a + slot in every kind on, the groups open)
 	S.holding = holding
+	local book = S == BAGS and M.Look.on and M.Look.d   -- (2.1.116: the book's backpack draws the plates: M.Look)
+	at.book, at.held, at.above, at.nSeams = book or false, 0, false, 0
 	-- (the headings of kinds and groups not shown this time are hidden after: a kind
 	-- emptied or switched off, a trade type gone, the split off, a group emptied)
 	for _, h in pairs(S.headings) do
@@ -2033,7 +2248,17 @@ local function LayKinds()
 				local folded = GroupFolded(orderName[i]) and not holding
 				LayGroupHead(gh, folded, count)
 				gh:ClearAllPoints()
-				gh:SetPoint("TOPLEFT", S.content, "TOPLEFT", 0, -at.y)
+				if book then
+					-- (the book's: its plate in the middle, a seam over it when a row lies above)
+					if at.above then
+						M.Look.Seam(4, at.y - G.ROW_GAP / 2, G.CONTENT_W - 8)
+					end
+					at.above = false
+					local gw = book:Group(gh, folded, G.CONTENT_W)
+					gh:SetPoint("TOPLEFT", S.content, "TOPLEFT", (G.CONTENT_W - gw) / 2, -at.y)
+				else
+					gh:SetPoint("TOPLEFT", S.content, "TOPLEFT", 0, -at.y)
+				end
 				gh:Show()
 				gh.laid = true
 				at.y = at.y + G.GROUP_H
@@ -2050,7 +2275,6 @@ local function LayKinds()
 			end
 			local plus = holding and TakesPlus(key)
 			local h = (n > 0 or plus) and Heading(key, orderName[i]) or S.headings[key]
-			local fold = S.folds[key]
 			if n > 0 or plus then
 				DueLine()
 				h.laid = true
@@ -2082,47 +2306,12 @@ local function LayKinds()
 				end
 				local x, y = at.x, at.y
 				local nLines = math.ceil(items / cols)
-				h:ClearAllPoints()
-				h:SetPoint("TOPLEFT", S.content, "TOPLEFT", x, -y)
-				h:SetWidth(w)
-				h:Show()
-				if key == "empty" then
-					h.free = 0
-					for j = 1, zero and 0 or n do
-						local e = S.empties[j]
-						local b = SlotButton(e.bag, e.slot)
-						if b then   -- (2.1.25: none made in a fight)
-							FillEmpty(b, e.free, e.bag)
-							Place(b, x + ((j - 1) % cols) * G.PITCH, y + G.HEAD + math.floor((j - 1) / cols) * G.PITCH)
-						end
-						h.free = h.free + (e.free or 1)
-					end
-					if zero then
-						local b = Move.ZeroButton()
-						FillEmpty(b, 0)
-						Place(b, x, y + G.HEAD)
-					end
-				else
-					for j = 1, shown do
-						local e = list[j]
-						local b = SlotButton(e.bag, e.slot)
-						if b then   -- (2.1.25: none made in a fight)
-							Fill(b, e)
-							Place(b, x + ((j - 1) % cols) * G.PITCH, y + G.HEAD + math.floor((j - 1) / cols) * G.PITCH)
-						end
-					end
-					if plus then
-						at.nPlus = at.nPlus + 1
-						LayPlus(at.nPlus, key, x + (shown % cols) * G.PITCH, y + G.HEAD + math.floor(shown / cols) * G.PITCH)
-					end
-				end
-				if folded then
-					fold:SetText(n)
-					fold:ClearAllPoints()
-					fold:SetPoint("BOTTOMLEFT", S.content, "TOPLEFT", x + G.SLOT + 3, -(y + G.HEAD + G.SLOT))
-					fold:Show()
-				else
-					fold:Hide()
+				-- (2.1.116: in the book's look the kind is held till its row is laid, M.Look.Flush; else laid now)
+				local k = M.Look.Hold(book)
+				k.key, k.h, k.w, k.cols, k.n, k.shown, k.plus = key, h, w, cols, n, shown, plus
+				k.zero, k.folded, k.list = zero, folded, list
+				if not book then
+					M.Look.Kind(k, x, y, 0)
 				end
 				at.rowH = math.max(at.rowH, G.HEAD + nLines * G.PITCH - G.GAP)
 				at.x = x + w
@@ -2130,15 +2319,21 @@ local function LayKinds()
 			end
 		end
 	end
+	if at.held > 0 then
+		M.Look.Flush()   -- (the last row held in the book's look)
+	end
 	local y, rowH = at.y, at.rowH
 	for _, gh in pairs(S.groupHeads) do
 		if not gh.laid and gh:IsShown() then
 			gh:Hide()
 		end
 	end
-	for i = at.nLines + 1, #S.lines do
+	for i = book and 1 or at.nLines + 1, #S.lines do
 		S.lines[i].light:Hide()
 		S.lines[i].dark:Hide()
+	end
+	if book then
+		book:Seams(at.nSeams)
 	end
 	for i = at.nPlus + 1, #S.pluses do
 		S.pluses[i]:Hide()
@@ -2170,6 +2365,7 @@ function M:Layout()
 	M.LayTabs()   -- (0.22.0: the tab shown, before the bags are read: HeldBags)
 	FitSearch()
 	Grid()
+	M.Look.Heights(M.Look.on)   -- (2.1.116: the book's backpack's heights while it dresses the bags)
 	Insets()
 	win.frame:SetWidth(G.WIDTH)
 	Move.Before()   -- (0.22.1: whether this layout glides)
@@ -2187,10 +2383,13 @@ function M:Layout()
 	local sell = win.sell
 	if SellShown() and S.headings.junk.laid then
 		sell:ClearAllPoints()
-		sell:SetPoint("RIGHT", S.headings.junk, "RIGHT", 0, 0)
+		sell:SetPoint("RIGHT", S.headings.junk, "RIGHT", -G.SELL_IN, 0)
 		sell:Show()
 	else
 		sell:Hide()
+	end
+	if M.Look.on then
+		M.Look.d:Lay(win, G)   -- (2.1.116: the book's backpack laid on the window's new size)
 	end
 	MelloUI:Fire("bagwindow", true)
 end
@@ -2439,19 +2638,70 @@ end
 -- The money lies on the page: in dark ink while the page is parchment (the parchment ink rule, QuestInk.lua), in its
 -- own colours otherwise (the texts of this window's own money frame, the game's template)
 local MONEY_TEXTS = { "GoldButton", "SilverButton", "CopperButton" }
+
+-- (2.1.116; the user, 2026-12-05: "mousing over the gold in my backpack, makes the numbers gain this outline") a coin's
+-- text is its button's: the game puts the button's state font (NumberFontNormalRight: light, outlined) back on it as
+-- the mouse comes and goes, in the engine, past QuestInk's hooks. While inked every state's font is the ink's (the
+-- text's own face, size, colour and shadow as inked; one font a coin, made at its first ink), the game's back after
+function M.CoinFonts(button, fs, inked, name)
+	if not button.SetNormalFontObject then
+		return
+	end
+	local saved = win.coinFonts   -- [button] = { its normal, highlight and disabled fonts; ink = its ink's font }
+	if not saved then
+		saved = {}
+		win.coinFonts = saved
+	end
+	local s = saved[button]
+	if inked then
+		if not s then
+			local normal = button:GetNormalFontObject()
+			-- (a state with no font of its own shows the normal one: given it back as that)
+			s = { normal = normal, highlight = button:GetHighlightFontObject() or normal,
+				disabled = button:GetDisabledFontObject() or normal, ink = CreateFont(name .. "Ink") }
+			saved[button] = s
+		end
+		local font = s.ink
+		local ok, path, size = pcall(fs.GetFont, fs)
+		if ok and type(path) == "string" and type(size) == "number" then
+			font:SetFont(path, size, "")
+		end
+		font:SetTextColor(fs:GetTextColor())
+		font:SetShadowColor(fs:GetShadowColor())
+		font:SetJustifyH(fs:GetJustifyH())
+		s.on = true
+	elseif s and s.on and s.normal then
+		s.on = false
+	else
+		return
+	end
+	-- (the fonts switched are ours, not the game's: QuestInk keeps the game's colour it had, QI.inking)
+	local QI = MelloUI.QuestInk
+	local was = QI.inking
+	QI.inking = true
+	button:SetNormalFontObject(s.on and s.ink or s.normal)
+	button:SetHighlightFontObject(s.on and s.ink or s.highlight)
+	button:SetDisabledFontObject(s.on and s.ink or s.disabled)
+	QI.inking = was
+end
+
 local function InkMoney()
 	local QI, money = MelloUI.QuestInk, win.money
 	if not (QI and QI.InkText and QI.PlainText and money) then
 		return
 	end
-	local paper = Kit:IsOn(AREA) and Kit:BackgroundIsPaper(WindowBackground())   -- (the aged parchment too, 0.19.8)
+	-- (the aged parchment too, 0.19.8; 2.1.116: the book's backpack's money strip)
+	local paper = M.Look.on or (Kit:IsOn(AREA) and Kit:BackgroundIsPaper(WindowBackground()))
 	for _, key in ipairs(MONEY_TEXTS) do
 		local button = money[key]
 		local fs = button and button.Text
 		if fs then
+			-- (its button's state fonts after the ink, before the plain look: QI.PlainText's face and colour last)
 			if paper then
 				QI.InkText(fs)
+				M.CoinFonts(button, fs, true, "MelloUIBagWindowMoney" .. key)
 			else
+				M.CoinFonts(button, fs, false)
 				QI.PlainText(fs)
 			end
 		end
@@ -2746,10 +2996,16 @@ do
 
 	-- the tabs in the look now (`kit`: the kit look on, its rim fading the game's art itself)
 	function M.TabLook(kit)
+		-- (2.1.116: the book's backpack hangs its own ribbons on them, the template's art out of sight as in
+		-- MelloUI's look: M.Look)
+		local book = M.Look.on
+		if book and win.tabs then
+			M.Look.d:Tabs(win.tabs, win.tab)
+		end
 		for _, key in ipairs(TABS) do
 			local tab = win.tabs and win.tabs[key]
 			if tab then
-				if not kit then
+				if not kit or book then
 					for _, name in ipairs(M.TAB_ART) do
 						local region = tab[name]
 						if region then
@@ -2771,8 +3027,8 @@ do
 				if tab.melloEdge then
 					W.Paint(tab.melloEdge, open and "selectedTrim" or "border")
 				end
-				tab.Icon:SetDesaturated(not kit and not open)
-				tab.Icon:SetAlpha((kit or open) and 1 or 0.7)
+				tab.Icon:SetDesaturated((not kit or book) and not open)
+				tab.Icon:SetAlpha(((kit and not book) or open) and 1 or 0.7)
 			end
 		end
 	end
@@ -3276,7 +3532,11 @@ local function Build()
 		mover = { key = "MelloUIBagWindow", label = W.Tr(TEXT.title), page = "Windows", default = M.Home,
 			plainDrag = "always" },
 		inset = G.SIDE,
+		cover = M.Look.d ~= nil,   -- (2.1.116: the book's backpack dresses it in Oldschool's look: M.Look)
 	})
+	if M.Look.d then
+		win.shell:Cover(true, M.Look.d.GRAB)
+	end
 	MelloUI:On("setting", BackgroundChanged, "Bag window background")
 	-- (2.1.49) in the Gamepad UI the window reads the pad itself while it holds it: The pad, above (after the shell:
 	-- Kit:OwnWindow registers the window with MelloUI.Gamepad first)
@@ -3364,6 +3624,7 @@ local function Build()
 	-- the look switched: the slots dressed as the game's bag slots, or left in the game's look; the money's ink with
 	-- the page (the Window Background is the kit look's)
 	win.shell:OnKit(function(_, on)
+		M.Look.Sync()   -- (2.1.116: the book's backpack on or off with Oldschool's look)
 		if on then
 			S = BAGS
 			S.undressed = #S.made
@@ -3376,6 +3637,7 @@ local function Build()
 			M:Layout()
 		end
 	end)
+	M.Look.Sync()   -- (the look the shell was made in)
 	return f
 end
 
@@ -3604,12 +3866,14 @@ function M:BankLayout()
 	GameGrid(false)
 	S = BANK
 	Grid()
+	M.Look.Heights(false)   -- (2.1.116: the bank keeps the window's own heights, the book's backpack the bags')
 	local w = (Num(panel:GetWidth()) or 480) - 2 * BANK_X
 	G.COLS = math.max(4, math.floor((w + G.GAP) / G.PITCH))
 	G.CONTENT_W = G.COLS * G.PITCH - G.GAP
 	local height = LayKinds()
 	S = BAGS
 	Grid()   -- (the bags' grid back)
+	M.Look.Heights(M.Look.on)
 	local h = math.max(BANK_MIN, -BANK_Y + height + BANK_FOOT)
 	if math.abs((Num(bf:GetHeight()) or 0) - h) > 0.5 then
 		MelloUI.Perf.WriteBack("bank by kind: the bank window's height")
@@ -4833,7 +5097,9 @@ end
 -- the money's numbers tinted while it rolls (not on parchment: its dark ink stays)
 function Move.Tint(up)
 	local money = win.money
-	if not money or (Kit:IsOn(AREA) and Kit:BackgroundIsPaper(WindowBackground())) then
+	-- (the money inked on paper: none; 2.1.116, the book's backpack's strip too -- a tint there was inked over at once,
+	-- and its untint left the ink as the game's own colour, the money dark in the other looks)
+	if not money or M.Look.on or (Kit:IsOn(AREA) and Kit:BackgroundIsPaper(WindowBackground())) then
 		return
 	end
 	local r, g, b

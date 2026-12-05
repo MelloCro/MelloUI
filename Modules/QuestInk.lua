@@ -92,6 +92,12 @@ QI.INK = {
 	                                   -- (user, 2026-09-23: the first, #7E6C54 at 2.5 : 1, was hard to read)
 	mark  = { 0.500, 0.110, 0.050 },   -- #801C0D, a red ink for what is picked (1.2.4: the configurator's chips in ink)
 	lit   = { 1.000, 0.929, 0.761 },   -- #FFEDC2, the paper's lip catching the light under an engraved name (QI.Engrave)
+	-- (2.1.116, the book's backpack; the user's pick, 2026-12-05: "Concept's, ivory") light inks on the book's dark
+	-- painted plates and banner, fixed as the parchment's are: a name, the title on the banner, a count or a hint
+	plate      = { 0.910, 0.886, 0.827 },   -- #E8E2D3, ivory
+	plateTitle = { 0.973, 0.914, 0.769 },   -- #F8E9C4, cream
+	plateFaint = { 0.639, 0.612, 0.549 },   -- #A39C8C
+	plateLit   = { 0.965, 0.871, 0.620 },   -- #F6DE9E, light gold: a picked or lit name (the books' ribbons and rows)
 }
 -- a tier's pip: the game's difficulty colours, deep enough to stand on parchment
 QI.TIER_COLOUR = {

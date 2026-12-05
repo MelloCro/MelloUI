@@ -23,3 +23,5 @@ BookStatistics.lua
 BookSpells.lua
 BookTalents.lua
 BookPad.lua
+Media\BackpackBook.lua
+BookBag.lua
