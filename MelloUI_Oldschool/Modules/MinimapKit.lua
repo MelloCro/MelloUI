@@ -448,6 +448,14 @@ local Cover_Enabled = Perf.Shared("the chart's buttons switched", function(self)
 	end
 end)
 
+-- (a cover on the chart's layer: shown while its button is, as one on the button itself is)
+local Cover_Shown = Perf.Shared("the chart's zoom buttons shown", function(self)
+	local c = Chart.covers[self]
+	if c and c.layer then
+		c.tex:SetShown(c.on and self:IsVisible())
+	end
+end)
+
 -- a button's states followed (once): lit under the mouse, pressed while held, rest when it hides
 function Chart.Follow(b)
 	if Chart.hooked[b] then
@@ -469,8 +477,9 @@ function Chart.Follow(b)
 end
 
 -- `host`'s brass button `kind` (CHART.buttons.kinds), a texture of its own under its art (faded), over its middle at
--- the chart's size (in `f`'s units)
-function Chart.Cover(host, kind, f)
+-- the chart's size (in `f`'s units); on `layer` (the chart's, over its art) for a host whose level follows the map's
+-- (Chart.Layer), shown while the host is
+function Chart.Cover(host, kind, f, layer)
 	local c = Chart.covers[host]
 	local B = CHART.buttons
 	if not c then
@@ -480,18 +489,22 @@ function Chart.Cover(host, kind, f)
 				col = i - 1
 			end
 		end
-		local tex = host:CreateTexture(nil, "BORDER", nil, 0)
+		local tex = (layer or host):CreateTexture(nil, layer and "ARTWORK" or "BORDER", nil, 0)
 		tex:SetTexture(Chart.DIR .. B.file)
 		tex:SetPoint("CENTER", host, "CENTER", 0, 0)
 		Kit:RegisterTexture(tex)   -- (the kit's shade, as the art round it)
-		c = { tex = tex, col = col, atlas = B }
+		c = { tex = tex, col = col, atlas = B, layer = layer }
 		Chart.covers[host] = c
 		Chart.Follow(host)
+		if layer then
+			Perf.HookScript(host, "OnShow", Cover_Shown)
+			Perf.HookScript(host, "OnHide", Cover_Shown)
+		end
 	end
-	local size = B.size * Chart.Units(f, host)
+	local size = B.size * Chart.Units(f, c.layer or host)
 	c.tex:SetSize(size, size)
 	c.on = true
-	c.tex:Show()
+	c.tex:SetShown(not c.layer or host:IsVisible())
 	Chart.State(c, host:IsMouseOver() and "lit" or "rest")
 	Cover_Enabled(host)
 end
@@ -582,6 +595,7 @@ function Chart.Hooks()
 	if type(_G.GameTimeFrame_SetDate) == "function" then
 		Perf.hooksecurefunc("GameTimeFrame_SetDate", Chart.FadeClock)
 	end
+	Perf.HookScript(Minimap, "OnLeave", Chart.KeepZoom)
 end
 
 function Chart.Mail(f)
@@ -600,9 +614,41 @@ function Chart.Mail(f)
 	Chart.Cover(mail, "mail", f)
 end
 
--- zoom out on the foot's right cap, zoom in above it; their hit area over both and the map's corner (the game keeps
--- them shown while the mouse leaves the map onto it: MinimapMixin:OnLeave)
+-- the chart's layer over its art: the zoom buttons' brass stands on it. The game's zoom buttons are the map's children,
+-- their level moving with the map's while the chart's frame keeps its own: in the user's game they drew under the
+-- frame's rail (2026-12-05: "they are currently behind the minimap"). They still take the click (the frame and the
+-- layer take no mouse)
+function Chart.Layer(f)
+	local layer = Chart.layer
+	if not layer then
+		layer = CreateFrame("Frame", nil, f)
+		layer:EnableMouse(false)
+		layer:SetAllPoints(f)
+		Chart.layer = layer
+	end
+	layer:SetFrameLevel(f:GetFrameLevel() + 3)
+	layer:Show()
+	return layer
+end
+
+-- the zoom buttons shown while the chart is laid: the game hides them as the mouse leaves the map
+-- (MinimapMixin:OnLeave; the user, 2026-12-05: "Make the minimap zoom buttons always visible")
+function Chart.KeepZoom()
+	if not Chart.laid then
+		return
+	end
+	for _, z in ipairs(Chart.ZOOMS) do
+		local button = Minimap[z[1]]
+		if button and not button:IsShown() then
+			button:Show()
+		end
+	end
+end
+
+-- zoom out on the foot's right cap, zoom in above it, always shown (Chart.KeepZoom), their brass on the chart's layer;
+-- their hit area over both and the map's corner
 function Chart.Zoom(f)
+	local layer = Chart.Layer(f)
 	for _, z in ipairs(Chart.ZOOMS) do
 		local button = Minimap[z[1]]
 		if button then
@@ -616,7 +662,8 @@ function Chart.Zoom(f)
 				Chart.Fade(button[get] and button[get](button))
 			end
 			Chart.Reach(button, w)
-			Chart.Cover(button, z[2], f)
+			button:Show()
+			Chart.Cover(button, z[2], f, layer)
 		end
 	end
 	local hit = Minimap.ZoomHitArea
@@ -1047,8 +1094,19 @@ function Dresser:ChartOff()
 		c.on = false
 		c.tex:Hide()
 	end
+	if Chart.layer then
+		Chart.layer:Hide()
+	end
 	for frame in pairs(Chart.taken) do
 		Chart.Give(frame)
+	end
+	-- (the zoom buttons as the game keeps them: shown while the mouse is over the map)
+	local hover = Minimap:IsMouseOver()
+	for _, z in ipairs(Chart.ZOOMS) do
+		local button = Minimap[z[1]]
+		if button then
+			button:SetShown(hover)
+		end
 	end
 	for frame, i in pairs(Chart.insets) do
 		Chart.insets[frame] = nil
