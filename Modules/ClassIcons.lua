@@ -726,7 +726,7 @@ SlashCmdList.MELLOICONDUMP = function()
 			local okL, layer, sub = pcall(portrait.GetDrawLayer, portrait)
 			local okC, cl, cs = pcall(c.tex.GetDrawLayer, c.tex)
 			MelloUI:Print("%s portrait: cover %s, class %s, the game's portrait %s (portrait %s %s, cover %s %s)", label,
-				c.tex:IsShown() and "shown" or "hidden", tostring(c.class), c.masked and "masked out" or "visible",
+				c.tex:IsShown() and "shown" or "hidden", tostring(c.class), MelloUI.Lang.T(c.masked and "masked out" or "visible"),
 				okL and tostring(layer) or "?", okL and tostring(sub) or "?", okC and tostring(cl) or "?", okC and tostring(cs) or "?")
 		end
 	end

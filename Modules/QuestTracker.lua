@@ -3428,11 +3428,11 @@ do
 			return
 		end
 		GameTooltip:SetOwner(button, "ANCHOR_LEFT")
-		GameTooltip:SetText(Near.TIP)
+		GameTooltip:SetText(Tr(Near.TIP))
 		if line then
-			GameTooltip:AddLine(line, nil, nil, nil, true)
+			GameTooltip:AddLine(Tr(line), nil, nil, nil, true)
 		end
-		GameTooltip:AddLine(body, nil, nil, nil, true)
+		GameTooltip:AddLine(Tr(body), nil, nil, nil, true)
 		GameTooltip:Show()
 	end
 
@@ -3487,11 +3487,11 @@ do
 			return
 		end
 		GameTooltip:SetOwner(button, "ANCHOR_LEFT")
-		GameTooltip:SetText(Near.TURNIN_TIP)
+		GameTooltip:SetText(Tr(Near.TURNIN_TIP))
 		if line then
-			GameTooltip:AddLine(line, nil, nil, nil, true)
+			GameTooltip:AddLine(Tr(line), nil, nil, nil, true)
 		end
-		GameTooltip:AddLine(body, nil, nil, nil, true)
+		GameTooltip:AddLine(Tr(body), nil, nil, nil, true)
 		GameTooltip:Show()
 	end
 
@@ -4334,7 +4334,7 @@ do
 		-- (the palette's text colour, as the tracker's other hints: no numeric colour, v140/sweep T9b)
 		local c = MelloUI.Look.TipPalette().text
 		if link:match("^" .. GUIDE_LINK .. ":%d+$") then
-			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), c[1], c[2], c[3])
+			GameTooltip:SetText(Tr(GUIDE_LINK_TIP), 1, 1, 1)
 		elseif link == STEP_LINK then
 			local away = block.guideAway
 			GameTooltip:SetText(away and away.tip or "", c[1], c[2], c[3], 1, true)
@@ -5374,7 +5374,7 @@ local function Build()
 	textLayer:SetFrameLevel(header:GetFrameLevel() + 8)
 	header.text = textLayer:CreateFontString(nil, "OVERLAY", "MelloUIFont_GameFontNormalLarge")
 	header.text:SetPoint("CENTER", header, "CENTER", 0, 0)
-	header.text:SetText(TRACKER_ALL_OBJECTIVES or "All Objectives")
+	header.text:SetText(Tr("All Objectives"))
 	-- (the title: the palette's gold, as the section names under it and every
 	-- kit window's title, kept by the paint registry; on the paper the title
 	-- ink -- both ApplyLook's, Art.Heading)

@@ -583,7 +583,7 @@ function M.Click(source)
 	end
 	if c.quality >= 1 and not selling then
 		MelloUI:Confirm({
-			text = string.format("Throw away %s%s (worth %s)?", c.link or "this item", c.count > 1 and (" x" .. c.count) or "",
+			text = MelloUI.Lang.F("Throw away %s%s (worth %s)?", c.link or "this item", c.count > 1 and (" x" .. c.count) or "",
 				Money(c.vendor or c.value)),
 			accept = "Discard",
 			onAccept = function()

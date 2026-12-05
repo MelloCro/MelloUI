@@ -6365,8 +6365,8 @@ local function SecretsLog()
 	Read("GetCameraZoom", rawget(_G, "GetCameraZoom"))
 	MelloUI:Print("Follow Camera Zoom: placed at zoom %s, scaled by %.2f now", tostring(Num(Db().zoomRef) or "?"),
 		Zoom.Factor())
-	MelloUI:Print("Read while it ran: the shield %s, the cast's times %s", S.reads.shield or "not yet",
-		S.reads.cast or "not yet (cast something with a cast time)")
+	MelloUI:Print("Read while it ran: the shield %s, the cast's times %s", S.reads.shield or MelloUI.Lang.T("not yet"),
+		S.reads.cast or MelloUI.Lang.T("not yet (cast something with a cast time)"))
 	MelloUI:Print("The shield's last reads, oldest first:")
 	for _, line in ipairs(S.reads.path) do
 		MelloUI:Print("  %s", line)
@@ -6440,8 +6440,8 @@ function Shield.Log()
 		MelloUI:Print("The display is not made yet (it is made when it is turned on).")
 	else
 		local col = ui.column
-		local up = S.shieldOn and (S.partsOn and string.format("up, in %d band(s)", #S.shieldIDs)
-			or "up, its own bar: the plain colour, no icon (no shield of yours told)") or "down"
+		local up = S.shieldOn and (S.partsOn and MelloUI.Lang.F("up, in %d band(s)", #S.shieldIDs)
+			or MelloUI.Lang.T("up, its own bar: the plain colour, no icon (no shield of yours told)")) or MelloUI.Lang.T("down")
 		MelloUI:Print("The column: %s; the total %s; shown %s.", up, Call(UnitGetTotalAbsorbs, "player"),
 			Call(col.holder.GetAlpha, col.holder))
 	end
@@ -6457,9 +6457,9 @@ function Shield.Log()
 			iconText = "known (" .. tostring(icon) .. ")"
 		end
 		local spell = S.spell[id]
-		MelloUI:Print("  %d. %s: %s, %s; icon %s%s", i, id < 0 and "no instance (your cast's own band)"
+		MelloUI:Print("  %d. %s: %s, %s; icon %s%s", i, id < 0 and MelloUI.Lang.T("no instance (your cast's own band)")
 			or ("aura " .. id), SCHOOL[S.school[id]] or tostring(S.school[id]),
-			S.guess[id] and "told by what came around it" or "read from its aura", iconText,
+			S.guess[id] and MelloUI.Lang.T("told by what came around it") or MelloUI.Lang.T("read from its aura"), iconText,
 			spell and ("; " .. SpellText(spell)) or "")
 		if id > 0 then
 			-- (what the client hands for it now: its data, whether its filter calls it yours)
@@ -6477,19 +6477,18 @@ function Shield.Log()
 			end
 			local mine = Parts.Is(id, "HELPFUL|PLAYER")
 			MelloUI:Print("       its data now: %s; cast by you: %s", data,
-				mine == nil and "not told" or tostring(mine))
+			mine == nil and MelloUI.Lang.T("not told") or tostring(mine))
 		end
 	end
 	local waiting = 0
 	for _ in pairs(S.fresh) do
 		waiting = waiting + 1
 	end
-	MelloUI:Print("Waiting: %s; buffs of yours not told yet: %d.", S.castSpell and string.format(
-		"your cast of %s, %.2f s ago", SpellText(S.castSpell), GetTime() - S.castAt) or "no cast of a shield", waiting)
+	MelloUI:Print("Waiting: %s; buffs of yours not told yet: %d.", S.castSpell and MelloUI.Lang.F("your cast of %s, %.2f s ago", SpellText(S.castSpell), GetTime() - S.castAt) or MelloUI.Lang.T("no cast of a shield"), waiting)
 	MelloUI:Print("Your buffs were read last through: %s.", READ[S.lastRead] or "nothing yet")
 	local api = _G.C_UnitAuras
 	local okL, ids = pcall(api and api.GetUnitAuraInstanceIDs or error, "player", "HELPFUL")
-	MelloUI:Print("The client's list of your buffs now: %s.", not okL and "refused or missing"
+	MelloUI:Print("The client's list of your buffs now: %s.", not okL and MelloUI.Lang.T("refused or missing")
 		or Secret(ids) and "secret" or type(ids) == "table" and "answers" or "nothing")
 	local L = S.log
 	MelloUI:Print("The shield's events, oldest first (the time, since the one before, the event, what it held -> your "

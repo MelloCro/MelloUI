@@ -1986,12 +1986,13 @@ local function Status()
 		count = count + 1
 	end
 	MelloUI:Print("Custom Sounds: module %s, set %s, MuteSoundFile %s, %d files muted, channel %s, hook %s, %d wheel hooks, live log %s",
-		M.isEnabled and "on" or "off", CurrentSet(), CanMute() and "present" or "MISSING", count, (M.db and M.db.channel) or "SFX",
-		hooked and "installed" or "not installed", wheelHooks, live and "on" or "off")
+		MelloUI.Lang.T(M.isEnabled and "on" or "off"), CurrentSet(), MelloUI.Lang.T(CanMute() and "present" or "MISSING"), count,
+		(M.db and M.db.channel) or "SFX", MelloUI.Lang.T(hooked and "installed" or "not installed"), wheelHooks,
+		MelloUI.Lang.T(live and "on" or "off"))
 	local groups = {}
 	for _, opt in ipairs(options) do
 		if opt.type == "toggle" then
-			groups[#groups + 1] = string.format("%s=%s", opt.key, GroupOn(opt.key) and "on" or "off")
+			groups[#groups + 1] = string.format("%s=%s", opt.key, MelloUI.Lang.T(GroupOn(opt.key) and "on" or "off"))
 		end
 	end
 	MelloUI:Print("Groups: %s", table.concat(groups, " "))
@@ -2008,7 +2009,7 @@ local function Status()
 		local name = played[i]
 		parts[i] = string.format("%s %.1f ms (first %.1f ms, %d x)", name, slowestMs[name], firstMs[name], calls[name])
 	end
-	MelloUI:Print("PlaySoundFile, slowest: %s", #parts > 0 and table.concat(parts, ", ") or "nothing played yet")
+	MelloUI:Print("PlaySoundFile, slowest: %s", #parts > 0 and table.concat(parts, ", ") or MelloUI.Lang.T("nothing played yet"))
 end
 
 SLASH_MELLOSFX1 = "/sfx"
@@ -2027,7 +2028,7 @@ SlashCmdList.MELLOSFX = function(msg)
 		if SOUNDS[name] then
 			lastPlayed[name] = false
 			local ok, willPlay = PlayFile(name, (M.db and M.db.channel) or "SFX")
-			MelloUI:Print("%s: %s", name, (ok and willPlay) and "playing" or "did not play (a new file needs a full client restart)")
+			MelloUI:Print("%s: %s", name, MelloUI.Lang.T((ok and willPlay) and "playing" or "did not play (a new file needs a full client restart)"))
 		else
 			MelloUI:Print("No sound '%s'. /sfx list names them.", rest)
 		end
@@ -2040,7 +2041,8 @@ SlashCmdList.MELLOSFX = function(msg)
 		MelloUI:Print("Sounds: %s", table.concat(names, ", "))
 	elseif word == "log" then
 		live = not live
-		MelloUI:Print("Custom Sounds live log %s%s", live and "on" or "off", live and ": every kit the game plays is printed with what was done" or "")
+		MelloUI:Print("Custom Sounds live log %s%s", MelloUI.Lang.T(live and "on" or "off"),
+			live and MelloUI.Lang.T(": every kit the game plays is printed with what was done") or "")
 	elseif word == "kit" and tonumber(rest) then
 		local kit = tonumber(rest)
 		local entry = KITS[kit] or (KIT_FILE[kit] and FILES[KIT_FILE[kit]])

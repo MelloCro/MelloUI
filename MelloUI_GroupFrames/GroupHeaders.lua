@@ -1366,9 +1366,9 @@ function RD.DumpParty()
 			okR and S_(inRange) or "-", okR and S_(checked) or "-")
 		MelloUI:Print("   name: %s", Font(rawget(f, "Name")))
 		local level = uf and uf.PartyLevelText and uf:PartyLevelText(f)
-		MelloUI:Print("   level: %s", level and Font(level) or "not made (Unit Frames' party level)")
+		MelloUI:Print("   level: %s", level and Font(level) or MelloUI.Lang.T("not made (Unit Frames' party level)"))
 		local own = ns.Solo and ns.Solo.ownBuffs and ns.Solo.ownBuffs[f]
-		MelloUI:Print("   buff row: %s", own and "in its debuff row" or "none")
+		MelloUI:Print("   buff row: %s", own and MelloUI.Lang.T("in its debuff row") or MelloUI.Lang.T("none"))
 	end
 	One("you", ns.Solo and ns.Solo.frame)
 	for i = 1, GAME_MEMBER.n do

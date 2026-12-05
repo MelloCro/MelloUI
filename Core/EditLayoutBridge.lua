@@ -2465,11 +2465,11 @@ function B.Dump()
 		MelloUI:Print("%s %s: stored %s/%s %.1f %.1f | layout %s %s/%s %s %s%s | now %s | %s, %s%s", key, name,
 			tostring(pos.point), tostring(pos.relPoint), Finite(pos.x) or 0, Finite(pos.y) or 0,
 			tostring(p), tostring(to), tostring(rp), tostring(Finite(x)), tostring(Finite(y)),
-			inDefault and " (default)" or "", frame and tostring(PointOf(frame)) or "-",
-			B.handedOver[key] or "not handed over", entry and "a mover" or "no mover",
-			(frame and p) and (SameAsEditMode(system, index, pos, frame) and ", same as the layout" or ", not the layout's") or "")
+			inDefault and MelloUI.Lang.T(" (default)") or "", frame and tostring(PointOf(frame)) or "-",
+			MelloUI.Lang.T(B.handedOver[key] or "not handed over"), MelloUI.Lang.T(entry and "a mover" or "no mover"),
+			(frame and p) and MelloUI.Lang.T(SameAsEditMode(system, index, pos, frame) and ", same as the layout" or ", not the layout's") or "")
 	end
-	MelloUI:Print("%d stored Edit Mode place(s); Edit Mode %s", n, EditModeOpen() and "open" or "closed")
+	MelloUI:Print("%d stored Edit Mode place(s); Edit Mode %s", n, MelloUI.Lang.T(EditModeOpen() and "open" or "closed"))
 	MelloUI:ShowLog("Edit Mode places")
 end
 

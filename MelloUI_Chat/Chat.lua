@@ -4840,7 +4840,7 @@ SlashCmdList.MELLOCHATSCROLL = function(msg)
 		local st = Smooth.frames[frame]
 		MelloUI:Print("%s: watched %s, gliding now %s, glides %d, jumps %d; hooks: %s", label, tostring(st ~= nil),
 			tostring(Smooth.active[frame] ~= nil), st and st.glides or 0, st and st.jumps or 0,
-			st and table.concat(st.hooks, ", ") or "none")
+			st and table.concat(st.hooks, ", ") or MelloUI.Lang.T("none"))
 		local lines = frame.visibleLines
 		local first = type(lines) == "table" and lines[1] or nil
 		local okN, count = pcall(frame.GetNumMessages, frame)

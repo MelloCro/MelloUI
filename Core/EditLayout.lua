@@ -1742,7 +1742,7 @@ local function OpenBoxFor(plate)
 	if onto then
 		attach.label:SetText(W.Tr(TEXT.attachedTo):format(onto))
 		attach.tipTitle = W.Tr(TEXT.attachedTo):format(onto)
-		attach.tipBody = (soon and TEXT.attachSoonTip or TEXT.attachTip):format(onto)
+		attach.tipBody = W.Tr(soon and TEXT.attachSoonTip or TEXT.attachTip):format(onto)
 		attach:EnableMouse(true)
 		attach.detach:SetEnabled(locked == nil)
 	end
@@ -2794,9 +2794,9 @@ function E:Dump()
 		end
 		table.sort(reasons)
 		local K = E.Picker
-		MelloUI:Print("Edit Layout: %s%s, %s, %d pending, queued %s", S.open and "open" or "closed",
-			#reasons > 0 and (" (paused: " .. table.concat(reasons, ", ") .. ")") or "",
-			K and K.SoloLabel() or "no solo", E:Pending(), tostring(S.queued))
+		MelloUI:Print("Edit Layout: %s%s, %s, %d pending, queued %s", MelloUI.Lang.T(S.open and "open" or "closed"),
+			#reasons > 0 and MelloUI.Lang.F(" (paused: %s)", table.concat(reasons, ", ")) or "",
+			K and K.SoloLabel() or MelloUI.Lang.T("no solo"), E:Pending(), tostring(S.queued))
 		local P = Movers()
 		if P then
 			P.Dump(function(...)

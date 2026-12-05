@@ -1641,7 +1641,7 @@ local function DumpChild(n, child)
 	if n <= 10 then
 		local okD, debug = pcall(child.GetDebugName, child)
 		MelloUI:Print("  also on the minimap: %s, %d px, draws %s%s", tostring(okD and debug or name),
-			math.floor(w + 0.5), file, questie and " (a Questie icon without a quest)" or "")
+			math.floor(w + 0.5), file, questie and MelloUI.Lang.T(" (a Questie icon without a quest)") or "")
 	end
 	return n
 end
@@ -1773,7 +1773,7 @@ function QL.Dump()
 					tostring(glowSeen and ga or "off"), tostring(iconPaths[icon] ~= nil), tostring(hidden[icon] == true),
 					tostring(adopted[icon] == true), tostring(rawget(icon, "UpdateTexture") == hookedFn),
 					tostring(parent and parent:GetName()), tostring(look and (look.icon or look.atlas)),
-					tostring(look and look.cover), tostring(look and Drawn(look, true)), SeenPicture(icon) or "nothing")
+				tostring(look and look.cover), tostring(look and Drawn(look, true)), SeenPicture(icon) or MelloUI.Lang.T("nothing"))
 			end
 		end
 	end

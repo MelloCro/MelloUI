@@ -3169,7 +3169,7 @@ SlashCmdList.MELLOVOICEOVER = function(msg)
 		end
 		local npc = DescribeNPC(true)
 		if npc then
-			MelloUI:Print("Reading as %s (%s, %s).", npc.name or ("NPC " .. npc.id), npc.race or "unknown race", GenderWord(npc.gender))
+			MelloUI:Print("Reading as %s (%s, %s).", npc.name or ("NPC " .. npc.id), npc.race or MelloUI.Lang.T("unknown race"), GenderWord(npc.gender))
 		else
 			MelloUI:Print("No NPC targeted; reading with the male voice.")
 		end

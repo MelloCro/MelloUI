@@ -11388,15 +11388,15 @@ SlashCmdList.MELLOUI = function(msg)
 	if cmd == "list" then
 		MelloUI:Print("Modules:")
 		for name, module in MelloUI:IterateModules() do
-			local state = MelloUI:IsModuleEnabled(name) and "|cff40ff40on|r" or "|cffff4040off|r"
-			print(string.format("   %s  -  %s (%s)", state, module.title, name))
+			local state = MelloUI.Lang.T(MelloUI:IsModuleEnabled(name) and "on" or "off")
+			MelloUI:Print("   %s  -  %s (%s)", state, MelloUI.Lang.T(module.title), name)
 		end
 	elseif cmd == "enable" or cmd == "disable" then
 		local module = ModuleByName(rest)
 		if module then
 			MelloUI:SetModuleEnabled(module.name, cmd == "enable")
 			MelloUI:RefreshConfig()
-			MelloUI:Print("%s %s", module.title, cmd == "enable" and "enabled" or "disabled")
+			MelloUI:Print("%s %s", MelloUI.Lang.T(module.title), MelloUI.Lang.T(cmd == "enable" and "enabled" or "disabled"))
 		else
 			MelloUI:Print("Unknown module '%s'. Use /mello list.", rest)
 		end
@@ -11445,7 +11445,7 @@ SlashCmdList.MELLOUI = function(msg)
 			local names = ProfileNames()
 			MelloUI:Print("Profiles (%d). Active: %s, default: %s.", #names, tostring(MelloUI.db.activeProfile or "none"), tostring(MelloUI.db.defaultProfile or "none"))
 			for _, n in ipairs(names) do
-				print("   " .. n .. (MelloUI:IsProfileBaked(n) and "  (comes with MelloUI)" or ""))
+				MelloUI:Print("   %s%s", n, MelloUI:IsProfileBaked(n) and MelloUI.Lang.T("(comes with MelloUI)") or "")
 			end
 		else
 			MelloUI:Print("/mello profile save <name> | load <name> | delete <name> | default <name|none> | export <name> | import <name> | list")
@@ -11601,7 +11601,7 @@ SlashCmdList.MELLOUI = function(msg)
 		local function DumpModule(name, module)
 			local db = MelloUI:GetModuleDB(name)
 			local state = MelloUI:IsModuleEnabled(name) and "on" or "off"
-			MelloUI:Print("%s (%s)", module.title, state)
+			MelloUI:Print("%s (%s)", MelloUI.Lang.T(module.title), MelloUI.Lang.T(state))
 			local keys = {}
 			for k in pairs(db) do keys[#keys + 1] = tostring(k) end
 			table.sort(keys)
@@ -11635,11 +11635,11 @@ SlashCmdList.MELLOUI = function(msg)
 		end
 		local source
 		if not MelloUI.dbIsTemporary then
-			source = gold .. "saved variables|r"
+		source = gold .. MelloUI.Lang.T("saved variables") .. "|r"
 		elseif none then
-			source = muted .. "defaults|r (a fresh start)"
+			source = muted .. MelloUI.Lang.T("defaults") .. "|r (" .. MelloUI.Lang.T("a fresh start") .. ")"
 		else
-			source = muted .. "defaults|r (for now, while the saved settings are looked for)"
+			source = muted .. MelloUI.Lang.T("defaults") .. "|r (" .. MelloUI.Lang.T("for now, while the saved settings are looked for") .. ")"
 		end
 		print("   Settings in use come from: " .. source)
 	elseif cmd == "tutorial" or cmd == "tour" then
@@ -11649,16 +11649,16 @@ SlashCmdList.MELLOUI = function(msg)
 	elseif cmd == "help" then
 		MelloUI:Print("Commands:")
 		for _, c in ipairs(COMMANDS) do
-			print(string.format("   %-26s %s", c[1], c[2]))
+			MelloUI:Print("   %-26s %s", c[1], MelloUI.Lang.T(c[2]))
 		end
 		-- /melloperf is in COMMANDS now; these are the tuning ones
-		print("   /mello dump [m]            print the stored settings of all modules or one module")
-		print("   /mello edit dump           every element Edit Layout knows, and why one has no plate")
-		print("   /mello cpu                 CPU time per handler (old; needs scriptProfile)")
-		print("   /mello preload             how much of the artwork is preloaded")
-		print("   /mello secrets             which secret-value tools this client has, and what a secret allows")
-		print("   /mello auras               what this client's aura container offers (for MelloUI's own aura rows)")
-		print("   /mello widgets column      the widget column as it stands: each widget, what shows, the rows")
+		MelloUI:Print("   %-26s %s", "/mello dump [m]", MelloUI.Lang.T("print the stored settings of all modules or one module"))
+		MelloUI:Print("   %-26s %s", "/mello edit dump", MelloUI.Lang.T("every element Edit Layout knows, and why one has no plate"))
+		MelloUI:Print("   %-26s %s", "/mello cpu", MelloUI.Lang.T("CPU time per handler (old; needs scriptProfile)"))
+		MelloUI:Print("   %-26s %s", "/mello preload", MelloUI.Lang.T("how much of the artwork is preloaded"))
+		MelloUI:Print("   %-26s %s", "/mello secrets", MelloUI.Lang.T("which secret-value tools this client has, and what a secret allows"))
+		MelloUI:Print("   %-26s %s", "/mello auras", MelloUI.Lang.T("what this client's aura container offers (for MelloUI's own aura rows)"))
+		MelloUI:Print("   %-26s %s", "/mello widgets column", MelloUI.Lang.T("the widget column as it stands: each widget, what shows, the rows"))
 	else
 		-- (a bare /mello: the page shown last, or the window closed)
 		MelloUI:OpenConfig(nil)

@@ -6580,8 +6580,8 @@ local function CheckArrival()
 		end
 		-- with Travel Time, how long the way took: "Arrived: Stormwind (2:48)"
 		local took = Travel.Took(destination)
-		local label = destination.label or M.Tr("destination")
-		local notice = took and M.Tr("Arrived: %s (%s)"):format(label, took) or M.Tr("Arrived: %s"):format(label)
+		local notice = took and M.Tr("Arrived: %s (%s)"):format(destination.label or M.Tr("destination"), took)
+			or M.Tr("Arrived: %s"):format(destination.label or M.Tr("destination"))
 		M:Notify(notice, "arrive")
 		if destination.fromWaypoint and C_Map.ClearUserWaypoint then
 			pcall(C_Map.ClearUserWaypoint)
@@ -8438,7 +8438,7 @@ end
 function M.PinReport()
 	local quest, pin = SuperTrackState()
 	MelloUI:Print("World Marker: the game tracks %s; the marker hangs on it: %s",
-		quest and ("quest " .. quest) or pin and "the map pin" or "nothing", tostring(NavIsOurs()))
+		quest and ("quest " .. quest) or pin and MelloUI.Lang.T("the map pin") or MelloUI.Lang.T("nothing"), tostring(NavIsOurs()))
 	-- (2.1.63) the test of the game's own point, and whether a quest's point was judged off the ground this session
 	print(string.format("   a quest's marker on: %s (/route gamepoint); a quest's point judged off the ground this "
 		.. "session: %s", M.db.questOwnPin and "Route's own pin" or "the game's own point", StandIn.offGround and "yes" or "no"))
