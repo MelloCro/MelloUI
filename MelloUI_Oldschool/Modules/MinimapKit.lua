@@ -535,14 +535,24 @@ function Chart.Ink(fs, on)
 	end
 end
 
+-- a game button's own pictures faded under its brass cover: the state textures (Normal / Pushed / Highlight) and, in
+-- this client, Camelot's StateTexture and its ADD light AddTexture (MiniMapTrackingButtonMixin / GameTimeFrameMixin
+-- OnButtonStateChanged: the game's state art the user saw over the covers, 2026-12-05: "remove the default ones and make
+-- the concept buttons the actual buttons"); the cover's own states stand for them. The calendar's invite marks stay
+function Chart.FadeArt(button)
+	for i = 1, 3 do
+		local get = button[Chart.STATES[i]]
+		Chart.Fade(get and get(button))
+	end
+	Chart.Fade(button.StateTexture)
+	Chart.Fade(button.AddTexture)
+end
+
 -- the calendar's own pictures faded under its sundial (again for the day's new ones: GameTimeFrame_SetDate)
 function Chart.FadeClock()
 	local clock = _G.GameTimeFrame
 	if Chart.laid and clock then
-		for i = 1, 3 do
-			local t = clock[Chart.STATES[i]](clock)
-			Chart.Fade(t)
-		end
+		Chart.FadeArt(clock)
 	end
 end
 
@@ -651,9 +661,7 @@ function Chart.Band(f)
 		Chart.ToBody(tracking, w, f)
 		local button = tracking.Button
 		if button then
-			for i = 1, 3 do
-				Chart.Fade(button[Chart.STATES[i]](button))
-			end
+			Chart.FadeArt(button)
 			Chart.Reach(button, w)
 			Chart.Cover(button, "track", f)
 		end

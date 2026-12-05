@@ -1214,7 +1214,18 @@ function L.Define(R, Link)
 	R("Minimap", "services:element", "General", "Services.!enabled", { name = "Services Bar" })
 	R("Minimap", "services:element", "General", "Services.showBar")
 	R("Minimap", "services:element", "Layout", "Services.buttonLayout")
-	R("Minimap", "services:element", "Layout", "Services.barOffset")
+	-- (2.1.116: the distance only moves a bar standing on its own -- MinimapPanel's WantsServices takes it into the
+	-- square frame or onto the Chart frame's rail otherwise: Merge With Services off, the painted round ring, or a frame
+	-- that doesn't take it, the heavy red / iron ones or None)
+	local PAINTED = { all = { { key = "UIModifications.MinimapKit", notValue = false },
+		{ key = "UIModifications.reskin", notValue = false } } }
+	R("Minimap", "services:element", "Layout", "Services.barOffset", { when = { any = {
+		{ key = "MinimapPanel.servicesMerge", value = false },
+		{ all = { PAINTED, { key = "MinimapPanel.shape", notValue = "square" } } },
+		{ key = "MinimapPanel.squareBorder", value = "none" },
+		{ all = { PAINTED, { any = { { key = "MinimapPanel.squareBorder", value = "red" },
+			{ key = "MinimapPanel.squareBorder", value = "iron" } } } } } },
+		line = "Only while the Services bar stands on its own, not joined to the minimap's frame" } })
 	R("Minimap", "services:element", "Layout", "MinimapPanel.servicesMerge", { when = SQUARE })
 	R("Minimap", "services:button", "General", "Services.showButton")
 	R("Minimap", "services:button", "Look", "Services.roundIcons")
