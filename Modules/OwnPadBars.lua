@@ -130,7 +130,10 @@ local TEXT = {
 	bindOwn = "That button is the game's own there (Jump, Back, Interact or Inspect): hold a trigger for its bars.",
 	bound = "%s is on %s.",
 	bindFailed = "The game did not take that item on the controller's bars.",
+	bindFailedSpell = "The game did not take that spell on the controller's bars.",
 	bindFight = "The controller's bars cannot change in a fight.",
+	setup = "Pick a button in Controller Forever's setup, then %s in its list.",
+	setupFailed = "Controller Forever's setup did not open.",
 }
 
 --------------------------------------------------------------------------------
@@ -689,6 +692,9 @@ end
 -- as the game's own util does (C_Item.PickupItem, PlaceAction) into the slot of the combination pressed: the triggers
 -- held (the keys of the game's GAMEPADLEFTMOD / GAMEPADRIGHTMOD: its bars), the key (its index), the game's page. A
 -- slot holding something: replaced, as the game's Bind replaces it. Out of a fight.
+-- (2.1.116, MelloUI_Book's Spellbook: X on a spell, the game's own Bind to Action Bar there) a spell the same way, as the
+-- game's edit frame picks it up: a spellbook's item by its slot (C_SpellBook.PickupSpellBookItem, its BindSpellBookItem),
+-- a flyout's spell by its id (C_Spell.PickupSpell, its BindSpell)
 --------------------------------------------------------------------------------
 
 local BIND_KEYS = {}   -- the question's keys: each of the eight pad keys under its own name
@@ -742,9 +748,24 @@ local function Combo(lt, rt, key)
 	return table.concat(parts, " + ")
 end
 
--- the question's answer to a key of the eight: the item placed in that combination's slot ("done"), B alone
--- ("cancel"), a slot of the game's own (asked on)
-local function BindPress(item, name, i)
+-- the bar's slot now holds `what` (below): its own action; else, for what has a kind or no key (a spell the bar may
+-- hold by its base id, a pet's spell the game names its own way), an action of that kind that was not there before
+local function Placed(slot, what, before)
+	local now, kind = ActionKey(slot)
+	if now == nil then
+		return false
+	end
+	if what.key and (now == what.key or what.kind == nil) then
+		return now == what.key
+	end
+	return now ~= before and (what.kind == nil or kind == what.kind)
+end
+
+-- the question's answer to a key of the eight: `what` placed in that combination's slot ("done"), B alone ("cancel"),
+-- a slot of the game's own (asked on). what = { name (the question's words), pick = fn() (it onto the cursor), key
+-- ("item:117": the action the slot then holds), kind (an action of that kind newly there counts too), failed (the line
+-- if the game did not take it) }
+local function BindPress(what, i)
 	local lt = Held("GAMEPADLEFTMOD", "PADLTRIGGER")
 	local rt = Held("GAMEPADRIGHTMOD", "PADRTRIGGER")
 	local bar = (lt and rt) and 4 or lt and 2 or rt and 3 or 1
@@ -766,44 +787,123 @@ local function BindPress(item, name, i)
 		return "cancel"
 	end
 	ClearCursor()
-	local I = rawget(_G, "C_Item")
-	local pick = (type(I) == "table" and I.PickupItem) or rawget(_G, "PickupItem")
-	if type(pick) == "function" then
-		pcall(pick, item)
-	end
+	pcall(what.pick)
 	if not GetCursorInfo() then
-		MelloUI:Announce(TEXT.bindFailed, "info")
+		MelloUI:Announce(what.failed, "info")
 		return "cancel"
 	end
+	local before = ActionKey(slot)
 	pcall(rawget(_G, "PlaceAction"), slot)
 	ClearCursor()   -- (what the slot held, replaced)
-	if ActionKey(slot) == "item:" .. item then
-	MelloUI:Announce(MelloUI.Widgets.Tr(TEXT.bound):format(name, Combo(lt, rt, KEYS[i])), "info")
+	if Placed(slot, what, before) then
+		MelloUI:Announce(MelloUI.Widgets.Tr(TEXT.bound):format(what.name, Combo(lt, rt, KEYS[i])), "info")
 		return "done"
 	end
-	MelloUI:Announce(TEXT.bindFailed, "info")
+	MelloUI:Announce(what.failed, "info")
 	return "cancel"
 end
 P.BindPress = BindPress
 
--- asked for an item (its id, its link for the question); false when the game has no controller bars or in a fight
-function P.BindItem(item, link)
-	item = Num(item)
-	if not item or not PageUnit() or InCombatLockdown() then
+-- the question asked for `what` (BindPress's); false when the game has no controller bars or in a fight.
+-- (2.1.116, the book's stage 5; the user, 2026-12-05: "Use Forever's setup") With Controller Forever in use its own
+-- setup window instead: its buttons press what that window put on them, not always the game's slot the question fills.
+-- The player picks the button there and `what` in its list (spells, macros, the bags' items); false when it would not
+-- open (a fight, its rules paused, a version without it)
+-- (2026-12-05, the user's Square on a spell in the book did nothing) each outcome in the pad's trail, for its dump
+local function Told(what)
+	local g = rawget(MelloUI, "Gamepad")
+	if g and g.Trail then
+		g.Trail("bind: " .. what)
+	end
+end
+
+local function Ask(what)
+	if InCombatLockdown() then
+		Told("not asked, in a fight")
 		return false
 	end
-	local name = link or ("item " .. item)
+	local C = MelloUI.ControllerForever
+	if C ~= nil and C.Used() then
+		if not C.OpenSetup() then
+			Told("Controller Forever's setup did not open")
+			MelloUI:Announce(TEXT.setupFailed, "info")
+			return false
+		end
+		Told("Controller Forever's setup opened")
+		MelloUI:Announce(MelloUI.Widgets.Tr(TEXT.setup):format(what.name), "info")
+		return true
+	end
+	if not PageUnit() then
+		Told("not asked, the game's crossbar (GamepadMainActionBarFrame.PageUnit) not found")
+		return false
+	end
+	Told("asked")
 	MelloUI:Confirm({
-		text = TEXT.bindAsk:format(name, KeyName("PADLTRIGGER"), KeyName("PADRTRIGGER"), KeyName("PAD2")),
+		text = TEXT.bindAsk:format(what.name, KeyName("PADLTRIGGER"), KeyName("PADRTRIGGER"), KeyName("PAD2")),
 		pad = { keys = BIND_KEYS, press = function(key, down)
 			local i = down and tonumber(tostring(key):match("^SLOT(%d)$"))
 			if not i then
 				return nil
 			end
-			return BindPress(item, name, i)
+			return BindPress(what, i)
 		end },
 	})
 	return true
+end
+
+-- asked for an item (its id, its link for the question)
+function P.BindItem(item, link)
+	item = Num(item)
+	if not item then
+		return false
+	end
+	local I = rawget(_G, "C_Item")
+	local pick = (type(I) == "table" and I.PickupItem) or rawget(_G, "PickupItem")
+	return Ask({ name = link or ("item " .. item), key = "item:" .. item, failed = TEXT.bindFailed, pick = function()
+		if type(pick) == "function" then
+			pick(item)
+		end
+	end })
+end
+
+-- asked for a spell: o = { name (its words), spell (its id), slot and bank (a spellbook's item: picked up from the
+-- book), flyout (that item's flyout id: the flyout placed), pet (a pet's spell: its action as the game names it) }
+function P.BindSpell(o)
+	if type(o) ~= "table" then
+		return false
+	end
+	local spell, slot, bank, flyout = Num(o.spell), Num(o.slot), o.bank, Num(o.flyout)
+	local key, kind
+	if flyout then
+		key = "flyout:" .. flyout
+	elseif not o.pet then
+		key, kind = spell and ("spell:" .. spell), "spell"
+	end
+	local pick
+	if slot and bank ~= nil then
+		local api = rawget(_G, "C_SpellBook")
+		if not (type(api) == "table" and api.PickupSpellBookItem) then
+			Told("not asked, no C_SpellBook.PickupSpellBookItem")
+			return false
+		end
+		pick = function()
+			api.PickupSpellBookItem(slot, bank)
+		end
+	elseif spell then
+		local api = rawget(_G, "C_Spell")
+		local fn = (type(api) == "table" and api.PickupSpell) or rawget(_G, "PickupSpell")
+		if type(fn) ~= "function" then
+			return false
+		end
+		pick = function()
+			fn(spell)
+		end
+	else
+		Told("not asked, no spell to pick up")
+		return false
+	end
+	return Ask({ name = Text(o.name) or ("spell " .. (spell or "")), key = key, kind = kind,
+		failed = TEXT.bindFailedSpell, pick = pick })
 end
 
 --------------------------------------------------------------------------------

@@ -14,6 +14,23 @@
 --                             shell  its Kit shell (B clicks its close button)
 --                             back   fn(frame) -> true when it handled B itself (else the close button, else Hide)
 --                             first  fn(frame) -> the control focused first (else the last one, else the top left)
+--                             shoulders  fn(frame) -> { step(step), first, last, vertical, skip } or nil: LB / RB its
+--                                    own where it has no tab row (MelloUI_Book's ribbons: OwnShoulders, below)
+--                             target fn(control) -> a button's name: A on that button's own click (a secure cover
+--                                    laid over the control: MelloUI_Book's doors to the game's windows); asked again
+--                                    at each look while the focus stays (the answer may change: an enchant waiting)
+--                             press  fn(control) -> true when the window did A's work itself (MelloUI_Book: A on a
+--                                    gear slot opens its tray, as the game's slot does)
+--                             part   fn(control) -> a key (nil: none): a move from a control of a part stays among
+--                                    that part's controls while one lies past its edge that way, else leaves it
+--                                    (MelloUI_Book: its page, not the bookmarks over it)
+--                             edge   fn(control, dir) -> true when the window did the move's work itself as it would
+--                                    leave the control's part that way (MelloUI_Book's Spellbook: its page turned)
+--   G.Extend(frame, fields) those options added to a window's (the book's, over its Kit shell's)
+--   G.Refocus(c)            the focus put again once the window's layout changed (a tray opened or closed): on c
+--                           (a control, or fn() -> one) if it shows, else on the window's first; after G.T.SETTLE
+--   G.Strip(parent)         a strip of the pad's prompts (the dark inner panel, each key's coin and its words), placed
+--                           by the caller: strip:Set({ { key, words }, ... }) left to right, strip:Set(nil) hides it
 --   G.Popup(frame, opts)    a list or flyout over a window (W.Dropdown's): the pad inside it until it hides; opts
 --                           as G.Window's (back: how it closes)
 --   G.Own(frame, spec)      a window that reads the pad itself while it shows on top (MelloUI_Map's map over the
@@ -37,6 +54,8 @@
 --                           G.OwnKey(key, what) one of its keys anew
 --   G.Skip(frame)           never focused, nor anything in it (a drag strip, a click catcher)
 --   G.Focusable(frame)      focusable though not a button (a frame of ours with its own click)
+--   G.Rows(frame, step, more, bar)   a list of ours by entries, its rows filled again in place (the book's fold
+--                           lists): the D-pad past its edge and the right stick move it entry by entry
 --   G.Current()             the focused control (nil: none)
 --   /run MelloUI.Gamepad.Dump(print)
 --
@@ -81,6 +100,7 @@ local G = {
 		STICK = 900,           -- px a second: the right stick's scroll at full tilt
 		DEAD = 0.25,           -- the stick's dead zone
 		STEP = 48,             -- px: a page scrolled on past its edge
+		ROWS = 12,             -- entries a second: a list by entries (G.Rows) under the right stick at full tilt
 		NEAR = 2.5,            -- the sideways distance's weight against the forward one
 		SETTLE = 0.1,          -- s: a new tab's page laid out before the focus goes onto it
 		REST = 0.4,            -- s: the pad's sticks at rest this long while the game still holds one for off centre:
@@ -150,7 +170,7 @@ local function BindNone(key)
 	end
 end
 local function BindClear()
-	S.want, S.kept = nil, nil
+	S.want, S.kept, S.left = nil, nil, nil
 	pcall(ClearOverrideBindings, S.owner)
 	local C = Engine()
 	if C then
@@ -160,17 +180,25 @@ end
 
 -- beside the controller's engine, every look while a window holds the pad: a key that no longer clicks what the
 -- navigation asked for (half a second after the last asking: its manager sets the keys on the next frame) is bound
--- on MelloUI's own owner, the last word; KEEP_MOST times a hold, never an endless tug, and the dump tells of it
+-- on MelloUI's own owner, the last word; KEEP_MOST times a hold, never an endless tug, and the dump tells of it.
+-- (2.1.116, the book's stage 5) never a key its manager gives one of its own windows over ours (C.Ours false: its
+-- spell setup window over the book's Spellbook): that window has the pad until it goes
 local KEEP_MOST = 30
 local Trail   -- (the navigation's trail: below)
 local function Keep()
-	local read, want = rawget(_G, "GetBindingAction"), S.want
-	if not (read and want and Engine()) or InCombatLockdown() or GetTime() - (S.wantAt or 0) < 0.5 then
+	local read, want, C = rawget(_G, "GetBindingAction"), S.want, Engine()
+	if not (read and want and C) or InCombatLockdown() or GetTime() - (S.wantAt or 0) < 0.5 then
 		return
 	end
 	for key, action in pairs(want) do
 		local ok, now = pcall(read, key, true)
-		if ok and now ~= action and (S.kept or 0) < KEEP_MOST then
+		local theirs = ok and now ~= action and type(C.Ours) == "function" and C.Ours(key) == false
+		if theirs and not (S.left and S.left[key]) then
+			S.left = S.left or {}
+			S.left[key] = true
+			Trail(("key %s clicked '%s': left to its own window"):format(key, tostring(now)))
+		end
+		if ok and now ~= action and not theirs and (S.kept or 0) < KEEP_MOST then
 			S.kept = (S.kept or 0) + 1
 			local name, button = action:match("^CLICK ([^:]+):(.+)$")
 			if name then
@@ -200,6 +228,19 @@ end
 local function OwnOf(scope)
 	local opts = scope and windows[scope]
 	return opts and opts.own or nil
+end
+
+-- (2.1.116, stage 4 of docs/plans/book-gamepad.md) a window of ours stands over the game's own pad window now (G.Own's
+-- `over`: MelloUI_Book over the game's Character window or Spellbook), the windows shown over it with it (its More
+-- list, the bind question, its spell flyout): the game's pad UI focused under them is no reason to give the pad back
+local function Over()
+	for i = #stack, 1, -1 do
+		local own = OwnOf(stack[i])
+		if own and own.over then
+			return true
+		end
+	end
+	return false
 end
 
 -- the frame the navigation walks for a scope: the scope, or the part of a window reading the pad itself its spec's
@@ -234,6 +275,18 @@ function G.Focusable(frame)
 	if frame then
 		frame.melloPadFocus = true
 	end
+end
+
+-- (2.1.116; stage 3 of docs/plans/book-gamepad.md) a list of ours that scrolls by entries, its rows filled again in
+-- place (the book's fold lists, BookTree.lua): `frame` holds its rows; step(n) moves it n entries (1 down, -1 up) ->
+-- true when it moved; more() -> true while it holds more than shows; bar (optional) its scroll bar, the RS coin on
+-- its thumb. The D-pad past its first or last row moves it one entry (the focus stays on the row, the next entry on
+-- it), the right stick moves it by entries
+function G.Rows(frame, step, more, bar)
+	if frame then
+		frame.melloPadRows = { step = step, more = more, bar = bar }
+	end
+	return frame
 end
 
 --------------------------------------------------------------------------------
@@ -390,6 +443,43 @@ local function Shortcuts()
 	end
 end
 
+-- (2.1.116, MelloUI_Book's ribbons; the user, 2026-12-05: "this book feature should be built with full controller
+-- support in mind") a window's own shoulders where it has no tab row (opts.shoulders(scope) -> spec or nil, asked at
+-- each scan; every focus scans as it lays the look, so shoulders that follow the focus -- the book's stats side --
+-- follow it at once): spec.step(step) turns to the one before (-1) or after (1); spec.first / spec.last the frames LB and RB
+-- stand by (spec.vertical: LB over the first, RB under the last -- a column of ribbons -- else beside them as a tab
+-- row's); spec.skip = { [frame] = true }: no stops (the shoulders reach them, as a tab row's tabs). S.shoulders: the
+-- spec of the last scan
+local function OwnShoulders(scope)
+	S.shoulders = nil
+	local opts = scope and windows[scope]
+	if #tabs >= 2 or not (opts and opts.shoulders) then
+		return
+	end
+	local ok, spec = pcall(opts.shoulders, scope)
+	if not (ok and type(spec) == "table" and spec.step and spec.first and spec.last) then
+		return
+	end
+	S.shoulders = spec
+	local skip = spec.skip
+	if type(skip) ~= "table" then
+		return
+	end
+	local n = 0
+	for i = 1, #found do
+		local f = found[i]
+		if not skip[f] then
+			n = n + 1
+			found[n] = f
+		else
+			inView[f] = nil
+		end
+	end
+	for i = #found, n + 1, -1 do
+		found[i] = nil
+	end
+end
+
 local HUGE = math.huge
 local function Controls(scope)
 	wipe(found)
@@ -406,6 +496,7 @@ local function Controls(scope)
 		end
 	end
 	Shortcuts()
+	OwnShoulders(scope)
 	return found
 end
 G.Controls = Controls
@@ -440,9 +531,9 @@ end
 -- the nearest control from `from` toward `dir`: only one lying past the focused control's edge that way (a few
 -- pixels of overlap allowed); straight ahead first (one overlapping it across the way counts as straight), then the
 -- gap plus the sideways distance weighted (the game's smart navigation). With none past the edge (controls laid over
--- each other), the centres decide.
+-- each other), the centres decide (`strict`: not they, nil then).
 local EDGE = 3
-local function Toward(list, from, dir, centres)
+local function Toward(list, from, dir, centres, strict)
 	local d = DIRS[dir]
 	local fl, fb, fr, ft = from.melloPadL, from.melloPadB, from.melloPadR, from.melloPadT
 	if not fl then
@@ -483,12 +574,32 @@ local function Toward(list, from, dir, centres)
 			end
 		end
 	end
-	if not best and not centres then
+	if not best and not centres and not strict then
 		return Toward(list, from, dir, true)
 	end
 	return best
 end
 G.Toward = Toward
+
+-- (2.1.116) the controls of the focused one's part (the window's opts.part), or nil: it has none
+local inPart = {}
+local function InPart(list, from, opts)
+	local part = opts and opts.part
+	if type(part) ~= "function" then
+		return nil
+	end
+	local key = part(from)
+	if key == nil then
+		return nil
+	end
+	wipe(inPart)
+	for i = 1, #list do
+		if part(list[i]) == key then
+			inPart[#inPart + 1] = list[i]
+		end
+	end
+	return inPart
+end
 
 --------------------------------------------------------------------------------
 -- Scrolling: the page a control lies on
@@ -537,10 +648,33 @@ local function WheelOf(frame, scope)
 	return nil
 end
 
--- the focused control's page moved on one step toward `dir` (UP / DOWN): "scroll" (a ScrollFrame, by pixels),
--- "wheel" (a list of ours scrolled by its wheel: one entry, its rows filled again in place) or nil (nothing to scroll)
+-- the list by entries `frame` is a row of (G.Rows), up to `scope`
+local function RowsOf(frame, scope)
+	local f = frame and frame:GetParent()
+	while f and f ~= scope do
+		if type(f.melloPadRows) == "table" then
+			return f
+		end
+		f = f:GetParent()
+	end
+	return nil
+end
+
+-- a list by entries moved `n` (1 down, -1 up): true when it moved
+local function RowsStep(rows, n)
+	local ok, moved = pcall(rows.melloPadRows.step, n)
+	return ok and moved == true
+end
+
+-- the focused control's page moved on one step toward `dir` (UP / DOWN): "rows" (a list by entries, G.Rows: one
+-- entry), "scroll" (a ScrollFrame, by pixels), "wheel" (a list of ours scrolled by its wheel: one entry, its rows
+-- filled again in place) or nil (nothing to scroll)
 local function ScrollOn(from, scope, dir)
 	local down = dir == "DOWN"
+	local rows = RowsOf(from, scope)
+	if rows then
+		return RowsStep(rows, down and 1 or -1) and "rows" or nil
+	end
 	local scroll = ScrollOf(from, scope)
 	if scroll then
 		return ScrollBy(scroll, down and G.T.STEP or -G.T.STEP) and "scroll" or nil
@@ -645,10 +779,21 @@ end
 
 -- (a window reading the pad itself with spec.direct -- MelloUI's bag window: its slots are the game's item buttons,
 -- not protected, whose use and sell the game allows only from a click of the player's) any named button the focus is
--- on clicked through the binding too, never from our code
-local function Direct(c)
+-- on clicked through the binding too, never from our code; forX: X's (its right click), never the window's target
+local function Direct(c, forX)
 	if not (c and Is(c, "Button")) then
 		return nil
+	end
+	-- (2.1.116, MelloUI_Book) a window's own say (opts.target(c) -> a button's name): A on that button's own click --
+	-- the secure cover laid over one of its buttons (a door to a game window), never the plain button under it. A's
+	-- alone (2026-12-05, the user in game: Square on a spell in the book "just wants to use the spell, and not open the
+	-- Bind Menu"): X on the cover was its right click, the cast (a gear slot's: the item used); X stays the window's key
+	local opts = windows[Top()]
+	if not forX and opts and opts.target then
+		local ok, name = pcall(opts.target, c)
+		if ok and type(name) == "string" then
+			return name
+		end
 	end
 	local protected = c.IsProtected and c:IsProtected()
 	if protected or (S.own and S.own.direct) then
@@ -678,19 +823,20 @@ local function BindA()
 	local c = S.focus
 	local name = Direct(c)
 	if name then
-		if S.bound ~= c then
+		-- (2.1.116: the same control, another button to click -- a window's target answering anew)
+		if S.bound ~= c or S.boundName ~= name then
 			if KeyHeld("PAD1") then
 				S.waitA = true
 				return
 			end
 			S.waitA = nil
 			BindClick("PAD1", name, "LeftButton")
-			S.bound = c
+			S.bound, S.boundName = c, name
 			NoteSeen("PAD1")
 		end
 	elseif S.bound then
 		BindClick("PAD1", "MelloUIGamepadKey", "A")
-		S.bound = nil
+		S.bound, S.boundName = nil, nil
 		NoteSeen("PAD1")
 	end
 end
@@ -702,7 +848,7 @@ local function BindX()
 		return
 	end
 	local c = S.focus
-	local name = Direct(c)
+	local name = Direct(c, true)
 	if name then
 		if S.boundX ~= c then
 			if KeyHeld("PAD3") then
@@ -988,7 +1134,7 @@ local function Take()
 		return false
 	end
 	local own = OwnOf(Top())
-	if not (own and own.over) and G.GameHasPad() then
+	if not Over() and G.GameHasPad() then
 		if S.refused ~= Top() then
 			S.refused = Top()
 			Trail("pad not taken: the game's own pad UI is in use", Top())
@@ -1053,7 +1199,7 @@ local function Release(starting)
 	BindClear()
 	Trail(starting and "pad given back (a fight)" or "pad given back")
 	S.holding, S.bound, S.boundX, S.tabsBound, S.own, S.ownSeen = false, nil, nil, nil, nil, nil
-	S.waitA, S.waitX = nil, nil
+	S.waitA, S.waitX, S.boundName = nil, nil, nil
 	PointerUnseen(false)
 	HideLook()
 	MelloUI:Fire("gamepad:nav", false, starting and true or false)
@@ -1458,6 +1604,67 @@ function G.SetCoin(c, key)
 end
 G.Coin = Coin
 
+-- (2.1.116, MelloUI_Book; the plan docs/plans/book-gamepad.md) a strip of the pad's prompts, the map's look (MelloUI
+-- Map's strip under its map: the dark inner panel, each key's coin and its words), for any window: made by the
+-- caller, placed by it; Set(list) shows { { key, words }, ... } left to right (an entry without words skipped), as
+-- tall as its coins; Set(nil) hides it. Its coins and words made as the longest list asks, then kept
+local STRIP = { H = 24, EDGE = 6, COIN_GAP = 4, ITEM_GAP = 14 }
+
+local function Strip_Set(strip, list)
+	if type(list) ~= "table" then
+		strip:Hide()
+		return
+	end
+	local W = MelloUI.Widgets
+	local prev, tall, n = nil, STRIP.H, 0
+	for _, spec in ipairs(list) do
+		if spec[1] and spec[2] then
+			n = n + 1
+			local item = strip.items[n]
+			if not item then
+				local coin = Coin()
+				coin:SetParent(strip)
+				coin:SetFrameLevel(strip:GetFrameLevel() + 2)
+				local words = W.Text(strip, "GameFontHighlight", "", "text")
+				words:SetPoint("LEFT", coin, "RIGHT", STRIP.COIN_GAP, 0)
+				words:SetJustifyV("MIDDLE")
+				item = { coin = coin, words = words }
+				strip.items[n] = item
+			end
+			item.coin:ClearAllPoints()
+			if prev then
+				item.coin:SetPoint("LEFT", prev, "RIGHT", STRIP.ITEM_GAP, 0)
+			else
+				item.coin:SetPoint("LEFT", strip, "LEFT", STRIP.EDGE, 0)
+			end
+			G.SetCoin(item.coin, spec[1])
+			item.words:SetText(spec[2])
+			item.coin:Show()
+			item.words:Show()
+			prev = item.words
+			tall = math.max(tall, (Num(item.coin:GetHeight()) or 0) * (Num(item.coin:GetScale()) or 1) + 4)
+		end
+	end
+	for i = n + 1, #strip.items do
+		strip.items[i].coin:Hide()
+		strip.items[i].words:Hide()
+	end
+	strip:SetHeight(tall)
+	strip:SetShown(n > 0)
+end
+
+function G.Strip(parent)
+	local W = MelloUI.Widgets
+	local strip = CreateFrame("Frame", nil, parent)
+	strip:SetHeight(STRIP.H)
+	strip:EnableMouse(false)
+	W.Solid(strip, "BACKGROUND", "innerPanel", 1):SetAllPoints(strip)
+	strip.items = {}
+	strip.Set = Strip_Set
+	strip:Hide()
+	return strip
+end
+
 local function MakeLook()
 	if S.ring then
 		return
@@ -1701,6 +1908,28 @@ LayLook = function(scope)
 		lb:Show()
 		rb:Show()
 		BindTabs(true)
+	elseif S.shoulders then
+		-- (2.1.116) the window's own shoulders (OwnShoulders): a column's LB over its first, RB under its last; a row's
+		-- as a tab row's
+		local sh = S.shoulders
+		G.SetCoin(lb, "PADLSHOULDER")
+		G.SetCoin(rb, "PADRSHOULDER")
+		Onto(lb, scope, base + 40)
+		Onto(rb, scope, base + 40)
+		if sh.vertical then
+			lb:SetPoint("BOTTOM", sh.first, "TOP", 0, 2)
+			rb:SetPoint("TOP", sh.last, "BOTTOM", 0, -2)
+		else
+			for _, f in ipairs({ sh.first, sh.last }) do
+				f.melloPadL, f.melloPadB, f.melloPadR, f.melloPadT = ScreenRect(f)
+			end
+			if sh.first.melloPadL and sh.last.melloPadL then
+				TabCoins(lb, rb, sh.first, sh.last, scope, scale)
+			end
+		end
+		lb:Show()
+		rb:Show()
+		BindTabs(true)
 	else
 		lb:Hide()
 		rb:Hide()
@@ -1709,10 +1938,29 @@ LayLook = function(scope)
 	-- RS: the top of the page the focus scrolls in (while it can scroll)
 	local rs = coins.RS
 	local scroll = c and ScrollOf(c, scope)
+	local rows = not scroll and c and RowsOf(c, scope)
+	local spec = rows and rows.melloPadRows
+	local more = false
+	if spec and type(spec.more) == "function" then
+		local ok, m = pcall(spec.more)
+		more = ok and m == true
+	end
 	if scroll and (Num(scroll:GetVerticalScrollRange()) or 0) > 0 then
 		G.SetCoin(rs, "PADRSTICK")
 		Onto(rs, scope, base + 40)
 		rs:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -2, -2)
+		rs:Show()
+	elseif more then
+		-- (a list by entries: on its scroll bar's thumb, as the game's hint; else its top right)
+		G.SetCoin(rs, "PADRSTICK")
+		Onto(rs, scope, base + 40)
+		local bar = spec.bar
+		local thumb = bar and bar.GetThumbTexture and bar:GetThumbTexture()
+		if thumb and thumb:IsVisible() then
+			rs:SetPoint("CENTER", thumb, "CENTER")
+		else
+			rs:SetPoint("TOPRIGHT", rows, "TOPRIGHT", -2, -2)
+		end
 		rs:Show()
 	else
 		rs:Hide()
@@ -1729,6 +1977,15 @@ function G.Tab(step)
 	end
 	Controls(scope)
 	if #tabs < 2 then
+		-- (2.1.116) the window's own shoulders: its step, then the focus on what it starts on (opts.first), the new
+		-- page laid out first
+		local sh = S.shoulders
+		if sh then
+			local ok, turned = pcall(sh.step, step)
+			if ok and turned ~= false then
+				G.Refocus(sh.focus)   -- (spec.focus: fn() -> the control to stand on after the step, else the first)
+			end
+		end
 		return
 	end
 	table.sort(tabs, function(x, y) return x.melloPadL < y.melloPadL end)
@@ -1758,6 +2015,28 @@ function G.Tab(step)
 		else
 			Valid(top)
 		end
+	end)
+end
+
+-- (2.1.116, MelloUI_Book: a tray opened or closed by A or B, a page turned by the shoulders) the focus put again once
+-- the window has laid itself out: on c (a control, or fn() -> one, asked then) if it shows, else on the window's first
+function G.Refocus(c)
+	local scope = Nav(Top())
+	if not scope then
+		return
+	end
+	Perf.C_Timer.After(G.T.SETTLE, function()
+		local top = Nav(Top())
+		if top ~= scope or not S.holding then
+			return
+		end
+		Controls(top)
+		local pick = c
+		if type(c) == "function" then
+			local ok, got = pcall(c)
+			pick = ok and got or nil
+		end
+		Focus((pick and inView[pick]) and pick or First(top), top)
 	end)
 end
 
@@ -1816,8 +2095,19 @@ function G.Move(dir)
 		return
 	end
 	local list = found   -- (Valid has just scanned the scope)
-	local to = Toward(SamePart(list, from, scope, dir), from, dir)
-	local view = (dir == "UP" or dir == "DOWN") and ViewOf(from, scope)
+	-- (2.1.116) within the focused control's part first, while one lies past its edge that way (opts.part)
+	local opts = windows[top]
+	local part = InPart(list, from, opts)
+	local to = part and Toward(SamePart(part, from, scope, dir), from, dir, nil, true)
+	-- (stage 4) about to leave the part that way: the window's own say first (its page turned)
+	if part and not to and type(opts.edge) == "function" then
+		local ok, done = pcall(opts.edge, from, dir)
+		if ok and done == true then
+			return
+		end
+	end
+	to = to or Toward(SamePart(list, from, scope, dir), from, dir)
+	local view = (dir == "UP" or dir == "DOWN") and (RowsOf(from, scope) or ViewOf(from, scope))
 	if view and not (to and Inside(to, view)) then
 		-- past the edge of the page or list the focus is in: it scrolls on before the focus leaves it (a page a step
 		-- at a time until the next control shows; a list of ours one entry -- its rows moved under the focus, or the
@@ -1829,17 +2119,25 @@ function G.Move(dir)
 				break
 			end
 			list = Controls(scope)
-			if how == "wheel" and Showing(view) == before then
-				break   -- (the list's end: nothing moved)
-			end
-			local ahead = inView[from] and Toward(SamePart(list, from, scope, dir), from, dir) or nil
-			if ahead and Inside(ahead, view) then
-				to = ahead
-				break
-			end
-			if how == "wheel" or not inView[from] then
-				to = inView[from] and from or nil
-				break
+			if how == "rows" then
+				-- (a list by entries: the same row with the next entry on it; an entry that is no stop: one more)
+				if inView[from] then
+					to = from
+					break
+				end
+			else
+				if how == "wheel" and Showing(view) == before then
+					break   -- (the list's end: nothing moved)
+				end
+				local ahead = inView[from] and Toward(SamePart(list, from, scope, dir), from, dir) or nil
+				if ahead and Inside(ahead, view) then
+					to = ahead
+					break
+				end
+				if how == "wheel" or not inView[from] then
+					to = inView[from] and from or nil
+					break
+				end
 			end
 		end
 		if not to then
@@ -1864,6 +2162,14 @@ function G.Press()
 	local c = scope and Valid(scope)
 	if not c then
 		return
+	end
+	-- (2.1.116) the window's own say first (MelloUI_Book: A on a gear slot opens its tray)
+	local opts = windows[scope]
+	if opts and opts.press then
+		local ok, done = pcall(opts.press, c)
+		if ok and done then
+			return
+		end
 	end
 	if Is(c, "EditBox") then
 		c:SetFocus()
@@ -1999,10 +2305,30 @@ local function PageStick(scope, elapsed)
 	if math.abs(y) > G.T.DEAD and scope then
 		local c = S.focus or scope
 		local scroll = ScrollOf(c, scope)
+		local rows = not scroll and RowsOf(c, scope)
 		if scroll then
 			ScrollBy(scroll, -y * G.T.STICK * (elapsed or 0))
 			S.stickBusy = true
+		elseif rows then
+			-- (a list by entries: whole entries as the tilt adds them up; the focused row's new entry under the
+			-- pointer's look again)
+			S.rowsBy = (S.rowsBy or 0) - y * G.T.ROWS * (elapsed or 0)
+			local moved = false
+			while S.rowsBy >= 1 or S.rowsBy <= -1 do
+				local n = S.rowsBy > 0 and 1 or -1
+				S.rowsBy = S.rowsBy - n
+				if not RowsStep(rows, n) then
+					S.rowsBy = 0
+					break
+				end
+				moved = true
+			end
+			if moved and S.focus then
+				Focus(S.focus, scope)
+			end
 		end
+	elseif S.rowsBy then
+		S.rowsBy = nil
 	elseif S.stickBusy then
 		-- (the stick let go: a focus scrolled out of view moves to the nearest one in it)
 		S.stickBusy = false
@@ -2048,7 +2374,12 @@ local Driver_OnUpdate = Shared("OnUpdate on the gamepad's driver (only while a M
 				S.waitX = nil
 				BindX()
 			end
-			if S.holding and not (S.own and S.own.over) and G.GameHasPad() then
+			-- (2.1.116) a window naming A's button for the focus: its answer asked again (an enchant begun meanwhile)
+			local opts = S.holding and S.focus and windows[Top()]
+			if opts and opts.target then
+				BindA()
+			end
+			if S.holding and not Over() and G.GameHasPad() then
 				Unfocus()
 				Release()
 			elseif not S.holding and Take() then
@@ -2214,6 +2545,19 @@ function G.Window(frame, opts)
 	if frame:IsVisible() then
 		Push(frame)
 	end
+end
+
+-- (2.1.116, MelloUI_Book) a window's own options added to the ones it was given (Kit:OwnWindow gives every shell its
+-- `shell`; the book adds first, shoulders, target)
+function G.Extend(frame, fields)
+	if not (frame and type(fields) == "table") then
+		return
+	end
+	local opts = windows[frame] or {}
+	for k, v in pairs(fields) do
+		opts[k] = v
+	end
+	windows[frame] = opts
 end
 
 -- (the user, 2026-11-12, MelloUI's map over the game's from the Start wheel: "i cant even move the cursor with left
@@ -2432,6 +2776,12 @@ pcall(Errors.Set, G.On())
 --------------------------------------------------------------------------------
 -- /run MelloUI.Gamepad.Dump(print)
 --------------------------------------------------------------------------------
+
+-- a step another part of the pad took, for the dump's trail (2026-12-05, the user's Square on a spell in the book
+-- did nothing: the bind question's outcome, Modules/OwnPadBars.lua's Ask)
+function G.Trail(what)
+	Trail(tostring(what))
+end
 
 function G.Dump(out)
 	out = out or print

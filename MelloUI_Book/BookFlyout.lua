@@ -27,6 +27,9 @@
 --   Flyout.Arrows(on)       the arrows, shown with the Equipment Sets view (BookLists.lua)
 --   Flyout.Marks()          the slots' leave-out marks drawn again (BookLists.lua, the marks changed)
 --   Flyout.TipOwner()       a slot's tooltip anchored at the tray while one shows (true), as the game's
+--   Flyout.Nine(frame, k)   the tray's painting on a frame (the Spellbook's spell flyout shares it: BookSpells.lua)
+--   Flyout.Open()           the slot whose tray shows, or nil; Flyout.Holds(c): c is a part of the tray
+--   Flyout.PadFirst() / Flyout.PadShoulders()   the pad (BookPad.lua): the tray's first piece; its pages on LB / RB
 --   Flyout.List(id, out)    the tray's entries for slot id, the specials first        (the tests)
 --   Flyout.Use(loc)         a click on an entry of the open tray                        (the tests)
 --------------------------------------------------------------------------------
@@ -88,6 +91,7 @@ local list, found = {}, {}
 local open                    -- the slot whose tray shows
 local locked                  -- opened by its arrow: stays until the arrow is clicked again
 local page = 1
+local pages = 1               -- the open tray's pages
 local arrowsOn = false
 
 local function G(name, fallback)
@@ -487,14 +491,28 @@ local function ArrowPlace(slot)
 	return (r[1] + r[3]) / 2 - UP_W / 2, r[2] - UP_GAP - UP_H
 end
 
-local function LayNine(w, h)
-	local c = CORNER
-	local xs, ys = { 0, c, w - c, w }, { 0, c, h - c, h }
+-- the tray's painting on `frame` at `k` times the picture (1: the gear tray's; the Spellbook's spell flyout 0.8): its
+-- corners whole, its rails and middle stretched, each piece fixed to the frame's edges, so it follows the frame's size
+-- (the spell flyout's is set by secure code in a fight); the nine textures
+function Flyout.Nine(frame, k)
+	local p, c = PIECE.tray, CORNER
+	local xs, ys = { p[1], p[1] + c, p[3] - c, p[3] }, { p[2], p[2] + c, p[4] - c, p[4] }
+	local cu = Book.U(c * (k or 1))
+	local nine = {}
 	for j = 1, 3 do
 		for i = 1, 3 do
-			Book.Rect(tray.nine[(j - 1) * 3 + i], xs[i], ys[j], xs[i + 1], ys[j + 1], tray)
+			local t = frame:CreateTexture(nil, "BACKGROUND")
+			t:SetTexture(ART)
+			t:SetTexCoord(xs[i] / ART_W, xs[i + 1] / ART_W, ys[j] / ART_H, ys[j + 1] / ART_H)
+			local h0, h1 = i == 3 and "RIGHT" or "LEFT", i == 1 and "LEFT" or "RIGHT"
+			local v0, v1 = j == 3 and "BOTTOM" or "TOP", j == 1 and "TOP" or "BOTTOM"
+			t:SetPoint("TOPLEFT", frame, v0 .. h0, i == 2 and cu or i == 3 and -cu or 0, j == 2 and -cu or j == 3 and cu or 0)
+			t:SetPoint("BOTTOMRIGHT", frame, v1 .. h1, i == 1 and cu or i == 2 and -cu or 0,
+				j == 1 and -cu or j == 2 and cu or 0)
+			nine[#nine + 1] = t
 		end
 	end
+	return nine
 end
 
 local function ArrowLook(a)
@@ -526,7 +544,7 @@ function Fill()
 		tray:Hide()
 		return
 	end
-	local pages = ceil(total / PER_PAGE)
+	pages = ceil(total / PER_PAGE)
 	page = max(1, min(page, pages))
 	local first = (page - 1) * PER_PAGE
 	local n = page == pages and total - first or PER_PAGE
@@ -546,7 +564,6 @@ function Fill()
 		x, y = ax, ay - 2 - h
 	end
 	Book.Rect(tray, x, y, x + w, y + h)
-	LayNine(w, h)
 	for i = 1, max(n, #items) do
 		local b = items[i] or MakeItem(i)
 		if i <= n then
@@ -596,14 +613,21 @@ end
 local function Tray_OnShow(self)
 	self:RegisterEvent("BAG_UPDATE")
 	self:RegisterEvent("UNIT_INVENTORY_CHANGED")
+	if Book.Pad and Book.Pad.Steps then
+		Book.Pad.Steps(true)   -- (the pad's B closes the tray now)
+	end
 end
 
 local function Tray_OnHide(self)
 	self:UnregisterAllEvents()
+	local was = open
 	open, locked = nil, nil
 	ArrowLooks()
 	if GameTooltip:IsOwned(self) then
 		GameTooltip_Hide()
+	end
+	if Book.Pad and Book.Pad.Steps then
+		Book.Pad.Steps(false, was)   -- (the pad: B the book's again, the focus back on the slot)
 	end
 end
 
@@ -618,17 +642,7 @@ local function Build()
 	tray:EnableMouse(true)
 	tray:SetClampedToScreen(true)
 	tray:Hide()
-	tray.nine = {}
-	local p, c = PIECE.tray, CORNER
-	local xs, ys = { p[1], p[1] + c, p[3] - c, p[3] }, { p[2], p[2] + c, p[4] - c, p[4] }
-	for j = 1, 3 do
-		for i = 1, 3 do
-			local t = tray:CreateTexture(nil, "BACKGROUND")
-			t:SetTexture(ART)
-			t:SetTexCoord(xs[i] / ART_W, xs[i + 1] / ART_W, ys[j] / ART_H, ys[j + 1] / ART_H)
-			tray.nine[#tray.nine + 1] = t
-		end
-	end
+	tray.nine = Flyout.Nine(tray, 1)
 	-- Previous and Next: each on a holder of its own (the button's lit and pressed pieces are laid from it, so they
 	-- move with it), the tab plate round the button's painted rim
 	local rim = { 0, 0, PLATE_RIM[3] - PLATE_RIM[1], PLATE_RIM[4] - PLATE_RIM[2] }
@@ -672,6 +686,51 @@ function Flyout.Hide()
 	if tray then
 		tray:Hide()
 	end
+end
+
+function Flyout.Open()
+	return tray and tray:IsShown() and open or nil
+end
+
+-- c is a part of the tray (a piece, Previous, Next)
+function Flyout.Holds(c)
+	local f = c
+	while f and tray do
+		if f == tray then
+			return true
+		end
+		f = f:GetParent()
+	end
+	return false
+end
+
+-- (the pad, BookPad.lua; docs/plans/book-gamepad.md: the game's flyout with a pad -- the D-pad walks the pieces, A
+-- wears one, LB / RB turn its pages, B closes it) the tray's first piece; its pages on the shoulders (Previous and
+-- Next their coins' places, no stops), the focus on the first piece of the page turned to
+function Flyout.PadFirst()
+	local b = tray and tray:IsShown() and items[1]
+	return b and b:IsShown() and b or nil
+end
+
+local padSpec
+function Flyout.PadShoulders()
+	if not (tray and tray:IsShown() and pages > 1) then
+		return nil
+	end
+	if not padSpec then
+		padSpec = { skip = {}, focus = Flyout.PadFirst }
+		function padSpec.step(step)
+			local to = page + step
+			if to < 1 or to > pages then
+				return false
+			end
+			Turn(step)
+			return true
+		end
+	end
+	padSpec.first, padSpec.last = prev, next_
+	padSpec.skip[prev], padSpec.skip[next_] = true, true
+	return padSpec
 end
 
 function Flyout.Toggle(slot)
@@ -748,6 +807,10 @@ local function MakeArrows()
 		if slot.id ~= AMMO and slot.rect then
 			local a = CreateFrame("Button", nil, page_.frame or Book.frame)
 			a.slot = slot
+			local Pad = rawget(MelloUI, "Gamepad")
+			if Pad and Pad.Skip then
+				Pad.Skip(a)   -- (no stop: the pad's A on the slot opens its tray, as the game's)
+			end
 			local x, y = ArrowPlace(slot)
 			local w, h = SIDE_W, SIDE_H
 			if slot.side == "F" then

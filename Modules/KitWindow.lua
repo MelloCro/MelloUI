@@ -1624,9 +1624,12 @@ end
 -- because of an AddOn" (ADDON_ACTION_BLOCKED); with the answer first it goes. The user's picture: a white scroll,
 -- "the game did not let MelloUI throw ... away" at every try -- no white item could ever go through the question.
 -- An answer that throws still closes the dialog: its error is handed to the game's handler after.
+local ConfirmSecureOff   -- (below)
+
 local function Answer(accepted, index)   -- index: the choice picked (opts.choices)
 	local opts = confirm.opts
 	confirm.opts = nil
+	ConfirmSecureOff()
 	local fn
 	if opts then
 		local choice = index and type(opts.choices) == "table" and opts.choices[index]
@@ -1750,6 +1753,103 @@ local function BuildConfirm()
 	shell:OnKit(ConfirmLay)
 end
 
+-- (2.1.116, MelloUI_Book's More: the game's Use of a worn item, from the pad's Y) a choice that acts securely
+-- (choice.secure = { attribute = value, ... }: a SecureActionButtonTemplate's, type "item" and item "13" -- the worn
+-- trinket's use, which plain code may not do): a secure button of the dialog's own (MelloUIConfirmSecure, made at the
+-- first such question) laid over that choice's row, set out of a fight. The mouse clicks it; the pad's A on the row
+-- clicks it too (the dialog's `target`, MelloUI.Gamepad); its click answers the question as the row's would. On
+-- UIParent, not in the dialog (a dialog with a protected child could not be hidden in a fight); hidden with the
+-- question, and as a fight starts (the row then does nothing). Never laid in a fight
+local function ConfirmSecure_PostClick(self)
+	if confirm.opts and self.index then
+		Answer(true, self.index)
+	end
+end
+
+local function ConfirmSecure_OnEnter(self)
+	local row = self.row
+	local fn = row and row:GetScript("OnEnter")
+	if fn then
+		fn(row)
+	end
+end
+
+local function ConfirmSecure_OnLeave(self)
+	local row = self.row
+	local fn = row and row:GetScript("OnLeave")
+	if fn then
+		fn(row)
+	end
+end
+
+local function ConfirmSecure_OnEvent(self)
+	self:Hide()   -- (PLAYER_REGEN_DISABLED: the last moment before the fight's lock)
+	self.row, self.index = nil, nil
+end
+
+ConfirmSecureOff = function()
+	local s = confirm.secure
+	if not s or InCombatLockdown() then
+		return
+	end
+	for k in pairs(s.set) do
+		s:SetAttribute(k, nil)
+	end
+	wipe(s.set)
+	s.row, s.index = nil, nil
+	s:Hide()
+end
+
+local function ConfirmTarget(c)
+	local s = confirm.secure
+	if s and s.row == c and s:IsShown() then
+		return s:GetName()
+	end
+	return nil
+end
+
+local function ConfirmSecure(opts)
+	ConfirmSecureOff()
+	local at
+	for i, choice in ipairs(type(opts.choices) == "table" and opts.choices or {}) do
+		if type(choice) == "table" and type(choice.secure) == "table" then
+			at = i
+			break
+		end
+	end
+	if not at or InCombatLockdown() then
+		return
+	end
+	local s = confirm.secure
+	if not s then
+		s = CreateFrame("Button", "MelloUIConfirmSecure", UIParent, "SecureActionButtonTemplate")
+		s:RegisterForClicks("AnyUp")
+		s:SetFrameStrata("DIALOG")
+		s.set = {}
+		s:SetScript("PostClick", ConfirmSecure_PostClick)
+		s:SetScript("OnEnter", ConfirmSecure_OnEnter)
+		s:SetScript("OnLeave", ConfirmSecure_OnLeave)
+		s:SetScript("OnEvent", ConfirmSecure_OnEvent)
+		s:RegisterEvent("PLAYER_REGEN_DISABLED")
+		s:Hide()
+		confirm.secure = s
+		local Pad = rawget(MelloUI, "Gamepad")
+		if Pad and Pad.Extend then
+			Pad.Extend(confirm.frame, { target = ConfirmTarget })
+		end
+	end
+	local row = confirm.choices[at]
+	for k, v in pairs(opts.choices[at].secure) do
+		s:SetAttribute(k, v)
+		s.set[k] = true
+	end
+	s:ClearAllPoints()
+	s:SetAllPoints(row)
+	s:SetFrameLevel(row:GetFrameLevel() + 5)
+	s.row, s.index = row, at
+	s:Show()
+end
+
 -- the pad's own reading of a question (opts.pad) for MelloUI.Gamepad, else nil (driven as any window)
 -- (and its text said anew while it shows: fn's third argument, say(text) -- a question that counts, the bag window's
 -- Split Stack)
@@ -1816,6 +1916,7 @@ function MelloUI:Confirm(opts)
 		f:Show()
 	end
 	f:Raise()
+	ConfirmSecure(opts)   -- (a choice that acts securely: its secure button over its row, laid after)
 	-- the question it took the place of: cancelled (after, so a question
 	-- its answer asks in turn comes last); the same one asked again stays
 	if replaced and replaced ~= opts and type(replaced.onCancel) == "function" then

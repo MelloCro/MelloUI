@@ -12,7 +12,7 @@
 --     sub-group (its fold button and a bar of its own; a click folds it, lit under the pointer), a skill (its name and
 --     its bar). Every bar blue, its "rank / max" always on it, "(+mod)" in green; Defense's modifier the player's own
 --     (UnitDefenseSkill). A press nudges a row's name and bar, as the game's. No sound anywhere.
---   The details: the picked skill's name, its bar, its description; a weapon skill's lines against an enemy of your
+--   The details: the picked skill's name (carved in the parchment, else engraved), its bar, its description; a weapon skill's lines against an enemy of your
 --     level and against a raid boss (hit and crit by the weapon skill against the expected defense, and a melee
 --     weapon's glancing blows), the game's own words and sums. Nothing picked: the game's prompt.
 --   Its life: built on its first show; heard only while it shows; the first skill picked as it shows when none is
@@ -41,9 +41,48 @@ local max, min, format = math.max, math.min, string.format
 -- spread's right page: its name plate and wide bar in the same places) and the game's rules
 --------------------------------------------------------------------------------
 
-local NAME = { 851, 245, 1170, 282 }
+local NAME = { 795, 241, 1224, 283 }   -- (the picked skill's name: carved, else engraved live)
 local BIG = { 812, 371, 1206, 400 }
 local DESC_X, DESC_Y, DESC_W = 792, 465, 440
+-- the picked skill's name carved in the parchment where the game's dark plate was (plates_paint_out.py painted it
+-- out; the user, 2026-12-05: "In the Reputation and Skills tab in the Charater pane, i also want these to be
+-- engraved"): ChatGPT's carvings the Spellbook's way, one cell each in skills_names.tga
+-- (book_spec_titles/cut_plates.py, Book.Carving); a name without one (another language, a skill Forever adds)
+-- engraved live in NAME
+local NAME_X = 1009.5   -- (the old plate's middle: the Spellbook names' notch)
+local CARVED = { file = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\skills_names.tga", w = 2048, h = 512,
+	y = 237, cellH = 62, cells = {
+		["Alchemy"] = { 434, 384, 207, -103.5 }, ["Axes"] = { 1580, 448, 115, -57.5 },
+		["Blacksmithing"] = { 1709, 192, 315, -157.5 }, ["Bows"] = { 1453, 448, 125, -62.5 },
+		["Cloth"] = { 1316, 448, 135, -67.5 }, ["Comprehension"] = { 1045, 192, 337, -168.5 },
+		["Cooking"] = { 1055, 384, 195, -97.5 }, ["Crossbows"] = { 1066, 320, 239, -119.5 },
+		["Daggers"] = { 1445, 384, 187, -93.5 }, ["Defense"] = { 1634, 384, 187, -93.5 },
+		["Enchanting"] = { 809, 320, 255, -127.5 }, ["Engineering"] = { 277, 320, 271, -135.5 },
+		["First Aid"] = { 219, 384, 213, -106.5 }, ["Fishing"] = { 0, 448, 181, -90.5 },
+		["Fist Weapons"] = { 624, 256, 299, -149.5 }, ["Galestrider Riding"] = { 0, 192, 351, -175.5 },
+		["Guns"] = { 1925, 64, 119, -59.5 }, ["Herbalism"] = { 1548, 320, 233, -116.5 },
+		["Horse Riding"] = { 925, 256, 283, -141.5 }, ["Kodo Riding"] = { 1210, 256, 277, -138.5 },
+		["Language: Common"] = { 778, 64, 381, -190.5 }, ["Language: Darnassian"] = { 816, 0, 399, -199.5 },
+		["Language: Demon Tongue"] = { 0, 0, 411, -205.5 }, ["Language: Draconic"] = { 0, 128, 379, -189.5 },
+		["Language: Dwarven"] = { 393, 64, 383, -191.5 }, ["Language: Gnomish"] = { 381, 128, 379, -189.5 },
+		["Language: Gutterspeak"] = { 1217, 0, 397, -198.5 }, ["Language: Old Tongue"] = { 0, 64, 391, -195.5 },
+		["Language: Orcish"] = { 353, 192, 345, -172.5 }, ["Language: Taurahe"] = { 1139, 128, 371, -185.5 },
+		["Language: Thalassian"] = { 1161, 64, 381, -190.5 }, ["Language: Titan"] = { 1384, 192, 323, -161.5 },
+		["Language: Troll"] = { 0, 256, 315, -157.5 }, ["Leather"] = { 1823, 384, 183, -91.5 },
+		["Leatherworking"] = { 700, 192, 343, -171.5 }, ["Lockpicking"] = { 1489, 256, 275, -137.5 },
+		["Maces"] = { 1167, 448, 147, -73.5 }, ["Mail"] = { 1697, 448, 111, -55.5 },
+		["Mechanostrider Piloting"] = { 413, 0, 401, -200.5 }, ["Mining"] = { 366, 448, 167, -83.5 },
+		["Plate Mail"] = { 1307, 320, 239, -119.5 }, ["Poisons"] = { 183, 448, 181, -90.5 },
+		["Polearms"] = { 850, 384, 203, -101.5 }, ["Ram Riding"] = { 550, 320, 257, -128.5 },
+		["Raptor Riding"] = { 317, 256, 305, -152.5 }, ["Riding"] = { 535, 448, 163, -81.5 },
+		["Shield"] = { 1016, 448, 149, -74.5 }, ["Skinning"] = { 643, 384, 205, -102.5 },
+		["Staves"] = { 865, 448, 149, -74.5 }, ["Swords"] = { 1869, 128, 169, -84.5 },
+		["Tailoring"] = { 1783, 320, 219, -109.5 }, ["Thrown"] = { 1252, 384, 191, -95.5 },
+		["Tiger Riding"] = { 1766, 256, 275, -137.5 }, ["Two-Handed Axes"] = { 1512, 128, 355, -177.5 },
+		["Two-Handed Maces"] = { 762, 128, 375, -187.5 }, ["Two-Handed Swords"] = { 1544, 64, 379, -189.5 },
+		["Unarmed"] = { 0, 384, 217, -108.5 }, ["Undead Horsemanship"] = { 1616, 0, 395, -197.5 },
+		["Wands"] = { 700, 448, 163, -81.5 }, ["Wolf Riding"] = { 0, 320, 275, -137.5 },
+	} }
 local DESC_LINES, WEAPON_DESC_LINES = 8, 3   -- (the game's description box: 120 high, 40 for a weapon skill)
 
 -- (SkillsFrame.lua) a skill level is 5 ranks; the expected skill of an enemy of your level and of a raid boss (3
@@ -295,22 +334,24 @@ L = Tree.New({
 	end,
 })
 Page.list = L   -- (the tests and the dumps)
+Page.PadFirst = L.PadFirst   -- (the pad's first stop, BookPad: the picked row, else the top one)
 
 --------------------------------------------------------------------------------
 -- the picked skill (the game's SkillDetailFrame): name, bar, description, a weapon skill's two lines
 --------------------------------------------------------------------------------
 
-local nameText, bigFill, bigText, desc
+local nameText, carving, bigFill, bigText, desc
 local heads, bodies = {}, {}   -- [1] against an enemy of your level, [2] against a raid boss
 local HEADS = { { "WEAPON_SKILL_DETAIL_SAME_LEVEL_HEADER", "Equal-Level Enemy" },
 	{ "WEAPON_SKILL_DETAIL_BOSS_HEADER", "Against Raid Bosses" } }
 
 local function BuildDetails(holder)
-	nameText = Book.Text(holder, "GameFontNormalLarge", "plate")
+	nameText = Book.Text(holder, "Fancy20Font", "engraved")
 	Book.Rect(nameText, NAME[1], NAME[2], NAME[3], NAME[4])
 	nameText:SetJustifyH("CENTER")
 	nameText:SetJustifyV("MIDDLE")
 	nameText:SetWordWrap(false)
+	carving = Book.Carving(holder, CARVED, nameText)
 	bigFill = Tree.Atlas(holder, "fill", "ARTWORK", 1)
 	bigText = Book.Text(holder, "GameFontHighlight", "plate")
 	Book.Rect(bigText, BIG[1], BIG[2], BIG[3], BIG[4])
@@ -340,7 +381,7 @@ local function BuildDetails(holder)
 		heads[i], bodies[i] = h, b
 		above = b
 	end
-	Page.parts = { name = nameText, bar = bigText, fill = bigFill, desc = desc, heads = heads, bodies = bodies }
+	Page.parts = { name = nameText, carved = carving.art, bar = bigText, fill = bigFill, desc = desc, heads = heads, bodies = bodies }
 end
 
 function DrawDetails()
@@ -350,6 +391,7 @@ function DrawDetails()
 	if info and not info.isHeader then
 		nameText:SetText(Safe.Text(info.name) or "")
 		Book.Fit(nameText, U(NAME[3] - NAME[1] - 12))
+		Book.Carve(carving, Safe.Text(info.name), NAME_X)
 		-- (the game's details: the line's own modifier, Defense's too)
 		local b = BarOf(info, Num(info.modifier) or 0)
 		Tree.Fill(bigFill, BIG[1], BIG[2], BIG[3], BIG[4], b.frac, b.colour)
@@ -362,6 +404,7 @@ function DrawDetails()
 	else
 		-- (the game's empty pane: its prompt, no bar)
 		nameText:SetText("")
+		Book.Carve(carving, nil, NAME_X)
 		bigFill:Hide()
 		bigText:SetText("")
 		desc:SetText(G("SKILL_DETAIL_SELECT_PROMPT", "Select a skill to view its details."))

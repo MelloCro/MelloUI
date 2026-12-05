@@ -179,17 +179,15 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 local CHANGELOG = {
 	{ version = "2.1.116", lines = {
 		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
-		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each.",
-		"Dungeon Call: a new Services button under the minimap switches it off and on.",
+		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each; a new Services button under the minimap switches it off and on.",
 		"New (Oldschool): the Character window is a book, with each piece's durability on its slot and your item level.",
 		"Character book: with Equipment Sets open, an arrow on each gear slot (or Alt over it) swaps in a piece from your bags.",
 		"Character book: right-click a trinket in it to use it, in a fight too; click a piece to enchant it.",
 		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
-		"Character book: Skills and PvP are pages too: a weapon skill's hit and crit, your rank on the game's dial and your next rewards.",
-		"Character book: Statistics is a page too, with money in gold, silver and copper instead of the game's \"--\".",
-		"Fixed (Default skin): the role pictures were cut off-centre.",
-		"Fixed: right-clicking a pet ability like Growl on your bars to switch its autocast was blocked.",
-		"Fixed: selling items with a right-click at a vendor could be blocked for a whole session.",
+		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
+		"New (Oldschool): the Spellbook is a book: General spells on the left page, the line you pick with a ribbon on the right, each page's name carved in. It casts and turns in a fight too.",
+		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
+		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",
 	} },
 	{ version = "2.1.115", lines = {
 		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",

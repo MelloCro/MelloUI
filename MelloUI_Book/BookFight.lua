@@ -27,23 +27,29 @@
 --                                        opts.fight: kept up in a fight; opts.template (SecureActionButtonTemplate);
 --                                        opts.page: one of that page's (shown while the book is on it);
 --                                        opts.over(target): a part of the target's own that takes the mouse over the
---                                        cover (a slot's Enchant Mark): a plain stand-in of it on the cover
+--                                        cover (a slot's Enchant Mark): a plain stand-in of it on the cover;
+--                                        opts.window: one of that window's (its ribbons: shown with its pages)
 --   Book.LaySecure()                     the holder where the book is now, every cover on it (out of a fight; open or
 --                                        closed)
 --   Book.Live()                          the holder shown with a cover up (in a fight: closed by secure code only)
 --   Book.Raise()                         the book over the windows of its strata (out of a fight; then LaySecure)
 --   Book.Pressed()                       a mouse press while it is open (GLOBAL_MOUSE_DOWN): on it, in front
 --   Fight.Ready()                        the holder and the toggle the keys click (out of a fight, else as it ends)
---   Fight.Clicker(button[, page, turn])  a SecureHandlerClick button made to run the toggle: on `page` (nil: the
---                                        page shown); turn: only turns to it, never closes (a ribbon)
+--   Fight.Button(parent)                 a secure action button of a page's own on one of the holders (out of a fight;
+--                                        the Spellbook's flyout tray)
+--   Fight.Clicker(button[, page, turn, opts])  a SecureHandlerClick button made to run the toggle: on `page`
+--                                        (nil: the page shown); turn: only turns to it, never closes (a ribbon);
+--                                        opts.window: a bookmark's (that window's page last shown); opts.chapter: a
+--                                        chapter of the page (its secure driver, Page.Driver())
 --   Fight.Page(key)                      the book turned to a page (out of a fight): the holder's page, the pages'
---                                        holders
+--                                        and the windows' holders
 --   Fight.Start()                        PLAYER_REGEN_DISABLED (the last moment before the lock): the book prepared
 --                                        (Book.Prepare), its covers laid, Escape held if it is open
 --   Fight.Shown(on)                      the book's OnShow / OnHide
 --   Fight.Hold()                         Book.Hide asks: true = wait for the fight's end
 --   Fight.Locked()                       the mover's lock: a reason while it may not move
---   Fight.Micro(cover, onEnter)          the Character micro button's plain cover: a secure one over it in a fight
+--   Fight.Micro(cover, onEnter[, page])  a micro button's plain cover (the Character one, the Spellbook one): a secure
+--                                        one over it in a fight, opening the book on `page` ("character")
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -63,25 +69,57 @@ local NAME = Book.TOGGLE_NAME   -- (Book.lua: its keys are made at load)
 -- closes). Its own override bindings are the fight's Escape: set when it opens the book in a fight, cleared when it
 -- closes it; they click the Character toggle with the button "Close", which closes whatever page shows (the
 -- Character key on another page turns to it, as the game's). A key the game keeps dead now (the Currency key while the
--- list is empty: its page's KeyDead, read by the PreClick out of a fight) does nothing
+-- list is empty: its page's KeyDead, read by the PreClick out of a fight) does nothing.
+-- (2.1.116, the Spellbook) The book's windows (a bookmark each: Character, Spellbook), each with its own ribbons on a
+-- holder of its own (shown with its pages): a bookmark's button ("window") turns to the page of that window last
+-- shown (the holder's "last-<window>"); a key on a chapter of a page (the pet book key: "chapter") asks the page's
+-- secure driver (its "at" and "turn" snippets: BookSpells.lua) whether the open spread shows it (then it closes) and
+-- turns there
 local SNIPPET = [[
 	if self:GetAttribute("dead") then
 		return
 	end
 	local h = self:GetFrameRef("covers")
-	local page = self:GetAttribute("page") or h:GetAttribute("page")
-	if h:IsShown() and (button == "Close" or not self:GetAttribute("turn") and page == h:GetAttribute("page")) then
+	local page = self:GetAttribute("page")
+	local win = self:GetAttribute("window")
+	if win then
+		page = h:GetAttribute("last-" .. win) or page
+	end
+	page = page or h:GetAttribute("page")
+	local chapter = self:GetAttribute("chapter")
+	local d = chapter and self:GetFrameRef("driver")
+	local close = h:IsShown() and (button == "Close" or not self:GetAttribute("turn") and page == h:GetAttribute("page"))
+	if close and d and button ~= "Close" and not d:RunAttribute("at", chapter) then
+		close = false
+	end
+	if close then
 		h:Hide()
 		h:ClearBindings()
 	else
 		h:SetAttribute("page", page)
+		local shown
 		for i = 1, self:GetAttribute("pages") or 0 do
 			local p = self:GetFrameRef("page" .. i)
 			if p:GetAttribute("key") == page then
 				p:Show()
+				shown = p:GetAttribute("window")
 			else
 				p:Hide()
 			end
+		end
+		if shown then
+			h:SetAttribute("last-" .. shown, page)
+		end
+		for i = 1, self:GetAttribute("windows") or 0 do
+			local w = self:GetFrameRef("window" .. i)
+			if w:GetAttribute("window") == shown then
+				w:Show()
+			else
+				w:Hide()
+			end
+		end
+		if d then
+			d:RunAttribute("turn", "chapter", chapter)
 		end
 		if not h:IsShown() then
 			h:Show()
@@ -100,8 +138,9 @@ Fight.SNIPPET = SNIPPET
 
 local secure = {}
 Book.secureButtons = secure
-local H, T, M          -- the holder, the Character toggle, the micro button's secure cover
+local H, T             -- the holder, the Character toggle
 local pages = {}       -- [key] = the page's own holder (a child of H), and in the snippet's order [1 ..]
+local wins = {}        -- [window] = the window's own holder (a child of H: its ribbons' covers), and [1 ..]
 local held = false     -- the book's Escape out of the game's walk of its windows (shell:HoldEscape)
 local wasShown = false -- the book as a toggle click began (PreClick)
 local wasPage          -- the holder's page then
@@ -109,9 +148,20 @@ local events
 
 function Book.Secure(target, setup, opts)
 	local o = { target = target, setup = setup, fight = opts and opts.fight or nil, template = opts and opts.template,
-		page = opts and opts.page or nil, over = opts and opts.over or nil }
+		page = opts and opts.page or nil, over = opts and opts.over or nil, window = opts and opts.window or nil }
 	secure[#secure + 1] = o
 	return o
+end
+
+-- the secure cover laid over `target` now (shown), or nil (the pad's A on a door: BookPad.lua)
+function Book.CoverOf(target)
+	for _, o in ipairs(secure) do
+		if o.target == target then
+			local b = o.button
+			return b and b:IsVisible() and b or nil
+		end
+	end
+	return nil
 end
 
 function Book.Live()
@@ -308,11 +358,13 @@ function Book.LaySecure()
 		return
 	end
 	H:SetShown(f:IsShown())
-	for _, o in ipairs(secure) do
+	for i, o in ipairs(secure) do
 		local b = o.button
 		if There(o) then
 			if not b then
-				b = CreateFrame("Button", nil, o.page and pages[o.page] or H, o.template or "SecureActionButtonTemplate")
+				-- (named: the pad's A binds a cover's own click by its name -- BookPad.lua, MelloUI.Gamepad's target)
+				b = CreateFrame("Button", "MelloUIBookCover" .. i, o.page and pages[o.page] or o.window and wins[o.window] or H,
+					o.template or "SecureActionButtonTemplate")
 				b:RegisterForClicks("AnyUp")
 				b:SetAttribute("useOnKeyDown", false)
 				o.setup(b, o.target)
@@ -404,6 +456,13 @@ local function Toggle_PreClick(self)
 	if self.dead and not InCombatLockdown() then
 		self:SetAttribute("dead", self.dead() or nil)
 	end
+	-- (a key on a chapter: the book and that page made first, out of a fight, so the snippet finds the chapter)
+	if self.chapter and not InCombatLockdown() and Book.Prepare then
+		local made, err = pcall(Book.Prepare)
+		if not made then
+			geterrorhandler()(err)
+		end
+	end
 	wasShown = Book.frame and Book.frame:IsShown() or false
 	wasPage = H:GetAttribute("page")
 end
@@ -438,14 +497,40 @@ local function Toggle_PostClick(self)
 	end
 end
 
-function Fight.Clicker(b, page, turn)
+-- a secure action button on `parent` (one of the book's holders, or a frame of a page's on one), made out of a fight,
+-- one click phase (a page's own: the Spellbook's flyout tray); nil in a fight
+function Fight.Button(parent, name)
+	if InCombatLockdown() then
+		return nil
+	end
+	-- (name: the pad's A binds a button's own click by its name -- the Spellbook's flyout tray)
+	local b = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
+	b:RegisterForClicks("AnyUp")
+	b:SetAttribute("useOnKeyDown", false)
+	return b
+end
+
+-- (opts.window: a bookmark's, to that window's page last shown, `page` its first; opts.chapter: a key on a chapter of
+-- the page, through the page's secure driver: Page.Driver())
+function Fight.Clicker(b, page, turn, opts)
 	b:SetFrameRef("covers", H)
 	for i, p in ipairs(pages) do
 		b:SetFrameRef("page" .. i, p)
 	end
 	b:SetAttribute("pages", #pages)
+	for i, w in ipairs(wins) do
+		b:SetFrameRef("window" .. i, w)
+	end
+	b:SetAttribute("windows", #wins)
 	b:SetAttribute("page", page)
 	b:SetAttribute("turn", turn and true or nil)
+	b:SetAttribute("window", opts and opts.window or nil)
+	local chapter = opts and opts.chapter
+	local driver = chapter and page and Book.Pages[page] and Book.Pages[page].Driver
+	b:SetAttribute("chapter", driver and chapter or nil)
+	if driver then
+		b:SetFrameRef("driver", driver())
+	end
 	b:SetAttribute("_onclick", SNIPPET)
 	b:SetScript("PreClick", Toggle_PreClick)
 	b:SetScript("PostClick", Toggle_PostClick)
@@ -487,38 +572,60 @@ function Fight.Ready()
 	H:Hide()
 	local shown = Book.page and Book.page.key or "character"
 	H:SetAttribute("page", shown)
-	local keys = {}
-	for key in pairs(Book.Pages) do
+	local keys, wantWin = {}, {}
+	for key, page in pairs(Book.Pages) do
 		keys[#keys + 1] = key
+		wantWin[page.window or "character"] = true
 	end
 	table.sort(keys)
+	local shownWin = Book.Pages[shown] and Book.Pages[shown].window or "character"
+	local names = {}
+	for w in pairs(wantWin) do
+		names[#names + 1] = w
+	end
+	table.sort(names)
+	for i, w in ipairs(names) do
+		local f = CreateFrame("Frame", nil, H, "SecureHandlerBaseTemplate")
+		f:SetAttribute("window", w)
+		f:SetShown(w == shownWin)
+		wins[w], wins[i] = f, f
+	end
 	for i, key in ipairs(keys) do
 		local p = CreateFrame("Frame", nil, H, "SecureHandlerBaseTemplate")
 		p:SetAttribute("key", key)
+		p:SetAttribute("window", Book.Pages[key].window or "character")
 		p:SetShown(key == shown)
 		pages[key], pages[i] = p, p
 	end
-	-- (one toggle a page the game's keys open; a toggle that could not be made never takes the keys: the game's own
-	-- window stays theirs, Book.Follow)
+	H:SetAttribute("last-" .. shownWin, shown)
+	-- (one toggle a page the game's keys open, "page:chapter" a chapter of it; a toggle that could not be made never
+	-- takes the keys: the game's own window stays theirs, Book.Follow)
 	local toggles = {}
 	local ok, err = pcall(function()
-		for page, name in pairs(Book.TOGGLES or { character = NAME }) do
+		for key, name in pairs(Book.TOGGLES or { character = NAME }) do
+			local page, chapter = key:match("^([^:]+):?(.*)$")
+			chapter = chapter ~= "" and chapter or nil
 			local t = CreateFrame("Button", name, UIParent, "SecureHandlerClickTemplate")
 			t:EnableMouse(false)
 			t:RegisterForClicks("AnyDown")   -- (a key's press, as the game's Character key)
-			Fight.Clicker(t, page)
-			t.dead = Book.Pages[page] and Book.Pages[page].KeyDead
-			toggles[page] = t
+			Fight.Clicker(t, page, nil, { chapter = chapter })
+			local dead = Book.Pages[page] and Book.Pages[page].KeyDead
+			t.dead = dead and function()
+				return dead(chapter)
+			end or nil
+			t.chapter = chapter
+			toggles[key] = t
 		end
 	end)
 	if not ok then
 		H, T, Fight.broken = nil, nil, true
 		wipe(pages)
+		wipe(wins)
 		geterrorhandler()(err)
 		return false
 	end
 	T = toggles.character
-	Fight.holder, Fight.toggle, Fight.toggles, Fight.pages = H, T, toggles, pages
+	Fight.holder, Fight.toggle, Fight.toggles, Fight.pages, Fight.windows = H, T, toggles, pages, wins
 	EscKeys()
 	return true
 end
@@ -533,6 +640,13 @@ function Fight.Page(key)
 	for k, p in pairs(pages) do
 		if type(k) == "string" then
 			p:SetShown(k == key)
+		end
+	end
+	local w = Book.Pages[key] and Book.Pages[key].window or "character"
+	H:SetAttribute("last-" .. w, key)
+	for k, f in pairs(wins) do
+		if type(k) == "string" then
+			f:SetShown(k == w)
 		end
 	end
 end
@@ -588,45 +702,72 @@ end
 -- the Character micro button in a fight: a secure cover over it (its plain one runs plain code)
 --------------------------------------------------------------------------------
 
-function Fight.Micro(cover, onEnter)
-	Fight.cover, Fight.coverEnter = cover, onEnter
+-- (2.1.116, the Spellbook: its micro button too) page: the page the game's button opens ("character" by default)
+local micros = {}   -- { cover, enter, page, secure }
+function Fight.Micro(cover, onEnter, page)
+	page = page or "character"
+	for _, m in ipairs(micros) do
+		if m.page == page then
+			m.cover, m.enter = cover, onEnter
+			return
+		end
+	end
+	micros[#micros + 1] = { cover = cover, enter = onEnter, page = page }
 end
+Fight.micros = micros
 
 local function Micro_OnEnter(self)
-	if Fight.coverEnter then
-		Fight.coverEnter(self)
+	if self.melloEnter then
+		self.melloEnter(self)
 	end
 end
 
 local function MicroDown()
-	if M then
+	for _, m in ipairs(micros) do
+		if m.secure then
+			UnregisterStateDriver(m.secure, "visibility")
+			m.secure:Hide()
+		end
+	end
+end
+
+local function LayOneMicro(m, place)
+	local cover = m.cover
+	local button = cover and cover.gameButton
+	local M = m.secure
+	if not (button and place and H and cover:IsVisible()) then
+		if M then
+			UnregisterStateDriver(M, "visibility")
+			M:Hide()
+		end
+		return
+	end
+	if not M then
+		M = CreateFrame("Button", nil, UIParent, "SecureHandlerClickTemplate")
+		M:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+		Fight.Clicker(M, m.page)   -- (the game's button opens its window: the Character tab, the Spellbook)
+		M:SetScript("OnEnter", Micro_OnEnter)
+		M:SetScript("OnLeave", GameTooltip_Hide)
+		m.secure = M
+		if m.page == "character" then
+			Fight.micro = M
+		end
+	end
+	M.melloEnter = m.enter
+	M:SetFrameStrata(button:GetFrameStrata())
+	M:SetFrameLevel(button:GetFrameLevel() + 3)
+	if place(M, button) then
+		RegisterStateDriver(M, "visibility", "[combat] show; hide")
+	else
 		UnregisterStateDriver(M, "visibility")
 		M:Hide()
 	end
 end
 
 local function LayMicro()
-	local cover = Fight.cover
-	local button = cover and cover.gameButton
 	local place = MelloUI.Reminders and MelloUI.Reminders.OverlayPlace
-	if not (button and place and H and cover:IsVisible()) then
-		MicroDown()
-		return
-	end
-	if not M then
-		M = CreateFrame("Button", nil, UIParent, "SecureHandlerClickTemplate")
-		M:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-		Fight.Clicker(M, "character")   -- (the game's button opens its Character tab)
-		M:SetScript("OnEnter", Micro_OnEnter)
-		M:SetScript("OnLeave", GameTooltip_Hide)
-		Fight.micro = M
-	end
-	M:SetFrameStrata(button:GetFrameStrata())
-	M:SetFrameLevel(button:GetFrameLevel() + 3)
-	if place(M, button) then
-		RegisterStateDriver(M, "visibility", "[combat] show; hide")
-	else
-		MicroDown()
+	for _, m in ipairs(micros) do
+		LayOneMicro(m, place)
 	end
 end
 
@@ -638,6 +779,14 @@ end
 -- Character page, if it never opened this session (Book.Prepare: only while it stands in for the game's window), and
 -- its covers laid where it is, open or closed: a book first opened in this fight has them over its parts
 function Fight.Start()
+	-- (2.1.116, the pad: the book covering the game's window in the Gamepad UI steps aside first, so it is closed here
+	-- and no fight Escape is set for it -- BookPad.lua)
+	if Book.Pad and Book.Pad.FightStarts then
+		local ok, err = pcall(Book.Pad.FightStarts)
+		if not ok then
+			geterrorhandler()(err)
+		end
+	end
 	if Book.Prepare then
 		local ok, err = pcall(Book.Prepare)
 		if not ok then

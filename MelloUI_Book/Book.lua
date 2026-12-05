@@ -28,12 +28,20 @@
 -- Statistics: the game's Statistics key opens Legacy Challenges on Forever), as does the game's own code opening its
 -- window on that tab (the game's backpack currencies open the Currency tab so).
 --
+-- (2.1.116, the Spellbook: docs/plans/book-spellbook.md) The book's windows: a bookmark each along the top
+-- (Character, Spellbook: Book.WINDOWS), each with its own ribbons on a holder of its own; a page belongs to one
+-- (page.window, the Character window's by default) and a bookmark turns to its window's page last shown. The
+-- Spellbook window (BookSpells.lua): its keys (TOGGLESPELLBOOK; TOGGLEPETBOOK on its Pet chapter), the Spellbook micro
+-- button's cover and the game's code opening its Spellbook (SpellbookOpened) open the book there.
+--
 --   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
 --   Book.SetPage(key)   the book turned to that page (built on its first show; its secure parts follow: BookFight.lua)
 --   Book.Pages[key] = { key, art, Build(holder), EVENTS, Wants(event, ...), Refresh(what), OnShow(), OnHide(), frame }
 --   Book.U(px), Book.Rect(region, x0, y0, x1, y1)  the painting's pixels (1469 x 1002) in the book's units
---   Book.Text(parent, font, role)  role "ink" (dark ink, parchment), "plate" (a dark plate), "title" (the banner)
+--   Book.Text(parent, font, role)  role "ink" (dark ink, parchment), "plate" (a dark plate), "title" (the banner),
+--                                  "engraved" (cut into the parchment: MelloUI.QuestInk's Engrave)
 --   Book.Ink(fs, role), Book.Tip(frame, text)
+--   Book.Carving(parent, set, live), Book.Carve(c, name, cx)   a name carved in the parchment, else live text
 --   Book.Secure(target, setup[, opts])   a secure button over `target` while the book shows (BookFight.lua)
 --   Book.Piece / Book.Over / Book.Button   the painted controls' states (ChatGPT's states picture)
 --------------------------------------------------------------------------------
@@ -52,6 +60,13 @@ Book.TOGGLE_NAME = "MelloUIBookToggle"
 Book.TOGGLE = "CLICK " .. Book.TOGGLE_NAME .. ":LeftButton"
 Book.TOGGLES = { character = Book.TOGGLE_NAME, reputation = "MelloUIBookReputation", pvp = "MelloUIBookPvP" }
 Book.TOGGLES.currency = "MelloUIBookCurrency"
+-- (2.1.116, the Spellbook window: its key, and the pet book key on its Pet chapter, "page:chapter")
+Book.TOGGLES.spellbook = "MelloUIBookSpellbook"
+Book.TOGGLES["spellbook:pet"] = "MelloUIBookPetbook"
+-- the book's windows: a bookmark each along the top, its own ribbons down the side (its pages: page.window, the
+-- Character window's by default), the page it opens on first
+Book.WINDOWS = { character = "character", spellbook = "spellbook" }
+Book.last = {}   -- [window] = the page of it last shown (a bookmark turns back to it)
 
 local function Tr(s)
 	return W.Tr(s)
@@ -67,6 +82,10 @@ local BODY_PX = 1364            -- the book without its ribbons, in the picture
 local K = 800 / BODY_PX         -- the book's body 800 units wide (the game's own Character window is 631)
 Book.K = K
 local GRAB_PX = 212             -- the drag band: the top down to the banner's foot
+-- (2026-12-05, the user in game: "the gamepad button legend does not fit the window") the book's own edges in the
+-- picture, its frame's outer edges at its foot (the ribbons and the picture's clear margin left out): what lies under
+-- the book lines up with these, not with the whole picture
+local EDGE_L, EDGE_R, EDGE_B = 8, 1373, 994
 
 -- a page's painting (its page.art: Media/Oldschool/<art>.tga, the same canvas and trim for every page)
 local paintings = {}
@@ -79,6 +98,11 @@ local function Painting(art)
 		paintings[art] = p
 	end
 	return p
+end
+
+-- the book's own edges as insets from its frame's left, right and bottom, in units
+function Book.Edges()
+	return EDGE_L * K, (PIC_W - EDGE_R) * K, (PIC_H - EDGE_B) * K
 end
 
 function Book.U(px)
@@ -104,6 +128,14 @@ function Book.Text(parent, font, role)
 	if role == "ink" then
 		fs = W.Text(parent, font)
 		Book.Ink(fs, "text")
+	elseif role == "engraved" then
+		fs = W.Text(parent, font)
+		local QI = MelloUI.QuestInk
+		if QI and QI.Engrave then
+			QI.Engrave(fs)
+		else
+			Book.Ink(fs, "title")
+		end
 	elseif role == "title" then
 		fs = W.Text(parent, font, nil, "selectedTrim")
 		Kit:TitleFont(fs, true)
@@ -164,6 +196,37 @@ function Book.Fit(fs, width, short)
 	fit.width, fit.text, fit.short = width, fs:GetText(), short
 	fitted[fs] = fit
 	Refit(fs)
+end
+
+-- a name carved in the parchment (the Spellbook's page names, the Reputation and Skills pages' picked name: carved
+-- by ChatGPT, cut by BuildData/output/book_spec_titles/cut_titles.py and cut_plates.py), else its live text there.
+-- set = { file, w, h (the texture's size), y, cellH (every cell's painting y and height), cells = { [name] = { atlas
+-- x, atlas y, width, x from the middle } } }; live: the text shown instead (its words and fit the page's own)
+function Book.Carving(parent, set, live)
+	local art = parent:CreateTexture(nil, "ARTWORK")
+	art:Hide()
+	return { art = art, set = set, live = live }
+end
+
+-- `name` (a plain string: Safe.Text) carved with its middle at painting x `cx`, else the live text shown; the
+-- carvings are English, so only while the game speaks it (another language, a name without a carving: the live
+-- text). The texture is loaded at the first carving shown. -> the cell, or nil
+function Book.Carve(c, name, cx)
+	local loc = type(GetLocale) == "function" and GetLocale() or nil
+	local cell = (loc == "enUS" or loc == "enGB") and type(name) == "string" and c.set.cells[name] or nil
+	if cell then
+		local s = c.set
+		if not c.loaded then
+			c.art:SetTexture(s.file)
+			c.loaded = true
+		end
+		c.art:SetTexCoord(cell[1] / s.w, (cell[1] + cell[3]) / s.w, cell[2] / s.h, (cell[2] + s.cellH) / s.h)
+		local x = cx + cell[4]
+		Book.Rect(c.art, x, s.y, x + cell[3], s.y + s.cellH)
+	end
+	c.art:SetShown(cell ~= nil)
+	c.live:SetShown(cell == nil)
+	return cell
 end
 
 -- a tooltip line in one of the game's own text colours ("NORMAL_FONT_COLOR": its gold, else its white)
@@ -369,12 +432,25 @@ local function GameDoor(b, buttonName)
 	b:SetScript("PostClick", Door_PostClick)
 end
 
--- the ribbons' names: the picked page's in the picked colour (the lit ribbon is painted on each page's picture)
-local ribbons = {}
+-- the ribbons' names: the picked page's in the picked colour (the lit ribbon is painted on each page's picture); the
+-- bookmarks' names: the shown window's (its bookmark lit on the picture)
+local ribbons, marks = {}, {}
+-- (the pad's LB / RB, BookPad.lua) the Character window's built ribbons top to bottom: { key, button }
+local ribbonList = {}
+function Book.Ribbons(win)
+	if (win or "character") == "character" then
+		return ribbonList
+	end
+	return nil
+end
 local function PickRibbons()
 	local picked = Book.page and Book.page.key
 	for key, strip in pairs(ribbons) do
 		W.Paint(strip, key == picked and "selectedTrim" or "text", "text")
+	end
+	local win = Book.page and Book.page.window or "character"
+	for key, strip in pairs(marks) do
+		W.Paint(strip, key == win and "selectedTrim" or "text", "text")
 	end
 end
 
@@ -384,6 +460,11 @@ function Book.Turn(key)
 		MelloUI:PlayUISound("page")
 		Book.SetPage(key)
 	end
+end
+
+-- a window's bookmark clicked by plain code: its page last shown (its first)
+function Book.OpenWindow(win)
+	Book.Turn(Book.last[win] or Book.WINDOWS[win])
 end
 
 local function Strip(parent, text, x, y, width, picked, short)
@@ -405,13 +486,41 @@ local function Marker(parent, x0, y0, x1, y1, title, line)
 	return b
 end
 
+-- the windows' own holders on the book (a window's ribbons on it: shown with its pages)
+local winFrames = {}
+local function WindowFrame(f, win)
+	local w = winFrames[win]
+	if not w then
+		w = CreateFrame("Frame", nil, f)
+		w:SetAllPoints(f)
+		winFrames[win] = w
+	end
+	return w
+end
+Book.WindowFrame = function(win)
+	return Book.frame and WindowFrame(Book.frame, win)
+end
+
 local function BuildMarkers(f)
-	for i, t in ipairs(TABS) do
+	for _, t in ipairs(TABS) do
+		local key = t[1]
 		local name = Name(t[4], t[5])
-		local picked = i == 1
-		local b = Marker(f, t[2], picked and 2 or 10, t[3], picked and 133 or 128, name, not picked and Tr(NOT_YET) or nil)
-		Strip(b, name, (t[2] + t[3]) / 2, 95, t[3] - t[2] - 26, picked, t[7])
-		if t[6] and rawget(_G, t[6]) then
+		-- (a window of the book's: the bookmark turns to it, its page last shown; in a fight too, by its secure
+		-- cover. The bookmark of the shown window is lit on the picture: every bookmark's place the resting one's)
+		local window = Book.WINDOWS[key] and Book.Pages[Book.WINDOWS[key]] and key
+		local b = Marker(f, t[2], 10, t[3], 128, name, not window and Tr(NOT_YET) or nil)
+		local strip = Strip(b, name, (t[2] + t[3]) / 2, 95, t[3] - t[2] - 26, false, t[7])
+		if window then
+			marks[key] = strip
+			b:SetScript("OnClick", function()
+				Book.OpenWindow(window)
+			end)
+			Book.Secure(b, function(s)
+				s:RegisterForClicks("LeftButtonUp")
+				Book.Fight.Clicker(s, Book.WINDOWS[window], true, { window = window })
+				Book.Tip(s, name)
+			end, { fight = true, template = "SecureHandlerClickTemplate" })
+		elseif t[6] and rawget(_G, t[6]) then
 			local door = t[6]
 			Book.Secure(b, function(s)
 				GameDoor(s, door)
@@ -419,13 +528,15 @@ local function BuildMarkers(f)
 			end)
 		end
 	end
+	local charRibbons = WindowFrame(f, "character")
 	for _, r in ipairs(RIBBONS) do
 		local key = r[1]
 		local name = Name(r[5], r[6])
 		local built = Book.Pages[key] ~= nil
-		local b = Marker(f, 1335, r[2], 1462, r[3], name, not built and Tr(NOT_YET) or nil)
+		local b = Marker(charRibbons, 1335, r[2], 1462, r[3], name, not built and Tr(NOT_YET) or nil)
 		ribbons[key] = Strip(b, name, 1398, r[4], 112, false, r[7])
 		if built then
+			ribbonList[#ribbonList + 1] = { key = key, button = b }
 			-- (a page of the book's: its secure cover turns to it, in a fight too, the page's own covers with it --
 			-- BookFight.lua; the plain button only while no cover is laid)
 			b:SetScript("OnClick", function()
@@ -435,12 +546,12 @@ local function BuildMarkers(f)
 				s:RegisterForClicks("LeftButtonUp")
 				Book.Fight.Clicker(s, key, true)
 				Book.Tip(s, name)
-			end, { fight = true, template = "SecureHandlerClickTemplate" })
+			end, { fight = true, template = "SecureHandlerClickTemplate", window = "character" })
 		elseif rawget(_G, "CharacterMicroButton") then
 			Book.Secure(b, function(s)
 				GameDoor(s, "CharacterMicroButton")
 				Book.Tip(s, name, Tr(NOT_YET))
-			end)
+			end, { window = "character" })
 		end
 	end
 	PickRibbons()
@@ -451,6 +562,8 @@ local function BuildMarkers(f)
 	close:SetScript("OnClick", function()
 		Book.Hide()
 	end)
+	close.melloClose = true   -- (the pad's B: no stop, the B coin under it -- MelloUI.Gamepad)
+	Book.close = close
 	Book.Tip(close, Name("CLOSE", "Close"))
 	local hl = close:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
@@ -576,6 +689,19 @@ local function PageFrame(page)
 	return page.frame
 end
 
+-- the page's window: its ribbons shown (the other windows' hidden), the page kept as that window's last; the banner's
+-- name hidden on a page with a title of its own (the Spellbook's)
+local function WindowFollow(page)
+	local win = page.window or "character"
+	for w, frame in pairs(winFrames) do
+		frame:SetShown(w == win)
+	end
+	Book.last[win] = page.key
+	if nameText then
+		nameText:SetShown(not page.ownTitle)
+	end
+end
+
 -- the book turned to a page: the one shown put away (its events, its OnHide), the new one built if need be, its
 -- painting, the ribbons' names, its events and OnShow while the book is open; its secure parts follow (out of a
 -- fight; in one the secure cover or key that turned it already did: BookFight.lua)
@@ -600,6 +726,7 @@ function Book.SetPage(key)
 	PageFrame(page):Show()
 	Book.shell:SetPainting(Painting(page.art))
 	PickRibbons()
+	WindowFollow(page)
 	if open then
 		Listen(page, true)
 		page.OnShow()
@@ -634,11 +761,16 @@ function Book.Build(key)
 		default = function(frame)
 			MelloUI:PlayPoint(frame, "CENTER")
 		end } })
+	-- (the pad's own say for the book: BookPad.lua)
+	if Book.Pad and Book.Pad.Window then
+		Book.Pad.Window(f)
+	end
 	BuildMarkers(f)
 	BuildName(f)
 	events = CreateFrame("Frame")
 	Perf.SetScript(events, "OnEvent", OnEvent)
 	PageFrame(Book.page)
+	WindowFollow(Book.page)
 	Book.Fight.Page(Book.page.key)
 	Perf.HookScript(f, "OnShow", Book_OnShow)
 	Perf.HookScript(f, "OnHide", Book_OnHide)
@@ -678,7 +810,9 @@ local M
 local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLECHARACTER2", "CLICK " .. Book.TOGGLES.reputation .. ":LeftButton" },
 	{ "TOGGLECHARACTER4", "CLICK " .. Book.TOGGLES.pvp .. ":LeftButton" },
-	{ "TOGGLECURRENCY", "CLICK " .. Book.TOGGLES.currency .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE } })
+	{ "TOGGLECURRENCY", "CLICK " .. Book.TOGGLES.currency .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE },
+	{ "TOGGLESPELLBOOK", "CLICK " .. Book.TOGGLES.spellbook .. ":LeftButton" },
+	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" } })
 Book.keys = keys
 local cover
 
@@ -738,12 +872,12 @@ local function MicroClick()
 	Book.Toggle("character")
 end
 
-local function CoverTip(self)
+-- a micro button's tooltip as the game's (its name and key)
+local function MicroTip(self, text, action)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-	local text = Name("CHARACTER_BUTTON", "Character Info")
 	local fn = rawget(_G, "MicroButtonTooltipText")
 	if type(fn) == "function" then
-		local ok, s = pcall(fn, text, "TOGGLECHARACTER0")
+		local ok, s = pcall(fn, text, action)
 		if ok and type(s) == "string" then
 			text = s
 		end
@@ -751,6 +885,20 @@ local function CoverTip(self)
 	GameTooltip:SetText(text)
 	GameTooltip:Show()
 end
+
+local function CoverTip(self)
+	MicroTip(self, Name("CHARACTER_BUTTON", "Character Info"), "TOGGLECHARACTER0")
+end
+
+-- (2.1.116) the Spellbook micro button: the book's Spellbook window
+local function SpellMicroClick()
+	Book.Toggle("spellbook")
+end
+
+local function SpellCoverTip(self)
+	MicroTip(self, Name("SPELLBOOK_BUTTON", "Spellbook"), "TOGGLESPELLBOOK")
+end
+local spellCover
 
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
@@ -770,8 +918,20 @@ function Book.Follow()
 	if cover then
 		cover:SetShown(on)
 	end
+	local spellButton = rawget(_G, "SpellbookMicroButton")
+	if on and spellButton and Book.Pages.spellbook and not spellCover then
+		spellCover = MelloUI.Keys.Cover(spellButton, { onClick = SpellMicroClick, onEnter = SpellCoverTip })
+		Book.Fight.Micro(spellCover, SpellCoverTip, "spellbook")
+	end
+	if spellCover then
+		spellCover:SetShown(on)
+	end
 	if not on then
 		Book.Hide()
+	end
+	-- (the Gamepad UI: the book over the game's window, or not, as it now stands in: BookPad.lua)
+	if Book.Pad and Book.Pad.Refresh then
+		Book.Pad.Refresh()
 	end
 end
 
@@ -784,6 +944,7 @@ end
 -- the game's window is the one; a ribbon's door opening the game's window for a page the book has not got leaves it.
 local GAME_TABS = { { "PaperDollFrame", "character" }, { "ReputationFrame", "reputation" }, { "SkillsFrame", "skills" },
 	{ "PVPRankFrame", "pvp" }, { "TokenFrame", "currency" }, { "StatisticsFrame", "statistics" } }
+Book.GAME_TABS = GAME_TABS   -- (BookPad.lua: the page the book covers the game's window on)
 
 local function GameOpened()
 	-- (the Gamepad UI: the game's window left to the player, as every game panel MelloUI would close there)
@@ -810,10 +971,36 @@ local function GameOpened()
 	end
 end
 
+-- (2.1.116) the game's own code opening its Spellbook (PlayerSpellsUtil: the Trainer's "open spellbook", Settings'
+-- Assisted Combat button, another addon's call; its keys and micro button are the book's already): the book in its
+-- place on its Spellbook window, out of a fight, as GameOpened does for the Character window. The game's window that
+-- holds the Spellbook also holds Talents: only its Spellbook shown counts
+local function SpellbookOpened()
+	if Book.dooring or not Book.standing or InCombatLockdown() or MelloUI.Safe.GamepadUI() or not Book.Pages.spellbook then
+		return
+	end
+	local game = rawget(_G, "PlayerSpellsFrame")
+	local book = game and game.SpellBookFrame
+	if not (game and game:IsShown() and book and book:IsShown()) then
+		return
+	end
+	HideUIPanel(game)
+	if Book.frame and Book.frame:IsShown() then
+		Book.SetPage("spellbook")
+		Book.Raise()
+		Book.LaySecure()
+	else
+		Book.Show("spellbook")
+	end
+end
+
+local SPELL_OPENERS = { "ToggleSpellBookFrame", "OpenToSpellBookTab", "OpenToSpellBookTabAtSpell",
+	"OpenToSpellBookTabAtCategory", "TogglePlayerSpellsFrame" }
+
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",
 	new = "2.1.116",
-	desc = "MelloUI's own Character window in place of the game's: the Character key and button open it. A book with your gear, your hero and every stat on one spread, durability on each piece and your item level, and your reputations on a page of their own (the Reputation key opens it). With the Oldschool look for now; the Modern and Default looks keep the game's window until theirs is ready.",
+	desc = "MelloUI's own Character window and Spellbook in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, and your spells in chapters, one for each skill line. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
 	flavour = "Your gear and stats in one book.",
 	enabledByDefault = true,   -- (the user, 2026-12-04: on by default, a switch gives the game's window back)
 	defaults = {},
@@ -829,6 +1016,15 @@ function M:OnEnable(db)
 		MelloUI:On("look:copy", Book.Follow, "MelloUI_Book")
 		if type(rawget(_G, "ToggleCharacter")) == "function" then
 			hooksecurefunc("ToggleCharacter", GameOpened)
+		end
+		local util = rawget(_G, "PlayerSpellsUtil")
+		for _, name in ipairs(SPELL_OPENERS) do
+			if type(util) == "table" and type(util[name]) == "function" then
+				hooksecurefunc(util, name, SpellbookOpened)
+			end
+		end
+		if type(rawget(_G, "TogglePlayerSpellsFrame")) == "function" then
+			hooksecurefunc("TogglePlayerSpellsFrame", SpellbookOpened)   -- (the global the Trainer calls)
 		end
 	end
 	Book.Follow()

@@ -5,7 +5,8 @@
 -- all of them) have the full MelloUI Compatibility, that means navigation trough our menus, map, quest tracker etc").
 --
 -- Controller Forever is the controller's engine. It is All Rights Reserved: met at run time only, nothing of it
--- copied, and nothing of it called but its bind manager's claimant (C.Claim, below). Stage 1 is the two addons stepping aside for each other, each way on ONE name of its
+-- copied, and nothing of it called but its bind manager's claimant (C.Claim, below) and the toggle of its spell setup
+-- window (C.OpenSetup, below). Stage 1 is the two addons stepping aside for each other, each way on ONE name of its
 -- own that is looked at before it is used (it updates every other day; with a name gone that way steps back to what
 -- MelloUI did without it, and the Addons page says which):
 --
@@ -26,12 +27,16 @@
 -- one of them; C.Sync at the login takes out what MelloUI does not have on, or all of them with its switch on the
 -- Addons page off.
 --
---   MelloUI's navigation tells its bind manager every key it binds (C.Claim, below): the one place something of
---   its is called.
+--   MelloUI's navigation tells its bind manager every key it binds (C.Claim, below), and Own Bars' bind question
+--   opens its spell setup window (C.OpenSetup): the two places something of its is called.
 --
 --   C.Used() -> bool        it is loaded and its switch on the Addons page is on
 --   C.Claim(key, action)    a key MelloUI's navigation binds, told to its bind manager; C.Claim(): all let go
 --   C.Claims() -> bool|nil  its bind manager takes them (nil: not asked yet)
+--   C.Ours(key) -> bool|nil its bind manager gives that key to MelloUI now (false: one of its own windows outranks
+--                           MelloUI's; nil: it cannot say)
+--   C.Setup() -> frame|nil  its spell setup window while it shows
+--   C.OpenSetup() -> bool   its spell setup window opened (Own Bars' bind question with it in use)
 --   C.Frames() -> bool|nil  its healer mode's list of frames starts with MelloUI's group frames (nil: no such list)
 --   C.Holds() -> bool|nil   its buttons step aside for MelloUI's windows (HOLD is on its list); nil: no such list
 --   C.Parts() -> list|nil   { part, label, taken }: its parts MelloUI may have, and whether MelloUI's row is in;
@@ -155,6 +160,7 @@ end, "Controller Forever: a MelloUI window holds the pad")
 --------------------------------------------------------------------------------
 
 local claim, committing = nil, false
+local CLAIM = "melloui"   -- (MelloUI's claimant's name in its bind manager)
 
 local function Handle()
 	if claim ~= nil then
@@ -168,7 +174,7 @@ local function Handle()
 	end
 	local levels = rawget(binds, "PRIORITY") or binds.PRIORITY
 	local level = type(levels) == "table" and tonumber(levels.ourwindow) or 100
-	local ok, handle = pcall(binds.claimant, binds, "melloui", level, { exclusive = true, overGame = true, outOfFight = true })
+	local ok, handle = pcall(binds.claimant, binds, CLAIM, level, { exclusive = true, overGame = true, outOfFight = true })
 	if ok and type(handle) == "table" and type(handle.set) == "function" and type(handle.unset) == "function"
 		and type(handle.clear) == "function" and type(handle.commit) == "function" then
 		claim = handle
@@ -225,6 +231,72 @@ function C.Claim(key, action)
 		committing = true
 		C_Timer.After(0, Commit)
 	end
+	return true
+end
+
+-- (2.1.116, the book's stage 5, docs/plans/book-gamepad.md) who its bind manager gives a key to now (its `resolve`:
+-- the winner of each key): true MelloUI's claim; false another claim that outranks it -- one of its own windows over
+-- MelloUI's, as its spell setup window (priority ourwindow + 10, exclusive) opened over the book's Spellbook -- or none
+-- (an exclusive one above leaves the key to the game); nil when it cannot say (MelloUI's claim never made, a version
+-- without `resolve`). The navigation's Keep takes back only a key that is still MelloUI's here: its own windows over
+-- MelloUI's keep their keys (found in the simulator: Keep took them back, one by one)
+function C.Ours(key)
+	local addon = rawget(_G, "ControllerForever")
+	local binds = type(addon) == "table" and rawget(addon, "Binds") or nil
+	if not claim or type(binds) ~= "table" or type(binds.resolve) ~= "function" then
+		return nil
+	end
+	local ok, won = pcall(binds.resolve, binds)
+	if not ok or type(won) ~= "table" then
+		return nil
+	end
+	local w = won[key]
+	return type(w) == "table" and w.claim == CLAIM
+end
+
+--------------------------------------------------------------------------------
+-- Its spell setup window
+--
+-- (2.1.116, the book's stage 5; the user, 2026-12-05: "Use Forever's setup") Its buttons press what ITS setup window put
+-- on them (A / B / X / Y with no trigger its own slots per stance, some trigger layers its own hold bars), not always
+-- the game's slot Own Bars' bind question fills. So that question (the bag window's Bind, the Spellbook's X) opens its
+-- setup window instead (Shoulders.togglePanel, as its menu does: the pad walks it, the button picked with A, the spell
+-- or item in its list). It opens in the screen's middle, where the book stands: the book steps aside while it shows
+-- (MelloUI_Book/BookPad.lua, its look at C.Setup) and covers the game's window again after it.
+--
+--   C.Setup() -> frame|nil  its setup window while it shows
+--   C.OpenSetup() -> bool   it shows (opened now, or already); false: it would not open (a fight, its rules paused) or
+--                           a version without it. The bus's "controllerforever:setup" says it opened
+--------------------------------------------------------------------------------
+
+local SETUP = "ControllerForeverShoulderSetup"
+
+function C.Setup()
+	local f = rawget(_G, SETUP)
+	if type(f) ~= "table" or type(f.IsShown) ~= "function" then
+		return nil
+	end
+	local ok, shown = pcall(f.IsShown, f)
+	return (ok and shown == true) and f or nil
+end
+
+function C.OpenSetup()
+	if not C.Used() or InCombatLockdown() then
+		return false
+	end
+	if C.Setup() then
+		return true
+	end
+	local shoulders = rawget(rawget(_G, "ControllerForever"), "Shoulders")
+	local open = type(shoulders) == "table" and rawget(shoulders, "togglePanel") or nil
+	if type(open) ~= "function" then
+		return false
+	end
+	pcall(open)
+	if not C.Setup() then
+		return false
+	end
+	MelloUI:Fire("controllerforever:setup", true)
 	return true
 end
 

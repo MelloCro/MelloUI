@@ -19,7 +19,7 @@
 --   No sort: the game builds a dropdown for C_Reputation's sort type and hides it on this client (ShouldShowFilters);
 --     the book's three sort plates went with it (the user, 2026-12-04: "Yes, remove them"), the list panel reaching
 --     up into their place.
---   The details: the picked faction's name, standing, bar ("current / max"), description, the account-wide line; At
+--   The details: the picked faction's name (carved in the parchment, else engraved), standing, bar ("current / max"), description, the account-wide line; At
 --     War, Move to Inactive and Show as Experience Bar as the game's checkboxes (their rules, calls, sounds and
 --     tooltips). The game's StatusTrackingBarManager:UpdateBarsShown() after the last is a Blizzard layout call the
 --     book never makes (CLAUDE.md rule 1): the bars follow UPDATE_FACTION.
@@ -53,12 +53,49 @@ local max, min = math.max, math.min
 local Tree = Book.Tree
 local Atlas, RGB = Tree.Atlas, Tree.RGB
 local BAR_X, ROW_W = Tree.BAR_X, Tree.ROW_W
--- the picked faction: the name plate's well, the standing under it, the wide bar's well (the level plate pasted into
--- the painting), the description's room (the three painted checkboxes: Tree.Check)
-local NAME = { 851, 245, 1170, 282 }
+-- the picked faction: its name's room (carved, else engraved live), the standing under it, the wide bar's well (the
+-- level plate pasted into the painting), the description's room (the three painted checkboxes: Tree.Check)
+local NAME = { 795, 241, 1224, 283 }
 local STANDING = { 846, 305, 1177, 341 }
 local BIG = { 812, 371, 1206, 400 }
 local DESC_X, DESC_Y, DESC_W, DESC_LINES = 792, 465, 440, 8
+-- the picked faction's name carved in the parchment where the game's dark plate was (plates_paint_out.py painted it
+-- out; the user, 2026-12-05: "In the Reputation and Skills tab in the Charater pane, i also want these to be
+-- engraved"): ChatGPT's carvings the Spellbook's way, one cell each in reputation_names.tga
+-- (book_spec_titles/cut_plates.py, Book.Carving); a name without one (another language, a faction Forever adds)
+-- engraved live in NAME
+local NAME_X = 1009.5   -- (the old plate's middle: the Spellbook names' notch)
+local CARVED = { file = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\reputation_names.tga", w = 2048, h = 1024,
+	y = 237, cellH = 62, cells = {
+		["Argent Dawn"] = { 309, 384, 295, -147.5 }, ["Azeroth Commerce Authority"] = { 0, 0, 407, -203.5 },
+		["Barkskin Burrow"] = { 1081, 256, 345, -172.5 }, ["Bloodsail Buccaneers"] = { 397, 64, 387, -193.5 },
+		["Bolder'ok Clan"] = { 1657, 320, 309, -154.5 }, ["Booty Bay"] = { 691, 512, 225, -112.5 },
+		["Brood of Nozdormu"] = { 0, 192, 373, -186.5 }, ["Brotherhood of the Horse"] = { 1608, 0, 395, -197.5 },
+		["Caer Darrow"] = { 1773, 256, 271, -135.5 }, ["Cenarion Circle"] = { 1332, 320, 323, -161.5 },
+		["Cenarion Scouts"] = { 337, 320, 333, -166.5 }, ["Darkmoon Faire"] = { 672, 320, 331, -165.5 },
+		["Darkspear Raiders"] = { 724, 256, 355, -177.5 }, ["Darkspear Trolls"] = { 0, 320, 335, -167.5 },
+		["Darnassus"] = { 233, 512, 227, -113.5 }, ["Durotar Supply and Logistics"] = { 409, 0, 399, -199.5 },
+		["Earthen Ring"] = { 1489, 384, 277, -138.5 }, ["Emerald Wardens"] = { 1428, 256, 343, -171.5 },
+		["Everlook"] = { 1342, 512, 193, -96.5 }, ["Frostwolf Clan"] = { 606, 384, 295, -147.5 },
+		["Gadgetzan"] = { 1594, 448, 231, -115.5 }, ["Gelkis Clan Centaur"] = { 750, 192, 369, -184.5 },
+		["Gnomeregan Exiles"] = { 1121, 192, 369, -184.5 }, ["Guardians of Hyjal"] = { 1492, 192, 369, -184.5 },
+		["High Order"] = { 1335, 448, 257, -128.5 }, ["Hydraxian Waterlords"] = { 1562, 64, 383, -191.5 },
+		["Ironforge"] = { 1827, 448, 217, -108.5 }, ["Kirin Tor"] = { 918, 512, 215, -107.5 },
+		["Magram Clan Centaur"] = { 786, 64, 387, -193.5 }, ["Moro'gai"] = { 1135, 512, 205, -102.5 },
+		["Nightclaw Druids"] = { 365, 256, 357, -178.5 }, ["Orgrimmar"] = { 538, 448, 265, -132.5 },
+		["Powderfuse"] = { 0, 448, 267, -133.5 }, ["Ratchet"] = { 1863, 192, 183, -91.5 },
+		["Ravasaur Trainers"] = { 0, 128, 381, -190.5 }, ["Ravenholdt"] = { 1768, 384, 269, -134.5 },
+		["Shatterspear Trolls"] = { 383, 128, 381, -190.5 }, ["Shen'dralar"] = { 805, 448, 263, -131.5 },
+		["Silverwing Sentinels"] = { 810, 0, 397, -198.5 }, ["Stormpike Guard"] = { 1528, 128, 375, -187.5 },
+		["Stormwind"] = { 1070, 448, 263, -131.5 }, ["Syndicate"] = { 0, 512, 231, -115.5 },
+		["The Defilers"] = { 269, 448, 267, -133.5 }, ["The League of Arathor"] = { 766, 128, 379, -189.5 },
+		["The Watchers"] = { 1200, 384, 287, -143.5 }, ["Theramore Expeditionary Force"] = { 0, 64, 395, -197.5 },
+		["Thorium Brotherhood"] = { 1175, 64, 385, -192.5 }, ["Thunder Bluff"] = { 0, 384, 307, -153.5 },
+		["Timbermaw Hold"] = { 0, 256, 363, -181.5 }, ["Undercity"] = { 462, 512, 227, -113.5 },
+		["Warsong Outriders"] = { 375, 192, 373, -186.5 }, ["Wildhammer Clan"] = { 1147, 128, 379, -189.5 },
+		["Windshapers"] = { 903, 384, 295, -147.5 }, ["Wintersaber Trainers"] = { 1209, 0, 397, -198.5 },
+		["Zandalar Tribe"] = { 1005, 320, 325, -162.5 },
+	} }
 
 local function U(px)
 	return Book.U(px)
@@ -291,6 +328,10 @@ local function Extras(r)
 	Book.Rect(r.bag, ROW_W - 12, 4, ROW_W + 12, 28, r.content)
 	pcall(r.bag.SetPropagateMouseClicks, r.bag, true)
 	pcall(r.bag.SetPropagateMouseMotion, r.bag, true)
+	local Pad = rawget(MelloUI, "Gamepad")
+	if Pad and Pad.Skip then
+		Pad.Skip(r.bag)   -- (no stop of the pad's: the row has its click)
+	end
 	local lit = r.bag:CreateTexture(nil, "HIGHLIGHT")
 	lit:SetAtlas("ParagonReputation_Bag")
 	lit:SetAllPoints()
@@ -340,13 +381,14 @@ L = Tree.New({
 	end,
 })
 Page.list = L   -- (the tests and the dumps)
+Page.PadFirst = L.PadFirst   -- (the pad's first stop, BookPad: the picked row, else the top one)
 
 --------------------------------------------------------------------------------
 -- the picked faction (the game's ReputationDetailFrame): name, standing, bar, description, the account-wide line,
 -- the three checkboxes
 --------------------------------------------------------------------------------
 
-local nameText, standingText, bigFill, bigText, desc, accountLine
+local nameText, carving, standingText, bigFill, bigText, desc, accountLine
 local boxes = {}
 
 -- a box's click on the picked faction: the game's call, then the page again (nothing picked: nothing done)
@@ -383,11 +425,12 @@ local BOXES = {
 }
 
 local function BuildDetails(holder)
-	nameText = Book.Text(holder, "GameFontNormalLarge", "plate")
+	nameText = Book.Text(holder, "Fancy20Font", "engraved")
 	Book.Rect(nameText, NAME[1], NAME[2], NAME[3], NAME[4])
 	nameText:SetJustifyH("CENTER")
 	nameText:SetJustifyV("MIDDLE")
 	nameText:SetWordWrap(false)
+	carving = Book.Carving(holder, CARVED, nameText)
 	standingText = Book.Text(holder, "GameFontNormal", "ink")
 	Book.Rect(standingText, STANDING[1], STANDING[2], STANDING[3], STANDING[4])
 	standingText:SetJustifyH("CENTER")
@@ -414,7 +457,7 @@ local function BuildDetails(holder)
 	for i, spec in ipairs(BOXES) do
 		boxes[spec[1]] = Tree.Check(holder, i, G(spec[2], spec[3]), G(spec[4], spec[5]), OnPicked(spec[6]))
 	end
-	Page.parts = { name = nameText, standing = standingText, bar = bigText, fill = bigFill, desc = desc,
+	Page.parts = { name = nameText, carved = carving.art, standing = standingText, bar = bigText, fill = bigFill, desc = desc,
 		account = accountLine, boxes = boxes }   -- (the tests and the dumps)
 end
 
@@ -426,6 +469,7 @@ function DrawDetails()
 	if not (fd and (Num(fd.factionID) or 0) > 0) then
 		-- (the game's empty state: the prompt; the painted boxes greyed, nothing to tick)
 		nameText:SetText("")
+		Book.Carve(carving, nil, NAME_X)
 		standingText:SetText("")
 		bigFill:Hide()
 		bigText:SetText("")
@@ -439,6 +483,7 @@ function DrawDetails()
 	local b = BarOf(fd)
 	nameText:SetText(Safe.Text(fd.name) or "")
 	Book.Fit(nameText, U(NAME[3] - NAME[1] - 12))
+	Book.Carve(carving, Safe.Text(fd.name), NAME_X)
 	standingText:SetText(b.word)
 	Tree.Fill(bigFill, BIG[1], BIG[2], BIG[3], BIG[4], b.frac, b.colour)
 	bigText:SetText(b.progress or "")   -- (the game's: no text on a full bar)

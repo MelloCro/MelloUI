@@ -5,13 +5,14 @@
 -- 2026-12-04: "looks good, Player vs Player Next", then of the sketch's dial: "the game's own dial". The game's PvP
 -- tab (Camelot PVPRankFrame.lua / .xml and the Character window's side pane) on the book's PvP spread (pvp.tga: the
 -- Reputation spread with the PvP ribbon lit, the left page's list groove and the right page's bar plate painted out,
--- the divider under the subtitle, a twin of the name plate on the left page for the rank line).
+-- the divider under the subtitle, a twin of the name plate on the left page for the rank line; the right page's
+-- name plate painted out 2026-12-05 for the carved title).
 --
 --   The left page: the season's end (every second while the page shows; whole days over a day, else down to seconds,
 --     two units; hidden at 0), the season, the rank line ("Rank 6 - Knight", "Civilian" before rank 1), the game's
 --     own dial (its glow, the faction cloth, the bronze ring, the rank insignia, the orange fill for the rank points,
 --     the rank number in its gold ring), "Rank Points: x / y".
---   The right page: the rank's title and "Rank N", the weekly cap, Total Rank Progress, this week's cap increase, the
+--   The right page: the rank's title (carved in the parchment, else engraved) and "Rank N", the weekly cap, Total Rank Progress, this week's cap increase, the
 --     first rank above yours with rewards (each reward's icon in the book's slot frame, its name) and the vendor line
 --     by faction. No rank data: the game's line on the right page, the left page not filled (the game's).
 --   No tooltips, no sound, no clicks (the game's tab has none). Everything from the PvP rank faction (2800); a number
@@ -48,13 +49,36 @@ local SEASON_Y = 314
 local RANK = { 191, 340, 583, 402 }     -- the left page's plate (the rank line)
 local DIAL_Y = 612
 local POINTS_Y = 798
-local NAME = { 851, 245, 1170, 282 }    -- the right page's name plate (the rank's title)
+local NAME = { 795, 241, 1224, 283 }    -- the right page's name (the rank's title: carved, else engraved live)
 local SUB_Y = 304
 local TEXT_X, TEXT_Y, TEXT_W = 792, 360, 440
 local EMPTY_Y = 520
 local PLATE_OUT = 6                     -- the heading's plate past the text on each side
 local ICON = 32                         -- a reward's icon (the game's icon row), in the book's units
 local NAME_GAP = 12
+-- the rank's title carved in the parchment where the game's dark plate was (plates_paint_out.py painted it out; the
+-- user, 2026-12-05: "Expend that to Player vs Player, Currency and Statistics tab aswell", of the Reputation and
+-- Skills pages' carved names): ChatGPT's carvings the Spellbook's way, one cell each in pvp_names.tga
+-- (book_spec_titles/cut_plates.py, Book.Carving); a title without one (another language, a rank Forever renames)
+-- engraved live in NAME
+local NAME_X = 1009.5   -- (the old plate's middle: the Spellbook names' notch)
+local CARVED = { file = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\pvp_names.tga", w = 2048, h = 256,
+	y = 237, cellH = 60, cells = {
+		["Blood Guard"] = { 578, 124, 275, -137.5 }, ["Centurion"] = { 1385, 124, 227, -113.5 },
+		["Champion"] = { 1614, 124, 221, -110.5 }, ["Civilian"] = { 372, 186, 179, -89.5 },
+		["Commander"] = { 855, 124, 271, -135.5 }, ["Corporal"] = { 1837, 124, 195, -97.5 },
+		["Field Marshal"] = { 0, 124, 293, -146.5 }, ["First Sergeant"] = { 1621, 62, 297, -148.5 },
+		["General"] = { 553, 186, 179, -89.5 }, ["Grand Marshal"] = { 662, 62, 325, -162.5 },
+		["Grunt"] = { 1062, 186, 147, -73.5 }, ["High Warlord"] = { 1310, 62, 309, -154.5 },
+		["Knight"] = { 901, 186, 159, -79.5 }, ["Knight-Captain"] = { 0, 62, 333, -166.5 },
+		["Knight-Champion"] = { 780, 0, 367, -183.5 }, ["Knight-Lieutenant"] = { 1149, 0, 359, -179.5 },
+		["Legionnaire"] = { 1128, 124, 255, -127.5 }, ["Lieutenant Commander"] = { 0, 0, 399, -199.5 },
+		["Lieutenant General"] = { 401, 0, 377, -188.5 }, ["Marshal"] = { 187, 186, 183, -91.5 },
+		["Master Sergeant"] = { 1510, 0, 335, -167.5 }, ["Private"] = { 734, 186, 165, -82.5 },
+		["Scout"] = { 1211, 186, 133, -66.5 }, ["Senior Sergeant"] = { 335, 62, 325, -162.5 },
+		["Sergeant"] = { 1847, 0, 197, -98.5 }, ["Sergeant Major"] = { 989, 62, 319, -159.5 },
+		["Stone Guard"] = { 295, 124, 281, -140.5 }, ["Warlord"] = { 0, 186, 185, -92.5 },
+	} }
 
 -- (PVPRankFrame.lua / .xml) the rank faction; the dial in the game's units and its pieces
 local FACTION = 2800
@@ -288,11 +312,13 @@ local function BuildLeft(holder)
 end
 
 local function BuildRight(holder)
-	P.title = Book.Text(holder, "GameFontNormalLarge", "plate")
+	P.title = Book.Text(holder, "Fancy20Font", "engraved")
 	Book.Rect(P.title, NAME[1], NAME[2], NAME[3], NAME[4])
 	P.title:SetJustifyH("CENTER")
 	P.title:SetJustifyV("MIDDLE")
 	P.title:SetWordWrap(false)
+	P.carving = Book.Carving(holder, CARVED, P.title)
+	P.carved = P.carving.art
 	P.sub = Book.Text(holder, "GameFontHighlight", "ink")
 	Centred(P.sub, (NAME[1] + NAME[3]) / 2, SUB_Y)
 	P.desc = Wrapped(holder)
@@ -313,7 +339,7 @@ local function BuildRight(holder)
 	P.empty = Wrapped(holder)
 	P.empty:SetJustifyH("CENTER")
 	Centred(P.empty, (NAME[1] + NAME[3]) / 2, EMPTY_Y)
-	P.right = { P.title, P.sub, P.desc, P.progress, P.cap, P.head, P.vendor }
+	P.right = { P.title, P.carved, P.sub, P.desc, P.progress, P.cap, P.head, P.vendor }
 end
 
 -- a reward's row: its icon in the book's slot frame, its name beside it (made the first time a rank has that many)
@@ -413,9 +439,10 @@ end
 
 local function FillRight(d)
 	P.empty:Hide()
-	P.title:SetText(Page.RankText(d.rank))
+	local title = Page.RankText(d.rank)
+	P.title:SetText(title)
 	Book.Fit(P.title, U(NAME[3] - NAME[1] - 12))
-	P.title:Show()
+	Book.Carve(P.carving, title, NAME_X)
 	P.sub:SetText(d.rank > 0 and Say(G("PVP_RANK_NUMBER", "Rank %d"), d.rank) or "")
 	P.sub:SetShown(d.rank > 0)
 	used = 0

@@ -91,6 +91,7 @@ QI.INK = {
 	faded = { 0.310, 0.255, 0.200 },   -- #4F4133, a trivial or done quest: 5 : 1, still readable
 	                                   -- (user, 2026-09-23: the first, #7E6C54 at 2.5 : 1, was hard to read)
 	mark  = { 0.500, 0.110, 0.050 },   -- #801C0D, a red ink for what is picked (1.2.4: the configurator's chips in ink)
+	lit   = { 1.000, 0.929, 0.761 },   -- #FFEDC2, the paper's lip catching the light under an engraved name (QI.Engrave)
 }
 -- a tier's pip: the game's difficulty colours, deep enough to stand on parchment
 QI.TIER_COLOUR = {
@@ -703,6 +704,40 @@ function QI.Ink(fs, role)
 	fs:SetTextColor(r, g, b)
 	QI.inking = false
 	inkOn[fs] = true
+end
+
+-- A name engraved in the parchment (2.1.116; the user, 2026-12-05, on the book's Spellbook pages: "engrave the Names
+-- of the pages just directly onto the Parchment ... we are going for a OldSchool RPG Look"): the letters' floor in
+-- the title ink, the paper's lip under them catching the light (the string's shadow, `depth` units down and right,
+-- default 1); the string's own face kept, its outline dropped (it would fill the cut), and again when a font object
+-- is set on it (that brings the outline back). The book carves its English page names in its painting; this is
+-- their stand-in in other languages
+QI.ENGRAVE_LIT_ALPHA = 0.6
+local engraved = setmetatable({}, { __mode = "k" })   -- [font string] = its depth
+local OnEngravedFont = Shared("SetFontObject on engraved strings", function(self)
+	if engraved[self] and not QI.inking then
+		QI.Engrave(self, engraved[self])
+	end
+end)
+function QI.Engrave(fs, depth)
+	if not (fs and fs.SetShadowColor) then
+		return
+	end
+	local cut, lit, d = QI.INK.title, QI.INK.lit, depth or 1
+	local ok, path, size = pcall(fs.GetFont, fs)
+	QI.inking = true
+	if ok and path and size then
+		MelloUI:SetFace(fs, path, size, "")
+	end
+	fs:SetTextColor(cut[1], cut[2], cut[3])
+	QI.inking = false
+	fs:SetShadowColor(lit[1], lit[2], lit[3], QI.ENGRAVE_LIT_ALPHA)
+	fs:SetShadowOffset(d, -d)
+	noInk[fs] = true
+	if not engraved[fs] and fs.SetFontObject then
+		hooksecurefunc(fs, "SetFontObject", OnEngravedFont)
+	end
+	engraved[fs] = d
 end
 
 -- A role's ink; "auto" inks the game's own colour (QI.InkOf)

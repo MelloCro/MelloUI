@@ -4772,6 +4772,13 @@ do
 		if MelloUI.Safe.PadIgnore then
 			MelloUI.Safe.PadIgnore(mark)
 		end
+		-- (2.1.116; the user: "the cogwheel option should not be clickable on its own button in gamepad mode, instead
+		-- when pressing Triangle, you get the option to select a enchant to track") no stop of MelloUI's own pad
+		-- either: the slot's Y (the book's More) opens the same list, MelloUI.EnchantMarks.Open
+		local Pad = rawget(MelloUI, "Gamepad")
+		if Pad and Pad.Skip then
+			Pad.Skip(mark)
+		end
 		return mark
 	end
 
@@ -4911,10 +4918,20 @@ do
 	end
 
 	-- the calls another window makes (MelloUI's book): Attach once, Changed at each show and hide, Mark for a slot's
-	-- mark as it lays a frame of its own over the slot
+	-- mark as it lays a frame of its own over the slot, Open for its list from the pad
 	MelloUI.EnchantMarks = {
 		Attach = MK.Attach,
 		Mark = MK.MarkOf,
+		-- (2.1.116) the list of the mark on another window's slot `button`, opened as its click opens it (the book's
+		-- Y with a pad: More's Track Enchant); false: no mark shown there
+		Open = function(button)
+			local mark = MK.MarkOf(button)
+			if not (mark and mark:IsShown()) then
+				return false
+			end
+			MK.Click(mark, "LeftButton")
+			return true
+		end,
 		Changed = function(window)
 			if window and not window:IsShown() then
 				MK.Hidden()

@@ -341,7 +341,12 @@ CHECKS = {
                                 # laid by Reminders.OverlayPlace; the doors hidden in a fight by a secure state driver,
                                 # the slots and the close kept up, the book then closed by its secure toggle only
                                 # (MelloUI_Book/BookFight.lua's Book.Secure)
-                                "MelloUI_Book/BookFight.lua"]},
+                                "MelloUI_Book/BookFight.lua",
+                                # (2.1.116, the book's pad: More's Use of a worn piece) MelloUI:Confirm's one secure
+                                # choice button, MelloUIConfirmSecure: made at the first such question out of a fight
+                                # on UIParent, laid over its choice's row, any click up, hidden as a fight starts and
+                                # with the question (Modules/KitWindow.lua's ConfirmSecure)
+                                "Modules/KitWindow.lua"]},
                       "a secure button: made lazily out of combat, laid by rect on UIParent, one click phase "
                       "(Core/Reminders.lua's Attach / OverlayPlace, Core/EditLayoutBridge.lua)"),
     # (0.17.0) a column of lines made by hand: a new line put first in a list

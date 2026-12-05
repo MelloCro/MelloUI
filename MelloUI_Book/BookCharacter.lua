@@ -7,6 +7,14 @@
 -- painted background (the user, 2026-12-04: "1 background with the stats and functionality on top"): the game's
 -- item icons, its text, the model. Nothing is drawn: no frame, bar or plate of MelloUI's own.
 --
+-- With a pad (2.1.116, stage 2 of docs/plans/book-gamepad.md; the game's PaperDollFrame CreateGamepadPromptedBindings,
+-- its buttons as the game's): A on a slot opens its tray (repairs it while the merchant's repair is on, gives it to a
+-- waiting spell through its secure cover), X the character viewer (on a slot or a stat row; the sticks pan, zoom and
+-- turn, Y resets, B back), Y More on a slot (Toggle Item Compare, Bind to Action Bar, Use; Track Enchant where the
+-- slot has an Enchant Mark: the cogs no stops), the stat rows stops with
+-- their tooltips, LB / RB Stats / Titles / Equipment Sets while the focus is on that side, the tray's pages while it
+-- shows. BookPad.lua asks the page through Page.Pad* below.
+--
 -- The slots are plain buttons on the book (made on its first open, as the rest of the page); a right click uses the
 -- item as the game's slot does (UseInventoryItem is protected) through a secure button over each slot (Book.Secure,
 -- made out of a fight and kept up in one: BookFight.lua). The page is made as a fight starts if the book never showed
@@ -87,6 +95,7 @@ local PAD_X, PAD_TOP, PAD_BOTTOM = 18, 28, 10
 
 local slots = {}
 Page.slots = slots
+local slotSet = {}   -- [button] = true: the book's slots (the pad asks what the focus is on)
 
 local function SlotRect(side, i)
 	if side == "F" then
@@ -232,6 +241,7 @@ local function BuildSlots(book)
 			b:SetScript("OnEnter", Slot_OnEnter)
 			b:SetScript("OnLeave", Slot_OnLeave)
 			slots[#slots + 1] = b
+			slotSet[b] = true
 			-- (kept up in a fight, on the page's own secure holder: BookFight.lua)
 			Book.Secure(b, SlotSecure, { fight = true, page = "character", over = MarkOver })
 		end
@@ -486,9 +496,10 @@ local function Model_OnWheel(self, delta)
 end
 
 local function ResetModel()
-	model.rotation, model.zoom = 0, 0
+	model.rotation, model.zoom, model.panX, model.panY = 0, 0, 0, 0
 	model:SetRotation(0)
 	model:SetPortraitZoom(0)
+	model:SetPosition(0, 0, 0)
 end
 
 local function BuildModel(book)
@@ -536,6 +547,7 @@ local function UpdateModel()
 		model:SetUnit("player")
 		model:SetRotation(model.rotation or 0)
 		model:SetPortraitZoom(model.zoom or 0)
+		model:SetPosition(0, model.panX or 0, model.panY or 0)
 	end
 end
 
@@ -580,6 +592,7 @@ end
 --------------------------------------------------------------------------------
 
 local boxes = {}
+local rowSet = {}   -- [frame] = true: the stat rows
 
 local function BoxRow(box, i)
 	local row = box.rows[i]
@@ -611,6 +624,12 @@ local function BoxRow(box, i)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", GameTooltip_Hide)
+	-- (the pad: a stop with its tooltip, as the game's stat lines are -- X the character viewer there too)
+	local Pad = rawget(MelloUI, "Gamepad")
+	if Pad and Pad.Focusable then
+		Pad.Focusable(row)
+	end
+	rowSet[row] = true
 	box.rows[i] = row
 	return row
 end
@@ -735,6 +754,273 @@ local function BuildTabs(book)
 		end, Tr(tab[3]), Tr(tab[4]))
 	end
 	PickTabs()
+end
+
+--------------------------------------------------------------------------------
+-- the pad (BookPad.lua asks; the game's PaperDollFrame CreateGamepadPromptedBindings, each button as the game's)
+--------------------------------------------------------------------------------
+
+local SPINE_X = 700          -- picture px: past this the right page (the stats, Titles, Equipment Sets) ...
+local RIGHT_TOP = 210        -- ... under this (its tab plates' top: the bookmarks' row above is no part of it)
+local VIEW_TURN = 3          -- the viewer's right stick at full tilt: radians a second
+local VIEW_ZOOM = 0.8        -- its zoom a second
+local VIEW_PAN = 1.2         -- its left stick: the model moved this far a second
+local VIEW_PAN_MAX = 0.8
+local AMMO_ID = 0
+local VIEWS = { "stats", "titles", "sets" }
+
+local function Word(global, fallback)
+	local w = rawget(_G, global)
+	return Tr(type(w) == "string" and w ~= "" and w or fallback)
+end
+
+local function Repairing()
+	local fn = rawget(_G, "InRepairMode")
+	return fn ~= nil and fn() == true
+end
+
+local function Damaged(id)
+	local cur, most = GetInventoryItemDurability(id)
+	cur, most = Num(cur), Num(most)
+	return cur ~= nil and most ~= nil and cur < most
+end
+
+local padList = {}
+local function HasTray(b)
+	local F = Book.Flyout
+	if b.id == AMMO_ID or not (F and F.List) then
+		return false
+	end
+	F.List(b.id, padList)
+	return #padList > 0
+end
+
+-- the page's first stop: the open tray's first piece, else the head (as the game's Character window starts on it)
+function Page.PadFirst()
+	local F = Book.Flyout
+	local t = F and F.PadFirst and F.PadFirst()
+	if t then
+		return t
+	end
+	local b = slots[1]
+	return b and b:IsVisible() and b or nil
+end
+
+-- A on a slot: a waiting spell gets it through the slot's secure cover (Page.PadTarget: A is the cover's click then);
+-- in repair mode a worn-down piece is repaired by the slot's own click (false: the navigation clicks it), a whole one
+-- takes nothing; else its tray opens, the focus on its first piece (nothing to show: nothing, as the game's)
+function Page.PadPress(c)
+	if not slotSet[c] or Targeting() then
+		return false
+	end
+	if Repairing() then
+		return not Damaged(c.id)
+	end
+	if HasTray(c) then
+		Book.Flyout.Show(c, true)
+		local G = rawget(MelloUI, "Gamepad")
+		if G and G.Refocus then
+			G.Refocus(Book.Flyout.PadFirst)
+		end
+	end
+	return true
+end
+
+function Page.PadTarget(c)
+	if slotSet[c] and Targeting() then
+		local cover = Book.CoverOf and Book.CoverOf(c)
+		return cover and cover:GetName() or nil
+	end
+	return nil
+end
+
+-- the open tray: B closes it first
+function Page.PadStep()
+	local F = Book.Flyout
+	if F and F.Open and F.Open() then
+		return F.Hide
+	end
+	return nil
+end
+
+-- the focus off the open tray (onto anything but its slot) closes it, as the game's
+function Page.PadFocus(c)
+	local F = Book.Flyout
+	local open = F and F.Open and F.Open()
+	if open and c ~= open and not (F.Holds and F.Holds(c)) then
+		F.Hide()
+	end
+end
+
+-- the right page's side (the stats, Titles, Equipment Sets, their tabs; not the bookmarks over it)
+local function RightSide(c)
+	local f = Book.frame
+	if not (c and f) then
+		return false
+	end
+	local l, _, _, t = Safe.ScreenRect(c)
+	local bl, _, _, bt = Safe.ScreenRect(f)
+	local s = Num(f:GetEffectiveScale())
+	return l ~= nil and bl ~= nil and s ~= nil and l >= bl + Book.U(SPINE_X) * s and t <= bt - Book.U(RIGHT_TOP) * s
+end
+
+local viewSpec
+local function ViewStep(step)
+	local now = Book.Lists.View() or "stats"
+	local at = 1
+	for i, key in ipairs(VIEWS) do
+		if key == now then
+			at = i
+		end
+	end
+	local to = VIEWS[at + step]
+	if not to then
+		return false
+	end
+	Page.SetView(to)
+	return true
+end
+
+local function PickedTab()
+	return tabs[Book.Lists.View() or "stats"]
+end
+
+-- LB / RB: the open tray's pages; with the focus on the right page, Stats / Titles / Equipment Sets (the game's right
+-- side's shoulders); else nil (the book's ribbons)
+function Page.PadShoulders()
+	local F = Book.Flyout
+	local tray = F and F.PadShoulders and F.PadShoulders()
+	if tray then
+		return tray
+	end
+	local G = rawget(MelloUI, "Gamepad")
+	if not (G and RightSide(G.Current()) and tabs.stats and tabs.sets) then
+		return nil
+	end
+	viewSpec = viewSpec or { step = ViewStep, focus = PickedTab, skip = {} }
+	viewSpec.first, viewSpec.last = tabs.stats, tabs.sets
+	return viewSpec
+end
+
+-- the viewer's controls (BookPad.lua's viewer mode: the left stick pans, the right one zooms and turns, Y resets)
+local function Clamp(v)
+	return max(-VIEW_PAN_MAX, min(VIEW_PAN_MAX, v))
+end
+
+Page.View = {
+	sticks = function(lx, ly, rx, ry, elapsed)
+		if not model then
+			return
+		end
+		if rx ~= 0 then
+			model.rotation = (model.rotation or 0) + rx * VIEW_TURN * elapsed
+			model:SetRotation(model.rotation)
+		end
+		if ry ~= 0 then
+			model.zoom = max(0, min(0.9, (model.zoom or 0) + ry * VIEW_ZOOM * elapsed))
+			model:SetPortraitZoom(model.zoom)
+		end
+		if lx ~= 0 or ly ~= 0 then
+			model.panX = Clamp((model.panX or 0) + lx * VIEW_PAN * elapsed)
+			model.panY = Clamp((model.panY or 0) + ly * VIEW_PAN * elapsed)
+			model:SetPosition(0, model.panX, model.panY)
+		end
+	end,
+	reset = function()
+		if model then
+			ResetModel()
+		end
+	end,
+}
+
+-- Y More on a slot (the game's moreEquipmentActions on a worn piece): Toggle Item Compare (its tick in the words),
+-- Bind to Action Bar (MelloUI's own pad bars' bind, as the bag window's: Own Bars), Use (an item that is used: the
+-- dialog's secure choice, the game's protected use); then Track Enchant on a slot with an Enchant Mark, worn or not
+-- (the user, 2026-12-05: "the cogwheel option should not be clickable on its own button in gamepad mode, instead when
+-- pressing Triangle, you get the option to select a enchant to track": the cog's own list, the cogs no stops);
+-- MelloUI's question (MelloUI:Confirm), out of a fight
+local function Compare()
+	local get = rawget(_G, "GetCVarBool")
+	return get ~= nil and get("alwaysCompareItems") == true
+end
+
+-- the slot's Enchant Mark shown (Reminders' Which Enchants on the book's slots: MelloUI.EnchantMarks)
+local function HasMark(b)
+	local marks = rawget(MelloUI, "EnchantMarks")
+	local mark = marks and marks.Open and marks.Mark and marks.Mark(b)
+	return mark ~= nil and mark:IsShown()
+end
+
+local function More(b)
+	if InCombatLockdown() then
+		return
+	end
+	local item = Num(GetInventoryItemID("player", b.id))
+	local mark = HasMark(b)
+	if not (item or mark) then
+		return
+	end
+	local link = item and Safe.Text(GetInventoryItemLink("player", b.id)) or (_G[b.slotName:upper()] or b.slotName)
+	local list = {}
+	if item then
+		local on = Compare()
+		list[1] = { label = Word("FRAME_ACTION_TOGGLE_ITEM_COMPARE", "Toggle Item Compare") .. " ("
+			.. (on and Tr("On") or Tr("Off")) .. ")", onClick = function()
+				SetCVar("alwaysCompareItems", Compare() and "0" or "1")
+			end }
+		local P = MelloUI.OwnBars and MelloUI.OwnBars.Pad
+		if P and P.BindItem then
+			list[#list + 1] = { label = Word("CONTEXT_ACTION_LABEL_BIND_TO_GAMEPAD_ACTION_BAR", "Bind to Action Bar"),
+				onClick = function()
+					P.BindItem(item, link)
+				end }
+		end
+		local I = rawget(_G, "C_Item")
+		local ok, usable = false, nil
+		if I and I.IsUsableItem then
+			ok, usable = pcall(I.IsUsableItem, item)
+		end
+		if ok and usable == true then
+			list[#list + 1] = { label = Word("CONTEXT_ACTION_LABEL_USE", "Use"),
+				secure = { type = "item", item = tostring(b.id) } }
+		end
+	end
+	if mark then
+		list[#list + 1] = { label = Tr("Track Enchant"), onClick = function()
+			MelloUI.EnchantMarks.Open(b)   -- (its list opens over the book; the pad walks it, B closes it)
+		end }
+	end
+	MelloUI:Confirm({ text = link, choices = list })
+end
+Page.More = More   -- (the tests)
+
+-- the pad's buttons on the focused control: A's words (false: A does nothing there), X and Y as { words, fn }
+function Page.PadKeys(c)
+	local keys = {}
+	if slotSet[c] or rowSet[c] then
+		keys.X = { Word("CONTEXT_ACTION_LABEL_CHARACTER_VIEWER", "Character Viewer"), function()
+			if Book.Pad and Book.Pad.Viewer then
+				Book.Pad.Viewer(Page.View)
+			end
+		end }
+	end
+	if slotSet[c] then
+		if Targeting() then
+			keys.A = Word("ACTION_LABEL_SELECT", "Select")
+		elseif Repairing() then
+			keys.A = Damaged(c.id) and Word("CONTEXT_ACTION_LABEL_REPAIR", "Repair") or false
+		else
+			keys.A = HasTray(c) and Word("ACTION_LABEL_SELECT", "Select") or false
+		end
+		if Num(GetInventoryItemID("player", c.id)) or HasMark(c) then
+			keys.Y = { Word("ACTION_LABEL_MORE", "More"), function()
+				More(c)
+			end }
+		end
+	elseif rowSet[c] then
+		keys.A = false   -- (a stat row: its tooltip shows on the focus, A does nothing)
+	end
+	return keys
 end
 
 --------------------------------------------------------------------------------

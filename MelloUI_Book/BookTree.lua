@@ -7,8 +7,9 @@
 --
 -- The rows lie on the left page's parchment panel of the Reputation spread (every such page is that spread, its
 -- painting shared but for the lit ribbon and the right page): 19 rows of 32 px from y 252, the groove at the panel's
--- right. Their pieces are ChatGPT's (reputation_states.tga): the group's dark plate and the sub-group's smaller one,
--- the brass fold button (plus, minus, each pressed), the bar frame and its fill, the at-war band; the book's own gold
+-- right. Their pieces (reputation_states.tga): the group's plate, the sub-group's and the bar frame, the Character
+-- painting's own header plate cut along its outline with a soft shadow of its own (book_cuts/cut_pieces.py); the
+-- brass fold button (plus, minus, each pressed), the bar's fill and the at-war band, ChatGPT's; the book's own gold
 -- band (states.tga) under the picked row, faint under the pointer; its knob in the groove.
 --
 --   local L = Book.Tree.New(spec)   spec = {
@@ -34,6 +35,10 @@
 --   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place;
 --   L.Reset()  back to its top (another category's lines)
 --   L.Enter(row), L.Leave(row)   (a page's own part under the pointer counts as its row); L.hovered
+--   the pad (2.1.116; docs/plans/book-gamepad.md stage 3): the list is MelloUI.Gamepad's G.Rows (L.Step(n), L.More():
+--   the D-pad past its edge and the right stick move it entry by entry, the RS coin on its knob); L.PadFirst() the
+--   page's first stop (the picked row, else the top one), L.PadKeys(c) A's words on a row that does nothing (false);
+--   the rows that pick or fold are the stops, a fold button only where the row picks
 --   Book.Tree.Atlas(parent, piece, layer, sub), .SetPiece(t, piece), .Fill(t, x0, y0, x1, y1, frac, colour, rel),
 --   .RGB(colour), .BAR_X, .ROW_W, .INDENT, .DIM_A
 --
@@ -280,7 +285,8 @@ function Tree.New(spec)
 		Nudge(self, false)
 	end
 
-	-- (the game's Statistics rows: ShowTooltipIfTextIsTruncated)
+	-- (the game's Statistics rows: ShowTooltipIfTextIsTruncated; a whole name with the pad's focus on the row: the cut
+	-- one's tooltip gone, its entry scrolled away under the focus)
 	local function CutTip(r)
 		local fs = r.head:IsShown() and r.head or r.ink
 		local ok, cut = pcall(fs.IsTruncated, fs)
@@ -289,13 +295,18 @@ function Tree.New(spec)
 			GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
 			GameTooltip:SetText(text)
 			GameTooltip:Show()
+		elseif GameTooltip:IsOwned(r) then
+			GameTooltip_Hide()
 		end
 	end
 
+	-- (the row lit under the pointer, or under the pad's focus: another entry may come onto the focused row as its
+	-- list scrolls, MelloUI.Gamepad's G.Rows, with no leave between)
 	local function Row_OnEnter(self)
 		local d = self.data
-		if d and (d.bar or d.pick or d.lit) then
-			L.hovered = d
+		local lit = d and (d.bar or d.pick or d.lit) and d or nil
+		if lit ~= L.hovered then
+			L.hovered = lit
 			L.Draw()
 		end
 		if d and spec.tips then
@@ -408,6 +419,9 @@ function Tree.New(spec)
 		r.plate:SetShown(header)
 		r.plateEnd:SetShown(ends)
 		r.fold:SetShown(header and not d.noFold)
+		-- (on a row that folds by itself the button takes no pointer, the row has the click and its press look there
+		-- as before: no stop of the pad's beside the row; a row that picks keeps it, its one way to fold)
+		r.fold:EnableMouse(not d.folds)
 		r.head:SetShown(header)
 		r.ink:SetShown(not header)
 		if header then
@@ -479,6 +493,56 @@ function Tree.New(spec)
 		offset = 0
 	end
 
+	-- (2.1.116; the pad, docs/plans/book-gamepad.md stage 3) the list moved `n` entries (MelloUI.Gamepad's G.Rows: the
+	-- D-pad past its first or last row, the right stick) -> true when it moved; More: it holds more than shows
+	function L.Step(n)
+		local to = max(0, min(max(0, #L.data - RN), offset + n))
+		if to == offset then
+			return false
+		end
+		offset = to
+		L.Draw()
+		return true
+	end
+
+	function L.More()
+		return #L.data > RN
+	end
+
+	-- the pad's first stop on the page (the game's SelectScrollBoxCurrentOrTop): the picked row if it shows, else the
+	-- top row that is a stop
+	function L.PadFirst()
+		local sel = spec.Selected()
+		local top
+		for i = 1, RN do
+			local r = rows[i]
+			local d = r and r:IsShown() and r:IsMouseEnabled() and r.data
+			if d then
+				if d.pick and d.index == sel then
+					return r
+				end
+				top = top or r
+			end
+		end
+		return top
+	end
+
+	-- the pad's buttons on control `c` (BookPad: page.PadKeys) when it is one of this list's rows: A's words false on a
+	-- row that neither picks nor folds (the Statistics page's lines: their cut names' tooltips on the focus alone)
+	function L.PadKeys(c)
+		for i = 1, RN do
+			local r = rows[i]
+			if r == c then
+				local d = r.data
+				if d and not (d.pick or d.folds) then
+					return { A = false }
+				end
+				return nil
+			end
+		end
+		return nil
+	end
+
 	function L.Build(holder)
 		list = CreateFrame("Frame", nil, holder)
 		list:SetPoint("TOPLEFT", Book.frame, "TOPLEFT", U(X0), -U(Y0))
@@ -492,6 +556,10 @@ function Tree.New(spec)
 			end
 		end)
 		Book.Rect(knob, GR[1], GR[2], GR[3], GR[4])
+		local Pad = rawget(MelloUI, "Gamepad")
+		if Pad and Pad.Rows then
+			Pad.Rows(list, L.Step, L.More, knob)
+		end
 	end
 
 	return L

@@ -6,7 +6,8 @@
 -- our own backpack so make sure that it works." The game's Currency tab (Camelot Blizzard_TokenUI.lua / .xml) on the
 -- book's Currency spread, as the sketch the user picked ("Yes, build it"): one painted background (currency.tga: the
 -- Reputation spread with the Currency ribbon lit, the right page's bar plate and third checkbox painted out, its
--- divider moved up), live text, the game's icons and the book's own pieces (the fold list's, BookTree.lua).
+-- divider moved up, the name plate painted out 2026-12-05 for the carved names), live text, the game's icons and
+-- the book's own pieces (the fold list's, BookTree.lua).
 --
 --   The list (the book's fold list): every row of C_CurrencyInfo's list in the game's order -- a top heading (its
 --     plate; a click folds it), a sub-heading (the smaller plate, its own fold button), a currency (its name, its
@@ -14,7 +15,7 @@
 --     greys the two). The account mark (account-wide or transferable, its tooltip) on the picked row and the one under
 --     the pointer. A click picks; the game's chat link click links it; the game's watch click puts it on or off the
 --     backpack; a click that leaves it not picked shows the game's currency tooltip, the pointer leaving hides it.
---   The details: the name on the name plate, its icon and amount under it, the description, "Maximum" (a cap),
+--   The details: the name (carved in the parchment, else engraved), its icon and amount under it, the description, "Maximum" (a cap),
 --     "This Week" (a weekly cap), the transfer loss or "Account Currency"; Unused and Show on Backpack as the game's
 --     checkboxes (only for a discovered currency: else greyed, the painted boxes being on the page); the game's prompt
 --     when none is picked.
@@ -62,13 +63,25 @@ local ICON_X1, ICON = TICK_X1 - TICK_W - 4, 34
 local COUNT_X1 = ICON_X1 - ICON - 8
 local NAME_GAP, MARK_GAP = 10, 6
 local MARK = 20                          -- the account mark, in the book's units (the game's 23 x 22 at 0.9)
--- the picked currency: the name plate's well, its icon and amount under it, the text's room, the prompt
-local NAME = { 851, 245, 1170, 282 }
+-- the picked currency: its name's room (carved, else engraved live), its icon and amount under it, the text's room, the prompt
+local NAME = { 795, 241, 1224, 283 }
 local SUB_Y, SUB_ICON, SUB_GAP = 304, 16, 4
 local TEXT_X, TEXT_Y, TEXT_W, DESC_LINES = 792, 360, 440, 6
 local EMPTY_Y = 520
 local GAP_ROWS, GAP_ROW, GAP_LINE = 8, 2, 4   -- (in the book's units: the game's side pane's)
 local QUESTION = 134400                  -- (the game's question mark: a currency without an icon)
+-- the picked currency's name carved in the parchment where the game's dark plate was (plates_paint_out.py painted it
+-- out; the user, 2026-12-05: "Expend that to Player vs Player, Currency and Statistics tab aswell", of the Reputation
+-- and Skills pages' carved names): ChatGPT's carvings the Spellbook's way, one cell each in currency_names.tga
+-- (book_spec_titles/cut_plates.py, Book.Carving); a name without one (another language, a currency Forever adds)
+-- engraved live in NAME
+local NAME_X = 1009.5   -- (the old plate's middle: the Spellbook names' notch)
+local CARVED = { file = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\currency_names.tga", w = 2048, h = 64,
+	y = 239, cellH = 46, cells = {
+		["Darkmoon Prize Ticket"] = { 403, 0, 393, -196.5 }, ["Honor Points"] = { 1155, 0, 277, -138.5 },
+		["Merchant's Favor"] = { 798, 0, 355, -177.5 }, ["Rank Points"] = { 1434, 0, 259, -129.5 },
+		["Tarnished Undermine Real"] = { 0, 0, 401, -200.5 },
+	} }
 
 local function U(px)
 	return Book.U(px)
@@ -409,6 +422,7 @@ L = Tree.New({
 	end,
 })
 Page.list = L   -- (the tests and the dumps)
+Page.PadFirst = L.PadFirst   -- (the pad's first stop, BookPad: the picked row, else the top one)
 
 --------------------------------------------------------------------------------
 -- the picked currency (the game's TokenDetailFrame): name, icon and amount, description, the rows, the two boxes
@@ -464,11 +478,13 @@ local function OnPicked(fn)
 end
 
 local function BuildDetails(holder)
-	P.name = Book.Text(holder, "GameFontNormalLarge", "plate")
+	P.name = Book.Text(holder, "Fancy20Font", "engraved")
 	Book.Rect(P.name, NAME[1], NAME[2], NAME[3], NAME[4])
 	P.name:SetJustifyH("CENTER")
 	P.name:SetJustifyV("MIDDLE")
 	P.name:SetWordWrap(false)
+	P.carving = Book.Carving(holder, CARVED, P.name)
+	P.carved = P.carving.art
 	-- its icon and amount, centred under the plate as one
 	P.sub = CreateFrame("Frame", nil, holder)
 	P.sub:SetHeight(SUB_ICON)
@@ -505,7 +521,7 @@ local function BuildDetails(holder)
 end
 
 local function Empty()
-	for _, part in ipairs({ P.name, P.sub, P.desc, P.max, P.week, P.line }) do
+	for _, part in ipairs({ P.name, P.carved, P.sub, P.desc, P.max, P.week, P.line }) do
 		part:Hide()
 	end
 	P.empty:Show()
@@ -520,9 +536,10 @@ function DrawDetails()
 		return
 	end
 	P.empty:Hide()
-	P.name:SetText(Safe.Text(t.name) or "")
+	local name = Safe.Text(t.name)
+	P.name:SetText(name or "")
 	Book.Fit(P.name, U(NAME[3] - NAME[1] - 12))
-	P.name:Show()
+	Book.Carve(P.carving, name, NAME_X)
 	MelloUI.Icons.Set(P.subIcon, Num(t.iconFileID) or QUESTION, SUB_ICON)
 	P.amount:SetText(Big(Num(t.quantity) or 0))
 	P.sub:SetWidth(SUB_ICON + SUB_GAP + (Num(P.amount:GetStringWidth()) or 0))
