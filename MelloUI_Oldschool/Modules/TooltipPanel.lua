@@ -1,45 +1,52 @@
 --------------------------------------------------------------------------------
 -- MelloUI - Tooltip Panel
 --
--- Every tooltip built on SharedTooltipTemplate (GameTooltip, ItemRefTooltip,
--- the shopping / comparison tooltips, embedded item tooltips ...) dressed in
--- the painted kit (Modules/Kit.lua) on the game's own layout, by the user's
--- pick (kit_raw/tooltip_catalog.png, 2026-09-21):
---   TT1: the tooltip's NineSlice (the TooltipDefaultLayout pieces, and
---   whatever layout the game swaps in) -> the single rail with the list-box
---   stone, as REGIONS of the NineSlice in its own layers; the texts, item
---   icons and comparison headers stay the game's.
---   The unit health bar under a unit tooltip (GameTooltipStatusBar, a
---   StatusBar with no border art of its own): the P1 bracket around it with
---   the caps outside, the bar set in by the arms — an agreed addition, as the
---   catalogue showed it.
---   The parchment (user, 2026-09-24: "Tooltip Parchment Option"; UI
---   Modifications' parchment_tooltip, off by default): a sheet on the stone
---   inside the rail of every dressed tooltip, its lines in dark ink while it
---   shows (the parchment ink rule, Modules/QuestInk.lua). Names on it (an
---   item's, a player's) with a gem in the game's true colour before them
---   (the quality, the class), in the title ink where they show that colour
---   (user, 2026-09-26: "ink plus gems").
---   Without the parchment, the stone inside the rail lies under the palette's
---   inner panel (user, 2026-09-24: the eye strain rule, WINDOW-RULES 2e).
--- Tooltips are styled by the game on every show (SharedTooltip_SetBackdropStyle):
--- that call is the hook that catches every tooltip the first time.
--- Covers the group "tooltip": the Tooltip tweak module's backdrop colouring
--- acts only while this module is off. /ttdump [frames|reps].
+-- MelloUI's OWN tooltip in the book's look (MelloUI_Book's Oldschool style),
+-- shown in place of every game tooltip (GameTooltip, ItemRefTooltip, the
+-- comparison tooltips, other addons' GameTooltipTemplate tooltips), built from
+-- scratch as ChatGPT's concepts are (2026-12-05, docs/plans/book-tooltip.md
+-- step 12: the user on the reskins, "are you trying to reskin the default
+-- tooltip or did you create it from scratch?" -> "Yes, from scratch" ->
+-- "Build sketch 6"):
+--   B, the Parchment background: paper in a carved iron frame, the name on a
+--   pale plate standing on the frame's top edge, brown ink;
+--   C, without it: dark stone, the name on the crimson banner across the
+--   frame with a gem in the name's colour, cream text.
+-- Every size is sketch 6's, measured on the concepts (Media/TooltipBook.lua,
+-- made with its art by Tools/make_book_tooltip.py from the sketch's pieces):
+-- the frame sized to its lines, a fixed pitch between them, the gold rule in a
+-- wider gap before the first Equip / Use / Chance on hit line, more room
+-- before Sell Price (its coins drawn), the foot, a unit's health bar in its
+-- trough. The face: Alegreya (Regular, SemiBold names) with its lining figures
+-- as the plain digits, taken through MelloUI:SetFace (other alphabets in the
+-- game's faces).
 --
--- Taint: the game's secure code reads and fills these tooltips, so nothing is
--- ever written onto a tooltip, its NineSlice, its bar or its font strings (no
--- fields, no SetScript, no method replaced). What this file remembers about
--- them lives in side tables keyed by the frame; it follows them through
--- HookScript, hooksecurefunc on global functions and the tooltip data post-
--- calls -- and one secure post-hook on Show of the game's own tooltips (the
--- KNOWN list: lines refilled in place, with no event of their own, are inked
--- in the call that coloured them; user, 2026-09-24, the flicker). A
--- hooksecurefunc keeps Show secure for the game's callers; the handler runs
--- after it, and nothing else is written. A name's gem is a frame of ours on
--- the tooltip (made the first time a parchment tooltip shows a name), hidden
--- -- and the tooltip's clears counted -- through a HookScript on its
--- OnTooltipCleared.
+-- How (the PrettyTooltip way): the game's tooltip stays the game's. It is
+-- filled, shown, faded and hidden as always, and every addon keeps hooking and
+-- writing to it. Its lines are copied, each time it is filled or shown, onto
+-- MelloUI's panel: a child frame of the tooltip (so it shows, fades, scales and
+-- hides with it) above every part of it, opaque over its box. The tooltip is
+-- given padding so its box is exactly the panel's (SetPadding: the screen's
+-- clamp, the comparison tooltips beside it and other addons' frames hung on its
+-- edges go by the panel's size). The game's own frame (NineSlice), its health
+-- bar and its comparison label are faded while the panel shows; nothing of the
+-- game's is ever hidden.
+-- Falls back to the game's own tooltip (the panel put away) while the tooltip
+-- shows a part laid among its lines that the panel does not copy: an embedded
+-- item, a widget set, a progress or quest bar, the bottom text. Frames other
+-- addons hang on the tooltip are lifted over the panel.
+-- Covers the group "tooltip": the Tooltip tweak module's backdrop colouring
+-- acts only while this module is off. /ttdump.
+--
+-- Taint: nothing is ever written onto a game tooltip or its parts (no field, no
+-- SetScript, no method replaced); what this file keeps lives in side tables
+-- keyed by the frame. It follows them through HookScript, the tooltip data
+-- post-calls and secure post-hooks (hooksecurefunc) of Show / SetShown on the
+-- tooltips it dresses: the game's calls stay secure. Calls made on them: their
+-- padding (SetPadding: a tooltip's own, as the game's quest list icon does),
+-- and the alpha of their NineSlice, health bar and comparison label. Every read
+-- is guarded: a text or colour the client hands over secret is passed on as it
+-- is (SetText takes it) and never compared.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -60,1157 +67,1945 @@ end
 
 local M = MelloUI:RegisterModule("TooltipPanel", {
 	title = "Tooltip Kit",
-	desc = "Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket.",
-	window = { label = "Tooltips", desc = "Tooltips on the stone box with the single rail.", tab = "HUD" },
+	desc = "Tooltips in the book's look: paper or stone in an iron frame, the name on its plate, the health bar in its trough.",
+	window = { label = "Tooltips", desc = "Tooltips in the book's look: paper with the parchment, stone without.", tab = "HUD" },
 	enabledByDefault = true,
 	defaults = {},
 	options = {},
 })
 
-local skin = nil
+local BOOK = ns.TooltipBookData   -- (Media/TooltipBook.lua)
+local MEDIA = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Tooltip\\"
+local FACE_TEXT = MEDIA .. "Alegreya-Regular-LF.ttf"
+local FACE_NAME = MEDIA .. "Alegreya-SemiBold-LF.ttf"
+local TILED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Tiled) or 1
+local COINS = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
+-- where the client sets a line in its box: the face's ascent over its ascent and descent (Alegreya: 1016 / 1361; the
+-- game's FRIZQT measured so, 965 / 1215 = 97 / 122 of its line), its capitals' height as the sketch drew them
+local ASCENT = 1016 / 1361
+local CAP_TEXT, CAP_NAME = 0.67, 0.66
+-- (measured in the user's game, 2026-12-05, 1440p: both looks' names on their plates and the rows round the rule) the
+-- client draws this face's capitals about this share of the size higher than the model above puts them (2 px there):
+-- every string is set that much lower so its capitals land where the layout means them (the simulator draws them lower
+-- still: its line box is taller)
+local GAME_LIFT = 0.12
+local NAME_GAP = 12        -- units between the name and a right-hand text on its line (the sketch's)
+local TAB_BODY, TAB_LIFT, TAB_IN, TAB_PAD = 14, 6, 20, 40   -- the comparison tab: body units, its lift, its place, its padding (px)
+-- a unit's card: its numbers here, its functions with the reading of the game's tooltip ("A unit's card")
+local CARD = {
+	EMBLEM_B = 25, EMBLEM_GAP = 5,   -- units: the emblem beside the name on B's plate, its gap (the sketch's 30 / 6 px)
+	EMBLEM_C = 4,                    -- px of the art round the gem the emblem covers on C (the sketch's)
+	CREST = 2.1,                     -- the crest's height in the text's capitals (the sketch's)
+	CREST_GAP = 3,                   -- units each side of the crest
+	SPACE = 4,                       -- units between the race and the faction without a crest
+	BAR_TEXT = 0.8,                  -- the health on the bar: its size, of the text's (the sketch's)
+	SOFT = { 200 / 255, 196 / 255, 186 / 255 },   -- the race: a quieter white (the sketch's)
+	EMBLEMS = "Interface\\TargetingFrame\\UI-Classes-Circles",
+	-- the faction crests: the file and its drawn part (the rest of the 64 px file is clear)
+	CRESTS = {
+		Horde = { "Interface\\TargetingFrame\\UI-PVP-Horde", 2 / 64, 38 / 64, 2 / 64, 38 / 64 },
+		Alliance = { "Interface\\TargetingFrame\\UI-PVP-Alliance", 8 / 64, 32 / 64, 3 / 64, 39 / 64 },
+	},
+	UNIT = (Enum and Enum.TooltipDataType and Enum.TooltipDataType.Unit) or 2,
+	QUEST = {},                      -- [a quest line's type in the tooltip data] = true: laid under the rule
+}
+do
+	local LT = Enum and Enum.TooltipDataLineType
+	CARD.QUEST[(LT and LT.QuestTitle) or 17] = true
+	CARD.QUEST[(LT and LT.QuestObjective) or 8] = true
+	CARD.QUEST[(LT and LT.QuestPlayer) or 18] = true
+end
+
 local active = false
-
--- The side tables (weak keys: a tooltip made by someone else and dropped
--- takes its entries with it)
-local dressed = setmetatable({}, { __mode = "k" })   -- [tooltip] = true once SkinTooltip saw it
-local insets = setmetatable({}, { __mode = "k" })    -- [health bar] = the game's anchors while the bracket sets it in
-local sheets = setmetatable({}, { __mode = "k" })    -- [tooltip] = its parchment sheet
-local dims = setmetatable({}, { __mode = "k" })      -- [tooltip] = its eye-strain panel (the stone look's)
-
--- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
+local Number = MelloUI.Safe.Finite
+local Text = MelloUI.Safe.Text
+local QI = MelloUI.QuestInk
 
--- a yes / no the client may hand over secret (a region's shown state): a
--- plain yes only, never tested as a boolean while it may be secret
+-- The side tables (weak keys: a tooltip made by someone else and dropped takes its entries with it)
+local views = setmetatable({}, { __mode = "k" })     -- [tooltip] = its panel and parts (MakeView)
+local refused = setmetatable({}, { __mode = "k" })   -- [tooltip] = true: never dressed (forbidden, not a GameTooltip)
+local hooked = setmetatable({}, { __mode = "k" })    -- [tooltip] = true: its Show / SetShown / scripts followed
+local barOf = setmetatable({}, { __mode = "k" })     -- [the game's health bar] = the view showing it
+local lifted = setmetatable({}, { __mode = "k" })    -- [another addon's frame on a tooltip] = true once seen (/ttdump)
+
+-- a yes / no the client may hand over secret: a plain yes only
 local function Yes(v)
 	return not Secret(v) and v == true
 end
 
-local function Replace(region, opts)
-	if not region then
-		return nil
-	end
-	local rep, key = Kit:Replace(region, opts)
-	if not rep then
-		if key then
-			MelloUI:Notice("Tooltip: no kit piece mapped for %s", tostring(key))
-		end
-		return nil
-	end
-	skin.reps[#skin.reps + 1] = rep
-	if active then
-		rep:Enable()
-	end
-	return rep
+-- the look worn: B on the parchment, C without
+local function LookKey()
+	return (Kit.ParchmentOn and Kit:ParchmentOn("tooltip")) and "b" or "c"
 end
 
-local PIECES = { "TopRightCorner", "BottomLeftCorner", "BottomRightCorner", "TopEdge", "BottomEdge", "LeftEdge", "RightEdge", "Center" }
+--------------------------------------------------------------------------------
+-- The pieces. A whole one is drawn at its size (px times P); a repeating one
+-- is cut by the client (its slice margins, Tiled) inside a box of its own (an
+-- empty texture: the anchors), its own scale the art's density, the box grown
+-- by its one px of wrap each side.
+--------------------------------------------------------------------------------
+local sliced = nil   -- whether this client cuts a texture (known at the first piece)
 
--- The health bar set in from its anchors by the bracket's arms (a
--- StatusBar's fill cannot be re-anchored): once per game layout.
-local function InsetBar(bar, rep)
-	if not (bar and rep and rep.GetArms) or insets[bar] then
-		return
+local function Whole(tex, piece, s)
+	tex:SetTexture(MEDIA .. piece.file)
+	tex:SetTexCoord(0, piece.u, 0, piece.v)
+	tex:SetSize(piece.w * s, piece.h * s)
+end
+
+local function FromAtlas(tex, atlas, name, s)
+	local b = atlas.boxes[name]
+	tex:SetTexture(MEDIA .. atlas.file)
+	tex:SetTexCoord(b[1] / atlas.W, (b[1] + b[3]) / atlas.W, b[2] / atlas.H, (b[2] + b[4]) / atlas.H)
+	tex:SetSize(b[3] * s, b[4] * s)
+end
+
+local function Cut(tex, piece, s)
+	tex:SetTexture(MEDIA .. piece.file)
+	tex:SetTexCoord(0, piece.u, 0, piece.v)
+	if sliced == nil then
+		sliced = (tex.SetTextureSliceMargins and tex.SetTextureSliceMode and tex.SetScale) and true or false
 	end
-	local okN, n = pcall(bar.GetNumPoints, bar)
-	if not okN or Secret(n) or not n then
-		return
-	end
-	local points = {}
-	for i = 1, n do
-		local ok, point, rel, relPoint, x, y = pcall(bar.GetPoint, bar, i)
-		if not ok or Secret(point) or Secret(x) or Secret(y) or not point then
-			return
-		end
-		points[i] = { point, rel, relPoint, x or 0, y or 0 }
-	end
-	insets[bar] = points
-	local armL, armR = rep:GetArms()
-	bar:ClearAllPoints()
-	for _, pt in ipairs(points) do
-		local point, rel, relPoint, x, y = unpack(pt)
-		if point:find("LEFT") then
-			x = x + armL
-		elseif point:find("RIGHT") then
-			x = x - armR
-		end
-		bar:SetPoint(point, rel, relPoint, x, y)
+	if sliced then
+		local m = piece.margins
+		tex:SetTextureSliceMargins(m[1], m[2], m[3], m[4])
+		tex:SetTextureSliceMode(TILED)
+		tex:SetScale(s)
 	end
 end
 
-local function RestoreBar(bar)
-	local points = bar and insets[bar]
-	if not points then
-		return
+-- a repeating piece: its box and its art, regions of `host` in `layer` / `sub`
+local function Repeat(host, layer, sub, blend)
+	local box = host:CreateTexture(nil, layer, nil, sub)
+	local tex = host:CreateTexture(nil, layer, nil, sub)
+	tex:SetAllPoints(box)
+	if blend then
+		tex:SetBlendMode(blend)
 	end
-	insets[bar] = nil
-	bar:ClearAllPoints()
-	for _, pt in ipairs(points) do
-		bar:SetPoint(unpack(pt))
+	return { box = box, tex = tex }
+end
+
+-- the box of a repeating piece laid from its art's top-left (x, y units, the panel's TOPLEFT) w by h units, grown
+-- by its px of wrap (the margins) on each side
+local function LayBox(rep, panel, x, y, w, h, s)
+	local m = s
+	rep.box:ClearAllPoints()
+	rep.box:SetPoint("TOPLEFT", panel, "TOPLEFT", x - m, -(y - m))
+	rep.box:SetSize(math.max(w, 0) + 2 * m, math.max(h, 0) + 2 * m)
+end
+
+-- A strip: a piece repeated along its length, its depth the art's own (the frame's and the shade's edges, the plate's
+-- middle, the rule, the trough). Laid as crops of the art side by side, each a texture of its own at a size given here:
+-- its ends (the margins) whole at the ends, its middle repeated between them. (The client's own slicing measured its
+-- tiles otherwise than their box in the user's game, 2026-12-05: the banner's cloth repeated in its depth, a band of
+-- stone across it; a crop at a size is what the caps and corners are, and they draw true.) The parts are made as a strip
+-- first needs them and kept.
+local function Strip(host, layer, sub, blend, horiz)
+	return { host = host, layer = layer, sub = sub, blend = blend, horiz = horiz, segs = {}, used = 0 }
+end
+
+local function StripArt(st, piece, s)
+	st.piece, st.s, st.file = piece, s, MEDIA .. piece.file
+	for i = 1, #st.segs do
+		st.segs[i]:SetTexture(st.file)
+	end
+end
+
+local function StripPart(st, i, panel, x, y, w, h, u0, u1, v0, v1)
+	local t = st.segs[i]
+	if not t then
+		t = st.host:CreateTexture(nil, st.layer, nil, st.sub)
+		if st.blend then
+			t:SetBlendMode(st.blend)
+		end
+		t:SetTexture(st.file)
+		st.segs[i] = t
+	end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
+	t:SetSize(w, h)
+	t:SetTexCoord(u0, u1, v0, v1)
+	t:Show()
+end
+
+-- part n of a strip: `size` units long, `at` units along it from (x, y), the art's a0 .. a1 along it (its whole depth)
+local function StripAt(st, n, panel, x, y, w, h, at, size, a0, a1)
+	if st.horiz then
+		StripPart(st, n, panel, x + at, y, size, h, a0, a1, 0, st.piece.v)
+	else
+		StripPart(st, n, panel, x, y + at, w, size, 0, st.piece.u, a0, a1)
+	end
+end
+
+-- the strip laid as LayBox lays a box: (x, y) w by h units from the panel's TOPLEFT, grown by one px each side
+local function LayStrip(st, panel, x, y, w, h)
+	local p, s = st.piece, st.s
+	x, y, w, h = x - s, y - s, math.max(w, 0) + 2 * s, math.max(h, 0) + 2 * s
+	local mg = p.margins
+	local horiz = st.horiz
+	local px, pu = horiz and p.w or p.h, horiz and p.u or p.v   -- along the strip: its px, its share of the file
+	local lo, hi = horiz and mg[1] or mg[2], horiz and mg[3] or mg[4]
+	local len = horiz and w or h
+	local k = pu / px   -- the file's share of one px
+	StripAt(st, 1, panel, x, y, w, h, 0, lo * s, 0, lo * k)
+	local n = 1
+	local tile = (px - lo - hi) * s
+	local at, left = lo * s, len - (lo + hi) * s
+	while tile > 0 and left > 0.01 do
+		local part = math.min(tile, left)
+		n = n + 1
+		StripAt(st, n, panel, x, y, w, h, at, part, lo * k, (lo + part / s) * k)
+		at, left = at + part, left - part
+	end
+	n = n + 1
+	StripAt(st, n, panel, x, y, w, h, len - hi * s, hi * s, (px - hi) * k, pu)
+	for i = n + 1, st.used do
+		st.segs[i]:Hide()
+	end
+	st.used = n
+end
+
+local function HideStrip(st)
+	for i = 1, st.used do
+		st.segs[i]:Hide()
+	end
+	st.used = 0
+end
+
+-- the fill is a background: one density on the screen whatever the tooltip's scale (the background rule, as
+-- Kit:BackgroundScale reckons it), so a tooltip scaled up shows more paper or stone, never a bigger grain
+local function FillScale(v, P)
+	local scale = P
+	local ok, s = pcall(v.tip.GetEffectiveScale, v.tip)
+	local us = UIParent and UIParent:GetEffectiveScale()
+	s, us = ok and Number(s), Number(us)
+	if s and us and s > 0 and us > 0 then
+		scale = scale * us / s
+	end
+	if v.fillScale ~= scale and sliced then
+		v.fillScale = scale
+		v.fill.tex:SetScale(scale)
 	end
 end
 
 --------------------------------------------------------------------------------
--- Parchment (user, 2026-09-24: "Tooltip Parchment Option"). A sheet of the
--- kit's one parchment on the stone, inside the rail, its edge in the fine
--- brush strokes; and the tooltip's lines in dark ink on it by the parchment
--- ink rule (Modules/QuestInk.lua): neutral text the body ink, a white or gold
--- header the title ink, grey the faded ink, a colour that means something
--- (an item's quality, the red of a requirement not met, the green of a use or
--- a set bonus, a class or reputation colour) a dark shade of its own hue; no
--- outline and no shadow on inked text. The money lines and the health bar
--- keep their colours (their strings are not the tooltip's lines). A colour
--- or a text the client hands over secret (in combat) is never read and
--- inked all the same (InkLine; user, 2026-09-26). Switched off, every line
--- has the colour the game last gave it back at once.
+-- The ink: B brown ink (QuestInk's parchment rule, the concept's ink for light
+-- text), names in their own colour deepened for the pale plate; C cream text,
+-- the soft green, cream names (the gem carries the name's colour)
 --------------------------------------------------------------------------------
-
--- The sheet's margin in from the rail's middle: none. A tooltip's text runs
--- about 10 units in from its edge; the rail ends 6.6 units in and the fine
--- strokes are about 6 deep, so the sheet starting under the rail's middle
--- (3.9 in) is solid paper by the first letter; any margin more would put the
--- strokes under the text's first letters.
-local SHEET_MARGIN = 0
--- the dark panel's and the sheet's sublevels in BACKGROUND: over the stone
--- (the rule's -8), under the game's line icons at 0 (AddSheet)
-local SUB = { dim = -7, sheet = -6 }
--- the sweep that catches a colour the game gave a line without any call this
--- file hears (a line recoloured in place): seconds between passes while an
--- inked tooltip shows
-local POLL = 0.2
-
-local QI = MelloUI.QuestInk
-local lineState = setmetatable({}, { __mode = "k" })   -- [font string] = what its ink replaced (below)
-local headers = setmetatable({}, { __mode = "k" })     -- [frame] = its header line (TextLeft1), once found; false: none
-local pending = {}                                     -- [tooltip] = true: ink again on the next frame
-local inking = false                                   -- our own SetTextColor / SetText / SetFont at work
-local flushing, sweeping = false, false                -- the next-frame pass / the sweep armed
--- the gems on names (below)
-local gems = setmetatable({}, { __mode = "k" })        -- [tooltip] = its gem (QI.Gem), made when a name first needs one
-local notes = setmetatable({}, { __mode = "k" })       -- [tooltip] = what its data last showed (NoteKind; one table per tooltip)
-local prelayout = false                                -- the pass runs in a data post-call: the game lays the tooltip out after it
-
-local function InkOn()
-	return active and QI ~= nil and Kit.ParchmentOn ~= nil and Kit:ParchmentOn("tooltip")
+local function Lin(c)
+	return c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
+end
+local function Srgb(c)
+	return c <= 0.0031308 and c * 12.92 or 1.055 * c ^ (1 / 2.4) - 0.055
 end
 
--- The same colour, as read back from the string (the client keeps a colour
--- to its own precision; the ink is stored as read back, so a match is exact
--- in all but rounding)
-local function Same(c, r, g, b)
-	return c and math.abs(c[1] - r) < 0.002 and math.abs(c[2] - g) < 0.002 and math.abs(c[3] - b) < 0.002
+-- a colour's hue at linear luminance `to` (QuestInk's way)
+local function Deepen(r, g, b, to)
+	local R, G, B = Lin(r), Lin(g), Lin(b)
+	local L = 0.2126 * R + 0.7152 * G + 0.0722 * B
+	if L <= to then
+		return r, g, b
+	end
+	local k = to / L
+	return Srgb(R * k), Srgb(G * k), Srgb(B * k)
 end
 
--- The line's own outline and shadow back (the colour is left alone)
-local function RestoreLook(fs, state)
-	if state.flags and state.flags ~= "" then
-		local ok, path, size, flags = pcall(fs.GetFont, fs)
-		if ok and path and size and (flags == nil or flags == "") then
-			-- (2.1.1: the other alphabets kept; its colour put back is ours)
-			inking = true
-			MelloUI:SetFace(fs, path, size, state.flags)
-			inking = false
+local function TextInk(look, r, g, b)
+	if not (r and g and b) then
+		r, g, b = 1, 1, 1
+	end
+	if look.ink then
+		-- the paper is the Character Book's page, so its inks are the book's (QuestInk: the text ink, the faded ink
+		-- for a grey, a colour's own hue deep enough to read); the concept's ink without QuestInk
+		if QI and QI.InkOf then
+			return QI.InkOf(r, g, b)
 		end
-	end
-	local sh = state.shadow
-	if sh then
-		local _, _, _, sa = fs:GetShadowColor()
-		if not Secret(sa) and sa ~= nil and sa == 0 then
-			fs:SetShadowColor(sh[1], sh[2], sh[3], sh[4])
+		local mx, mn = math.max(r, g, b), math.min(r, g, b)
+		local sat = mx > 0 and (mx - mn) / mx or 0
+		if sat < 0.25 and mx >= 0.8 then
+			return look.ink[1] / 255, look.ink[2] / 255, look.ink[3] / 255
 		end
+		return Deepen(r, g, b, 0.055)
 	end
-end
-
---------------------------------------------------------------------------------
--- Names and their gems (user, 2026-09-26, RC4: on the parchment the dark
--- shades of an item's quality and a class colour all read as one brown;
--- option B, "ink plus gems"). A tooltip's name line -- its first line -- has
--- a gem before it (QI.Gem) in the game's own colour:
---   an item (or a toy) named in its quality colour: that colour, and the
---     name in the title ink;
---   a player: its class's colour, read from its GUID (GetPlayerInfoByGUID,
---     RAID_CLASS_COLORS), never guessed from the name's colour (the Priest's
---     is plain white, as is the game's name of a hostile player one cannot
---     attack). The name in the title ink where it shows that class colour
---     (the Tooltip tweak's Class Coloured Names, on by default), else the
---     ink of the reaction colour the game gave it (a unit frame's tooltip,
---     Class Coloured Names off): the class told by the gem, the reaction by
---     the name;
---   a unit whose GUID the client hid: a class colour its name shows (never
---     plain white), in that colour.
--- A name whose colour the client hands over secret (in combat) is in the
--- title ink; a player's still has its class gem from the GUID, any other
--- none (its colour is never read). A name whose text reads secret has none.
--- An NPC's name keeps the ink of its reaction colour and has no gem. Every
--- other coloured line keeps its inked shade.
--- The text makes room: an invisible lead as wide as the gem before the
--- game's text (QI.GemLead), in the copy the ink writes anyway, put in by the
--- data's post-calls -- before the game's Show lays the tooltip out, so its
--- width counts the lead (nothing of ours calls Show). The gem, one per
--- tooltip, is anchored to the name's string.
---------------------------------------------------------------------------------
-
--- The header line of a tooltip (its TextLeft1)
-local function HeaderOf(frame)
-	local header = headers[frame]
-	if header == nil then
-		local okN, name = pcall(frame.GetName, frame)
-		header = okN and type(name) == "string" and _G[name .. "TextLeft1"] or false
-		headers[frame] = header
+	if r > 0.95 and g > 0.95 and b > 0.95 then
+		return look.cream[1] / 255, look.cream[2] / 255, look.cream[3] / 255
 	end
-	return header or nil
+	-- the game's green (an Equip / Use line, a set bonus)
+	if r < 0.3 and g > 0.9 and b < 0.3 then
+		return look.green[1] / 255, look.green[2] / 255, look.green[3] / 255
+	end
+	return r, g, b
 end
 
--- A colour as read back from a string (the client's precision) against the
--- game's
-local function Near(r, g, b, cr, cg, cb)
-	return math.abs(r - cr) < 0.006 and math.abs(g - cg) < 0.006 and math.abs(b - cb) < 0.006
-end
-
--- the item qualities' colours, r, g, b in a row, read from the game once
-local qualityColours = nil
-
-local function IsQuality(r, g, b)
-	local list = qualityColours
-	if not list then
-		list = {}
-		for q = 0, 8 do
-			local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
-			local ok, cr, cg, cb = false, nil, nil, nil
-			if type(c) == "table" then
-				ok, cr, cg, cb = true, c.r, c.g, c.b
-			elseif C_Item and C_Item.GetItemQualityColor then
-				ok, cr, cg, cb = pcall(C_Item.GetItemQualityColor, q)
-			end
-			if ok and not (Secret(cr) or Secret(cg) or Secret(cb))
-				and type(cr) == "number" and type(cg) == "number" and type(cb) == "number" then
-				local n = #list
-				list[n + 1], list[n + 2], list[n + 3] = cr, cg, cb
-			end
+local function NameInk(look, r, g, b)
+	if not (r and g and b) then
+		r, g, b = 1, 1, 1
+	end
+	if look.ink then
+		if r > 0.95 and g > 0.95 and b > 0.95 then
+			return 42 / 255, 29 / 255, 18 / 255
 		end
-		qualityColours = list
+		return Deepen(r, g, b, 0.025)
 	end
-	for i = 1, #list, 3 do
-		if Near(r, g, b, list[i], list[i + 1], list[i + 2]) then
-			return true
-		end
-	end
-	return false
+	return look.cream[1] / 255, look.cream[2] / 255, look.cream[3] / 255
 end
 
--- a class's colour (the game's table, read as it is: nothing made -- the game's own lines are in the game's colours,
--- whatever is picked on Look > Colours); never plain white, the Priest's and the game's own for other names
-local function IsClassColour(r, g, b)
-	local list = RAID_CLASS_COLORS
-	if type(list) ~= "table" or (r > 0.99 and g > 0.99 and b > 0.99) then
-		return false
-	end
-	for _, c in pairs(list) do
-		if type(c) == "table" then
-			local cr, cg, cb = c.r, c.g, c.b
-			if not (Secret(cr) or Secret(cg) or Secret(cb)) and type(cr) == "number" and type(cg) == "number"
-				and type(cb) == "number" and Near(r, g, b, cr, cg, cb) then
-				return true
-			end
-		end
-	end
-	return false
-end
-
--- What a tooltip's data is, from its post-call: "item", "player" (and its
--- GUID), "npc", "unit" (its GUID secret) or false
-local dataKinds = nil   -- [Enum.TooltipDataType value] = "item" / "unit", read once
-
-local function KindOf(data)
-	if Secret(data) or type(data) ~= "table" then
-		return false, nil
-	end
-	local t = data.type
-	if Secret(t) or t == nil then
-		return false, nil
-	end
-	local map = dataKinds
-	if not map then
-		map = {}
-		local types = Enum and Enum.TooltipDataType
-		if type(types) == "table" then
-			if types.Item ~= nil then
-				map[types.Item] = "item"
-			end
-			if types.Toy ~= nil then
-				map[types.Toy] = "item"
-			end
-			if types.Unit ~= nil then
-				map[types.Unit] = "unit"
-			end
-		end
-		dataKinds = map
-	end
-	local kind = map[t] or false
-	if kind == "unit" then
-		local guid = data.guid
-		if not Secret(guid) and type(guid) == "string" then
-			if guid:find("^Player%-") then
-				return "player", guid
-			end
-			return "npc", nil
-		end
-	end
-	return kind, nil
-end
-
--- A player's class colour, from its GUID (the game's own table), kept in
--- the tooltip's note for as long as the same player shows
-local function NoteClass(note, guid)
-	if note.guid == guid and note.cr then
-		return
-	end
-	note.guid, note.cr, note.cg, note.cb = guid, false, false, false
-	if type(GetPlayerInfoByGUID) ~= "function" then
-		return
-	end
-	local ok, _, class = pcall(GetPlayerInfoByGUID, guid)
-	if not ok or Secret(class) or type(class) ~= "string" then
-		return
-	end
-	local cr, cg, cb = MelloUI.Colours.Class(class)
-	if cr then
-		note.cr, note.cg, note.cb = cr, cg, cb
-	end
-end
-
--- The data a post-call handed us, with the name line's text then: a line
--- refilled since without data (a tooltip built line by line) is not that
--- thing any more. One note per tooltip, made the first time the parchment
--- shows it filled, then written over (`false`: none)
-local function NoteKind(tip, data)
-	local note = notes[tip]
-	if not note then
-		note = { kind = false, text = false, guid = false, cr = false, cg = false, cb = false }
-		notes[tip] = note
-	end
-	local kind, guid = KindOf(data)
-	local text = false
-	if kind then
-		local fs = HeaderOf(tip)
-		if fs then
-			local ok, t = pcall(fs.GetText, fs)
-			if ok and not Secret(t) and type(t) == "string" then
-				local state = lineState[fs]
-				if state and state.inkedText == t then
-					t = state.text
-				end
-				text = t
-			end
-		end
-	end
-	note.kind, note.text = kind, text
-	if guid then
-		NoteClass(note, guid)
-	end
-end
-
--- The gem of the name line of `tip`, with the game's text `own` and colour
--- r, g, b: the gem's colour, and whether the name itself shows it (then it
--- is written in the title ink); nil: no gem. A colour that reads secret
--- comes as nil (it is never read): a player's gem still, told by its GUID;
--- an item's quality or a class told only by the name's colour cannot be known
-local function GemFor(tip, own, r, g, b)
-	local note = notes[tip]
-	local kind = note and note.kind
-	if not kind or kind == "npc" or note.text ~= own then
+-- a line's colour as the game set it: nil while it reads secret
+local function ColourOf(fs)
+	local ok, r, g, b = pcall(fs.GetTextColor, fs)
+	if not ok or Secret(r) or Secret(g) or Secret(b) or type(r) ~= "number" then
 		return nil
 	end
-	-- a player whose class the game told: its gem whatever its name shows
-	if kind == "player" and note.cr then
-		local cr, cg, cb = note.cr, note.cg, note.cb
-		return cr, cg, cb, r ~= nil and Near(r, g, b, cr, cg, cb)
+	return r, g, b
+end
+
+--------------------------------------------------------------------------------
+-- The panel of one tooltip: made the first time it shows
+--------------------------------------------------------------------------------
+-- (every string starts on the game's tooltip font, so a text never meets a string with no font: the book's face is
+-- set over it once the client reads the file -- a new font file needs a full restart, a /reload is not enough)
+local function NewText(panel, layer)
+	local fs = panel:CreateFontString(nil, layer or "ARTWORK")
+	if _G.GameTooltipText then
+		fs:SetFontObject(_G.GameTooltipText)
 	end
-	if r == nil then
-		return nil
+	fs:SetJustifyH("LEFT")
+	fs:SetJustifyV("TOP")
+	fs:SetWordWrap(false)
+	return fs
+end
+
+local function MakeView(tip)
+	local panel = CreateFrame("Frame", nil, tip)
+	panel:Hide()
+	local v = { tip = tip, panel = panel, rows = {}, coins = {}, amounts = {}, coinUsed = {}, lineAt = {}, money = {} }
+	v.fill = Repeat(panel, "BACKGROUND", -8)
+	v.shade, v.frame = {}, {}
+	for _, n in ipairs({ "tl", "tr", "bl", "br" }) do
+		v.shade[n] = panel:CreateTexture(nil, "BACKGROUND", nil, -5)
+		v.shade[n]:SetBlendMode("MOD")
+		v.frame[n] = panel:CreateTexture(nil, "BORDER", nil, 1)
 	end
-	if kind == "item" then
-		if IsQuality(r, g, b) then
-			return r, g, b, true
+	for _, n in ipairs({ "top", "bottom", "left", "right" }) do
+		local horiz = n == "top" or n == "bottom"
+		v.shade[n] = Strip(panel, "BACKGROUND", -6, "MOD", horiz)
+		v.frame[n] = Strip(panel, "BORDER", 0, nil, horiz)
+	end
+	-- the plate / banner, the rule, the trough
+	v.plateMid = Strip(panel, "BORDER", 2, nil, true)
+	v.capL = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.capR = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.gem = panel:CreateTexture(nil, "BORDER", nil, 4)
+	v.gemLift = panel:CreateTexture(nil, "BORDER", nil, 5)
+	v.gemLift:SetBlendMode("ADD")
+	v.rule = Strip(panel, "BORDER", -2, nil, true)
+	v.trough = Strip(panel, "BORDER", -2, nil, true)
+	-- the comparison tab
+	v.tabMid = Strip(panel, "BORDER", 2, nil, true)
+	v.tabL = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.tabR = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.tabLabel = NewText(panel, "OVERLAY")
+	-- the name
+	v.name = NewText(panel, "OVERLAY")
+	v.nameRight = NewText(panel, "OVERLAY")
+	-- the health bar: MelloUI's own, its value the game's bar's (SetValue takes a secret)
+	local bar = CreateFrame("StatusBar", nil, panel)
+	bar:SetMinMaxValues(0, 1)
+	bar:SetValue(0)
+	v.bar = bar
+	-- a unit's card (CARD): the class emblem, the faction crest, the health on the bar, the lines' places
+	v.emblem = panel:CreateTexture(nil, "BORDER", nil, 6)
+	v.crest = panel:CreateTexture(nil, "ARTWORK")
+	v.barText = bar:CreateFontString(nil, "OVERLAY")
+	if _G.GameTooltipText then
+		v.barText:SetFontObject(_G.GameTooltipText)
+	end
+	v.barText:SetWordWrap(false)
+	v.plan = { place = {}, text = {}, own = {}, rows = {}, made = 0, on = false }
+	v.info = {}
+	views[tip] = v
+	return v
+end
+
+-- the strings whose face the client could not read yet (weak keys): tried again as the panel is laid
+local faceOf = setmetatable({}, { __mode = "k" })
+local sizeOf = setmetatable({}, { __mode = "k" })
+local FACE_TRIES = 20   -- a tenth of a second apart while the GameTooltip shows, then on its next show
+
+local function Face(v, fs, face, size, look)
+	if MelloUI:SetFace(fs, face, size, "") then
+		faceOf[fs], sizeOf[fs] = nil, nil
+	else
+		faceOf[fs], sizeOf[fs] = face, size
+	end
+	if look.shadow then
+		fs:SetShadowOffset(1, -1)
+		fs:SetShadowColor(0, 0, 0, 1)
+	else
+		fs:SetShadowOffset(0, 0)
+	end
+end
+
+local function Row(v, i)
+	local r = v.rows[i]
+	if not r then
+		r = { left = NewText(v.panel), right = NewText(v.panel), icon = v.panel:CreateTexture(nil, "ARTWORK") }
+		r.right:SetJustifyH("RIGHT")
+		v.rows[i] = r
+		r.key = nil
+	end
+	if r.key ~= v.key then
+		local look = BOOK[v.key]
+		r.key = v.key
+		Face(v, r.left, FACE_TEXT, look.layout.text, look)
+		Face(v, r.right, FACE_TEXT, look.layout.text, look)
+	end
+	return r
+end
+
+local function Coin(v, i)
+	local c = v.coins[i]
+	if not c then
+		c = v.panel:CreateTexture(nil, "ARTWORK")
+		c:SetTexture(COINS[(i - 1) % 3 + 1])
+		v.coins[i] = c
+		v.amounts[i] = NewText(v.panel)
+	end
+	local a = v.amounts[i]
+	if a.key ~= v.key then
+		local look = BOOK[v.key]
+		a.key = v.key
+		Face(v, a, FACE_TEXT, look.layout.text, look)
+	end
+	return c, a
+end
+
+-- the look worn on one panel: every piece's art and density (once a look)
+local function Wear(v, key)
+	v.key = key
+	v.fillScale = nil
+	local look = BOOK[key]
+	local P = look.P
+	Cut(v.fill.tex, look.fill, P)
+	for _, n in ipairs({ "tl", "tr", "bl", "br" }) do
+		FromAtlas(v.frame[n], look.frame.corners, n, P)
+		FromAtlas(v.shade[n], look.shade.corners, n, P)
+	end
+	for _, n in ipairs({ "top", "bottom", "left", "right" }) do
+		StripArt(v.frame[n], look.frame[n], P)
+		StripArt(v.shade[n], look.shade[n], P)
+	end
+	local plate = look.plate
+	StripArt(v.plateMid, plate.mid, P)
+	Whole(v.capL, plate.left, P)
+	Whole(v.capR, plate.right, P)
+	if plate.gem then
+		Whole(v.gem, plate.gem, P)
+		Whole(v.gemLift, plate.gemLift, P)
+	end
+	v.gem:SetShown(plate.gem ~= nil)
+	v.gemLift:SetShown(plate.gem ~= nil)
+	StripArt(v.rule, look.rule, P)
+	StripArt(v.trough, look.trough, P)
+	v.bar:SetStatusBarTexture(MEDIA .. look.red.file)
+	v.barArt = "red"
+	-- the comparison tab: the plate's pieces at the tab's size (C: its right cap turned for the left)
+	local s = TAB_BODY / (plate.body[2] - plate.body[1])
+	v.tabScale = s
+	StripArt(v.tabMid, plate.mid, s)
+	if look.ink then
+		Whole(v.tabL, plate.left, s)
+	else
+		Whole(v.tabL, plate.right, s)
+		v.tabL:SetTexCoord(plate.right.u, 0, 0, plate.right.v)
+	end
+	Whole(v.tabR, plate.right, s)
+	Face(v, v.tabLabel, FACE_TEXT, look.layout.text, look)
+	Face(v, v.name, FACE_NAME, look.layout.name, look)
+	Face(v, v.nameRight, FACE_TEXT, look.layout.text, look)
+	-- the health on the bar: the stone's cream with a dark edge on both looks (it stands on the bar's fill)
+	Face(v, v.barText, FACE_NAME, look.layout.text * CARD.BAR_TEXT, look)
+	v.barText:SetShadowOffset(1, -1)
+	v.barText:SetShadowColor(0, 0, 0, 1)
+	local cream = BOOK.c.cream
+	v.barText:SetTextColor(cream[1] / 255, cream[2] / 255, cream[3] / 255)
+end
+
+--------------------------------------------------------------------------------
+-- Reading the game's tooltip
+--------------------------------------------------------------------------------
+-- a tooltip's line (left or right), by the tooltip's own call or its global name
+local function LineOf(tip, side, i)
+	local fn = side == "L" and tip.GetLeftLine or tip.GetRightLine
+	if fn then
+		local ok, fs = pcall(fn, tip, i)
+		if ok and fs then
+			return fs
 		end
+	end
+	local ok, name = pcall(tip.GetName, tip)
+	name = ok and Text(name)
+	return name and _G[name .. (side == "L" and "TextLeft" or "TextRight") .. i] or nil
+end
+
+-- a line's text: plain, secret (passed on as is) or nil (empty)
+local function TextOf(fs)
+	if not (fs and Yes(fs:IsShown())) then
 		return nil
 	end
-	if IsClassColour(r, g, b) then
-		return r, g, b, true
+	local ok, t = pcall(fs.GetText, fs)
+	if not ok then
+		return nil
+	end
+	if Secret(t) then
+		return t, true
+	end
+	if type(t) ~= "string" or t == "" then
+		return nil
+	end
+	return t, false
+end
+
+-- the text with its leading colour codes taken off (to read what a line says)
+local function Bare(t)
+	return (t:gsub("^|c%x%x%x%x%x%x%x%x", ""):gsub("^|cn[%w_]+:", ""))
+end
+
+local function StartsWith(t, p)
+	return type(p) == "string" and p ~= "" and t:sub(1, #p) == p
+end
+
+local function IsTrigger(t)
+	t = Bare(t)
+	return StartsWith(t, _G.ITEM_SPELL_TRIGGER_ONEQUIP) or StartsWith(t, _G.ITEM_SPELL_TRIGGER_ONUSE)
+		or StartsWith(t, _G.ITEM_SPELL_TRIGGER_ONPROC)
+end
+
+-- the item's sell price from the tooltip's data (the game writes it as text with coin pictures in it)
+local function SellPrice(tip)
+	local fn = tip.GetPrimaryTooltipData or tip.GetTooltipData
+	if not fn then
+		return nil
+	end
+	local ok, data = pcall(fn, tip)
+	if not ok or type(data) ~= "table" or Secret(data) or type(data.lines) ~= "table" then
+		return nil
+	end
+	local want = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice
+	for _, line in ipairs(data.lines) do
+		if type(line) == "table" and line.type == want then
+			return Number(line.price), Number(line.maxPrice)
+		end
 	end
 	return nil
 end
 
-local function HideGem(tip)
-	local gem = gems[tip]
-	if gem and gem:IsShown() then
-		gem:Hide()
+-- a part of the game's laid among its lines that the panel does not copy: the game's own tooltip shows instead
+local function PoolActive(pool)
+	if type(pool) ~= "table" or not pool.GetNumActive then
+		return false
 	end
+	local ok, n = pcall(pool.GetNumActive, pool)
+	n = ok and Number(n)
+	return n ~= nil and n > 0
 end
 
--- a tooltip cleared (the game fills it anew): its gem goes until the ink
--- says again, what its data was is forgotten, and the clear is counted (a
--- colour held as a secret is the game's only until the next clear:
--- HoldColour). Followed from the first time a parchment tooltip needs it --
--- a name's gem, a line whose colour is secret -- through one HookScript
-local clears = setmetatable({}, { __mode = "k" })   -- [tooltip] = its clears counted since followed; false: none to follow
-local GemCleared = Shared("OnTooltipCleared on inked tooltips", function(tip)
-	local n = clears[tip]
-	if n then
-		clears[tip] = n + 1
+local function Shown(f)
+	if type(f) ~= "table" or not f.IsShown then
+		return false
 	end
-	local note = notes[tip]
-	if note then
-		note.kind, note.text = false, false
-	end
-	HideGem(tip)
-end)
-
--- a tooltip's clears followed (once): their count so far, or false
-local function FollowClears(tip)
-	local n = clears[tip]
-	if n == nil then
-		n = false
-		local ok, has = pcall(tip.HasScript, tip, "OnTooltipCleared")
-		if ok and has then
-			n = 0
-			Perf.HookScript(tip, "OnTooltipCleared", GemCleared)
-		end
-		clears[tip] = n
-	end
-	return n
+	local ok, s = pcall(f.IsShown, f)
+	return ok and Yes(s)
 end
 
--- The gem before a name: made once per tooltip (the first name it shows on
--- the parchment), then moved and tinted
-local function ShowGem(tip, fs, size, drop, r, g, b)
-	local gem = gems[tip]
-	if not gem then
-		gem = QI.Gem(tip, size)
-		gems[tip] = gem
-		FollowClears(tip)
-	end
-	gem:SetGemSize(size)
-	if gem.anchor ~= fs or gem.drop ~= drop then
-		gem.anchor, gem.drop = fs, drop
-		gem:ClearAllPoints()
-		gem:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, -drop)
-	end
-	gem:SetColour(r, g, b)
+local function FallsBack(tip)
+	return Shown(tip.ItemTooltip) or Shown(tip.BottomFontString) or Shown(tip.widgetContainer)
+		or PoolActive(tip.statusBarPool) or PoolActive(tip.progressBarPool)
 end
 
--- A colour the client hands over secret, kept to put back when the
--- parchment goes: it is the game's for certain only on the first pass after
--- the tooltip was cleared and filled anew (later passes meet our ink there).
--- Kept as the secret it is -- never read, only passed back to the game
--- (PlainLine). A tooltip whose clears cannot be followed keeps none: its
--- lines keep the ink until the game fills them again.
-local function HoldColour(fs, state, r, g, b, a)
-	local owner = fs:GetParent()
-	local n = false
-	if not Secret(owner) and owner then
-		n = FollowClears(owner)
-	end
-	if not n then
-		state.held = false
-		return
-	end
-	if not (state.held and state.heldOf == owner and state.heldAt == n) then
-		state.held, state.heldOf, state.heldAt = true, owner, n
-		state.sr, state.sg, state.sb, state.sa = r, g, b, a
-	end
-end
+-- frames other addons hang on the tooltip: lifted over the panel, so they show on it (a frame hung on the tooltip's
+-- edges lands where it meant to: the tooltip's box is the panel's)
+local KNOWN_KEYS = { "NineSlice", "StatusBar", "ItemTooltip", "CompareHeader", "CloseButton", "widgetContainer" }
 
--- A line's own colour codes set aside (a secret text: they cannot be
--- rewritten -- a fixed colour shows the whole line in the string's colour,
--- as the game's own light-text quest titles do) or let back (a readable
--- text's codes are inked in its copy)
-local function Fixed(fs, state, on)
-	if (state.fixed or false) ~= on and fs.SetFixedColor then
-		inking = true
-		fs:SetFixedColor(on)
-		inking = false
-		state.fixed = on
-	end
-end
-
--- One line to its ink. State per string (a side table, never a field on the
--- game's string): `game` the colour the game gave it, `ink` our colour as
--- read back, `text` / `inkedText` the game's text and ours where its colour
--- codes were inked or a gem's lead put before it (`lead`; `codes` and
--- `leadText` the copies, kept with the text they were made from), `flags` /
--- `shadow` the outline and shadow the ink took off. The game refills and
--- recolours its lines on every show: a colour or text that is not ours any
--- more is the game's new one, inked afresh. `tip`: the tooltip whose name
--- line this is (a header line), for its gem. `held` / `heldOf` / `heldAt` and
--- `sr` .. `sa`: a secret colour kept to put back (HoldColour); `fixed`: the
--- line's own colour codes set aside (Fixed).
-local function InkLine(fs, header, tip)
-	local state = lineState[fs]
-	local r, g, b, a = fs:GetTextColor()
-	local text = fs:GetText()
-	-- A colour or a text the client hands over secret (in combat: a line of
-	-- an action's tooltip on cooldown, a unit's, an aura's; and a string once
-	-- given a secret reads back secret from then on, whatever it shows -- the
-	-- client's secret aspects): never read, compared or worked on, and inked
-	-- all the same (user, 2026-09-26: a spell's tooltip on cooldown in combat
-	-- stayed in the game's bright colours on the parchment) --
-	--   a secret colour: the ink the sheet gives light text, set over it on
-	--     every pass (setting a colour of ours reads nothing; whether the game
-	--     coloured it again since cannot be told); the game's colour held, as
-	--     the secret it is, to put back (HoldColour);
-	--   a secret text: its colour inked, its own colour codes set aside
-	--     (Fixed: they cannot be rewritten);
-	-- a secret text has no gem (what the name is cannot be known); a secret
-	-- colour only a player's, from its GUID (GemFor: the colour never read).
-	local hidden = Secret(r) or Secret(g) or Secret(b) or Secret(a)
-	local secretText = Secret(text)
-	if secretText then
-		text = nil
-	end
-	if not state then
-		state = {}
-		lineState[fs] = state
-	end
-	local gr, gg, gb
-	if hidden then
-		HoldColour(fs, state, r, g, b, a)
-	else
-		if state.held then
-			state.held, state.sr, state.sg, state.sb, state.sa = false, nil, nil, nil, nil
-		end
-		-- (the colour tables are the string's own, filled again: a sweep over
-		-- lines that did not change makes nothing)
-		if not (state.game and Same(state.ink, r, g, b)) then
-			local c = state.game
-			if c then
-				c[1], c[2], c[3] = r, g, b
-			else
-				state.game = { r, g, b }
+local function LiftOthers(v, ...)
+	local tip, panel = v.tip, v.panel
+	local level = panel:GetFrameLevel()
+	for i = 1, select("#", ...) do
+		local f = select(i, ...)
+		if f ~= panel then
+			local known = false
+			for _, k in ipairs(KNOWN_KEYS) do
+				if tip[k] == f then
+					known = true
+					break
+				end
 			end
-		end
-		gr, gg, gb = state.game[1], state.game[2], state.game[3]
-	end
-	-- the game's own text (ours is the game's with its colour codes inked
-	-- and a gem's lead before it)
-	local own = text
-	if type(text) == "string" and text == state.inkedText then
-		own = state.text
-	end
-	-- the font: its size places a gem, its outline goes (below)
-	local okF, path, size, flags = pcall(fs.GetFont, fs)
-	if okF and (Secret(path) or Secret(size) or Secret(flags)) then
-		okF = false
-	end
-	-- a name (an item's, a player's): a gem in the game's own colour before it
-	-- (`gr` nil where the colour reads secret: GemFor never reads it)
-	local lead, gemSize, drop, er, eg, eb, titled
-	if tip and okF and type(size) == "number" and size > 0 and type(own) == "string" then
-		er, eg, eb, titled = GemFor(tip, own, gr, gg, gb)
-		if er then
-			lead, gemSize, drop = QI.GemLead(size)
-			-- the lead goes in before the game lays the tooltip out (the data's
-			-- post-calls), or stays where its layout counted it: one put in
-			-- after the layout would run the name past the tooltip's edge, so
-			-- that name keeps its inked shade and has no gem
-			if not prelayout and not (lead == state.lead and text == state.inkedText) then
-				lead, er, titled = nil, nil, nil
+			if not known then
+				local okN, name = pcall(f.GetName, f)
+				name = okN and Text(name)
+				if name and name:find("MoneyFrame%d+$") then
+					known = true
+				end
+			end
+			if not known and Shown(f) then
+				lifted[f] = true
+				local ok, l = pcall(f.GetFrameLevel, f)
+				l = ok and Number(l)
+				if l and l <= level then
+					pcall(f.SetFrameLevel, f, level + 5)
+				end
 			end
 		end
 	end
-	local ir, ig, ib
-	if hidden then
-		-- the ink the sheet gives light text (its title ink), on every pass
-		ir, ig, ib = QI.InkOf(1, 1, 1, true)
-		inking = true
-		fs:SetTextColor(ir, ig, ib)
-		inking = false
-		state.ink = nil
-	else
-		local mx, mn = math.max(gr, gg, gb), math.min(gr, gg, gb)
-		if (lead and titled) or (header and mx >= 0.8 and (mx - mn) / mx < 0.25) then
-			-- a name in the colour its gem shows, or a white header (a spell's or
-			-- an ability's name): the sheet's title ink, as the gold ones get
-			local c = QI.SHEET_TITLE or QI.INK.title
-			ir, ig, ib = c[1], c[2], c[3]
-		else
-			-- the tooltip's sheet is the kit's darker parchment: its own inks
-			-- (4.5 : 1 there; user rule, readability first)
-			ir, ig, ib = QI.InkOf(gr, gg, gb, true)
-		end
-		if not (state.ink and Same(state.ink, ir, ig, ib) and Same(state.ink, r, g, b)) then
-			inking = true
-			fs:SetTextColor(ir, ig, ib, a)
-			inking = false
-			local kr, kg, kb = fs:GetTextColor()
-			local c = state.ink
-			if Secret(kr) or Secret(kg) or Secret(kb) then
-				state.ink = nil
-			elseif c then
-				c[1], c[2], c[3] = kr, kg, kb
-			else
-				state.ink = { kr, kg, kb }
-			end
-		end
+end
+
+-- the game's own texts and pictures of a tooltip faded (they show past the panel where its box is wider), and back
+local quiet = setmetatable({}, { __mode = "k" })   -- [a game line, picture or money frame] = the view that faded it
+
+-- (faded again at every lay where its alpha reads anything but 0: the client may show a line again as it fills the
+-- tooltip anew, and nothing of the game's tooltip is ever seen with the panel on, the user's game 2026-12-05)
+local function Gone(region)
+	local ok, a = pcall(region.GetAlpha, region)
+	if not ok or Number(a) ~= 0 then
+		pcall(region.SetAlpha, region, 0)
 	end
-	-- colour codes in the text (a name in its class colour, an added line's
-	-- own colours) and a name's lead: in a copy, the game's text kept to put
-	-- back. A secret text is the game's (ours never is): our copy is gone
-	if secretText then
-		state.text, state.inkedText, state.lead = nil, nil, nil
-	elseif type(text) == "string" and (text ~= state.inkedText or lead ~= state.lead) then
-		-- (each copy kept with the text it was made from: the game writing
-		-- the same text again -- a tooltip refilled while it is hovered, a
-		-- player's name losing and taking its lead on each refresh -- makes
-		-- nothing)
-		if own ~= state.codesOf then
-			state.codesOf = own
-			state.codes = own:find("|c", 1, true) and QI.InkCodes(own, true) or own
-		end
-		local inked = state.codes
-		if lead then
-			if state.leadOf ~= inked or state.leadWith ~= lead then
-				state.leadOf, state.leadWith, state.leadText = inked, lead, lead .. inked
-			end
-			inked = state.leadText
-		end
-		state.lead = lead
-		if inked ~= own then
-			if inked ~= text then
-				inking = true
-				fs:SetText(inked)
-				inking = false
-			end
-			state.text, state.inkedText = own, inked
-		else
-			if own ~= text then
-				inking = true
-				fs:SetText(own)
-				inking = false
-			end
-			state.text, state.inkedText = nil, nil
-		end
+end
+
+local function Quiet(v, region)
+	if region then
+		quiet[region] = v
+		Gone(region)
 	end
-	-- a secret text's own colour codes set aside, a readable one's let back
-	Fixed(fs, state, secretText)
-	-- no outline and no shadow (a black edge round dark ink smudges it); what
-	-- the game (or a font object set since) gave it kept to put back
-	if okF and path and size and flags and flags ~= "" then
-		state.flags = flags
-		inking = true
-		MelloUI:SetFace(fs, path, size, "")   -- (2.1.1: the other alphabets kept)
-		inking = false
-	end
-	local sr, sg, sb, sa = fs:GetShadowColor()
-	if not Secret(sa) and sa ~= nil and sa > 0 then
-		local sh = state.shadow
-		if sh then
-			sh[1], sh[2], sh[3], sh[4] = sr, sg, sb, sa
-		else
-			state.shadow = { sr, sg, sb, sa }
-		end
-		fs:SetShadowColor(0, 0, 0, 0)
-	end
-	-- the name's gem in the game's own colour (never the ink); any other
-	-- first line has none
-	if tip then
-		if lead then
-			ShowGem(tip, fs, gemSize, drop, er, eg, eb)
-		else
-			HideGem(tip)
+end
+
+local function Unquiet(v)
+	for region, owner in pairs(quiet) do
+		if owner == v then
+			quiet[region] = nil
+			pcall(region.SetAlpha, region, 1)
 		end
 	end
 end
 
--- One line back: the game's colour where our ink still shows (a colour the
--- game gave it since is its own and stays), the game's text where ours still
--- shows, its own colour codes, its outline and shadow. A colour that reads
--- secret: the one held for it passed back while no clear came since (then
--- our ink is what shows)
-local function PlainLine(fs, state)
-	local r, g, b, a = fs:GetTextColor()
-	if Secret(r) or Secret(g) or Secret(b) or Secret(a) then
-		local owner = state.held and state.heldOf
-		if owner and clears[owner] == state.heldAt then
-			inking = true
-			fs:SetTextColor(state.sr, state.sg, state.sb, state.sa)
-			inking = false
-		end
-	elseif state.game and Same(state.ink, r, g, b) then
-		inking = true
-		fs:SetTextColor(state.game[1], state.game[2], state.game[3], a)
-		inking = false
-	end
-	if state.inkedText then
-		local text = fs:GetText()
-		if not Secret(text) and text == state.inkedText then
-			inking = true
-			fs:SetText(state.text)
-			inking = false
-		end
-	end
-	Fixed(fs, state, false)
-	RestoreLook(fs, state)
-end
+-- a line's picture (the game's AddTexture: a reagent, a quest objective's mark, an addon's icon) copied onto its row,
+-- at the size it has against the game's 12-unit text, as ours is 13.2; a picture far wider than tall (a separator
+-- line) is left out
+local ICON_GAP = 2
 
--- The walk's lists: a frame's regions, its children, a holder's children,
--- each kept and filled again (one per depth where the walk nests), so a
--- sweep makes no garbage (user, 2026-09-24 /melloperf: garbage is stutter)
-local regionList = {}
-local childLists, subLists = {}, {}
-
-local function Fill(list, ...)
-	local n = select("#", ...)
+-- the line a picture of the tooltip stands on: the line it is anchored to, else the line its middle is level with
+-- (the client places AddTexture's pictures itself); nil where neither reads
+local function PictureLine(v, tip, n, reg)
+	local okP, _, rel = pcall(reg.GetPoint, reg, 1)
+	local li = okP and rel and v.lineAt[rel]
+	if li then
+		return li
+	end
+	local okT, top = pcall(reg.GetTop, reg)
+	local okB, bottom = pcall(reg.GetBottom, reg)
+	top, bottom = okT and Number(top), okB and Number(bottom)
+	if not (top and bottom) then
+		return nil
+	end
+	local mid = (top + bottom) / 2
 	for i = 1, n do
-		list[i] = (select(i, ...))
-	end
-	return n
-end
-
-local function ListAt(lists, depth)
-	local list = lists[depth]
-	if not list then
-		list = {}
-		lists[depth] = list
-	end
-	return list
-end
-
--- The strings of one frame that are its lines (a tooltip's regions: its
--- TextLeftN / TextRightN, made as the game needs them; a friends tooltip's
--- labels). A region's type or shown state read secret is no line: the walk
--- goes on with the next (one could otherwise stop it for all the others)
-local function InkLines(frame)
-	local header = HeaderOf(frame)
-	local n = Fill(regionList, frame:GetRegions())
-	for i = 1, n do
-		local region = regionList[i]
-		regionList[i] = nil
-		local kind = region.GetObjectType and region:GetObjectType()
-		if not Secret(kind) and kind == "FontString" and Yes(region:IsShown()) then
-			local isHeader = region == header
-			local ok = pcall(InkLine, region, isHeader, isHeader and frame or nil)
-			if not ok then
-				inking = false
+		local lf = LineOf(tip, "L", i)
+		if lf then
+			local okT2, lt = pcall(lf.GetTop, lf)
+			local okB2, lb = pcall(lf.GetBottom, lf)
+			lt, lb = okT2 and Number(lt), okB2 and Number(lb)
+			if lt and lb and mid <= lt + 1 and mid >= lb - 1 then
+				return i
 			end
 		end
 	end
+	return nil
 end
 
--- A tooltip's lines, and those of the tooltips inside it (an embedded item's
--- tooltip lies on the same sheet). Other children are left: the money frames
--- (their amounts keep their colours), the health bar and its text, a
--- comparison header on its own plate, and the kit's own frames.
-local function InkTooltip(tip, depth)
-	depth = depth or 0
-	InkLines(tip)
-	if depth >= 3 then
-		return
+-- every shown picture of the tooltip copied onto its row (the game's faded); false where one stands on no body line
+-- or its size does not read: the panel cannot show it, so the game's own tooltip shows instead (nothing lost)
+local function CopyIcons(v, tip, n, ...)
+	local look = BOOK[v.key]
+	for i = 1, select("#", ...) do
+		local reg = select(i, ...)
+		local okT, kind = pcall(reg.GetObjectType, reg)
+		if okT and kind == "Texture" and Shown(reg) then
+			local li = PictureLine(v, tip, n, reg)
+			local okS, w, h = pcall(reg.GetSize, reg)
+			w, h = okS and Number(w), okS and Number(h)
+			if not (li and li >= 2 and w and h) then
+				return false
+			end
+			Quiet(v, reg)
+			if w > 0 and h > 0 and w <= 3 * h then
+				local r = Row(v, li - 1)
+				local okA, atlas = pcall(reg.GetAtlas, reg)
+				atlas = okA and Text(atlas)
+				if atlas and atlas ~= "" then
+					r.icon:SetAtlas(atlas)
+				else
+					local okF, file = pcall(reg.GetTexture, reg)
+					r.icon:SetTexture((okF and not Secret(file)) and file or nil)
+					local okC, a1, a2, a3, a4, a5, a6, a7, a8 = pcall(reg.GetTexCoord, reg)
+					if okC and Number(a1) and Number(a8) then
+						r.icon:SetTexCoord(a1, a2, a3, a4, a5, a6, a7, a8)
+					else
+						r.icon:SetTexCoord(0, 1, 0, 1)
+					end
+				end
+				local k = look.layout.text / 12
+				r.iconW, r.iconH, r.hasIcon = w * k, h * k, true
+			end
+		end
 	end
-	local children = ListAt(childLists, depth)
-	local n = Fill(children, tip:GetChildren())
-	for i = 1, n do
-		local child = children[i]
-		children[i] = nil
-		local kind = child.GetObjectType and child:GetObjectType()
-		if not Secret(kind) and Yes(child:IsShown()) then
-			if kind == "GameTooltip" then
-				InkTooltip(child, depth + 1)
-			elseif kind == "Frame" then
-				-- a holder of tooltips (the embedded item's frame): only the
-				-- tooltips under it, never its own strings (the item's count)
-				local subs = ListAt(subLists, depth)
-				local m = Fill(subs, child:GetChildren())
-				for j = 1, m do
-					local sub = subs[j]
-					subs[j] = nil
-					local subKind = sub.GetObjectType and sub:GetObjectType()
-					if not Secret(subKind) and subKind == "GameTooltip" and Yes(sub:IsShown()) then
-						InkTooltip(sub, depth + 2)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- Laying the panel: the sketch's Layout and draw, in UI units
+--------------------------------------------------------------------------------
+-- a text put on one of our own strings: one that held a secret is cleared first (ClearText takes its Text aspect
+-- off; the client keeps a secret aspect through a plain SetText, and the string's width would read secret from then).
+-- On the paper (B) a secret text's own colour codes cannot be inked: the string's ink is shown over them (a fixed
+-- colour); a plain text's codes are inked (QI.InkCodes) and show
+local heldSecret = setmetatable({}, { __mode = "k" })   -- [our font string] = true while it holds a secret
+local fixedOn = setmetatable({}, { __mode = "k" })      -- [our font string] = true while its colour is fixed
+
+local function Put(fs, t, secret, look)
+	if heldSecret[fs] and not secret and fs.ClearText then
+		fs:ClearText()
+	end
+	heldSecret[fs] = secret and true or nil
+	local fixed = (secret and look.ink) and true or false
+	if (fixedOn[fs] or false) ~= fixed and fs.SetFixedColor then
+		fs:SetFixedColor(fixed)
+		fixedOn[fs] = fixed or nil
+	end
+	fs:SetText(t or "")
+end
+
+local function Width(fs)
+	local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
+	local ok, w = pcall(fn, fs)
+	return ok and Number(w) or nil
+end
+
+-- a font string placed by its capitals' top (y units under the panel's top)
+local function AtCaps(fs, panel, point, x, capTop, size, cap)
+	fs:ClearAllPoints()
+	fs:SetPoint(point, panel, point == "TOPRIGHT" and "TOPRIGHT" or "TOPLEFT", x,
+		-(capTop - (ASCENT - cap - GAME_LIFT) * size))
+end
+
+-- the money row's parts: gold, silver, copper (the ones that are not 0; copper alone for 0)
+local function Split(copper)
+	local g = math.floor(copper / 10000)
+	local s = math.floor(copper / 100) % 100
+	local c = copper % 100
+	return g, s, c
+end
+
+-- a point and the panel's corner kept on it (a tooltip placed by its middle or a side keeps its top-left)
+local CORNERS = { TOPLEFT = "TOPLEFT", TOPRIGHT = "TOPRIGHT", BOTTOMLEFT = "BOTTOMLEFT", BOTTOMRIGHT = "BOTTOMRIGHT",
+	TOP = "TOPLEFT", BOTTOM = "BOTTOMLEFT", LEFT = "TOPLEFT", RIGHT = "TOPRIGHT", CENTER = "TOPLEFT" }
+
+local FRAME_CORNERS = { { "tl", "TOPLEFT" }, { "tr", "TOPRIGHT" }, { "bl", "BOTTOMLEFT" }, { "br", "BOTTOMRIGHT" } }
+
+--------------------------------------------------------------------------------
+-- A unit's card (docs/plans/book-tooltip.md step 13; the user, 2026-12-05, over their character's tooltip: "looks
+-- very bland, what can we do to improve the tooltip here?" -> "C", then drawn for creatures and on the paper before
+-- it was built). The unit's own lines centred under the name: a player's as "<Guild>", "Level 52 Warrior" (the level
+-- in its difficulty colour, the class in its colour) and "Race [crest] Faction", the unit frame's "<Right click for
+-- Frame Settings>" left out; a creature's as the game wrote them, its level's number in the difficulty colour. The
+-- class emblem in C's gem / beside the name on B's plate, the health written on the bar, a player's bar in the class
+-- colour (Tooltip > Class / Reaction Health Colour). Other addons' lines and the game's quest lines stay left-aligned
+-- under the rule. A player's lines are composed only while every value and every line of the game's reads plain;
+-- else the game's lines as they come, centred. A picture on any line: no card (the lines laid as before).
+-- (One table, CARD, declared with the constants at the top: Lay is near Lua's 60 upvalues.)
+--------------------------------------------------------------------------------
+
+-- the plain answers of a game call, or nothing (it failed, or an answer reads secret)
+function CARD.Ask(fn, ...)
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, a, b, c = pcall(fn, ...)
+	if not ok or Secret(a) or Secret(b) or Secret(c) then
+		return nil
+	end
+	return a, b, c
+end
+
+function CARD.Code(r, g, b)
+	return string.format("|cff%02x%02x%02x", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5),
+		math.floor(b * 255 + 0.5))
+end
+
+-- a level's colour code: the game's difficulty colour (a level it hides, ??, as the highest), in the look's ink
+function CARD.Difficulty(look, level)
+	local c = CARD.Ask(rawget(_G, "GetCreatureDifficultyColor"), (level and level > 0) and level or 999)
+	if type(c) == "table" and Number(c.r) and Number(c.g) and Number(c.b) then
+		return CARD.Code(TextInk(look, c.r, c.g, c.b))
+	end
+	return "|cffffffff"
+end
+
+-- a level line's parts after the level's word ("Level 46 Elite Beast": " ", "46", " Elite Beast"), or nil
+function CARD.Level(text, word)
+	if not (word and StartsWith(text, word)) then
+		return nil
+	end
+	return text:sub(#word + 1):match("^(%s+)(%S+)(.*)$")
+end
+
+-- the crest's width (units) at the look's text size
+function CARD.CrestW(crest, look)
+	local h = CARD.CREST * CAP_TEXT * look.layout.text
+	return h * (crest[3] - crest[2]) / (crest[5] - crest[4]), h
+end
+
+-- what the card shows of the unit: read while its unit is there, kept for its GUID while it is not (the mouse off the
+-- unit: the game fades its tooltip, "mouseover" gone, the lines still its)
+function CARD.Info(v, tip, data)
+	local guid = Text(data.guid)
+	guid = guid ~= "" and guid or nil
+	local token
+	if tip.GetUnit then
+		local okU, _, t = pcall(tip.GetUnit, tip)
+		token = (okU and not Secret(t)) and t or nil
+	end
+	if not token and guid then
+		token = CARD.Ask(rawget(_G, "UnitTokenFromGUID"), guid)
+	end
+	local info = v.info
+	if not (token and Yes(CARD.Ask(UnitExists, token))) then
+		return (guid and info.guid == guid) and info or nil
+	end
+	wipe(info)
+	info.guid = guid
+	info.player = Yes(CARD.Ask(UnitIsPlayer, token))
+	info.level = Number(CARD.Ask(UnitLevel, token))
+	if info.player then
+		info.className, info.class = CARD.Ask(UnitClass, token)
+		info.race = CARD.Ask(UnitRace, token)
+		info.faction, info.factionName = CARD.Ask(UnitFactionGroup, token)
+		info.guild = CARD.Ask(rawget(_G, "GetGuildInfo"), token)
+	end
+	return info
+end
+
+-- one composed line (reused tables: nothing made a lay)
+function CARD.Add(plan, text, r, g, b)
+	plan.made = plan.made + 1
+	local c = plan.rows[plan.made] or {}
+	plan.rows[plan.made] = c
+	c.text, c.r, c.g, c.b, c.right, c.crest = text, r, g, b, nil, nil
+	return c
+end
+
+-- a player's three lines in place of the game's guild, level, class and faction lines
+function CARD.Player(tip, n, plan, look, info, word)
+	local guild = Text(info.guild)
+	guild = guild ~= "" and guild or nil
+	local place, levelAt = plan.place, nil
+	for pass = 1, 2 do
+		for i = 2, n do
+			if place[i] == "card" or place[i] == "used" then
+				local t, ts = TextOf(LineOf(tip, "L", i))
+				if ts then
+					return
+				end
+				local b = t and Bare(t)
+				local level = b and CARD.Level(b, word)
+				if b and (b == guild or b == "<" .. (guild or "") .. ">" or b == info.className
+						or b == Text(info.factionName) or level) then
+					levelAt = levelAt or (level and i)
+					if pass == 2 then
+						place[i] = "used"
 					end
 				end
 			end
 		end
+		if not levelAt then
+			return
+		end
+	end
+	local Mean = MelloUI.Meaning
+	if guild then
+		local c = Mean.tipGuild
+		CARD.Add(plan, "<" .. guild .. ">", TextInk(look, c[1], c[2], c[3]))
+	end
+	local cr, cg, cb = MelloUI.Colours.Class(info.class)
+	local class = cr and (CARD.Code(TextInk(look, cr, cg, cb)) .. info.className .. "|r") or info.className
+	CARD.Add(plan, word .. " " .. CARD.Difficulty(look, info.level) .. (info.level > 0 and info.level or "??")
+		.. "|r " .. class, TextInk(look, 1, 1, 1))
+	local race = CARD.Add(plan, info.race, TextInk(look, CARD.SOFT[1], CARD.SOFT[2], CARD.SOFT[3]))
+	local faction = Text(info.factionName)
+	if faction and faction ~= "" then
+		local fc = (info.faction == "Horde" and Mean.factionHorde) or (info.faction == "Alliance" and Mean.factionAlliance)
+		race.right, race.crest = faction, CARD.CRESTS[info.faction]
+		race.rr, race.rg, race.rb = TextInk(look, fc and fc[1] or 1, fc and fc[2] or 1, fc and fc[3] or 1)
 	end
 end
-MelloUI:Profile("TooltipPanel", "tooltip ink", InkTooltip)
 
--- The dressed tooltip whose sheet a tooltip lies on (itself, or the tooltip
--- an embedded one is part of). The post-calls hand us every tooltip the game
--- fills, a forbidden one among them (the store's, the secure ones): only the
--- side table is looked at before its methods, and they are called guarded.
-local function ParentOf(f)
-	return f:GetParent()
-end
-
-local function SheetOwner(tip)
-	local f = tip
-	for _ = 1, 4 do
-		if not f then
-			return nil
-		end
-		if sheets[f] then
-			return f
-		end
-		local ok, parent = pcall(ParentOf, f)
-		f = ok and parent or nil
+-- every line's place on the card (2..n): "card" (centred), "lower" (left-aligned, the rule over the first), "drop",
+-- "used" (shown in a composed line); plan.on false: no card
+function CARD.Plan(v, tip, n, look)
+	local plan = v.plan
+	wipe(plan.place)
+	wipe(plan.text)
+	wipe(plan.own)
+	plan.on, plan.made, plan.ruleAt, plan.emblem, plan.class, plan.guid = false, 0, nil, nil, nil, nil
+	local fn = tip.GetPrimaryTooltipData or tip.GetTooltipData
+	local ok, data = false, nil
+	if fn then
+		ok, data = pcall(fn, tip)
 	end
-	return nil
+	-- the mouse off a unit in the world: the game clears its tooltip's data as the fade starts (GetWorldCursor's
+	-- ClearHandlerInfo), the lines still the unit's. The card stays on the data it had until the lines are cleared
+	-- (OnTooltipCleared; the user's game, 2026-12-05: the card fell back to the game's lines as the tooltip faded)
+	if ok and not Secret(data) and type(data) ~= "table" and v.cardData then
+		data = v.cardData
+	end
+	if not ok or type(data) ~= "table" or Secret(data) or Secret(data.type) or data.type ~= CARD.UNIT
+		or type(data.lines) ~= "table" then
+		return plan
+	end
+	v.cardData = data
+	for i = 2, n do
+		local r = v.rows[i - 1]
+		if r and r.hasIcon then
+			return plan
+		end
+	end
+	-- the game's own lines: the tooltip data's, each where the game laid it (its lineIndex); the rest came after it
+	local own = plan.own
+	for _, line in ipairs(data.lines) do
+		if type(line) == "table" then
+			local at, kind = Number(line.lineIndex), line.type
+			if at then
+				own[at] = (not Secret(kind) and kind) or true
+			end
+		end
+	end
+	plan.on = true
+	local place = plan.place
+	local hint = Text(rawget(_G, "UNIT_POPUP_RIGHT_CLICK"))
+	local lower = false
+	for i = 2, n do
+		local t, ts = TextOf(LineOf(tip, "L", i))
+		local kind = own[i]
+		if hint and t and not ts and Bare(t) == hint then
+			place[i] = "drop"
+			-- (and the blank line the unit frame adds before it)
+			if i > 2 and not TextOf(LineOf(tip, "L", i - 1)) and not TextOf(LineOf(tip, "R", i - 1)) then
+				place[i - 1] = "drop"
+			end
+		elseif lower or not kind or CARD.QUEST[kind] then
+			lower = true
+			place[i] = "lower"
+		else
+			place[i] = "card"
+		end
+	end
+	-- the rule over the first lower line with something on it (empty ones before it left out: the rule's gap is theirs)
+	for i = 2, n do
+		if place[i] == "lower" then
+			if TextOf(LineOf(tip, "L", i)) or TextOf(LineOf(tip, "R", i)) then
+				plan.ruleAt = i
+				break
+			end
+			place[i] = "drop"
+		end
+	end
+	local info = CARD.Info(v, tip, data)
+	plan.guid = info and info.guid
+	local word = Text(rawget(_G, "LEVEL"))
+	if not (info and word and word ~= "") then
+		return plan
+	end
+	if info.player then
+		if info.className and info.class and info.race and info.level then
+			CARD.Player(tip, n, plan, look, info, word)
+		end
+		local coords = rawget(_G, "CLASS_ICON_TCOORDS")
+		plan.emblem = type(coords) == "table" and info.class and coords[info.class] or nil
+		plan.class = info.class
+	elseif info.level then
+		-- a creature's level line: its number in the difficulty colour, the rest in the text's ink
+		for i = 2, n do
+			if place[i] == "card" then
+				local t, ts = TextOf(LineOf(tip, "L", i))
+				local b = t and not ts and Bare(t)
+				local gap, num, rest = nil, nil, nil
+				if b then
+					gap, num, rest = CARD.Level(b, word)
+				end
+				if num and (num == tostring(info.level) or num == "??") then
+					plan.text[i] = word .. gap .. CARD.Difficulty(look, info.level) .. num .. "|r" .. rest
+					break
+				end
+			end
+		end
+	end
+	return plan
 end
 
--- The driver, two timers rather than a script on every frame: the tooltips
--- an event named inked again on the next frame (the game or another handler
--- may colour a line after the call that told us), and every inked tooltip
--- that shows swept every POLL seconds; the sweep ends when no inked tooltip
--- shows, and the next event on one starts it again.
--- a walk guarded: it runs on every Show of the game's tooltips and from the
--- timers, in combat too (one strange child raising would do so on every
--- hover, twice a second)
-local function SafeInk(tip)
-	if not pcall(InkTooltip, tip) then
-		inking = false
+-- a composed line on its row; its width
+function CARD.Row(r, c, look)
+	r.kind, r.money, r.lines, r.cand, r.wrap, r.indent, r.hasIcon = "text", nil, 1, false, false, 0, false
+	r.centred, r.ruleBefore, r.crest, r.hasText = true, false, c.crest, true
+	Put(r.left, c.text, false, look)
+	r.left:SetTextColor(c.r, c.g, c.b)
+	local w = Width(r.left) or 0
+	if c.right then
+		Put(r.right, c.right, false, look)
+		r.right:SetTextColor(c.rr, c.rg, c.rb)
+		r.right:Show()
+		w = w + (c.crest and (2 * CARD.CREST_GAP + CARD.CrestW(c.crest, look)) or CARD.SPACE) + (Width(r.right) or 0)
+	else
+		r.right:Hide()
+	end
+	r.w = w
+	return w
+end
+
+-- a centred row placed (the race's row: the race, the crest, the faction, measured; any other: centred in the room)
+function CARD.Place(v, r, room, x0, size, look)
+	local panel = v.panel
+	if r.crest or (r.centred and r.right:IsShown()) then
+		CARD.Uncentre(r)
+		local x = x0 + (room - r.w) / 2
+		AtCaps(r.left, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
+		x = x + (Width(r.left) or 0)
+		if r.crest then
+			local cw, ch = CARD.CrestW(r.crest, look)
+			local crest = v.crest
+			crest:SetTexture(r.crest[1])
+			crest:SetTexCoord(r.crest[2], r.crest[3], r.crest[4], r.crest[5])
+			crest:SetSize(cw, ch)
+			crest:ClearAllPoints()
+			crest:SetPoint("TOPLEFT", panel, "TOPLEFT", x + CARD.CREST_GAP, -(r.y + CAP_TEXT * size / 2 - ch / 2))
+			crest:Show()
+			x = x + 2 * CARD.CREST_GAP + cw
+		else
+			x = x + CARD.SPACE
+		end
+		AtCaps(r.right, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
+		return true
+	end
+	r.left:SetJustifyH("CENTER")
+	r.left:SetWidth(room)
+	r.isCentred = true
+	AtCaps(r.left, panel, "TOPLEFT", x0, r.y, size, CAP_TEXT)
+	return true
+end
+
+-- a row centred before laid left again (its own width: a wrapped line's, else none)
+function CARD.Uncentre(r)
+	if r.isCentred then
+		r.isCentred = nil
+		r.left:SetJustifyH("LEFT")
+		r.left:SetWidth(r.wrapAt or 0)
+	end
+end
+
+-- the class emblem: in C's gem (over it), beside the name on B's plate (x: its left, units)
+function CARD.Emblem(v, look, plan, x, y)
+	local e = v.emblem
+	local c = plan.on and plan.emblem
+	if not c then
+		e:Hide()
+		return
+	end
+	e:SetTexture(CARD.EMBLEMS)
+	e:SetTexCoord(c[1], c[2], c[3], c[4])
+	e:ClearAllPoints()
+	local P, plate = look.P, look.plate
+	if look.ink then
+		e:SetSize(CARD.EMBLEM_B, CARD.EMBLEM_B)
+		e:SetPoint("TOPLEFT", v.panel, "TOPLEFT", x, -(y - CARD.EMBLEM_B / 2))
+	else
+		local g = plate.gemBox
+		local s = (g[3] - g[1] + CARD.EMBLEM_C) * P
+		e:SetSize(s, s)
+		e:SetPoint("CENTER", v.capL, "TOPLEFT", (g[1] + g[3]) / 2 * P, -(g[2] + g[4]) / 2 * P)
+	end
+	e:Show()
+end
+
+-- a player's bar colour: the class's, while Tooltip > Class / Reaction Health Colour is on; else nothing
+function CARD.ClassBar(plan)
+	local tips = MelloUI.modules and MelloUI.modules.Tooltip
+	if not (plan.on and plan.class and tips and tips.isEnabled and tips.db and tips.db.classHealth) then
+		return nil
+	end
+	return MelloUI.Colours.Class(plan.class)
+end
+
+-- the health written on the bar, its capitals in the bar's middle: the unit's own (UnitHealth in the game's short
+-- form; a secret is abbreviated as it is, which the client allows: Modules/BarText.lua). Never the bar's value: the
+-- game's bar is a fraction, 0 to 1 (UnitPercentHealthFromGUID; the user's game, 2026-12-05: "1" on a full bar). Read
+-- while the unit is there, kept for the card's unit while it is not (the fade)
+function CARD.BarText(v)
+	local fs, tip, guid = v.barText, v.tip, v.plan.guid
+	local token
+	if tip.GetUnit then
+		local okU, _, t = pcall(tip.GetUnit, tip)
+		token = (okU and not Secret(t)) and t or nil
+	end
+	if not token and guid then
+		token = CARD.Ask(rawget(_G, "UnitTokenFromGUID"), guid)
+	end
+	local got, s = false, nil
+	if token and Yes(CARD.Ask(UnitExists, token)) then
+		local short = rawget(_G, "AbbreviateNumbers")
+		local okH, h = pcall(UnitHealth, token)
+		if okH and (Secret(h) or type(h) == "number") and type(short) == "function" then
+			local okS, text = pcall(short, h)
+			got = okS and (Secret(text) or (type(text) == "string" and text ~= "")) or false
+			s = text
+		end
+	elseif guid and v.barFor == guid and Yes(fs:IsShown()) then
+		return
+	end
+	if not got then
+		v.barFor = nil
+		fs:Hide()
+		return
+	end
+	v.barFor = guid
+	local look = BOOK[v.key]
+	Put(fs, s, Secret(s), look)
+	local size = look.layout.text * CARD.BAR_TEXT
+	local okH, h = pcall(v.bar.GetHeight, v.bar)
+	h = okH and Number(h) or 0
+	fs:ClearAllPoints()
+	fs:SetPoint("TOP", v.bar, "TOP", 0, -((h - CAP_NAME * size) / 2 - (ASCENT - CAP_NAME - GAME_LIFT) * size))
+	fs:Show()
+end
+
+local function Off(v)
+	if v.panel:IsShown() then
+		v.panel:Hide()
+	end
+	local tip = v.tip
+	if v.faded then
+		v.faded = false
+		pcall(tip.NineSlice.SetAlpha, tip.NineSlice, 1)
+		if tip.StatusBar then
+			pcall(tip.StatusBar.SetAlpha, tip.StatusBar, 1)
+		end
+		if tip.CompareHeader then
+			pcall(tip.CompareHeader.SetAlpha, tip.CompareHeader, 1)
+		end
+	end
+	if v.padded then
+		v.padded = false
+		pcall(tip.SetPadding, tip, v.roomR or 0, v.roomB or 0, 0, 0)   -- (another addon's room given back)
+	end
+	v.padSetR = nil
+	Unquiet(v)
+end
+
+local function Fade(v)
+	v.faded = true
+	local tip = v.tip
+	Gone(tip.NineSlice)
+	if tip.StatusBar then
+		Gone(tip.StatusBar)
+	end
+	if tip.CompareHeader then
+		Gone(tip.CompareHeader)
+	end
+end
+
+local laying = false
+
+local function Lay(tip)
+	local v = views[tip]
+	if not v then
+		v = MakeView(tip)
+	end
+	if not active or not Yes(tip:IsShown()) then
+		return
+	end
+	if FallsBack(tip) then
+		v.fallback = true
+		Off(v)
+		return
+	end
+	v.fallback = false
+	local key = LookKey()
+	if v.key ~= key then
+		Wear(v, key)
+	end
+	local look = BOOK[key]
+	local P, L = look.P, look.layout
+	local panel = v.panel
+	panel:SetFrameLevel(tip:GetFrameLevel() + 20)
+	FillScale(v, P)
+	for fs, face in pairs(faceOf) do
+		if MelloUI:SetFace(fs, face, sizeOf[fs], "") then
+			faceOf[fs], sizeOf[fs] = nil, nil
+		end
+	end
+
+	-- the lines
+	local okN, n = pcall(tip.NumLines, tip)
+	n = okN and Number(n) or 0
+	local lineAt = v.lineAt
+	wipe(lineAt)
+	local nameText, nameSecret = TextOf(LineOf(tip, "L", 1))
+	local nr, ng, nb = nil, nil, nil
+	if n >= 1 then
+		lineAt[LineOf(tip, "L", 1)] = 1
+		Quiet(v, LineOf(tip, "L", 1))
+		Quiet(v, LineOf(tip, "R", 1))
+		nr, ng, nb = ColourOf(LineOf(tip, "L", 1))
+	end
+	local unknown = nameSecret
+
+	-- the name and a right-hand text on its line
+	local name, nameRight = v.name, v.nameRight
+	Put(name, nameText, nameSecret, look)
+	name:SetTextColor(NameInk(look, nr, ng, nb))
+	local rText, rSecret = TextOf(n >= 1 and LineOf(tip, "R", 1) or nil)
+	Put(nameRight, rText, rSecret, look)
+	if rText then
+		nameRight:SetTextColor(TextInk(look, ColourOf(LineOf(tip, "R", 1))))
+	end
+	nameRight:SetShown(rText ~= nil)
+	local nameW = Width(name)
+	if not nameW then
+		unknown = true
+		nameW = 0
+	end
+	if rText then
+		local w = Width(nameRight)
+		unknown = unknown or rSecret or not w
+		nameW = nameW + NAME_GAP + (w or 0)
+	end
+
+	-- the body: one row a line, its kind for the gaps
+	local money = v.money
+	wipe(money)
+	local shownMoney = Number(tip.shownMoneyFrames)
+	if shownMoney and shownMoney > 0 then
+		local okName, tname = pcall(tip.GetName, tip)
+		tname = okName and Text(tname)
+		for i = 1, (tname and shownMoney or 0) do
+			local mf = _G[tname .. "MoneyFrame" .. i]
+			if mf and Shown(mf) then
+				Quiet(v, mf)
+				local ok, _, rel = pcall(mf.GetPoint, mf, 1)
+				if ok and rel then
+					money[rel] = mf
+				end
+			end
+		end
+	end
+	local rows, count = v.rows, 0
+	local content = 0
+	local anyWrap = false
+	for i = 2, n do
+		local lf = LineOf(tip, "L", i)
+		if lf then
+			lineAt[lf] = i
+		end
+		Row(v, i - 1).hasIcon = false
+	end
+	if not CopyIcons(v, tip, n, tip:GetRegions()) then
+		v.fallback = true
+		Off(v)
+		return
+	end
+	-- a unit's card: its composed lines first, then the game's lines in their places (CARD)
+	local plan = CARD.Plan(v, tip, n, look)
+	for k = 1, plan.on and plan.made or 0 do
+		count = count + 1
+		content = math.max(content, CARD.Row(Row(v, count), plan.rows[k], look))
+	end
+	for i = 2, n do
+		local lf, rf = LineOf(tip, "L", i), LineOf(tip, "R", i)
+		Quiet(v, lf)
+		Quiet(v, rf)
+		local place = plan.on and plan.place[i] or nil
+		if place ~= "drop" and place ~= "used" then
+			count = count + 1
+			local r = Row(v, count)
+			local lt, ls = TextOf(lf)
+			local rt, rs = TextOf(rf)
+			r.kind, r.money, r.lines = "text", nil, 1
+			Put(r.left, lt, ls, look)
+			Put(r.right, rt, rs, look)
+			r.hasText = lt ~= nil or rt ~= nil
+			r.right:SetShown(rt ~= nil)
+			if lt then
+				r.left:SetTextColor(TextInk(look, ColourOf(lf)))
+				if look.ink and not ls and QI and QI.InkCodes then
+					r.left:SetText(QI.InkCodes(lt))
+				end
+			end
+			if rt then
+				r.right:SetTextColor(TextInk(look, ColourOf(rf)))
+			end
+			-- on a card: centred (a line with a right-hand text stays left), the rule over the first lower line, a
+			-- creature's level line in its colours; never a picture (a card has none)
+			r.centred, r.crest = place == "card" and not rt, nil
+			r.ruleBefore = plan.on and plan.ruleAt == i or false
+			if plan.on then
+				r.hasIcon = false
+				if plan.text[i] then
+					Put(r.left, plan.text[i], false, look)
+					r.left:SetTextColor(TextInk(look, 1, 1, 1))
+				end
+			end
+			local plain = lt and not ls and lt or nil
+			if plain and IsTrigger(plain) then
+				r.kind = "trigger"
+			end
+			-- the sell price: its coins drawn (the price from the tooltip's data)
+			local mf = lf and money[lf]
+			if plain and StartsWith(Bare(plain), _G.SELL_PRICE) then
+				local price, max = SellPrice(tip)
+				if price and not max then
+					r.kind, r.money, r.prefix = "sell", price, _G.SELL_PRICE .. ":"
+				end
+			elseif mf then
+				local copper = Number(mf.staticMoney)
+				if copper then
+					local pt = mf.PrefixText
+					local prefix = pt and MelloUI.Safe.Call(pt, "GetText")
+					r.kind, r.money, r.prefix = "money", copper, Text(prefix)
+				end
+			end
+			-- a line the game may wrap (AddLine's wrap): wrapped here only where it would widen the tooltip past the
+			-- other lines (the sketch's: those wrap at the lines' width, never under minWrap)
+			local cand = false
+			if lf and r.kind ~= "money" and r.kind ~= "sell" and not rt and not r.centred then
+				local okW, ww = pcall(lf.CanWordWrap, lf)
+				cand = okW and Yes(ww) or false
+			end
+			-- (the string's wrap and width stay as they are until the rows are placed: its unbounded width reads the same
+			-- either way, and a string switched off and on again may be drawn as one cut line)
+			r.cand, r.wrap, r.w = cand, false, nil
+			r.indent = r.hasIcon and (r.iconW + ICON_GAP) or 0
+			if r.money then
+				r.left:SetText(r.prefix or "")
+				r.left:SetTextColor(TextInk(look, ColourOf(lf)))
+				local w = r.indent + (Width(r.left) or 0)
+				local g, s, c = Split(r.money)
+				local parts = 0
+				w = w + 18 * P
+				for k = 1, 3 do
+					local amount = select(k, g, s, c)
+					if amount > 0 or (parts == 0 and r.money == 0 and k == 3) then
+						parts = parts + 1
+						local _, a = Coin(v, (count - 1) * 3 + parts)
+						a:SetText(tostring(amount))
+						w = w + (Width(a) or 0) + (4 + BOOK.shared.coin) * P
+					end
+				end
+				w = w + 22 * P * math.max(parts - 1, 0)
+				r.parts = parts
+				content = math.max(content, w)
+			else
+				local w = 0
+				if lt then
+					w = Width(r.left)
+				end
+				if not w or ls then
+					unknown = true
+					w = w or 0
+				end
+				w = w + r.indent
+				if rt then
+					local wr = Width(r.right)
+					if not wr or rs then
+						unknown = true
+					end
+					w = w + BOOK.shared.rightGap + (wr or 0)
+				end
+				r.w = w
+				if not cand or ls then
+					content = math.max(content, w)
+				end
+			end
+		end
+	end
+	-- empty lines at the foot left out (the sketch's foot is the frame's own)
+	while count > 0 do
+		local r = rows[count]
+		if r.money or r.hasIcon or r.hasText then
+			break
+		end
+		count = count - 1
+	end
+	-- the game's own box (its lines' room, less the padding it has from here): a text whose width cannot be read
+	-- is given the game's room
+	local okW, gw = pcall(tip.GetWidth, tip)
+	local okH, gh = pcall(tip.GetHeight, tip)
+	gw, gh = okW and Number(gw), okH and Number(gh)
+	local okP, padR, padB, padL, padT = pcall(tip.GetPadding, tip)
+	padR, padB = okP and Number(padR) or 0, okP and Number(padB) or 0
+	padL, padT = okP and Number(padL) or 0, okP and Number(padT) or 0
+	local gameW = gw and (gw - padR) or nil
+	local gameH = gh and (gh - padB) or nil
+	-- (a box that reads smaller than its own padding is not laid out yet: left as it is, never padded from)
+	if gameW and gameW < 0 then
+		gameW = nil
+	end
+	if gameH and gameH < 0 then
+		gameH = nil
+	end
+	-- padding another addon set (the room it keeps on the tooltip for a frame of its own: the Quest List's quest-giver
+	-- picture in the top-right corner) stays free on the panel's right / bottom; ours is told apart by what we last set
+	if v.padSetR == nil or math.abs(padR - v.padSetR) > 0.5 or math.abs(padB - v.padSetB) > 0.5 then
+		v.roomR, v.roomB = padR, padB
+	end
+	local roomR, roomB = v.roomR or 0, v.roomB or 0
+	local tl, tr = L.text_l * P, L.text_r * P
+	if unknown and gameW then
+		content = math.max(content, gameW - 20)
+	end
+	-- nothing of the game's tooltip seen around the panel: its room at least the game's box (the box's own room,
+	-- another's padding past it as before; the user's game, 2026-12-05: the bag's tooltip, placed by its
+	-- bottom-right corner, its lines wrapped wider than the panel's and seen on its left)
+	if gameW then
+		content = math.max(content, gameW - tl - tr)
+	end
+
+	-- the lines that may wrap: within the others' width (at least minWrap) they stay one line, else they wrap there
+	local limit = math.max(content, BOOK.shared.minWrap)
+	for i = 1, count do
+		local r = rows[i]
+		if r.cand and r.w then
+			if r.w <= limit then
+				content = math.max(content, r.w)
+			else
+				r.wrap = true
+				anyWrap = true
+			end
+		end
+	end
+	if anyWrap then
+		content = math.max(content, BOOK.shared.minWrap)
+	end
+
+	-- the width: the lines' or the name's plate / banner
+	local plate = look.plate
+	local Lp, Rp = plate.left.w, plate.right.w
+	local head, plateW
+	-- (a player's class emblem stands beside the name on B's plate: the plate wider by it)
+	local emb = (look.ink and plan.on and plan.emblem) and (CARD.EMBLEM_B + CARD.EMBLEM_GAP) or 0
+	if look.ink then
+		plateW = (Lp + Rp + 2 * L.name_pad) * P + nameW + emb
+		head = plateW + 2 * L.plate_clear * P
+	else
+		head = (L.inset_l + Lp + 2 * L.name_pad + Rp + L.inset_r) * P + nameW
+	end
+	local Wi = math.max(tl + content + tr, head)   -- the panel's own room; the whole panel adds another's room
+	local W = Wi + roomR
+	local wrapW = Wi - tl - tr
+
+	-- the rows, by their capitals' tops
+	local size = L.text
+	local y, prev, seen, ruleY = L.first * P, nil, false, nil
+	for i = 1, count do
+		local r = rows[i]
+		if prev then
+			local step = L.pitch
+			if (r.kind == "trigger" or r.ruleBefore) and not seen then
+				step = L.sep
+				ruleY = prev + L.sep_at * P
+			elseif r.kind == "sell" then
+				step = L.sell
+			end
+			y = prev + step * P
+		end
+		if r.kind == "trigger" or r.ruleBefore then
+			seen = true
+		end
+		r.y = y
+		-- the string's wrap and width changed only where they change, its text set again then (laid anew by the
+		-- client at the new width: never a wrapped line drawn as one cut line)
+		local want = r.wrap and (wrapW - r.indent) or nil
+		if want ~= r.wrapAt then
+			r.wrapAt = want
+			r.left:SetWordWrap(want ~= nil)
+			r.left:SetWidth(want or 0)
+			r.left:SetText(r.left:GetText())
+		end
+		if r.wrap then
+			r.left:SetSpacing(L.wrap * P - size)
+			local okL, lines = pcall(r.left.GetNumLines, r.left)
+			r.lines = okL and Number(lines) or 1
+		end
+		prev = y + (r.lines - 1) * L.wrap * P
+	end
+
+	-- the height
+	local H, barTop
+	local unit = tip.StatusBar and Shown(tip.StatusBar)
+	local trough = look.trough
+	if count == 0 then
+		H = L.foot_one * P
+	elseif unit then
+		barTop = prev + L.bar.gap * P
+		H = barTop + (trough.h - 2) * P + L.bar.foot * P
+	else
+		H = prev + L.foot * P
+	end
+	if gameH and gameH > H then
+		H = gameH   -- (the game's box covered as its width is: the foot taller)
+	end
+	H = H + roomB
+
+	-- place it all
+	-- on the tooltip's own anchor point: the corner its box grows from as the padding comes (on the next frame), so
+	-- the panel covers the box from the first frame on
+	local okA, point = pcall(tip.GetPoint, tip, 1)
+	point = okA and Text(point)
+	if not (point and CORNERS[point]) then
+		point = "TOPLEFT"
+	end
+	panel:ClearAllPoints()
+	panel:SetPoint(CORNERS[point], tip, CORNERS[point], 0, 0)
+	panel:SetSize(W, H)
+	v.W, v.H, v.count, v.unknown = W, H, count, unknown
+	-- the frame, its shade, the fill
+	local ins = look.inset * P
+	LayBox(v.fill, panel, ins, ins, W - 2 * ins, H - 2 * ins, P)
+	local fr, sh = look.frame, look.shade
+	local cs, d, m, sd = fr.cs * P, fr.d * P, sh.m * P, sh.d * P
+	for _, c in ipairs(FRAME_CORNERS) do
+		v.frame[c[1]]:ClearAllPoints()
+		v.frame[c[1]]:SetPoint(c[2], panel, c[2])
+		v.shade[c[1]]:ClearAllPoints()
+		v.shade[c[1]]:SetPoint(c[2], panel, c[2])
+	end
+	LayStrip(v.frame.top, panel, cs, 0, W - 2 * cs, d)
+	LayStrip(v.frame.bottom, panel, cs, H - d, W - 2 * cs, d)
+	LayStrip(v.frame.left, panel, 0, cs, d, H - 2 * cs)
+	LayStrip(v.frame.right, panel, W - d, cs, d, H - 2 * cs)
+	LayStrip(v.shade.top, panel, m, 0, W - 2 * m, sd)
+	LayStrip(v.shade.bottom, panel, m, H - sd, W - 2 * m, sd)
+	LayStrip(v.shade.left, panel, 0, m, sd, H - 2 * m)
+	LayStrip(v.shade.right, panel, W - sd, m, sd, H - 2 * m)
+
+	-- the plate (B: centred, standing on the frame's top edge) / banner (C: across the frame), the name on it
+	local rowsP = plate.rows
+	local plateTop = L.plate_body * P - (plate.body[1] - rowsP[1]) * P
+	local plateH = (rowsP[2] - rowsP[1]) * P
+	local leftEnd, rightStart
+	if look.ink then
+		local px0 = (Wi - plateW) / 2
+		leftEnd = px0 + Lp * P
+		rightStart = px0 + plateW - Rp * P
+	else
+		leftEnd = (L.inset_l + Lp) * P
+		rightStart = Wi - (L.inset_r + Rp) * P
+	end
+	local F = plate.feather * P
+	LayStrip(v.plateMid, panel, leftEnd - F, plateTop, rightStart - leftEnd + 2 * F, plateH)
+	v.capL:ClearAllPoints()
+	v.capL:SetPoint("TOPRIGHT", panel, "TOPLEFT", leftEnd, -plateTop)
+	v.capR:ClearAllPoints()
+	v.capR:SetPoint("TOPLEFT", panel, "TOPLEFT", rightStart, -plateTop)
+	if plate.gem then
+		v.gem:ClearAllPoints()
+		v.gem:SetAllPoints(v.capL)
+		v.gemLift:SetAllPoints(v.capL)
+		local r, g, b = nr or 1, ng or 1, nb or 1
+		v.gem:SetVertexColor(r, g, b)
+		v.gemLift:SetVertexColor(r, g, b)
+	end
+	local room = rightStart - leftEnd - 2 * L.name_pad * P
+	local nameX = leftEnd + L.name_pad * P + (room - nameW - emb) / 2
+	CARD.Emblem(v, look, plan, nameX, L.name_mid * P)
+	nameX = nameX + emb
+	local nsize = L.name
+	local base = L.name_mid * P + CAP_NAME * nsize / 2
+	AtCaps(name, panel, "TOPLEFT", nameX, base - CAP_NAME * nsize, nsize, CAP_NAME)
+	if rText then
+		local w = Width(nameRight) or 0
+		AtCaps(nameRight, panel, "TOPLEFT", nameX + nameW - w, base - CAP_TEXT * size, size, CAP_TEXT)
+	end
+
+	-- the rule
+	if ruleY then
+		local rule = look.rule
+		local rh = (rule.h - 2) * P
+		LayStrip(v.rule, panel, tl, ruleY - rh / 2, Wi - tl - tr, rh)
+	else
+		HideStrip(v.rule)
+	end
+
+	-- the body (a card's lines centred in the text's room: CARD.Place)
+	v.crest:Hide()
+	for i = 1, count do
+		local r = rows[i]
+		r.left:Show()
+		if r.centred then
+			CARD.Place(v, r, Wi - tl - tr, tl, size, look)
+		else
+			CARD.Uncentre(r)
+			AtCaps(r.left, panel, "TOPLEFT", tl + r.indent, r.y, size, CAP_TEXT)
+			if r.right:IsShown() then
+				AtCaps(r.right, panel, "TOPRIGHT", -(tr + roomR), r.y, size, CAP_TEXT)
+			end
+		end
+		if r.hasIcon then
+			r.icon:SetSize(r.iconW, r.iconH)
+			r.icon:ClearAllPoints()
+			r.icon:SetPoint("TOPLEFT", panel, "TOPLEFT", tl, -(r.y + CAP_TEXT * size / 2 - r.iconH / 2))
+			r.icon:Show()
+		else
+			r.icon:Hide()
+		end
+		if r.money then
+			local x = tl + r.indent + (Width(r.left) or 0) + 18 * P
+			local g, s, c = Split(r.money)
+			local parts = 0
+			local cr, cg, cb = TextInk(look, 1, 1, 1)
+			for k = 1, 3 do
+				local amount = select(k, g, s, c)
+				if amount > 0 or (parts == 0 and r.money == 0 and k == 3) then
+					parts = parts + 1
+					local coin, a = Coin(v, (i - 1) * 3 + parts)
+					coin:SetTexture(COINS[k])
+					a:SetText(tostring(amount))
+					a:SetTextColor(cr, cg, cb)
+					AtCaps(a, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
+					a:Show()
+					x = x + (Width(a) or 0) + 4 * P
+					local cz = BOOK.shared.coin * P
+					coin:SetSize(cz, cz)
+					coin:ClearAllPoints()
+					coin:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -(r.y + CAP_TEXT * size / 2 - cz / 2))
+					coin:Show()
+					x = x + cz + 22 * P
+					v.coinUsed[(i - 1) * 3 + parts] = true
+				end
+			end
+		end
+	end
+	for i = count + 1, #rows do
+		rows[i].left:Hide()
+		rows[i].right:Hide()
+		rows[i].icon:Hide()
+	end
+	for i, c in pairs(v.coins) do
+		if not v.coinUsed[i] then
+			c:Hide()
+			v.amounts[i]:Hide()
+		end
+	end
+	wipe(v.coinUsed)
+
+	-- the health bar in its trough
+	if unit then
+		local ins2 = L.bar.inset * P
+		local bx0, bx1 = ins2, Wi - ins2
+		local caps, chan = trough.caps, trough.chan
+		LayStrip(v.trough, panel, bx0, barTop, bx1 - bx0, (trough.h - 2) * P)
+		local bar = v.bar
+		bar:ClearAllPoints()
+		bar:SetPoint("TOPLEFT", panel, "TOPLEFT", bx0 + caps[1] * P, -(barTop + chan[1] * P))
+		bar:SetSize(bx1 - bx0 - (caps[1] + caps[2]) * P, (chan[2] - chan[1]) * P)
+		bar:SetFrameLevel(panel:GetFrameLevel() + 1)
+		-- an enemy's in the concept's red, anyone else's in the game's bar colour; read while its unit is there, kept
+		-- while it is not (the mouse off a unit: the game fades its tooltip, "mouseover" gone, the lines still its)
+		local okU, _, token = pcall(tip.GetUnit, tip)
+		if okU and token and not Secret(token) then
+			local okE, there = pcall(UnitExists, token)
+			if okE and Yes(there) then
+				local okC2, can = pcall(UnitCanAttack, "player", token)
+				if okC2 and not Secret(can) then
+					v.hostile = can and true or false
+				end
+			end
+		end
+		local hostile = v.hostile or false
+		-- (a player's, an enemy's too, in the class colour: Tooltip > Class / Reaction Health Colour)
+		local cr, cg, cb = CARD.ClassBar(plan)
+		local art = (hostile and not cr) and "red" or "grey"
+		if v.barArt ~= art then
+			v.barArt = art
+			bar:SetStatusBarTexture(MEDIA .. look[art].file)
+		end
+		if cr then
+			bar:SetStatusBarColor(cr, cg, cb)
+		elseif hostile then
+			bar:SetStatusBarColor(1, 1, 1)
+		else
+			local okC, r, g, b = pcall(tip.StatusBar.GetStatusBarColor, tip.StatusBar)
+			if okC and Number(r) and Number(g) and Number(b) then
+				bar:SetStatusBarColor(r, g, b)
+			else
+				bar:SetStatusBarColor(0, 1, 0)
+			end
+		end
+		local okM, lo, hi = pcall(tip.StatusBar.GetMinMaxValues, tip.StatusBar)
+		if okM then
+			pcall(bar.SetMinMaxValues, bar, lo, hi)
+		end
+		local okV, value = pcall(tip.StatusBar.GetValue, tip.StatusBar)
+		if okV then
+			pcall(bar.SetValue, bar, value)
+			CARD.BarText(v)
+		else
+			v.barText:Hide()
+		end
+		barOf[tip.StatusBar] = v
+		bar:Show()
+	else
+		HideStrip(v.trough)
+		v.bar:Hide()
+	end
+
+	-- the comparison tab ("Equipped"), over the frame's top
+	local header = tip.CompareHeader
+	local label, labelSecret = nil, false
+	if header and Shown(header) and header.Label then
+		label, labelSecret = TextOf(header.Label)
+	end
+	if label then
+		local lab = v.tabLabel
+		Put(lab, label, labelSecret, look)
+		local tw = (Width(lab) or 0) + 2 * TAB_PAD * P
+		local s = v.tabScale
+		local capw = plate.right.w * s
+		local ttop = -(TAB_BODY + TAB_LIFT)
+		local tTop = ttop - (plate.body[1] - rowsP[1]) * s
+		local tH = (rowsP[2] - rowsP[1]) * s
+		local le, rs = TAB_IN + capw, TAB_IN + tw - capw
+		local tF = plate.feather * s
+		LayStrip(v.tabMid, panel, le - tF, tTop, rs - le + 2 * tF, tH)
+		v.tabL:ClearAllPoints()
+		v.tabL:SetPoint("TOPRIGHT", panel, "TOPLEFT", le, -tTop)
+		v.tabR:ClearAllPoints()
+		v.tabR:SetPoint("TOPLEFT", panel, "TOPLEFT", rs, -tTop)
+		if look.ink then
+			lab:SetTextColor(42 / 255, 29 / 255, 18 / 255)
+		else
+			lab:SetTextColor(1, 209 / 255, 0)
+		end
+		local lw = Width(lab) or 0
+		AtCaps(lab, panel, "TOPLEFT", TAB_IN + (tw - lw) / 2, ttop + TAB_BODY / 2 - CAP_TEXT * size / 2, size, CAP_TEXT)
+		v.tabL:Show()
+		v.tabR:Show()
+		lab:Show()
+	else
+		HideStrip(v.tabMid)
+		v.tabL:Hide()
+		v.tabR:Hide()
+		v.tabLabel:Hide()
+	end
+
+	-- the close button of a linked item's tooltip, over the panel
+	local close = tip.CloseButton
+	if close and close.SetFrameLevel then
+		pcall(close.SetFrameLevel, close, panel:GetFrameLevel() + 5)
+	end
+	LiftOthers(v, tip:GetChildren())
+	Fade(v)
+	panel:Show()
+
+	-- the tooltip's box made the panel's (its padding: the room past its own lines)
+	if gameW and gameH then
+		local wantR, wantB = math.max(W - gameW, 0), math.max(H - gameH, 0)
+		if math.abs(wantR - padR) > 0.5 or math.abs(wantB - padB) > 0.5 then
+			laying = true
+			pcall(tip.SetPadding, tip, wantR, wantB, padL, padT)
+			laying = false
+			v.padded = true
+			padR, padB = wantR, wantB
+		end
+		v.padSetR, v.padSetB = padR, padB
+	end
+	return v
+end
+
+--------------------------------------------------------------------------------
+-- Following the tooltips: laid in the call that filled or showed them, and once
+-- more on the next frame (a line coloured after Show, the box laid out by the
+-- client after its padding)
+--------------------------------------------------------------------------------
+local pending = {}
+local flushing = false
+
+local function SafeLay(tip)
+	local ok, err = pcall(Lay, tip)
+	if not ok then
+		laying = false
+		MelloUI:Notice("Tooltip: %s", tostring(err))
 	end
 end
 
 local function Flush()
 	flushing = false
-	if not InkOn() then
-		wipe(pending)
-		return
-	end
 	for tip in pairs(pending) do
 		pending[tip] = nil
-		if Yes(tip:IsVisible()) then
-			SafeInk(tip)
+		if active and Yes(tip:IsVisible()) then
+			SafeLay(tip)
 		end
+	end
+	local v = views[GameTooltip]
+	if v and next(faceOf) ~= nil and (v.faceTries or 0) < FACE_TRIES and active and Yes(GameTooltip:IsVisible()) then
+		v.faceTries = (v.faceTries or 0) + 1
+		pending[GameTooltip] = true
+		flushing = true
+		C_Timer.After(0.1, Flush)
 	end
 end
 
-local function Sweep()
-	sweeping = false
-	if not InkOn() then
-		return
-	end
-	local any = false
-	for tip, sheet in pairs(sheets) do
-		if sheet:IsShown() and Yes(tip:IsVisible()) then
-			any = true
-			SafeInk(tip)
-		end
-	end
-	if any then
-		sweeping = true
-		C_Timer.After(POLL, Sweep)
-	end
-end
-
--- An event on a tooltip: ink it now and once more on the next frame
--- (`walk` false: only the next frame's -- the caller inked what changed)
-local function Touch(tip, walk)
-	if inking or not InkOn() then
-		return
-	end
-	local owner = SheetOwner(tip)
-	if not (owner and Yes(owner:IsVisible())) then
-		return
-	end
-	if walk ~= false then
-		SafeInk(owner)
-	end
-	pending[owner] = true
+local function Later(tip)
+	pending[tip] = true
 	if not flushing then
 		flushing = true
 		C_Timer.After(0, Flush)
 	end
-	if not sweeping then
-		sweeping = true
-		C_Timer.After(POLL, Sweep)
-	end
 end
 
--- A tooltip the game has just filled from its data (a post-call): its name
--- line inked at once, its gem's lead in before the game's Show lays it out.
--- The tooltip may not show yet (a fresh hover is filled while it is hidden,
--- and Touch waits for its Show), so the name is not left to the walk.
-local function InkName(tip)
-	local fs = HeaderOf(tip)
-	if fs and Yes(fs:IsShown()) then
-		prelayout = true
-		if not pcall(InkLine, fs, true, tip) then
-			inking = false
-		end
-		prelayout = false
+local function Touch(tip)
+	if not active or laying or refused[tip] or not views[tip] and not hooked[tip] then
+		return
 	end
+	if Yes(tip:IsShown()) then
+		SafeLay(tip)
+	end
+	Later(tip)
 end
 
-local function DataPostCall(tip, data)
-	if tip and not inking and InkOn() and SheetOwner(tip) then
-		if not pcall(NoteKind, tip, data) then
-			local note = notes[tip]
-			if note then
-				note.kind = false
-			end
-		end
-		InkName(tip)
-		prelayout = true
-		Touch(tip)
-		prelayout = false
-	end
-end
-
--- a unit's, once more after the other post-calls of its type (the Tooltip
--- tweak's colours a player's name by its class after the AllTypes ones):
--- still before the layout
-local function UnitPostCall(tip)
-	if tip and not inking and InkOn() and SheetOwner(tip) then
-		InkName(tip)
-	end
-end
-
--- The game's own tooltips followed through Show (user, 2026-09-24: the lines
--- flickered white, the Game Menu button's most of all): every builder ends
--- with it -- the data's post-calls then Show, a Lua-built tooltip's AddLines
--- then Show, the Game Menu's latency and framerate lines refilled each
--- second while it is hovered (no OnShow: it already shows) -- so its lines
--- are inked in the call that coloured them, before they are drawn; and once
--- more on the next frame (a line coloured after Show). A secure post-hook:
--- the game's calls to Show stay secure. Other addons' tooltips dressed
--- through the backdrop hook are left to their events and the sweep
-local showHooked = setmetatable({}, { __mode = "k" })   -- [tooltip] = true: its Show followed
-local ShowInk = Shared("Show on the game's tooltips", function(tip)
+local OnShow = Shared("Show on the dressed tooltips", function(tip)
 	Touch(tip)
 end)
--- (and SetShown: the item comparison's tooltips are filled again every 0.2 s
--- while an item is hovered, their stat changes added after the data's
--- post-calls, then SetShown(true) -- no Show -- so those lines flickered to
--- the game's colours; user, 2026-09-30)
-local ShownInk = Shared("SetShown on the game's tooltips", function(tip, shown)
+local OnShown = Shared("SetShown on the dressed tooltips", function(tip, shown)
 	if shown then
 		Touch(tip)
 	end
 end)
-
-local function HookShow(tip)
-	if not tip or showHooked[tip] or not tip.Show then
-		return
+local OnSized = Shared("OnSizeChanged on the dressed tooltips", function(tip)
+	if active and not laying and views[tip] then
+		Later(tip)
 	end
-	local ok, forbidden = pcall(tip.IsForbidden, tip)
-	if ok and not forbidden then
-		showHooked[tip] = true
-		hooksecurefunc(tip, "Show", ShowInk)
-		if tip.SetShown then
-			hooksecurefunc(tip, "SetShown", ShownInk)
-		end
+end)
+local OnHidden = Shared("OnHide on the dressed tooltips", function(tip)
+	local v = views[tip]
+	if v then
+		v.padded = false   -- (the game clears the padding itself as it hides)
+		v.padSetR = nil
+		v.faceTries = 0
+		v.hostile = nil
+		v.cardData = nil
+		pending[tip] = nil
 	end
-end
-
--- A unit frame's tooltip (player, target, party ...) refreshed each 0.2 s
--- while hovered: the game colours the name line after Show -- that line
--- inked again (the Show hook walked the rest), the next frame still looks
-local unitHooked = false
-local UnitTooltipInk = Shared("UnitFrame_UpdateTooltip", function()
-	local tip = GameTooltip
-	if inking or not InkOn() or not (tip and sheets[tip] and Yes(tip:IsVisible())) then
-		return
+end)
+-- the game's health bar: its value on ours (a secret passes as it is)
+local OnBarValue = Shared("OnValueChanged on the tooltips' health bars", function(bar, value)
+	local v = barOf[bar]
+	if v and v.bar:IsShown() then
+		pcall(v.bar.SetValue, v.bar, value)
+		CARD.BarText(v)
 	end
-	local line = _G.GameTooltipTextLeft1
-	if line and Yes(line:IsShown()) and not pcall(InkLine, line, true, tip) then
-		inking = false
+end)
+-- a tooltip's lines cleared (a new tooltip on it): the card's data let go
+local OnCleared = Shared("OnTooltipCleared on the dressed tooltips", function(tip)
+	local v = views[tip]
+	if v then
+		v.cardData = nil
 	end
-	Touch(tip, false)
+end)
+local OnBarShown = Shared("OnShow / OnHide on the tooltips' health bars", function(bar)
+	local v = barOf[bar] or views[bar:GetParent()]
+	if v and active then
+		Later(v.tip)
+	end
 end)
 
--- Every line inked (the parchment came) or put back (it went, or the
--- reskin did)
-local function InkAll(on)
-	if on then
-		for tip, sheet in pairs(sheets) do
-			if sheet:IsShown() and Yes(tip:IsVisible()) then
-				Touch(tip)
-			end
-		end
-	else
-		wipe(pending)
-		for fs, state in pairs(lineState) do
-			lineState[fs] = nil
-			local ok = pcall(PlainLine, fs, state)
-			if not ok then
-				inking = false
-			end
-		end
-		-- no gems without the parchment: the names in the game's colours
-		for _, gem in pairs(gems) do
-			gem:Hide()
-		end
+-- a tooltip dressed: a GameTooltip that is not forbidden
+local function Dressable(tip)
+	if refused[tip] then
+		return false
 	end
-end
-
--- The sheets shown while the reskin is on and the parchment chosen; the dark
--- panels while the reskin is on and the parchment is not
-local function ShowSheets()
-	local paper = Kit.ParchmentOn and Kit:ParchmentOn("tooltip")
-	local on = (active and paper) and true or false
-	for _, sheet in pairs(sheets) do
-		sheet:SetShown(on)
+	if hooked[tip] then
+		return true
 	end
-	local dark = (active and not paper) and true or false
-	for _, dim in pairs(dims) do
-		dim:SetShown(dark)
-	end
-end
-
--- The parchment on a dressed tooltip: a region of its NineSlice in the layer
--- stack the kit's stone and rail live in (the stone BACKGROUND -8, the sheet
--- BACKGROUND -6, the rail BORDER), under the tooltip's texts as the game's
--- own pieces are. All at the bottom of BACKGROUND (user, 2026-10-03: "the
--- checkmarks for completed objectives are hidden behind the parchment"):
--- the game's line icons (AddTexture's GameTooltipTextureN, a quest
--- objective's check mark) lie at BACKGROUND 0 of the tooltip, which shares
--- its level with the NineSlice (/ttdump icons). It follows the tooltip's every size by its anchors; the
--- tile and the painted edge are laid again as the kit's skin (our frame, the
--- tooltip's size) changes size or shows, and the lines inked then too.
-local function AddSheet(tip, rep)
-	local nine = tip.NineSlice
-	if not (rep and rep.skin and nine) then
-		return
-	end
-	-- no eye strain (user, 2026-09-24: "too much small text over a plain
-	-- brown border is just an eye strain" / "apply the eye strain rule to all
-	-- existing windows"; WINDOW-RULES 2e): a tooltip is nothing but text, so
-	-- on the stone look (its parchment off) the stone inside the rail lies
-	-- under the palette's inner panel. A region of the NineSlice as the sheet
-	-- is (the tooltip's texts are drawn over the NineSlice's layers, a frame
-	-- of ours could come over them), in its stack between the stone
-	-- (BACKGROUND -8) and the sheet (BACKGROUND -6), all under the game's line
-	-- icons (BACKGROUND 0); Kit:SetParchment switches it against the sheet,
-	-- ShowSheets with the reskin.
-	if not dims[tip] and Kit.StoneDim then
-		dims[tip] = Kit:StoneDim(nine, { area = "tooltip", sublevel = SUB.dim, alive = function() return active end })
-	end
-	if sheets[tip] or not Kit.ParchmentSheet then
-		return
-	end
-	local sheet = Kit:ParchmentSheet(nine, rep.skin, { margin = SHEET_MARGIN, fine = true, area = "tooltip",
-		sublevel = SUB.sheet, alive = function() return active end })
-	if not sheet then
-		return
-	end
-	sheets[tip] = sheet
-	Perf.HookScript(rep.skin, "OnShow", function()
-		Touch(tip)
-	end)
-	Perf.HookScript(rep.skin, "OnSizeChanged", function()
-		Touch(tip)
-	end)
-end
-
-local function SkinTooltip(tip)
-	if not (tip and tip.NineSlice) or dressed[tip] then
-		return
-	end
-	-- a forbidden tooltip (the store's, the secure ones) is never dressed:
-	-- every later look at it would raise
 	local okF, forbidden = pcall(tip.IsForbidden, tip)
-	if not okF or forbidden then
-		return
+	local okT, kind = pcall(tip.GetObjectType, tip)
+	if not okF or forbidden or not okT or kind ~= "GameTooltip" or not tip.NineSlice or tip.IsEmbedded then
+		refused[tip] = true
+		return false
 	end
-	dressed[tip] = true
-	local nine = tip.NineSlice
-	local corner = nine.TopLeftCorner
-	if corner then
-		local others = {}
-		for _, key in ipairs(PIECES) do
-			others[#others + 1] = nine[key]
-		end
-		local rep = Replace(corner, { as = "Tooltip-NineSlice-CornerTopLeft", rect = nine, alsoFade = others })
-		AddSheet(tip, rep)
+	hooked[tip] = true
+	hooksecurefunc(tip, "Show", OnShow)
+	if tip.SetShown then
+		hooksecurefunc(tip, "SetShown", OnShown)
 	end
+	Perf.HookScript(tip, "OnShow", OnShow)
+	Perf.HookScript(tip, "OnHide", OnHidden)
+	Perf.HookScript(tip, "OnSizeChanged", OnSized)
+	Perf.HookScript(tip, "OnTooltipCleared", OnCleared)
 	local bar = tip.StatusBar
-	if bar and bar.GetStatusBarTexture then
-		local layer, sublevel, troughLayer, troughSub = Kit:BracketLayers(bar)
-		local rep = Replace(bar, { as = "TooltipStatusBar", parent = bar, rect = bar, noFade = true,
-			layer = layer, sublevel = sublevel, troughLayer = troughLayer, troughSub = troughSub })
-		if rep then
-			local enable, disable = rep.onEnable, rep.onDisable
-			rep.onEnable = function(...)
-				if enable then
-					enable(...)
-				end
-				InsetBar(bar, rep)
-			end
-			rep.onDisable = function(...)
-				if disable then
-					disable(...)
-				end
-				RestoreBar(bar)
-			end
-			Perf.HookScript(bar, "OnShow", function()
-				if active then
-					InsetBar(bar, rep)
-					rep:Refit()
-				end
-			end)
-			if active then
-				InsetBar(bar, rep)
-			end
-		end
+	if bar and bar.HookScript then
+		Perf.HookScript(bar, "OnValueChanged", OnBarValue)
+		Perf.HookScript(bar, "OnShow", OnBarShown)
+		Perf.HookScript(bar, "OnHide", OnBarShown)
 	end
+	return true
 end
 
-local KNOWN = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2",
-	"EmbeddedItemTooltip", "GameSmallHeaderTooltip", "FriendsTooltip" }
+local KNOWN = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
+	"ItemRefShoppingTooltip2", "GameSmallHeaderTooltip", "GameNoHeaderTooltip" }
 
+local built = false
 local function Build()
-	if skin then
+	if built then
 		return
 	end
-	skin = { reps = {}, followers = {} }
+	built = true
 	for _, name in ipairs(KNOWN) do
 		local tip = _G[name]
 		if tip then
-			SkinTooltip(tip)
-			HookShow(tip)
-			if tip.Tooltip then
-				SkinTooltip(tip.Tooltip)
-				HookShow(tip.Tooltip)
-			end
+			Dressable(tip)
 		end
 	end
-	if type(_G.UnitFrame_UpdateTooltip) == "function" then
-		hooksecurefunc("UnitFrame_UpdateTooltip", UnitTooltipInk)
-		unitHooked = true
-	end
+	-- every other tooltip on the shared template as the game styles it (on each show)
 	if SharedTooltip_SetBackdropStyle then
 		hooksecurefunc("SharedTooltip_SetBackdropStyle", function(tip)
-			if active then
-				SkinTooltip(tip)
+			if active and tip and not hooked[tip] and not refused[tip] and Dressable(tip) then
+				Touch(tip)
 			end
 		end)
 	end
 	-- every tooltip the game fills from its data (items, units, spells ...)
-	-- inked once it is filled (a post-call runs after the game's lines, and
-	-- the game's Show lays it out after it); what the data is kept for the
-	-- gem on its name. A unit's name once more after the Unit type's own
-	-- post-calls (registered after the Tooltip tweak's: its module comes
-	-- first in the TOC)
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and TooltipDataProcessor.AllTypes then
-		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, DataPostCall)
-		local types = Enum and Enum.TooltipDataType
-		if type(types) == "table" and types.Unit ~= nil then
-			TooltipDataProcessor.AddTooltipPostCall(types.Unit, UnitPostCall)
+		TooltipDataProcessor.AddTooltipPostCall(TooltipDataProcessor.AllTypes, function(tip)
+			if active and tip and hooked[tip] then
+				Later(tip)
+			end
+		end)
+	end
+	-- a unit frame's tooltip refilled in place each 0.2 s while hovered
+	if type(_G.UnitFrame_UpdateTooltip) == "function" then
+		hooksecurefunc("UnitFrame_UpdateTooltip", function()
+			if active and views[GameTooltip] then
+				Later(GameTooltip)
+			end
+		end)
+	end
+	-- the look follows the parchment: B on it, C off it
+	MelloUI:On("parchment", Shared("'parchment' on the bus", function(area)
+		if area == "tooltip" and active then
+			for tip in pairs(views) do
+				if Yes(tip:IsVisible()) then
+					Later(tip)
+				end
+			end
 		end
-	end
-	-- the ink's surface: switched with the parchment (Kit:SetParchment
-	-- refreshes the surface named after its area) and with the reskin
-	if QI and QI.Surface and not QI.surfaces.tooltip then
-		QI.Surface("tooltip", { noWalk = true, on = InkOn, onRefresh = InkAll })
-	end
-end
-
-local function RefreshInk()
-	if QI and QI.surfaces and QI.surfaces.tooltip then
-		QI.RefreshSurface("tooltip")
-	end
+	end), M)
 end
 
 local function Activate()
@@ -1219,12 +2014,12 @@ local function Activate()
 	end
 	active = true
 	Build()
-	for _, rep in ipairs(skin.reps) do
-		rep:Enable()
-	end
-	ShowSheets()
 	Kit:Cover("tooltip")
-	RefreshInk()
+	for tip in pairs(views) do
+		if Yes(tip:IsVisible()) then
+			Later(tip)
+		end
+	end
 end
 
 local function Deactivate()
@@ -1232,13 +2027,10 @@ local function Deactivate()
 		return
 	end
 	active = false
-	for _, rep in ipairs(skin.reps) do
-		rep:Disable()
+	for _, v in pairs(views) do
+		Off(v)
 	end
-	-- the sheets are the NineSlice's regions, not the skin's: hidden by hand
-	ShowSheets()
 	Kit:Uncover("tooltip")
-	RefreshInk()
 end
 
 function M:OnEnable(db)
@@ -1251,137 +2043,47 @@ function M:OnDisable()
 end
 
 --------------------------------------------------------------------------------
--- /ttdump [frames|reps|icons|fade]: the GameTooltip's art (hover something, then
--- type it: the tooltip is dumped as last shown). Opens the copy window.
--- icons: the tooltip's own texture regions (the quest objectives' check
--- marks, AddTexture's GameTooltipTextureN, 2026-10-03: "hidden behind the
--- parchment") -- shown, visible, alpha, layer, file, size, place, tint --
--- beside the sheet, the dark panel and the NineSlice they lie on.
+-- /ttdump: the GameTooltip's panel as last laid (hover something, then type it).
+-- Opens the copy window.
 --------------------------------------------------------------------------------
-local function DumpIcons(tip)
-	local function Read(obj, method, ...)
-		local fn = obj and obj[method]
-		if type(fn) ~= "function" then
-			return "-"
-		end
-		local ok, a, b, c, d = pcall(fn, obj, ...)
-		if not ok then
-			return "err"
-		end
-		local out = {}
-		for _, v in ipairs({ a, b, c, d }) do
-			if Secret(v) then
-				out[#out + 1] = "secret"
-			elseif type(v) == "number" then
-				out[#out + 1] = v == math.floor(v) and string.format("%d", v) or string.format("%.2f", v)
-			else
-				out[#out + 1] = tostring(v)
-			end
-		end
-		return table.concat(out, ",")
-	end
-	local function Facts(label, r)
-		if not r then
-			MelloUI:Print("%s: none", label)
-			return
-		end
-		local okP, p, rel, rp, x, y = pcall(r.GetPoint, r, 1)
-		local place = "no point"
-		if okP and p and not Secret(p) and not Secret(x) then
-			local okN, relName = pcall(function() return rel and (rel:GetName() or rel:GetDebugName()) end)
-			place = string.format("%s %s %s %.0f %.0f", tostring(p), tostring(okN and relName or "?"), tostring(rp), x or 0, y or 0)
-		end
-		MelloUI:Print("%s: shown=%s visible=%s alpha=%s eff=%s layer=%s tex=%s atlas=%s size=%s tint=%s | %s", label,
-			Read(r, "IsShown"), Read(r, "IsVisible"), Read(r, "GetAlpha"), Read(r, "GetEffectiveAlpha"), Read(r, "GetDrawLayer"),
-			Read(r, "GetTexture"), Read(r, "GetAtlas"), Read(r, "GetSize"), Read(r, "GetVertexColor"), place)
-	end
-	MelloUI:Print("tooltip %s: strata=%s level=%s shown=%s eff alpha=%s lines=%s; kit %s, parchment %s",
-		Read(tip, "GetName"), Read(tip, "GetFrameStrata"), Read(tip, "GetFrameLevel"), Read(tip, "IsShown"),
-		Read(tip, "GetEffectiveAlpha"), Read(tip, "NumLines"), active and "on" or "off",
-		(Kit.ParchmentOn and Kit:ParchmentOn("tooltip")) and "on" or "off")
-	local nine = tip.NineSlice
-	MelloUI:Print("NineSlice: level=%s shown=%s alpha=%s", Read(nine, "GetFrameLevel"), Read(nine, "IsShown"), Read(nine, "GetAlpha"))
-	-- (0.20.1: the sheet is the parchment nine's frame; its paper, the body, is the region in the tooltip's layers)
-	Facts("sheet", sheets[tip] and (rawget(sheets[tip], "body") or sheets[tip]))
-	Facts("dark panel", dims[tip])
-	-- every texture region of the tooltip itself (the numbered ones by name,
-	-- shown or not, and any other)
-	local n = 0
-	local function Each(...)
-		for i = 1, select("#", ...) do
-			local r = select(i, ...)
-			local okK, kind = pcall(r.GetObjectType, r)
-			if okK and kind == "Texture" then
-				n = n + 1
-				local okN, name = pcall(r.GetName, r)
-				Facts(string.format("%d %s", n, tostring(okN and not Secret(name) and name or "?")), r)
-			end
-		end
-	end
-	Each(tip:GetRegions())
-	MelloUI:Print("%d texture regions on the tooltip", n)
-end
-
 SLASH_MELLOTTDUMP1 = "/ttdump"
 SlashCmdList.MELLOTTDUMP = function(msg)
 	msg = (msg or ""):lower()
 	MelloUI:ClearLog()
-	if msg == "icons" then
-		if GameTooltip then
-			DumpIcons(GameTooltip)
-		else
-			MelloUI:Print("No tooltip.")
-		end
-		MelloUI:ShowLog("ttdump icons")
-		return
-	end
-	-- fade: what the Tooltip module's Fade Delay did this session (ours, or
-	-- the game's own fade where the engine would not let go)
 	if msg == "fade" then
 		local tm = MelloUI:GetModule("Tooltip")
 		MelloUI:Print("%s", tm and tm.FadeReport and tm.FadeReport() or "the Tooltip module has no fade report")
 		MelloUI:ShowLog("ttdump fade")
 		return
 	end
-	-- the ink's hooks as they went in on this client
-	local shows = 0
-	for _ in pairs(showHooked) do
-		shows = shows + 1
+	local n = 0
+	for _ in pairs(hooked) do
+		n = n + 1
 	end
-	MelloUI:Print("ink: Show followed on %d tooltips, unit frame refresh %s", shows, unitHooked and "followed" or "NOT followed")
-	-- the names' gems: made, and what the tooltip's data was
-	for tip, gem in pairs(gems) do
+	MelloUI:Print("Tooltip Kit %s, look %s, %d tooltips followed", active and "on" or "off", LookKey(), n)
+	for tip, v in pairs(views) do
 		local okN, name = pcall(tip.GetName, tip)
-		local note = notes[tip]
-		MelloUI:Print("gem on %s: %s, data %s", tostring(okN and name or "?"), gem:IsShown() and "shown" or "hidden",
-			tostring(note and note.kind))
-	end
-	-- the lines the client hands over secret (a spell's on cooldown in
-	-- combat): counted, never read -- the ink sets its own colour over them
-	local okL, lines = false, nil
-	if GameTooltip then
-		okL, lines = pcall(GameTooltip.NumLines, GameTooltip)
-	end
-	if okL and not Secret(lines) and type(lines) == "number" then
-		local colours, texts = 0, 0
-		for i = 1, lines do
-			local fs = _G["GameTooltipTextLeft" .. i]
-			if fs then
-				local r = fs:GetTextColor()
-				if Secret(r) then
-					colours = colours + 1
-				end
-				if Secret(fs:GetText()) then
-					texts = texts + 1
-				end
-			end
+		local okP, r, b = pcall(tip.GetPadding, tip)
+		MelloUI:Print("%s: %s, panel %s x %s, %s rows%s, padding %s / %s%s", okN and tostring(name) or "?",
+			v.fallback and "the game's own (a part the panel cannot copy)" or (v.panel:IsShown() and "shown" or "hidden"),
+			v.W and string.format("%.1f", v.W) or "-", v.H and string.format("%.1f", v.H) or "-", tostring(v.count or 0),
+			v.unknown and " (a width unread: the game's room)" or "", okP and tostring(r) or "?", okP and tostring(b) or "?",
+			next(faceOf) ~= nil and ", a face not read yet (a new font file: a full restart)" or "")
+		for i = 1, v.count or 0 do
+			local row = v.rows[i]
+			local t = row.left:GetText()
+			MelloUI:Print("   %2d  y %.1f  %s%s  %s", i, row.y or 0, row.kind or "?", row.wrap and (" wrap " .. tostring(row.lines)) or "",
+				Secret(t) and "[secret]" or tostring(t):sub(1, 60))
 		end
-		MelloUI:Print("ink: %d of the tooltip's %d lines read a secret colour, %d a secret text", colours, lines, texts)
 	end
-	if not GameTooltip then
-		MelloUI:Print("No tooltip.")
-	else
-		Kit:DumpWindow(GameTooltip, skin, msg ~= "" and msg or nil)
+	local others = 0
+	for f in pairs(lifted) do
+		others = others + 1
+		local ok, name = pcall(f.GetName, f)
+		MelloUI:Print("lifted over the panel: %s", ok and tostring(name) or "?")
+	end
+	if others == 0 then
+		MelloUI:Print("no other addon's frame on a tooltip so far")
 	end
 	MelloUI:ShowLog("ttdump " .. msg)
 end

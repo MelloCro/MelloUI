@@ -297,7 +297,7 @@ Lang:Add("ruRU", {
 	["Damage meter"] = "Счетчик урона", -- draft
 	["The damage meter and its breakdown window in the painted art."] = "Счётчик урона и окно его разбивки в рисованной графике.", -- draft
 	["Tooltips"] = "Подсказки", -- draft
-	["Tooltips on the stone box with the single rail."] = "Подсказки на каменном поле с одинарной планкой.", -- draft
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "Подсказки в стиле книги: бумага с пергаментом, камень без него.", -- draft
 	["Nameplates"] = "Индикаторы здоровья", -- draft
 	["The nameplates' bars in the painted art."] = "Полосы индикаторов здоровья в рисованной графике.", -- draft
 	["Error Messages"] = "Сообщения об ошибках", -- draft
@@ -1733,7 +1733,6 @@ Lang:Add("ruRU", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "Счетчик урона игры (окно, шапка, полосы записей, окна подробностей) в рисованном наборе в его собственной раскладке.", -- draft
 	-- TooltipPanel
 	["Tooltip Kit"] = "Набор подсказок", -- draft
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "Подсказки в рисованном наборе: каменное поле с одинарной планкой, полоса здоровья юнита в скобе.", -- draft
 	-- NameplatePanel
 	["Nameplate Kit"] = "Набор индикаторов здоровья", -- draft
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "Индикаторы здоровья в рисованном наборе: полоса здоровья в скобе, полоса заклинания на одинарной планке, круг уровня на сфере.", -- draft

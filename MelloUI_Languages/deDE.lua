@@ -297,7 +297,7 @@ Lang:Add("deDE", {
 	["Damage meter"] = "Schadensanzeige",
 	["The damage meter and its breakdown window in the painted art."] = "Der Schadensmesser und sein Aufschlüsselungsfenster in der gemalten Grafik.",
 	["Tooltips"] = "Tooltips",
-	["Tooltips on the stone box with the single rail."] = "Tooltips auf dem Steinkasten mit der einfachen Leiste.",
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "Tooltips im Look des Buchs: Papier mit dem Pergament, Stein ohne.", -- draft
 	["Nameplates"] = "Namensplaketten",
 	["The nameplates' bars in the painted art."] = "Die Leisten der Namensplaketten in der gemalten Grafik.",
 	["Error Messages"] = "Fehlermeldungen",
@@ -1739,7 +1739,6 @@ Lang:Add("deDE", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "Die Schadensanzeige des Spiels (Fenster, Kopf, Eintragsbalken, Aufschlüsselungsfenster) im gemalten Kit, in ihrem eigenen Layout.",
 	-- TooltipPanel
 	["Tooltip Kit"] = "Tooltip-Kit",
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "Tooltips im gemalten Kit: der Steinkasten mit der einfachen Leiste, der Gesundheitsbalken der Einheit in der Klammer.",
 	-- NameplatePanel
 	["Nameplate Kit"] = "Namensplaketten-Kit",
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "Namensplaketten im gemalten Kit: der Gesundheitsbalken in der Klammer, der Zauberbalken auf der einfachen Leiste, der Stufenkreis auf der Kugel.",

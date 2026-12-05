@@ -297,7 +297,7 @@ Lang:Add("zhCN", {
 	["Damage meter"] = "伤害统计", -- draft
 	["The damage meter and its breakdown window in the painted art."] = "伤害统计及其明细窗口使用手绘美术。", -- draft
 	["Tooltips"] = "鼠标提示", -- draft
-	["Tooltips on the stone box with the single rail."] = "鼠标提示使用带单石条的石框。", -- draft
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "书本外观的鼠标提示：开启羊皮纸时为纸张，关闭时为石面。", -- draft
 	["Nameplates"] = "姓名板", -- draft
 	["The nameplates' bars in the painted art."] = "姓名板的条使用手绘美术。", -- draft
 	["Error Messages"] = "错误信息", -- draft
@@ -1733,7 +1733,6 @@ Lang:Add("zhCN", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "游戏的伤害统计（窗口、标题、条目条、明细窗口）在它自己的布局上穿上手绘套件。", -- draft
 	-- TooltipPanel
 	["Tooltip Kit"] = "鼠标提示套件", -- draft
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "鼠标提示穿上手绘套件：带单石条的石框，支架中的单位生命条。", -- draft
 	-- NameplatePanel
 	["Nameplate Kit"] = "姓名板套件", -- draft
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "姓名板穿上手绘套件：支架中的生命条，单石条上的施法条，宝珠上的等级圆圈。", -- draft

@@ -43,7 +43,7 @@ from features import feature_files  # noqa: E402  (0.19.9: the feature addons' f
 # KitShade at 0). Lower one when the script says so; never
 # raise one to make a copy pass.
 CEILINGS = {
-    "replace-fn": 50,
+    "replace-fn": 49,
     "follow-fn": 15,
     "later-pending": 0,
     "portrait-759": 5,

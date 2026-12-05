@@ -89,6 +89,8 @@ Modules\TrackerPanel.lua
 Modules\SocialPanel.lua
 Modules\ChatPanel.lua
 Modules\DamageMeterPanel.lua
+# (2.1.116) the book tooltip: its numbers (Tools/make_book_tooltip.py), then what lays them
+Media\TooltipBook.lua
 Modules\TooltipPanel.lua
 Modules\NameplatePanel.lua
 Modules\WidgetPanel.lua

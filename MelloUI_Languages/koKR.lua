@@ -297,7 +297,7 @@ Lang:Add("koKR", {
 	["Damage meter"] = "피해량 측정기", -- draft
 	["The damage meter and its breakdown window in the painted art."] = "피해 측정기와 상세 창을 그림 아트로.", -- draft
 	["Tooltips"] = "툴팁", -- draft
-	["Tooltips on the stone box with the single rail."] = "단일 레일이 있는 돌 상자 위의 툴팁.", -- draft
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "책 모양의 툴팁: 양피지를 켜면 종이, 끄면 돌.", -- draft
 	["Nameplates"] = "이름표", -- draft
 	["The nameplates' bars in the painted art."] = "이름표의 바를 그림 아트로.", -- draft
 	["Error Messages"] = "오류 메시지", -- draft
@@ -1733,7 +1733,6 @@ Lang:Add("koKR", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "자체 배치 그대로 페인팅 키트를 입힌 게임의 피해량 측정기(창, 머리글, 항목 막대, 상세 창).", -- draft
 	-- TooltipPanel
 	["Tooltip Kit"] = "툴팁 키트", -- draft
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "페인팅 키트를 입힌 툴팁: 단일 레일의 돌 상자, 받침 안의 개체 생명력 막대.", -- draft
 	-- NameplatePanel
 	["Nameplate Kit"] = "이름표 키트", -- draft
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "페인팅 키트를 입힌 이름표: 받침 안의 생명력 막대, 단일 레일 위의 시전바, 구슬 위의 레벨 원.", -- draft

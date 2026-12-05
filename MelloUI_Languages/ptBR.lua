@@ -297,7 +297,7 @@ Lang:Add("ptBR", {
 	["Damage meter"] = "Medidor de dano", -- draft
 	["The damage meter and its breakdown window in the painted art."] = "O medidor de dano e sua janela de detalhes com a arte pintada.", -- draft
 	["Tooltips"] = "Dicas de interface", -- draft
-	["Tooltips on the stone box with the single rail."] = "As dicas sobre a caixa de pedra com o trilho simples.", -- draft
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "Dicas com a aparência do livro: papel com o pergaminho, pedra sem ele.", -- draft
 	["Nameplates"] = "Placas", -- draft
 	["The nameplates' bars in the painted art."] = "As barras das placas de identificação com a arte pintada.", -- draft
 	["Error Messages"] = "Mensagens de erro", -- draft
@@ -1733,7 +1733,6 @@ Lang:Add("ptBR", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "O medidor de dano do jogo (janela, cabeçalho, barras de entrada, janelas de detalhes) vestido com o kit pintado no layout dele.", -- draft
 	-- TooltipPanel
 	["Tooltip Kit"] = "Kit das dicas", -- draft
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "Dicas vestidas com o kit pintado: a caixa de pedra com o trilho simples, a barra de vida da unidade no suporte.", -- draft
 	-- NameplatePanel
 	["Nameplate Kit"] = "Kit das placas de identificação", -- draft
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "Placas de identificação vestidas com o kit pintado: a barra de vida no suporte, a barra de lançamento no trilho simples, o círculo de nível no orbe.", -- draft

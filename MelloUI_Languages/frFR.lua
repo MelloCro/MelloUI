@@ -309,7 +309,7 @@ Lang:Add("frFR", {
 	["Damage meter"] = "Compteur de dégâts",
 	["The damage meter and its breakdown window in the painted art."] = "Le compteur de dégâts et sa fenêtre de détail dans les graphismes peints.",
 	["Tooltips"] = "Encadrés d'aide",
-	["Tooltips on the stone box with the single rail."] = "Les encadrés d'aide sur la boîte de pierre avec le rail simple.",
+	["Tooltips in the book's look: paper with the parchment, stone without."] = "Les encadrés d'aide à l'allure du livre : papier avec le parchemin, pierre sans.", -- draft
 	["Nameplates"] = "Barres d'info",
 	["The nameplates' bars in the painted art."] = "Les barres des barres d'info dans les graphismes peints.",
 	["Error Messages"] = "Messages d'erreur",
@@ -1820,7 +1820,6 @@ Lang:Add("frFR", {
 	["The game's damage meter (window, header, entry bars, breakdown windows) dressed in the painted kit on its own layout."] = "Le compteur de dégâts du jeu (fenêtre, en-tête, barres d'entrée, fenêtres de détail) dans l'habillage graphique de MelloUI sur sa propre disposition.",
 	-- TooltipPanel
 	["Tooltip Kit"] = "Interface des encadrés d'aide",
-	["Tooltips dressed in the painted kit: the stone box with the single rail, the unit health bar in the bracket."] = "Les encadrés d'aide dans l'habillage graphique de MelloUI : la boîte de pierre avec le rail simple, la barre de vie d'unité dans le support.",
 	-- NameplatePanel
 	["Nameplate Kit"] = "Interface des barres d'info",
 	["Nameplates dressed in the painted kit: the health bar in the bracket, the cast bar on the single rail, the level circle on the orb."] = "Les barres d'info dans l'habillage graphique de MelloUI : la barre de vie dans le support, la barre d'incantation sur le rail simple, le cercle de niveau sur l'orbe.",
