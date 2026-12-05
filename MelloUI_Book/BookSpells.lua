@@ -1401,6 +1401,9 @@ local function PickUp(it)
 	end
 end
 
+-- (the Professions page's spell buttons: the same modified clicks)
+Page.Shared.Modifiers, Page.Shared.Linked, Page.Shared.PickUp = Modifiers, Linked, PickUp
+
 local function Slot_PostClick(self)
 	local it = self.slot and self.slot.item
 	if not it then
@@ -1688,68 +1691,73 @@ end
 -- the banner: the title, the options' cogwheel and its tray (the book's painted checkboxes in it), the search
 --------------------------------------------------------------------------------
 
--- a row under the pointer: lit; while searching its tooltip says why it is shut (the game's menu: its line)
-local function Option_OnEnter(self)
+-- (2.1.116; the Professions page's filter came: the cogwheel and its tray made one of the book's, shared through
+-- Page.Shared.Tray -- CLAUDE.md rule 5) a cogwheel and the gear flyout's tray it opens, a row each: the book's
+-- painted checkbox and its label, or a plain line that does something (kind "do"), the lit band under the pointer.
+--   spec = { cog = { x, y }                 the cogwheel's middle (picture px)
+--            at() -> x0, y0, x1[, cols]     the tray's left, top and right (picture px), its columns (1 by default)
+--            rows() -> { row, ... }         row = { label, kind = "check" | "do", ticked, dim (faded: its click
+--                                           does nothing), tip (the tooltip's line: red while dim), click(row) ->
+--                                           false when nothing was done (no sound) } }
+--   -> T = { cog, frame, Draw(), Open(on), First() (the pad's first row), PadPress(c), PadStep(), PadFocus(c) }
+-- Escape and a press anywhere else shut it (MelloUI's one keyboard frame lent while it is open, never in a fight);
+-- the pad's B shuts it first (Book.Pad.Steps). Made with its page (the rows as many as the most asked).
+
+-- a row's place, its top at y: the box at its column's left, the label after it to the column's right, the lit band
+-- across the column
+local function PlaceRow(b, x, x1, y)
+	Book.Rect(b, x + L.ROW_X, y, x1 - L.ROW_X, y + L.BOX)
+	local bx = x + L.ROW_X
+	local a = L.BOX_ART
+	Book.Rect(b.box, bx + a[1], y + a[2], bx + a[1] + a[3], y + a[2] + a[4])
+	local cx, cy = bx + L.BOX / 2, y + L.BOX / 2
+	Book.Rect(b.tick, cx - 14, cy - 13.5, cx + 14, cy + 11.5)
+	Book.Rect(b.label, bx + L.LABEL_GAP, y, x1 - L.ROW_X, y + L.BOX)
+	Book.Rect(b.band, x + L.ROW_BAND, y - (L.ROW_H - L.BOX) / 2, x1 - L.ROW_BAND, y + L.BOX + (L.ROW_H - L.BOX) / 2)
+	b.width = x1 - L.ROW_X - bx - L.LABEL_GAP
+end
+
+local function TrayRow_OnEnter(self)
 	self.band:Show()
-	if searching then
+	local r = self.row
+	if r and r.tip then
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetText(self.opt.label or "")
-		Book.TipLine(self.opt.off, "RED_FONT_COLOR")
+		GameTooltip:SetText(r.label or "")
+		Book.TipLine(r.tip, r.dim and "RED_FONT_COLOR" or "NORMAL_FONT_COLOR")
 		GameTooltip:Show()
 	end
 end
 
-local function Option_OnLeave(self)
+local function TrayRow_OnLeave(self)
 	self.band:Hide()
 	GameTooltip_Hide()
 end
 
--- an option's tick (Use Flyouts: its CVar turned round)
-local function Ticked(opt)
-	local on = CVarOn(opt.cvar)
-	if opt.invert then
-		return not on
-	end
-	return on
-end
-
-local function Option_OnClick(self)
-	if searching or InCombatLockdown() then
-		if InCombatLockdown() then
-			MelloUI:Announce(Tr("After the fight"))
-		end
+local function TrayRow_OnClick(self)
+	local r, T = self.row, self.tray
+	if not r or r.dim then
 		return
 	end
-	local on = not Ticked(self.opt)
-	local value = on
-	if self.opt.invert then
-		value = not on
+	local was = r.ticked
+	if r.click(r) == false then
+		return
 	end
-	pcall(SetCVar, self.opt.cvar, value and "1" or "0")
-	MelloUI:PlayUISound(on and "check_on" or "check_off")
-	-- (the game's menu closes after a pick with the Gamepad UI, stays open with the mouse)
-	if GamepadUI() then
-		P.tray:Hide()
+	if r.kind == "do" then
+		MelloUI:PlayUISound("click")
+	else
+		MelloUI:PlayUISound(was and "check_off" or "check_on")
+		-- (the game's menu closes after a pick with the Gamepad UI, stays open with the mouse)
+		if GamepadUI() then
+			T.frame:Hide()
+		end
 	end
-	Page.Update()
+	if T.frame:IsShown() then
+		T.Draw()
+	end
 end
 
--- an option's row in the tray, its top at y: the box at the tray's left, the label after it to the tray's right, the
--- lit band across the tray
-local function PlaceOption(b, y)
-	local r = L.TRAY
-	local x, x1 = r[1] + L.ROW_X, r[3] - L.ROW_X
-	Book.Rect(b, x, y, x1, y + L.BOX)
-	local a = L.BOX_ART
-	Book.Rect(b.box, x + a[1], y + a[2], x + a[1] + a[3], y + a[2] + a[4])
-	local cx, cy = x + L.BOX / 2, y + L.BOX / 2
-	Book.Rect(b.tick, cx - 14, cy - 13.5, cx + 14, cy + 11.5)
-	Book.Rect(b.label, x + L.LABEL_GAP, y, x1, y + L.BOX)
-	Book.Rect(b.band, r[1] + L.ROW_BAND, y - (L.ROW_H - L.BOX) / 2, r[3] - L.ROW_BAND, y + L.BOX + (L.ROW_H - L.BOX) / 2)
-	b.width = x1 - x - L.LABEL_GAP
-end
-
-local function MakeOption(tray)
+local function MakeRow(T)
+	local tray = T.frame
 	local b = CreateFrame("Button", nil, tray)
 	b:SetFrameLevel(tray:GetFrameLevel() + 2)
 	b.band = Book.Piece(b, "band", "BACKGROUND")
@@ -1763,140 +1771,241 @@ local function MakeOption(tray)
 	b.label:SetJustifyH("LEFT")
 	b.label:SetJustifyV("MIDDLE")
 	b.label:SetWordWrap(false)
-	Perf.SetScript(b, "OnClick", Option_OnClick)
-	Perf.SetScript(b, "OnEnter", Option_OnEnter)
-	Perf.SetScript(b, "OnLeave", Option_OnLeave)
+	b.tray = T
+	Perf.SetScript(b, "OnClick", TrayRow_OnClick)
+	Perf.SetScript(b, "OnEnter", TrayRow_OnEnter)
+	Perf.SetScript(b, "OnLeave", TrayRow_OnLeave)
 	return b
 end
 
--- the tray sized to the options the game offers (two with the Gamepad UI), a row each; faded while searching
-local function DrawOptions()
-	local list = D.Options()
-	local r = L.TRAY
-	Book.Rect(P.tray, r[1], r[2], r[3], r[2] + 2 * L.TRAY_PAD + (#list - 1) * L.ROW_H + L.BOX)
-	for i, b in ipairs(P.options) do
-		local opt = list[i]
-		b:SetShown(opt ~= nil)
-		if opt then
-			b.opt = opt
-			PlaceOption(b, r[2] + L.TRAY_PAD + (i - 1) * L.ROW_H)
-			b.label:SetText(opt.label)
-			Book.Fit(b.label, U(b.width))
-			b.tick:SetShown(Ticked(opt))
-			local a = searching and L.DIM_A or 1
-			b.box:SetAlpha(a)
-			b.tick:SetAlpha(a)
-			b.label:SetAlpha(a)
+local function NewTray(holder, spec)
+	local T = { buttons = {} }
+	local tray, cog
+
+	-- the cogwheel: at rest, lit under the pointer and while its tray is open, pressed while held
+	local function CogLook()
+		Art(cog.face, cog.held and "cog_down" or (cog.over or tray:IsShown()) and "cog_lit" or "cog")
+	end
+
+	-- the tray sized to its rows, a row each down its columns
+	function T.Draw()
+		local list = spec.rows()
+		local x0, y0, x1, cols = spec.at()
+		cols = max(1, cols or 1)
+		local per = max(1, math.ceil(#list / cols))
+		local cw = (x1 - x0) / cols
+		Book.Rect(tray, x0, y0, x1, y0 + 2 * L.TRAY_PAD + (per - 1) * L.ROW_H + L.BOX)
+		for i = #T.buttons + 1, #list do
+			T.buttons[i] = MakeRow(T)
+		end
+		for i, b in ipairs(T.buttons) do
+			local r = list[i]
+			b:SetShown(r ~= nil)
+			b.row = r
+			if r then
+				local col, k = floor((i - 1) / per), (i - 1) % per
+				PlaceRow(b, x0 + col * cw, x0 + (col + 1) * cw, y0 + L.TRAY_PAD + k * L.ROW_H)
+				b.label:SetText(r.label)
+				Book.Fit(b.label, U(b.width))
+				local check = r.kind ~= "do"
+				b.box:SetShown(check)
+				b.tick:SetShown(check and r.ticked and true or false)
+				local a = r.dim and L.DIM_A or 1
+				b.box:SetAlpha(a)
+				b.tick:SetAlpha(a)
+				b.label:SetAlpha(a)
+			end
 		end
 	end
-end
 
--- the cogwheel: at rest, lit under the pointer and while its tray is open, pressed while held
-local function CogLook()
-	local c = P.cog
-	local open = P.tray:IsShown()
-	Art(c.face, c.held and "cog_down" or (c.over or open) and "cog_lit" or "cog")
-end
+	-- Escape while the tray is open: the tray shut, the key kept from the game (the book stays)
+	local function Key(key)
+		if key == "ESCAPE" and tray:IsShown() then
+			tray:Hide()
+			MelloUI:PlayUISound("menu_close")
+			return true
+		end
+		return false
+	end
 
--- Escape while the tray is open: the tray shut, the key kept from the game (the book stays); MelloUI's one keyboard
--- frame lent while it is open (MelloUI:LendKeyboard: never in a fight, where Escape closes the book and the tray
--- with it)
-local function Tray_Key(key)
-	if key == "ESCAPE" and P.tray:IsShown() then
-		P.tray:Hide()
-		MelloUI:PlayUISound("menu_close")
+	local function Tray_OnShow(self)
+		pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
+		if MelloUI.LendKeyboard then
+			MelloUI:LendKeyboard(Key, { polite = true })
+		end
+		CogLook()
+		if Book.Pad and Book.Pad.Steps then
+			Book.Pad.Steps(true)   -- (the pad's B shuts the tray now)
+		end
+	end
+
+	local function Tray_OnHide(self)
+		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+		if MelloUI.TakeBackKeyboard then
+			MelloUI:TakeBackKeyboard(Key)
+		end
+		for _, b in ipairs(T.buttons) do
+			b.band:Hide()
+		end
+		CogLook()
+		if Book.Pad and Book.Pad.Steps then
+			Book.Pad.Steps(false, cog)   -- (the pad: B the book's again, the focus back on the cog)
+		end
+	end
+
+	-- a press anywhere but the tray and the cog shuts it (the cog's own click toggles it)
+	local function Tray_OnEvent(self, event)
+		if event == "GLOBAL_MOUSE_DOWN" and not (self:IsMouseOver() or cog:IsMouseOver()) then
+			self:Hide()
+		end
+	end
+
+	function T.Open(on)
+		if on then
+			T.Draw()
+		end
+		tray:SetShown(on)
+		MelloUI:PlayUISound(on and "menu_open" or "menu_close")
+	end
+
+	local function Cog_OnClick()
+		T.Open(not tray:IsShown())
+	end
+
+	local function Cog_OnEnter(self)
+		self.over = true
+		CogLook()
+		if self.tipTitle then
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(self.tipTitle)
+			GameTooltip:Show()
+		end
+	end
+
+	local function Cog_OnLeave(self)
+		self.over = nil
+		CogLook()
+		GameTooltip_Hide()
+	end
+
+	local function Cog_OnMouseDown(self)
+		self.held = true
+		CogLook()
+	end
+
+	local function Cog_OnMouseUp(self)
+		self.held = nil
+		CogLook()
+	end
+
+	-- (the gear flyout's tray, over the page's own parts: the dialog strata, as the spell flyout's; shut with the
+	-- page, as the book closes or turns away)
+	tray = CreateFrame("Frame", nil, holder)
+	tray:SetFrameStrata("DIALOG")
+	tray:EnableMouse(true)
+	tray:Hide()
+	Book.Flyout.Nine(tray, L.FLY_K)
+	Perf.SetScript(tray, "OnShow", Tray_OnShow)
+	Perf.SetScript(tray, "OnHide", Tray_OnHide)
+	Perf.SetScript(tray, "OnEvent", Tray_OnEvent)
+	cog = CreateFrame("Button", nil, holder)
+	cog:SetFrameLevel(holder:GetFrameLevel() + 20)
+	local x, y, r, h = spec.cog[1], spec.cog[2], L.COG_R, L.COG_CELL / 2
+	Book.Rect(cog, x - r, y - r, x + r, y + r)
+	cog.face = Texture(cog, "ARTWORK")
+	Book.Rect(cog.face, x - h, y - h, x + h, y + h)
+	Art(cog.face, "cog")
+	cog.tipTitle = spec.tip
+	Perf.SetScript(cog, "OnClick", Cog_OnClick)
+	Perf.SetScript(cog, "OnEnter", Cog_OnEnter)
+	Perf.SetScript(cog, "OnLeave", Cog_OnLeave)
+	Perf.SetScript(cog, "OnMouseDown", Cog_OnMouseDown)
+	Perf.SetScript(cog, "OnMouseUp", Cog_OnMouseUp)
+	T.frame, T.cog = tray, cog
+
+	-- the pad (BookPad.lua asks the page, the page its tray): A on the cog opens it, the focus on its first row (the
+	-- game's settings menu with a pad); B shuts it first; the focus off it (onto anything but the cog) shuts it
+	function T.First()
+		local b = T.buttons[1]
+		return b and b:IsVisible() and b or nil
+	end
+
+	function T.PadPress(c)
+		if c ~= cog then
+			return false
+		end
+		Cog_OnClick()
+		local g = PadCore()
+		if tray:IsShown() and g and g.Refocus then
+			g.Refocus(T.First)
+		end
 		return true
 	end
-	return false
-end
 
-local function Tray_OnShow(self)
-	pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
-	if MelloUI.LendKeyboard then
-		MelloUI:LendKeyboard(Tray_Key, { polite = true })
+	local function Shut()
+		tray:Hide()
+		MelloUI:PlayUISound("menu_close")
 	end
-	CogLook()
-	if Book.Pad and Book.Pad.Steps then
-		Book.Pad.Steps(true)   -- (the pad's B shuts the tray now)
+
+	function T.PadStep()
+		return tray:IsShown() and Shut or nil
 	end
-end
 
-local function Tray_OnHide(self)
-	pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
-	if MelloUI.TakeBackKeyboard then
-		MelloUI:TakeBackKeyboard(Tray_Key)
+	function T.PadFocus(c)
+		if tray:IsShown() and c ~= cog and not (c and c:GetParent() == tray) then
+			tray:Hide()
+		end
 	end
-	for _, b in ipairs(P.options) do
-		b.band:Hide()
+
+	return T
+end
+
+-- the Spellbook's options: the game's own, each a CVar (Use Flyouts' tick its CVar turned round); faded while
+-- searching, its tooltip then says why
+local function Ticked(opt)
+	local on = CVarOn(opt.cvar)
+	if opt.invert then
+		return not on
 	end
-	CogLook()
-	if Book.Pad and Book.Pad.Steps then
-		Book.Pad.Steps(false, P.cog)   -- (the pad: B the book's again, the focus back on the cog)
+	return on
+end
+
+local function Option_Click(r)
+	if InCombatLockdown() then
+		MelloUI:Announce(Tr("After the fight"))
+		return false
 	end
-end
-
--- a press anywhere but the tray and the cog shuts it (the cog's own click toggles it)
-local function Tray_OnEvent(self, event)
-	if event == "GLOBAL_MOUSE_DOWN" and not (self:IsMouseOver() or P.cog:IsMouseOver()) then
-		self:Hide()
+	local opt = r.opt
+	local value = not r.ticked
+	if opt.invert then
+		value = not value
 	end
+	pcall(SetCVar, opt.cvar, value and "1" or "0")
+	Page.Update()
 end
 
--- (the gear flyout's tray, over the right page's spell buttons: the dialog strata, as the spell flyout's; shut with
--- the page, as the book closes or turns away)
-local function MakeTray(holder)
-	local t = CreateFrame("Frame", nil, holder)
-	t:SetFrameStrata("DIALOG")
-	t:EnableMouse(true)
-	t:Hide()
-	Book.Flyout.Nine(t, L.FLY_K)
-	Perf.SetScript(t, "OnShow", Tray_OnShow)
-	Perf.SetScript(t, "OnHide", Tray_OnHide)
-	Perf.SetScript(t, "OnEvent", Tray_OnEvent)
-	return t
+local optionRows = {}
+local function OptionRows()
+	local list = D.Options()
+	for i, opt in ipairs(list) do
+		local r = optionRows[i] or {}
+		optionRows[i] = r
+		r.opt, r.label, r.kind, r.click = opt, opt.label, "check", Option_Click
+		r.ticked = Ticked(opt)
+		r.dim = searching ~= nil
+		r.tip = searching and opt.off or nil
+	end
+	for i = #list + 1, #optionRows do
+		optionRows[i] = nil
+	end
+	return optionRows
 end
 
-local function Cog_OnClick()
-	local open = not P.tray:IsShown()
-	P.tray:SetShown(open)
-	MelloUI:PlayUISound(open and "menu_open" or "menu_close")
+local function TrayAt()
+	return L.TRAY[1], L.TRAY[2], L.TRAY[3], 1
 end
 
-local function Cog_OnEnter(self)
-	self.over = true
-	CogLook()
-end
-
-local function Cog_OnLeave(self)
-	self.over = nil
-	CogLook()
-end
-
-local function Cog_OnMouseDown(self)
-	self.held = true
-	CogLook()
-end
-
-local function Cog_OnMouseUp(self)
-	self.held = nil
-	CogLook()
-end
-
-local function MakeCog(holder)
-	local c = CreateFrame("Button", nil, holder)
-	c:SetFrameLevel(holder:GetFrameLevel() + 20)
-	local x, y, r, h = L.COG[1], L.COG[2], L.COG_R, L.COG_CELL / 2
-	Book.Rect(c, x - r, y - r, x + r, y + r)
-	c.face = Texture(c, "ARTWORK")
-	Book.Rect(c.face, x - h, y - h, x + h, y + h)
-	Art(c.face, "cog")
-	Perf.SetScript(c, "OnClick", Cog_OnClick)
-	Perf.SetScript(c, "OnEnter", Cog_OnEnter)
-	Perf.SetScript(c, "OnLeave", Cog_OnLeave)
-	Perf.SetScript(c, "OnMouseDown", Cog_OnMouseDown)
-	Perf.SetScript(c, "OnMouseUp", Cog_OnMouseUp)
-	return c
-end
+Page.Shared.Tray = NewTray   -- (the Professions page's filter)
 
 -- the search: the typed text runs the game's full search as it changes (its preview list comes later), its results on
 -- the right page; empty, the picked line back; in a fight it waits for the fight's end
@@ -2073,38 +2182,19 @@ function Page.PadEdge(c, dir)
 	return true
 end
 
--- A on the cog: its tray, the focus on its first option (the game's settings menu with a pad)
-local function FirstOption()
-	local b = P.options[1]
-	return b and b:IsVisible() and b or nil
-end
-
+-- A on the cog: its tray, the focus on its first option (the game's settings menu with a pad); B shuts the open tray
+-- first; the focus off it shuts it (the shared tray's own: NewTray)
 function Page.PadPress(c)
-	if c ~= P.cog then
-		return false
-	end
-	Cog_OnClick()
-	local g = PadCore()
-	if P.tray:IsShown() and g and g.Refocus then
-		g.Refocus(FirstOption)
-	end
-	return true
+	return P.optionsTray ~= nil and P.optionsTray.PadPress(c)
 end
 
-local function ShutTray()
-	P.tray:Hide()
-	MelloUI:PlayUISound("menu_close")
-end
-
--- the open tray: B shuts it first
 function Page.PadStep()
-	return P.tray and P.tray:IsShown() and ShutTray or nil
+	return P.optionsTray and P.optionsTray.PadStep() or nil
 end
 
--- the focus off the open tray (onto anything but the cog) shuts it, as the game's menu
 function Page.PadFocus(c)
-	if P.tray and P.tray:IsShown() and c ~= P.cog and not (c and c:GetParent() == P.tray) then
-		P.tray:Hide()
+	if P.optionsTray then
+		P.optionsTray.PadFocus(c)
 	end
 end
 
@@ -2326,11 +2416,9 @@ function Page.Build(holder)
 		TurnCover(r, [[ self:GetFrameRef("driver"):RunAttribute("ribbon", self:GetAttribute("chapter")) ]],
 			{ chapter = i, melloside = 2 })
 	end
-	P.tray = MakeTray(holder)
-	for i = 1, L.OPTIONS do
-		P.options[i] = MakeOption(P.tray)
-	end
-	P.cog = MakeCog(holder)
+	-- (the shared tray; its rows the parts' options, as before)
+	P.optionsTray = NewTray(holder, { cog = L.COG, at = TrayAt, rows = OptionRows })
+	P.options, P.tray, P.cog = P.optionsTray.buttons, P.optionsTray.frame, P.optionsTray.cog
 	P.title = Book.Text(holder, "GameFontNormalLarge", "title")
 	Book.Rect(P.title, L.TITLE[1], L.TITLE[2], L.TITLE[3], L.TITLE[4])
 	P.title:SetJustifyH("CENTER")
@@ -2374,7 +2462,7 @@ function Page.Update(_, c)
 	if not Push() then
 		DrawPages()
 	end
-	DrawOptions()
+	P.optionsTray.Draw()
 end
 
 Page.EVENTS = { "SPELLS_CHANGED", "LEARNED_SPELL_IN_SKILL_LINE", "SPELL_UPDATE_COOLDOWN", "PET_BAR_UPDATE",

@@ -65,9 +65,11 @@ Book.TOGGLES.spellbook = "MelloUIBookSpellbook"
 Book.TOGGLES["spellbook:pet"] = "MelloUIBookPetbook"
 -- (2.1.116, the Talents window: its key, BookTalents.lua)
 Book.TOGGLES.talents = "MelloUIBookTalents"
+-- (2.1.116, the Professions window: its key, BookProfessions.lua)
+Book.TOGGLES.professions = "MelloUIBookProfessions"
 -- the book's windows: a bookmark each along the top, its own ribbons down the side (its pages: page.window, the
 -- Character window's by default), the page it opens on first
-Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents" }
+Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents", professions = "professions" }
 Book.last = {}   -- [window] = the page of it last shown (a bookmark turns back to it)
 
 local function Tr(s)
@@ -819,6 +821,14 @@ function Book.SetPage(key)
 	end
 end
 
+-- (2.1.116) the shown page's painting laid again: a page whose view changes its picture (the Professions window's
+-- Overview and recipes: page.art set first)
+function Book.Repaint()
+	if Book.frame and Book.page then
+		Book.shell:SetPainting(Painting(Book.page.art))
+	end
+end
+
 function Book.Build(key)
 	if Book.frame then
 		return Book.frame
@@ -895,7 +905,8 @@ local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLECURRENCY", "CLICK " .. Book.TOGGLES.currency .. ":LeftButton" }, { "MELLOUI_BOOK_CHARACTER", Book.TOGGLE },
 	{ "TOGGLESPELLBOOK", "CLICK " .. Book.TOGGLES.spellbook .. ":LeftButton" },
 	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" },
-	{ "TOGGLETALENTS", "CLICK " .. Book.TOGGLES.talents .. ":LeftButton" } })
+	{ "TOGGLETALENTS", "CLICK " .. Book.TOGGLES.talents .. ":LeftButton" },
+	{ "TOGGLEPROFESSIONBOOK", "CLICK " .. Book.TOGGLES.professions .. ":LeftButton" } })
 Book.keys = keys
 local cover
 
@@ -1007,6 +1018,21 @@ local function TalentCoverTip(self)
 end
 local talentCover
 
+-- (2.1.116) the Professions micro button: the book's Professions window (its Overview, or the open profession's
+-- recipes); while the game's rule shuts the window the click does nothing, as the game's disabled button
+local function ProfessionMicroClick()
+	local page = Book.Pages.professions
+	if page and page.KeyDead and page.KeyDead() then
+		return
+	end
+	Book.Toggle("professions")
+end
+
+local function ProfessionCoverTip(self)
+	MicroTip(self, Name("PROFESSIONS_BUTTON", "Professions"), "TOGGLEPROFESSIONBOOK")
+end
+local professionCover
+
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
 	local on = Book.Active()
@@ -1040,6 +1066,15 @@ function Book.Follow()
 	end
 	if talentCover then
 		talentCover:SetShown(on)
+	end
+	local professionButton = rawget(_G, "ProfessionMicroButton")
+	if on and professionButton and Book.Pages.professions and not professionCover then
+		professionCover = MelloUI.Keys.Cover(professionButton, { onClick = ProfessionMicroClick,
+			onEnter = ProfessionCoverTip })
+		Book.Fight.Micro(professionCover, ProfessionCoverTip, "professions")
+	end
+	if professionCover then
+		professionCover:SetShown(on)
 	end
 	if not on then
 		Book.Hide()

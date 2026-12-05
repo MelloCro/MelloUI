@@ -185,7 +185,7 @@ local CHANGELOG = {
 		"Character book: right-click a trinket in it to use it, in a fight too; click a piece to enchant it.",
 		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
 		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
-		"New (Oldschool): the Spellbook is a book (General spells left, the line you pick right, casting in a fight), and so are Talents: your trees summed up left, the one you pick right.",
+		"New (Oldschool): the Spellbook, Talents and Professions are books too: General spells left and your line right, your talent trees summed up, each profession's recipes beside a workbench.",
 		"New (Oldschool): tooltips match the books: paper with the Parchment background, stone without, in the books' font and ink with room between the lines.",
 		"New (Oldschool): your bag window matches the books, brass rims on every slot, and the minimap is square in a chart frame with the Services buttons on a rail under it.",
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",

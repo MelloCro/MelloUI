@@ -16,13 +16,16 @@
 --     data          the rows, the page's table (L.data): { index, name, kind = "group" | "sub" | another (a line),
 --                   depth = 1 .. 3, collapsed, bar = { frac, colour, text, hoverText } or nil, pick (a click picks
 --                   it), folds (a click on the row folds it), lit (lit under the pointer though never picked), war
---                   (the at-war band), inkEnd (where its name ends, picture px from the row's left) }
+--                   (the at-war band), inkEnd (where its name ends, picture px from the row's left), inkX
+--                   (where it starts, px from its indent: 6 by default; the Professions page's mark before it) }
 --     Selected()    -> the game's picked line's index
 --     Pick(d, row)  a row that picks was clicked (the page picks it in the game; row: its button, for a tooltip)
 --     Fold(d)       a fold asked by the row or its button (the page calls the game's expand / collapse, then updates)
 --     Extras(r), DrawExtras(r, d, sel, over)   (optional) a page's own parts on a row (on r.content), drawn with it
 --     OnDraw()      (optional) after the rows: the page's details
 --     Leave(row)    (optional) the pointer left a row (the Currency page's tooltip)
+--     Tip(row)      (optional) the pointer (or the pad's focus) on a row with an entry: its own tooltip (the
+--                   Professions page's recipes), in place of tips' cut name
 --     nudge         (optional) a pressed row's name and bar 1 px right and down (the game's Skills rows)
 --     box           (optional) where it lies when not on the left page: { x, y, w, rows, groove = { x0, y0, x1, y1 } }
 --                   in picture px (the Statistics page's right page); its plates then laid by their two ends to fit
@@ -309,7 +312,9 @@ function Tree.New(spec)
 			L.hovered = lit
 			L.Draw()
 		end
-		if d and spec.tips then
+		if d and spec.Tip then
+			spec.Tip(self)
+		elseif d and spec.tips then
 			CutTip(self)
 		end
 	end
@@ -436,7 +441,7 @@ function Tree.New(spec)
 			Book.Rect(r.head, x + (d.headX or 32), 0, d.bar and BAR_X - 8 or RW - 10, ROW_H, r.content)
 			r.head:SetText(d.name)
 		else
-			Book.Rect(r.ink, x + 6, 0, d.inkEnd or (BAR_X - 8), ROW_H, r.content)
+			Book.Rect(r.ink, x + (d.inkX or 6), 0, d.inkEnd or (BAR_X - 8), ROW_H, r.content)
 			r.ink:SetText(d.name)
 		end
 		-- (the game's highlight: an at-war row always lit in its red, brighter under the pointer and brightest picked;
@@ -546,6 +551,7 @@ function Tree.New(spec)
 	function L.Build(holder)
 		list = CreateFrame("Frame", nil, holder)
 		list:SetPoint("TOPLEFT", Book.frame, "TOPLEFT", U(X0), -U(Y0))
+		L.frame = list   -- (a page with two views hides it: the Professions page's Overview)
 		list:SetSize(U(RW), U(RN * ROW_H))
 		list:EnableMouseWheel(true)
 		Perf.SetScript(list, "OnMouseWheel", OnWheel)

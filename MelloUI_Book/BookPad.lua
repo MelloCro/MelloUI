@@ -252,6 +252,7 @@ end
 local GAMES = {
 	{ "CharacterFrame", "CharacterFrameCloseButton" },
 	{ "PlayerSpellsFrame", "PlayerSpellsFrameCloseButton" },
+	{ "ProfessionsFrame", "ProfessionsFrameCloseButton" },   -- (2.1.116: the Professions window, BookProfessions.lua)
 }
 
 local function CloseOf(game)
@@ -279,6 +280,9 @@ local function PageFor(game)
 		if key and Book.Pages[key] then
 			return key
 		end
+	elseif game == rawget(_G, "ProfessionsFrame") then
+		-- (its Overview or a profession's recipes: the book's page shows the same, BookProfessions.lua)
+		return Book.Pages.professions and "professions" or nil
 	end
 	return nil
 end
@@ -829,7 +833,7 @@ Perf.SetScript(Pad.events, "OnEvent", function(self, event, name)
 			Pad.Refresh()
 		end
 	elseif event == "ADDON_LOADED" then
-		if name == "Blizzard_PlayerSpells" then
+		if name == "Blizzard_PlayerSpells" or name == "Blizzard_Professions" then
 			Ready()
 		end
 	elseif event == "PLAYER_LOGIN" then

@@ -22,6 +22,7 @@ BookCurrency.lua
 BookStatistics.lua
 BookSpells.lua
 BookTalents.lua
+BookProfessions.lua
 BookPad.lua
 Media\BackpackBook.lua
 BookBag.lua
