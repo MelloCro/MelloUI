@@ -632,6 +632,8 @@ Lang:Add("esES", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "Al subir de nivel aparece una pequeña ventana con las estadísticas ganadas y los hechizos que te esperan en tu instructor de clase.", -- draft
 	["XP Gain"] = "Ganancia de experiencia", -- draft
 	["The part of the experience bar you just gained lights up."] = "La parte de la barra de experiencia que acabas de ganar se ilumina.", -- draft
+	["Quest XP"] = "Experiencia de misión", -- draft
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "La experiencia que obtendrías al entregar tus misiones completadas se muestra en amarillo en la barra de experiencia, hasta tu siguiente nivel.", -- draft
 	["Reputation Gain"] = "Ganancia de reputación", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "La parte de la barra de reputación que acabas de ganar se ilumina; un nuevo rango se anuncia.", -- draft
 	-- Stats
@@ -1478,7 +1480,6 @@ Lang:Add("esES", {
 	["The nearest quest on top, after the one you follow. Needs Route."] = "La misión más cercana arriba, tras la que sigues. Necesita Route.", -- draft
 	["Distances"] = "Distancias", -- draft
 	["How far each quest is, beside its name. Needs Route."] = "A qué distancia está cada misión, junto a su nombre. Necesita Route.", -- draft
-	["Quest XP"] = "Experiencia de misión", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "La experiencia que da cada misión a tu nivel, junto a su nombre (la cifra del juego; ninguna en el nivel máximo).", -- draft
 	["Quest Kind"] = "Tipo de misión", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "El tipo de una misión tras su nombre, como lo escribe el registro de misiones del juego: (Mazmorra), (Élite), (Banda) o (JcJ).", -- draft
@@ -3020,6 +3021,7 @@ Lang:Add("esES", {
 	["built in"] = "integrado", -- draft
 	["Save current as"] = "Guardar actual como", -- draft
 	["Import as"] = "Importar como", -- draft
+	["and %d more"] = "y %d más", -- draft
 	["Plays the sound you picked."] = "Reproduce el sonido elegido.", -- draft
 	-- Core/SupportersHall.lua
 	["Champions"] = "Campeones", -- draft
@@ -3063,6 +3065,8 @@ Lang:Add("esES", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Crea esta receta tantas veces como diga el número de al lado. El juego no ofrece Crear todo para una receta sin componentes.", -- draft
 	["How Many"] = "Cuántos", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "De %d a %d. La rueda del ratón lo cambia.", -- draft
+	["Finished quests: %d"] = "Misiones completadas: %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "Entrégalas para +%s XP (%d%%)", -- draft
 	-- Modules/Services.lua
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "Activado: te llegan las llamadas de otros jugadores de MelloUI para tus mazmorras, y tu propia inscripción los llama.", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "Desactivado: no te llega ninguna llamada y tu inscripción no llama a nadie.", -- draft

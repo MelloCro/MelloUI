@@ -632,6 +632,8 @@ Lang:Add("deDE", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "Ein Stufenaufstieg zeigt ein kleines Fenster mit den gewonnenen Werten und den Zaubern, die jetzt bei deinem Klassenlehrer warten.",
 	["XP Gain"] = "Erfahrungsgewinn",
 	["The part of the experience bar you just gained lights up."] = "Der gerade gewonnene Teil der Erfahrungsleiste leuchtet auf.",
+	["Quest XP"] = "Quest-EP",
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "Die Erfahrung, die du für das Abgeben deiner abgeschlossenen Quests bekommen würdest, erscheint gelb auf der Erfahrungsleiste, bis zu deiner nächsten Stufe.", -- draft
 	["Reputation Gain"] = "Rufgewinn",
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "Der gerade gewonnene Teil der Rufleiste leuchtet auf; ein neuer Rang wird verkündet.",
 	-- Stats
@@ -1482,7 +1484,6 @@ Lang:Add("deDE", {
 	["Follows the nearest quest that is ready to hand in, and the next nearest once it is turned in. Needs Route."] = "Folgt der nächsten Quest, die abgabebereit ist, und nach der Abgabe der nächstnächsten. Braucht Route.",
 	["Distances"] = "Entfernungen",
 	["How far each quest is, beside its name. Needs Route."] = "Wie weit jede Quest entfernt ist, neben ihrem Namen. Braucht Route.",
-	["Quest XP"] = "Quest-EP",
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "Die EP, die jede Quest auf deiner Stufe gibt, neben ihrem Namen (der Wert des Spiels; auf der Höchststufe keiner).",
 	["Quest Kind"] = "Questart", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Die Art einer Quest hinter ihrem Namen, wie das Questlog des Spiels sie schreibt: (Dungeon), (Elite), (Schlachtzug) oder (PvP).", -- draft
@@ -3227,6 +3228,8 @@ Lang:Add("deDE", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Stellt dieses Rezept so oft her, wie die Zahl daneben sagt. Das Spiel bietet für ein Rezept ohne Reagenzien kein Alle herstellen an.", -- draft
 	["How Many"] = "Wie viele", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "Von %d bis %d. Das Mausrad ändert die Zahl.", -- draft
+	["Finished quests: %d"] = "Abgeschlossene Quests: %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "Gib sie ab für +%s EP (%d%%)", -- draft
 	-- Modules/Services.lua
 	["%d,%d km"] = "%d,%d km", -- draft
 	["%d yd"] = "%d m", -- draft

@@ -632,6 +632,8 @@ Lang:Add("zhCN", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "升级时显示一个小窗口，列出你获得的属性以及职业训练师处现在可学的法术。", -- draft
 	["XP Gain"] = "获得经验", -- draft
 	["The part of the experience bar you just gained lights up."] = "经验条上刚获得的部分会亮起。", -- draft
+	["Quest XP"] = "任务经验", -- draft
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "交付已完成任务可获得的经验会以黄色显示在经验条上，最多到下一级为止。", -- draft
 	["Reputation Gain"] = "声望获得", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "声望条上刚获得的部分会亮起；新的声望等级会被宣布。", -- draft
 	-- Stats
@@ -1478,7 +1480,6 @@ Lang:Add("zhCN", {
 	["The nearest quest on top, after the one you follow. Needs Route."] = "最近的任务排在上方，在你跟随的任务之后。需要 Route。", -- draft
 	["Distances"] = "距离", -- draft
 	["How far each quest is, beside its name. Needs Route."] = "每个任务名字旁显示距离。需要 Route。", -- draft
-	["Quest XP"] = "任务经验", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "每个任务在你当前等级可获得的经验值，显示在任务名称旁（游戏自身的数值；满级时不显示）。", -- draft
 	["Quest Kind"] = "任务类型", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "在任务名称后显示任务类型，写法与游戏任务日志相同：（地下城）、（精英）、（团队）或（PvP）。", -- draft
@@ -3020,6 +3021,7 @@ Lang:Add("zhCN", {
 	["built in"] = "内置", -- draft
 	["Save current as"] = "将当前保存为", -- draft
 	["Import as"] = "导入为", -- draft
+	["and %d more"] = "还有 %d 个", -- draft
 	["Plays the sound you picked."] = "播放你选择的音效。", -- draft
 	-- Core/SupportersHall.lua
 	["Champions"] = "冠军", -- draft
@@ -3063,6 +3065,8 @@ Lang:Add("zhCN", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "按旁边的数字制作这个配方相应的次数。游戏不为无需材料的配方提供全部制作。", -- draft
 	["How Many"] = "数量", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "从 %d 到 %d。鼠标滚轮可以更改。", -- draft
+	["Finished quests: %d"] = "已完成任务：%d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "交付可获得 +%s 经验（%d%%）", -- draft
 	-- Modules/Services.lua
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "开启：其他 MelloUI 玩家为你的地下城发出的召集会送达你，你自己的登记也会召集他们。", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "关闭：不会有召集送达你，你的登记也不召集任何人。", -- draft

@@ -632,6 +632,8 @@ Lang:Add("koKR", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "레벨이 오르면 얻은 능력치와 직업 상급자에게서 지금 배울 수 있는 주문을 작은 창으로 보여 줍니다.", -- draft
 	["XP Gain"] = "경험치 획득", -- draft
 	["The part of the experience bar you just gained lights up."] = "방금 얻은 경험치 바 구간이 빛납니다.", -- draft
+	["Quest XP"] = "퀘스트 경험치", -- draft
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "완료한 퀘스트를 보고하면 얻을 경험치가 경험치 바에 노란색으로 표시됩니다. 다음 레벨까지만 표시됩니다.", -- draft
 	["Reputation Gain"] = "평판 획득", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "방금 얻은 평판 바 구간이 빛나고, 새 평판 단계를 알립니다.", -- draft
 	-- Stats
@@ -1478,7 +1480,6 @@ Lang:Add("koKR", {
 	["The nearest quest on top, after the one you follow. Needs Route."] = "따라가는 퀘스트 다음에 가장 가까운 퀘스트를 위로. Route가 필요합니다.", -- draft
 	["Distances"] = "거리", -- draft
 	["How far each quest is, beside its name. Needs Route."] = "퀘스트 이름 옆에 거리. Route가 필요합니다.", -- draft
-	["Quest XP"] = "퀘스트 경험치", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "각 퀘스트가 현재 레벨에서 주는 경험치를 이름 옆에 표시합니다(게임 자체 수치, 최고 레벨에서는 표시 안 함).", -- draft
 	["Quest Kind"] = "퀘스트 종류", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "게임의 퀘스트 목록처럼 퀘스트 이름 뒤에 종류를 표시합니다: (던전), (정예), (공격대), (PvP).", -- draft
@@ -3020,6 +3021,7 @@ Lang:Add("koKR", {
 	["built in"] = "내장", -- draft
 	["Save current as"] = "현재 설정을 다음으로 저장", -- draft
 	["Import as"] = "다음으로 가져오기", -- draft
+	["and %d more"] = "외 %d개", -- draft
 	["Plays the sound you picked."] = "선택한 소리를 재생합니다.", -- draft
 	-- Core/SupportersHall.lua
 	["Champions"] = "챔피언", -- draft
@@ -3063,6 +3065,8 @@ Lang:Add("koKR", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "옆의 숫자만큼 이 제조법을 만듭니다. 게임은 재료가 필요 없는 제조법에 모두 만들기를 제공하지 않습니다.", -- draft
 	["How Many"] = "개수", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "%d부터 %d까지. 마우스 휠로 바꿉니다.", -- draft
+	["Finished quests: %d"] = "완료한 퀘스트: %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "보고하면 경험치 +%s (%d%%)", -- draft
 	-- Modules/Services.lua
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "켜짐: 다른 MelloUI 플레이어가 당신의 던전에 보내는 소집이 도착하고, 당신의 등록도 그들을 부릅니다.", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "꺼짐: 소집이 도착하지 않고, 당신의 등록도 아무도 부르지 않습니다.", -- draft
