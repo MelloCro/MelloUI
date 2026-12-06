@@ -368,6 +368,19 @@ end
 local PlayerYards
 do
 	local askedAt, askedCont, askedX, askedY, askedMap
+	-- (2.1.116) asked of the one reader of your place (MelloUI.Coords.Player, Core/Coords.lua): the game's own call
+	-- made a 1.8 KB table at every ask, 480 KB a second from the minimap layer's every-frame ask (measured in game)
+	-- (a core without that reader -- an older MelloUI beside this Route, the suite's Route worlds: the game's own call)
+	local Where = MelloUI.Coords and MelloUI.Coords.Player or function()
+		local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
+		mapID = ok and Plain(mapID) or nil
+		local okP, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
+		local mx, my = VectorXY(mapID and okP and pos or nil)
+		if mx and my then
+			return mapID, mx, my
+		end
+		return nil
+	end
 	-- (route-ground) and the map the game names for the player: Search.UnderMap's
 	PlayerYards = function(sameFrame)
 		local now = GetTime()
@@ -375,16 +388,9 @@ do
 			return askedCont, askedX, askedY, askedMap
 		end
 		local cont, x, y
-		local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
-		mapID = ok and Plain(mapID) or nil
+		local mapID, mx, my = Where()
 		if mapID then
-			local okP, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
-			if okP then
-				local mx, my = VectorXY(pos)
-				if mx and my then
-					cont, x, y = ToYards(mapID, mx, my)
-				end
-			end
+			cont, x, y = ToYards(mapID, mx, my)
 		end
 		askedAt, askedCont, askedX, askedY, askedMap = now, cont, x, y, cont and mapID
 		return cont, x, y, askedMap

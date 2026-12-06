@@ -883,7 +883,7 @@ function Size.Start()
 	if k and (math.abs(k - 1) > 1e-6 or not MelloUI:LoggingIn()) then
 		Size.Migrate(k)
 	else
-		MelloUI:AfterLogin(Size.MigrateLate)
+		MelloUI:AfterLogin(Size.MigrateLate, "Minimap: the size's late migration")
 	end
 end
 

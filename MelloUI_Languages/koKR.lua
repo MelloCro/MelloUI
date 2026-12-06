@@ -400,15 +400,15 @@ Lang:Add("koKR", {
 	["Warband"] = "Warband", -- draft
 	["Clarity"] = "Clarity", -- draft
 	["Gothic"] = "Gothic", -- draft
-	["Interface text (Friz Quadrata)"] = "인터페이스 글자(Friz Quadrata)", -- draft
+	["Interface text"] = "인터페이스 글자", -- draft
 	["The font of window text, buttons, tooltips and names. Names over characters change after a /reload."] = "창 글자, 버튼, 툴팁, 이름의 글꼴. 캐릭터 머리 위 이름은 /reload 후 바뀝니다.", -- draft
 	["Keep the game's"] = "게임 글꼴 유지", -- draft
 	["Friz Quadrata (default)"] = "Friz Quadrata(기본)", -- draft
-	["Chat & numbers (Arial Narrow)"] = "대화와 숫자(Arial Narrow)", -- draft
+	["Chat & numbers"] = "대화와 숫자", -- draft
 	["The font of numbers: cooldowns, stacks and counts."] = "숫자 글꼴: 재사용 대기시간, 중첩, 개수.", -- draft
-	["Titles & headers (Morpheus)"] = "제목과 머리글(Morpheus)", -- draft
+	["Titles & headers"] = "제목과 머리글", -- draft
 	["The font of window titles, dialog headings, mail and books."] = "창 제목, 대화 제목, 우편, 책의 글꼴.", -- draft
-	["Game Numbers Font (Skurri)"] = "게임 숫자 글꼴(Skurri)", -- draft
+	["Game numbers"] = "게임 숫자 글꼴", -- draft
 	["The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload."] = "적 머리 위 피해 숫자와 초상화 타격 숫자의 글꼴. 게임 숫자는 /reload 후 바뀝니다.", -- draft
 	["Chat text"] = "대화 글자", -- draft
 	["The font of chat messages, the chat's input line and whisper windows."] = "대화 메시지, 입력 줄, 귓속말 창의 글꼴.", -- draft
@@ -1688,12 +1688,8 @@ Lang:Add("koKR", {
 	["Bar Texture, Dark"] = "막대 질감, 어두움", -- draft
 	["Bar Background Opacity"] = "막대 배경 불투명도", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "바 배경의 불투명도. 낮을수록 세상이 비쳐 보입니다.", -- draft
-	["Frame Backdrop"] = "창 배경판", -- draft
-	["A stone backdrop behind the player, target and focus frames, with a border of your choice."] = "플레이어, 대상, 주시 대상 개체창 뒤 돌 배경과 원하는 테두리.", -- draft
 	["Red gems"] = "빨간 보석", -- draft
 	["Iron gems"] = "철 보석", -- draft
-	["Frame Backdrop Background"] = "창 배경판 바탕", -- draft
-	["What shows inside the unit frames' backdrop."] = "개체창 배경 안에 보이는 것.", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "시전바 키트", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 시전바.", -- draft
@@ -2388,7 +2384,6 @@ Lang:Add("koKR", {
 	["Only with Party Frames (Portraits), not the painted unit frames"] = "파티 창(초상화)에서만, 그려진 개체창 제외", -- draft
 	["Elite and Rare Marks: Unit Frames"] = "정예 및 희귀 표시: 개체창", -- draft
 	["UI Shade: Unit Frames"] = "UI 그림자: 개체창", -- draft
-	["Only with a Frame Backdrop"] = "창 배경판이 있을 때만", -- draft
 	["Names Font"] = "이름 글꼴", -- draft
 	["Font"] = "글꼴", -- draft
 	["their targets"] = "그 대상", -- draft

@@ -400,15 +400,15 @@ Lang:Add("esES", {
 	["Warband"] = "Warband", -- draft
 	["Clarity"] = "Clarity", -- draft
 	["Gothic"] = "Gothic", -- draft
-	["Interface text (Friz Quadrata)"] = "Texto de la interfaz (Friz Quadrata)", -- draft
+	["Interface text"] = "Texto de la interfaz", -- draft
 	["The font of window text, buttons, tooltips and names. Names over characters change after a /reload."] = "La fuente del texto de ventanas, botones, descripciones y nombres. Los nombres sobre los personajes cambian tras un /reload.", -- draft
 	["Keep the game's"] = "Mantener la del juego", -- draft
 	["Friz Quadrata (default)"] = "Friz Quadrata (predeterminada)", -- draft
-	["Chat & numbers (Arial Narrow)"] = "Chat y números (Arial Narrow)", -- draft
+	["Chat & numbers"] = "Chat y números", -- draft
 	["The font of numbers: cooldowns, stacks and counts."] = "La fuente de los números: tiempos de reutilización, acumulaciones y contadores.", -- draft
-	["Titles & headers (Morpheus)"] = "Títulos y encabezados (Morpheus)", -- draft
+	["Titles & headers"] = "Títulos y encabezados", -- draft
 	["The font of window titles, dialog headings, mail and books."] = "La fuente de los títulos de ventana, encabezados de diálogo, correo y libros.", -- draft
-	["Game Numbers Font (Skurri)"] = "Fuente de números del juego (Skurri)", -- draft
+	["Game numbers"] = "Fuente de números del juego", -- draft
 	["The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload."] = "La fuente de los números de daño sobre enemigos y de golpes en los retratos. Los números del juego cambian tras un /reload.", -- draft
 	["Chat text"] = "Texto del chat", -- draft
 	["The font of chat messages, the chat's input line and whisper windows."] = "La fuente de los mensajes del chat, la línea de escritura y las ventanas de susurros.", -- draft
@@ -1688,12 +1688,8 @@ Lang:Add("esES", {
 	["Bar Texture, Dark"] = "Textura de barra, oscura", -- draft
 	["Bar Background Opacity"] = "Opacidad del fondo de las barras", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "Lo opaco que es el fondo de las barras. Más bajo deja ver el mundo.", -- draft
-	["Frame Backdrop"] = "Fondo del marco", -- draft
-	["A stone backdrop behind the player, target and focus frames, with a border of your choice."] = "Un fondo de piedra tras los marcos de jugador, objetivo y foco, con un borde a tu elección.", -- draft
 	["Red gems"] = "Gemas rojas", -- draft
 	["Iron gems"] = "Gemas de hierro", -- draft
-	["Frame Backdrop Background"] = "Material del fondo del marco", -- draft
-	["What shows inside the unit frames' backdrop."] = "Lo que se ve dentro del fondo de los marcos de unidad.", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Kit de barras de lanzamiento", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Las barras de lanzamiento vestidas con el kit pintado sobre la disposición del juego.", -- draft
@@ -2388,7 +2384,6 @@ Lang:Add("esES", {
 	["Only with Party Frames (Portraits), not the painted unit frames"] = "Solo con Marcos de grupo (retratos), no con los marcos de unidad pintados", -- draft
 	["Elite and Rare Marks: Unit Frames"] = "Marcas de élite y raro: marcos de unidad", -- draft
 	["UI Shade: Unit Frames"] = "Sombra de la interfaz: marcos de unidad", -- draft
-	["Only with a Frame Backdrop"] = "Solo con un Fondo del marco", -- draft
 	["Names Font"] = "Fuente de nombres", -- draft
 	["Font"] = "Fuente", -- draft
 	["their targets"] = "sus objetivos", -- draft

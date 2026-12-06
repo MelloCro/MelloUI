@@ -412,8 +412,10 @@ def pad_pill(edge, size):
 # power-of-two width at its own aspect and laid at the top left of a power-of-two canvas -- its picture's height
 # there is round(height * width / its width); Core/Widgets.lua's MODERN table holds those heights and the ends' widths
 # (1.2.4: the tabs' peaked pieces went with the text tabs, d46cee3)
-PIECES = [("div_diamond", 512, 32), ("dd_closed", 512, 64), ("dd_hover", 512, 64), ("dd_open", 512, 64),
-          ("dd_panel", 256, 256), ("dd_row", 256, 64), ("pill_off", 256, 64), ("pill_on", 256, 64),
+# (2026-12-06: dd_open, dd_panel and dd_row are no longer made -- Core/Widgets.lua draws only the dropdown's closed
+# and hover troughs; their art stays in out/pieces, texture_pack.py's NOT_SHIPPED names their masters)
+PIECES = [("div_diamond", 512, 32), ("dd_closed", 512, 64), ("dd_hover", 512, 64),
+          ("pill_off", 256, 64), ("pill_on", 256, 64),
           # (Batch 24) the experience and reputation bars' frame, track and notch (Modules/ActionBars.lua)
           ("bar_frame", 512, 64), ("bar_track", 512, 32), ("bar_notch", 16, 64)]
 

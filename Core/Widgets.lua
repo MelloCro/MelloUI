@@ -578,6 +578,40 @@ do
 		end
 	end
 
+	-- (2.1.116; the user, 2026-12-06: "use Italic where it makes sense") the hints -- MelloUI's muted lines that say
+	-- what to do or that a list is empty ("Pick a part", "No profiles yet") -- lean: the italic cut of the face their
+	-- member wears, where the face has one (the Fonts module's MelloUI.FontItalic: Spectral Bold -> Spectral Bold
+	-- Italic; Fredoka and the game's own have none and stay upright)
+	local HINTS = { GameFontDisable = true, GameFontDisableSmall = true }
+	local function Lean(member)
+		local Italic = rawget(MelloUI, "FontItalic")
+		local ok, path, size, flags = pcall(member.GetFont, member)
+		path, size = ok and MelloUI.Safe.Text(path), ok and Num(size)
+		local italic = Italic and path and size and size > 0 and Italic(path)
+		if italic then
+			pcall(member.SetFont, member, italic, size, type(flags) == "string" and flags or "")
+		end
+	end
+
+	-- the height a font object draws at now (nil: none, or unreadable)
+	local function HeightOf(obj)
+		if type(obj) ~= "table" or type(obj.GetFont) ~= "function" then
+			return nil
+		end
+		local ok, _, h = pcall(obj.GetFont, obj)
+		h = ok and Num(h) or nil
+		return h and h > 0 and h or nil
+	end
+
+	-- two heights that are not one (a height read back is a float: 13.999999); a height never read is apart from any
+	local function Apart(a, b)
+		return not (a and b) or math.abs(a - b) > 0.05
+	end
+
+	-- the alphabet this client writes in: the member a family of its own follows there
+	local HOME = ({ koKR = "korean", zhCN = "simplifiedchinese", zhTW = "traditionalchinese", ruRU = "russian" })[
+		type(GetLocale) == "function" and GetLocale() or ""] or "roman"
+
 	local function Lay()
 		local fonts = MelloUI.modules and MelloUI.modules.Fonts
 		local db = fonts and fonts.isEnabled and fonts.db
@@ -593,18 +627,6 @@ do
 				-- whole look copied, Latin then in the face)
 				pcall(copy.SetJustifyH, copy, game:GetJustifyH())
 				pcall(copy.SetJustifyV, copy, game:GetJustifyV())
-				-- (1.2.4, lk-03: the family's own height the game font's Latin one first -- the Interface text size
-				-- reaches the game's members; copied into ours alone they left our family, and every string wearing
-				-- it, at the height it was made with. SetFontHeight is the client's own way to size a family, every
-				-- alphabet's face kept: Blizzard's TextSizeManager. The members are copied after it)
-				local latin, height = Member(game, "roman"), nil
-				if latin then
-					local okH, _, h = pcall(latin.GetFont, latin)
-					height = okH and Num(h) or nil
-				end
-				if height and height > 0 and type(copy.SetFontHeight) == "function" then
-					pcall(copy.SetFontHeight, copy, height)
-				end
 				for alphabet in pairs(members) do
 					local mine, theirs = Member(copy, alphabet), Member(game, alphabet)
 					if mine and theirs and mine ~= theirs then
@@ -612,11 +634,32 @@ do
 						if alphabet == "roman" then
 							Wear(mine, chosen)
 						end
+						if HINTS[name] and (alphabet == "roman" or alphabet == "russian") then
+							Lean(mine)
+						end
 					end
+				end
+				-- (1.2.4, lk-03: the family's own height the game font's Latin one -- in the simulator a family has
+				-- a height of its own, and ours stayed at the one it was made with while the Interface text size
+				-- reached the game's members; SetFontHeight is the client's own way to size a family: Blizzard's
+				-- TextSizeManager)
+				-- (2.1.116; proven in the client 2026-12-06 on families made for it: a family draws its Latin in
+				-- its Latin member's face and height, whatever the member is given later (SetFont, CopyFontObject)
+				-- -- until the family itself is sized: after SetFontHeight it keeps the face it had at that moment
+				-- and no member reaches it again. Called first on every lay, it held every text of MelloUI's -- the
+				-- configurator, every W.Text, the chat's buttons -- in Fredoka under a chosen Interface text face.
+				-- So the members are laid first, and the family is sized only where it did not follow them)
+				local want, has = HeightOf(Member(game, "roman")), HeightOf(copy)
+				if want and has and Apart(has, HeightOf(Member(copy, "roman"))) and Apart(has, HeightOf(Member(copy, HOME)))
+					and type(copy.SetFontHeight) == "function" then
+					pcall(copy.SetFontHeight, copy, want)
 				end
 			elseif game and copy then
 				pcall(copy.CopyFontObject, copy, game)
 				Wear(copy, chosen)
+				if HINTS[name] then
+					Lean(copy)
+				end
 			end
 		end
 	end
@@ -1431,6 +1474,7 @@ do
 			KC.Lay(tex, a[1], a[2], a[3], a[4], a[5], a[6], a[7])
 		end
 	end
+	KC.ReLayAll = ReLayAll   -- (2.1.116: the Book's art handed over, W.BookControls)
 	function KC.Remember(tex, w, h, kind, dir, state, alpha, glyph)
 		local a = KC.laid[tex]
 		if a then
@@ -1446,8 +1490,304 @@ do
 	end
 end
 
+--------------------------------------------------------------------------------
+-- The Book's controls (2.1.116; the user, 2026-12-06: "go trough the configurator and look at the different sliders,
+-- checkboxes, dropdown menues buttons etc ... we need to adjust apropriatelly to create a unified look everywhere",
+-- their picks of the sketches "Go with your relcomendation"; docs/plans/oldschool-controls-unified.md): while
+-- Oldschool's painted look dresses a window of MelloUI's (KC.Painted), its controls are the Book's own painted pieces
+-- -- the brass plate (a button), the brass tick box, the round red close, the iron field (a text field, a slider's
+-- number box), the framed slider with its - and + and the brass knob, a dropdown's list on dark stone in the field's
+-- iron frame. One texture (MelloUI_Oldschool's Media/Controls, made by Tools/make_book_controls.py), handed over by
+-- that addon at its load: without it nothing here draws and every control keeps the look it had. Modern and the
+-- Default skin never see it.
+--   W.BookControls(data)             the art and its numbers (Media/ControlsBook.lua)
+--   KC.Book.On(area) -> bool         the Book's pieces dress this area's controls now
+--   KC.Book.Follow(control, look[, frame])   look(control, true) again when a look switches (weak; the bus listener
+--                                    taken with the first follower, never at login). A control off the screen then
+--                                    (its frame, or itself) is laid at its next show: no part is made for a page
+--                                    nobody sees
+--   KC.Book.One(tex, name, on, w, h[, dx, dy])   a whole piece: its solid part w x h units on `on`'s middle
+--   KC.Book.Three(owner, layer, sub) -> g        three regions for a piece cut in three
+--   KC.Book.Across(g, name, on, gx, gy)          laid across: its solid part on `on` grown gx, gy units a side, its
+--                                                ends as wide as the height makes them (never past half the width)
+--   KC.Book.Down(g, name, on, w)                 laid down `on`: its solid part w units wide, its ends as tall as
+--                                                that width makes them
+--   KC.Book.Shown(g, on[, alpha])                the three shown or hidden
+--   KC.Book.Shade(g, v)                          the three at v of their own light (a pressed plate, a rest)
+--------------------------------------------------------------------------------
+KC.Book = { follow = setmetatable({}, { __mode = "k" }), heard = false,
+	frame = setmetatable({}, { __mode = "kv" }), late = setmetatable({}, { __mode = "kv" }),
+	hooked = setmetatable({}, { __mode = "k" }),
+	-- KC's kinds the Book has a piece for, by state (KC.Lay)
+	KIND = { check = { off = "tick_off", hover = "tick_off", on = "tick_on", onhover = "tick_on" }, close = "close" },
+	-- a piece under the pointer at its own light, at rest a step under it, pressed a step more
+	LIT = { hover = 1, onhover = 1, pressed = 0.72 }, REST = 0.9,
+	-- a panel's stone at this of its own light (the sketch darkened it 35 %; drawn in the game's tones it met the
+	-- frame's own dark trough with a step, so a little more); UI units a px of the file for a panel's frame (the
+	-- sketch: 0.36 screen px a px of the master, stored at 0.7, 1.19 px a unit)
+	STONE = 0.5, PANEL_K = 0.43,
+	-- how far a piece's solid part stands past its control's rect, in UI units a side (the picked sketch's sizes, at
+	-- the configurator's 1.19 px a unit: a tick box 30 px on its 31, the close 30 on 24, a button 27 on 25 tall, a
+	-- number box 27 on 24, the search line 25 on 19, the slider's frame 26 on 24)
+	GROW = { check = -1, close = 3, button = 0.8, field = 1.3, search = 2.5, slider = 1 } }
+do
+	local BK = KC.Book
+
+	function BK.On(area)
+		return BK.data ~= nil and KC.Painted(area)
+	end
+
+	-- a control that was off the screen at a look's switch, seen again: laid now
+	function BK.Seen(frame)
+		local control = BK.late[frame]
+		if control == nil then
+			return
+		end
+		BK.late[frame] = nil
+		local look = BK.follow[control]
+		if look then
+			look(control, true)
+		end
+	end
+
+	function BK.Again()
+		for control, look in pairs(BK.follow) do
+			local frame = BK.frame[control] or control
+			if type(frame) == "table" and frame.IsVisible and not frame:IsVisible() then
+				BK.late[frame] = control
+				if not BK.hooked[frame] then
+					BK.hooked[frame] = true
+					Perf.HookScript(frame, "OnShow", BK.Seen)
+				end
+			else
+				look(control, true)
+			end
+		end
+	end
+
+	function BK.Follow(control, look, frame)
+		BK.follow[control] = look
+		BK.frame[control] = frame
+		if not BK.heard and MelloUI.On then
+			BK.heard = true
+			-- (the reskin's handshake, MelloUI's own windows' area: the other areas' switches reach the controls laid
+			-- through KC.Lay by its own listener)
+			MelloUI:On("look:config", BK.Again, "the Book's controls")
+		end
+	end
+
+	-- a region on a part of the file: the piece's box, x0 .. x1 and y0 .. y1 px in from its corner
+	local function Cut(tex, p, x0, y0, x1, y1)
+		local d = BK.data
+		tex:SetTexture(d.file)
+		tex:SetTexCoord((p[1] + x0) / d.size[1], (p[1] + x1) / d.size[1], (p[2] + y0) / d.size[2],
+			(p[2] + y1) / d.size[2])
+	end
+	BK.Cut = Cut
+
+	function BK.One(tex, name, on, w, h, dx, dy)
+		local p = BK.data.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		tex.melloPiece = nil   -- (the kit's or the set's art is no longer on it: KC.Lay lays it anew)
+		if tex.melloTurned then
+			tex:SetRotation(0)
+			tex.melloTurned = nil
+		end
+		Cut(tex, p, 0, 0, pw, ph)
+		local kx, ky = w / (p[7] - p[5]), h / (p[8] - p[6])
+		tex:SetSize(pw * kx, ph * ky)
+		tex:ClearAllPoints()
+		-- (the solid part's middle on `on`'s: the soft edge round it is not even on every side)
+		tex:SetPoint("CENTER", on, "CENTER", (dx or 0) - ((p[5] + p[7]) / 2 - pw / 2) * kx,
+			(dy or 0) + ((p[6] + p[8]) / 2 - ph / 2) * ky)
+	end
+
+	function BK.Three(owner, layer, sub)
+		local g = {}
+		for i = 1, 3 do
+			g[i] = owner:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+		end
+		return g
+	end
+
+	function BK.Shown(g, on, alpha)
+		for i = 1, 3 do
+			g[i]:SetShown(on)
+			if alpha then
+				g[i]:SetAlpha(alpha)
+			end
+		end
+	end
+
+	function BK.Shade(g, v)
+		for i = 1, 3 do
+			g[i]:SetVertexColor(v, v, v)
+		end
+	end
+
+	function BK.Across(g, name, on, gx, gy)
+		local p = BK.data.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		local w, h = Num(on:GetWidth()), Num(on:GetHeight())
+		if not (h and h > 0) then
+			h = 20   -- (not laid out yet: a common height, laid again at its next look)
+		end
+		if g.name == name and g.on == on and g.w == w and g.h == h and g.gx == gx and g.gy == gy and g.gen == BK.gen then
+			return g.inL, g.inR   -- (as it stands: a hover that changes nothing)
+		end
+		g.name, g.on, g.w, g.h, g.gx, g.gy, g.gen = name, on, w, h, gx, gy, BK.gen
+		local k = (h + 2 * gy) / (p[8] - p[6])   -- units a px
+		local padL, padR, padT, padB = p[5] * k, (pw - p[7]) * k, p[6] * k, (ph - p[8]) * k
+		local capL, capR = p[9] * k, p[10] * k
+		if w and w > 0 then
+			local whole = w + 2 * gx + padL + padR
+			if capL + capR > whole then
+				capL, capR = capL * whole / (capL + capR), capR * whole / (capL + capR)
+			end
+		end
+		Cut(g[1], p, 0, 0, p[9], ph)
+		Cut(g[2], p, p[9], 0, pw - p[10], ph)
+		Cut(g[3], p, pw - p[10], 0, pw, ph)
+		g[1]:ClearAllPoints()
+		g[1]:SetPoint("TOPLEFT", on, "TOPLEFT", -gx - padL, gy + padT)
+		g[1]:SetPoint("BOTTOMLEFT", on, "BOTTOMLEFT", -gx - padL, -gy - padB)
+		g[1]:SetWidth(capL)
+		g[3]:ClearAllPoints()
+		g[3]:SetPoint("TOPRIGHT", on, "TOPRIGHT", gx + padR, gy + padT)
+		g[3]:SetPoint("BOTTOMRIGHT", on, "BOTTOMRIGHT", gx + padR, -gy - padB)
+		g[3]:SetWidth(capR)
+		g[2]:ClearAllPoints()
+		g[2]:SetPoint("TOPLEFT", g[1], "TOPRIGHT")
+		g[2]:SetPoint("BOTTOMRIGHT", g[3], "BOTTOMLEFT")
+		g.inL, g.inR = capL - padL - gx, capR - padR - gx   -- (how far each end reaches into `on`)
+		return g.inL, g.inR
+	end
+
+	function BK.Down(g, name, on, w)
+		local p = BK.data.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		local k = w / (p[7] - p[5])
+		local out = pw * k
+		local dx = (pw / 2 - (p[5] + p[7]) / 2) * k   -- (the solid part's middle on `on`'s)
+		local capT, capB = p[9] * k, p[10] * k
+		local h = Num(on:GetHeight())
+		if h and h > 0 and capT + capB > h then
+			capT, capB = capT * h / (capT + capB), capB * h / (capT + capB)
+		end
+		Cut(g[1], p, 0, 0, pw, p[9])
+		Cut(g[2], p, 0, p[9], pw, ph - p[10])
+		Cut(g[3], p, 0, ph - p[10], pw, ph)
+		g[1]:ClearAllPoints()
+		g[1]:SetPoint("TOP", on, "TOP", dx, p[6] * k)
+		g[1]:SetSize(out, capT)
+		g[3]:ClearAllPoints()
+		g[3]:SetPoint("BOTTOM", on, "BOTTOM", dx, -(ph - p[8]) * k)
+		g[3]:SetSize(out, capB)
+		g[2]:ClearAllPoints()
+		g[2]:SetPoint("TOPLEFT", g[1], "BOTTOMLEFT")
+		g[2]:SetPoint("BOTTOMRIGHT", g[3], "TOPRIGHT")
+	end
+
+	-- A panel: a piece with corners (its numbers 11 and 12) in nine slices round `on`, `k` UI units a px of the file,
+	-- its solid part's edge on `on`'s; the middle the stone tile at one density (data.stoneUnits a copy), a step
+	-- darker (BK.STONE) so words stand on it
+	function BK.Nine(owner, layer, sub)
+		local g = {}
+		for i = 1, 9 do
+			g[i] = owner:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+		end
+		return g
+	end
+
+	function BK.Panel(g, name, on, k)
+		local d = BK.data
+		local p = d.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		local l, t, r, b = p[5] + p[11], p[6] + p[12], pw - p[7] + p[11], ph - p[8] + p[12]   -- the corners, px
+		local padL, padT, padR, padB = p[5] * k, p[6] * k, (pw - p[7]) * k, (ph - p[8]) * k
+		local X = { 0, l, pw - r, pw }
+		local Y = { 0, t, ph - b, ph }
+		for row = 1, 3 do
+			for col = 1, 3 do
+				local i = (row - 1) * 3 + col
+				if i ~= 5 then
+					BK.Cut(g[i], p, X[col], Y[row], X[col + 1], Y[row + 1])
+				end
+				g[i]:ClearAllPoints()
+			end
+		end
+		g[1]:SetSize(l * k, t * k)
+		g[1]:SetPoint("TOPLEFT", on, "TOPLEFT", -padL, padT)
+		g[3]:SetSize(r * k, t * k)
+		g[3]:SetPoint("TOPRIGHT", on, "TOPRIGHT", padR, padT)
+		g[7]:SetSize(l * k, b * k)
+		g[7]:SetPoint("BOTTOMLEFT", on, "BOTTOMLEFT", -padL, -padB)
+		g[9]:SetSize(r * k, b * k)
+		g[9]:SetPoint("BOTTOMRIGHT", on, "BOTTOMRIGHT", padR, -padB)
+		g[2]:SetPoint("TOPLEFT", g[1], "TOPRIGHT")
+		g[2]:SetPoint("BOTTOMRIGHT", g[3], "BOTTOMLEFT")
+		g[8]:SetPoint("TOPLEFT", g[7], "TOPRIGHT")
+		g[8]:SetPoint("BOTTOMRIGHT", g[9], "BOTTOMLEFT")
+		g[4]:SetPoint("TOPLEFT", g[1], "BOTTOMLEFT")
+		g[4]:SetPoint("BOTTOMRIGHT", g[7], "TOPRIGHT")
+		g[6]:SetPoint("TOPLEFT", g[3], "BOTTOMLEFT")
+		g[6]:SetPoint("BOTTOMRIGHT", g[9], "TOPRIGHT")
+		g[5]:SetPoint("TOPLEFT", g[1], "BOTTOMRIGHT")
+		g[5]:SetPoint("BOTTOMRIGHT", g[9], "TOPLEFT")
+		g[5]:SetTexture(d.stone, "REPEAT", "REPEAT")
+		local w, h = Num(on:GetWidth()), Num(on:GetHeight())
+		local units = d.stoneUnits or 256
+		g[5]:SetTexCoord(0, math.max(1, (w or units) + padL + padR - (l + r) * k) / units, 0,
+			math.max(1, (h or units) + padT + padB - (t + b) * k) / units)
+		g[5]:SetVertexColor(BK.STONE, BK.STONE, BK.STONE)
+	end
+
+	function BK.NineShown(g, on)
+		for i = 1, 9 do
+			g[i]:SetShown(on)
+		end
+	end
+
+	-- a kind of KC's in the Book's piece (KC.Lay: a tick box, a close)
+	function BK.LayKind(tex, w, h, kind, state, alpha, piece)
+		w, h = Num(w), Num(h)
+		if not (w and h and w > 0 and h > 0) then
+			return false
+		end
+		if type(piece) == "table" then
+			piece = piece[state] or piece.off
+		end
+		local s = math.min(w, h) + (BK.GROW[kind] or 0)
+		BK.One(tex, piece, tex.melloOn or tex:GetParent(), s, s, tex.melloX or 0, 0)
+		local v = BK.LIT[state] or BK.REST
+		tex:SetVertexColor(v, v, v, 1)
+		tex:SetAlpha(alpha or 1)
+		tex.melloW, tex.melloH = nil, nil
+		tex.melloBookLaid = true
+		return true
+	end
+end
+
+function W.BookControls(data)
+	local BK = KC.Book
+	BK.data = type(data) == "table" and type(data.pieces) == "table" and type(data.size) == "table" and data or nil
+	BK.gen = (BK.gen or 0) + 1   -- (pieces laid from other numbers: laid anew)
+	KC.ReLayAll()
+	BK.Again()
+end
+
 function KC.Lay(tex, w, h, kind, dir, state, alpha, glyph)
 	KC.Remember(tex, w, h, kind, dir, state, alpha, glyph)
+	-- (2.1.116) MelloUI's own tick box and close (tex.melloBook: W.Switch, W.CloseButton) in the Book's pieces while
+	-- they dress; the game's own controls (W.FlatOver) keep the kit's
+	local book = tex.melloBook and KC.Book.KIND[kind]
+	if book and KC.Book.On(tex.melloArea) then
+		return KC.Book.LayKind(tex, w, h, kind, state, alpha, book)
+	end
+	if tex.melloBookLaid then
+		tex.melloBookLaid = nil
+		tex:SetVertexColor(1, 1, 1, 1)   -- (the Book's piece stood a step under its light)
+	end
 	local icon = KC.ICON[kind]
 	if icon and not KC.Painted(tex.melloArea) then
 		return KC.LayIcon(tex, w, h, kind, dir, state, alpha, glyph, icon)
@@ -1562,6 +1902,7 @@ function W.Switch(parent, get, set)
 	KitRep(cb, false)   -- (the kit's sweep passes it by: no kit check box)
 	local plate = cb:CreateTexture(nil, "ARTWORK")
 	plate.melloOn = cb
+	plate.melloBook = true   -- (2.1.116: the Book's tick box in Oldschool's look, KC.Book)
 	cb.melloPlate = plate
 	cb.value = false
 	cb.melloGet, cb.melloSet = get, set
@@ -1920,8 +2261,106 @@ do
 	-- and at 0, where a format names the value in words ("Edit Mode's", "no
 	-- limit", "Default"): BOX_W to BOX_MAX, the track giving the room (the
 	-- slider keeps its width); it takes as many letters as its longest text.
-	-- At the make and on SetRange only.
+	-- At the make and on SetRange, and when the fonts change.
+	-- (2.1.116; seen in the client 2026-12-06: the text sizes drawn up to 130 % with the configurator open, a slider's
+	-- box showed "0%" -- fitted at the make only, it kept the width of the smaller letters)
+	local fitted = setmetatable({}, { __mode = "k" })   -- [slider] = true: its box fitted again at each 'fonts'
+
+	-- (2.1.116, the Book's controls: the user's pick A of controls_sketch, "framed, minus and plus") the Book's
+	-- framed slider while Oldschool's painted look dresses MelloUI's windows (KC.Book): the iron frame with its
+	-- painted - and + over the track's run (BOOK.OUT into the room before the value box), the groove between them
+	-- the track itself (the Slider frame moved in between the ends), the brass knob the thumb; a click on the - or
+	-- the + moves the value one step. The flat track's edge, fill and value part unseen under it. Made at a
+	-- slider's first lay in that look; the flat track back when the look goes
+	local BOOK = { OUT = 3, KNOB = 17, LIGHT = 0.3 }
+	local StepClick = Shared("OnClick on a slider's - / + (the Book's framed slider)", function(b)
+		local slider = b.melloSlider
+		if not slider.Slider:IsEnabled() then
+			return
+		end
+		local v = (slider.melloGet() or slider.melloMin) + b.melloDir * slider.melloStep
+		v = math.max(slider.melloMin, math.min(slider.melloMax, Round(v, slider.melloStep)))
+		MelloUI:PlayUISound("tick")
+		slider.Slider:SetValue(v)   -- (its OnValueChanged hands the value on and fills the box)
+	end, "script")
+
+	local function StepButton(slider, g, dir)
+		local b = CreateFrame("Button", nil, slider)
+		b.melloSlider, b.melloDir = slider, dir
+		b.melloPadSkip = true   -- (no stop of the pad's: the slider itself is, left and right step it)
+		b:SetFrameLevel(slider.Slider:GetFrameLevel() + 1)
+		-- (under the pointer the end's own painting added over itself: the - or the + lights up)
+		local light = b:CreateTexture(nil, "HIGHLIGHT")
+		light:SetBlendMode("ADD")
+		light:SetAlpha(BOOK.LIGHT)
+		light:SetAllPoints(g[dir < 0 and 1 or 3])
+		b.light = light
+		Perf.SetScript(b, "OnClick", StepClick)
+		return b
+	end
+
+	local function BookSlider(slider)
+		local BK = KC.Book
+		local track, run = slider.Slider, slider.melloRun
+		if not (track and run) then
+			return
+		end
+		local on = BK.On(slider.melloArea)
+		local g = slider.bookFrame
+		if on and not g then
+			g = BK.Three(slider, "BACKGROUND", 0)
+			g.span = slider:CreateTexture(nil, "BACKGROUND")   -- (the frame's rect: an empty region)
+			g.span:SetPoint("LEFT", slider, "LEFT", 0, 0)
+			g.minus, g.plus = StepButton(slider, g, -1), StepButton(slider, g, 1)
+			slider.bookFrame = g
+		end
+		if not g then
+			return
+		end
+		if on then
+			g.span:SetSize(run + BOOK.OUT, SLIDER_H)
+			local inL, inR = BK.Across(g, "zoom", g.span, 0, BK.GROW.slider)
+			local p = BK.data.pieces.zoom
+			local pw, ph = p[3] - p[1], p[4] - p[2]
+			BK.Cut(g.minus.light, p, 0, 0, p[9], ph)
+			BK.Cut(g.plus.light, p, pw - p[10], 0, pw, ph)
+			g.minus:ClearAllPoints()
+			g.minus:SetPoint("LEFT", g.span, "LEFT", 0, 0)
+			g.minus:SetSize(math.max(1, inL), SLIDER_H)
+			g.plus:ClearAllPoints()
+			g.plus:SetPoint("RIGHT", g.span, "RIGHT", 0, 0)
+			g.plus:SetSize(math.max(1, inR), SLIDER_H)
+			track:ClearAllPoints()
+			track:SetPoint("LEFT", slider, "LEFT", inL, 0)
+			track:SetWidth(math.max(KNOB, run + BOOK.OUT - inL - inR))
+			if not g.shown then
+				g.shown = true
+				local k = BK.data.pieces.knob
+				BK.Cut(track.ring, k, 0, 0, k[3] - k[1], k[4] - k[2])
+				local s = BOOK.KNOB / (k[7] - k[5])
+				track.ring:SetSize((k[3] - k[1]) * s, (k[4] - k[2]) * s)
+				track.edge:Hide()
+				track.fill:Hide()
+				track.part:Hide()
+			end
+		elseif g.shown then
+			g.shown = false
+			track:ClearAllPoints()
+			track:SetPoint("LEFT", slider, "LEFT", 0, 0)
+			track:SetWidth(run)
+			track.ring:SetSize(KNOB + 2, KNOB + 2)
+			MelloUI.Icons.Set(track.ring, "ctl_knob", KNOB + 2)
+			track.edge:Show()
+			track.fill:Show()
+			track.part:Show()
+		end
+		BK.Shown(g, on)
+		g.minus:SetShown(on)
+		g.plus:SetShown(on)
+	end
+
 	local function FitBox(slider)
+		fitted[slider] = true
 		local min, max = slider.melloMin, slider.melloMax
 		local widest, letters = 0, BOX_LETTERS
 		for i = 1, 3 do
@@ -1934,8 +2373,15 @@ do
 		local boxW = math.max(BOX_W, math.min(BOX_MAX, math.ceil(widest) + 2 * BOX_INSET + 2))
 		slider.box:SetMaxLetters(letters)
 		slider.box:SetWidth(boxW)
-		slider.Slider:SetWidth(math.max(KNOB, slider.melloWidth - boxW - BOX_GAP))
+		slider.melloRun = math.max(KNOB, slider.melloWidth - boxW - BOX_GAP)
+		slider.Slider:SetWidth(slider.melloRun)
+		BookSlider(slider)   -- (the Book's frame takes its ends off that run)
 	end
+	MelloUI:On("fonts", function()
+		for slider in pairs(fitted) do
+			FitBox(slider)
+		end
+	end, "W.Slider: the value boxes")
 
 	-- the box shows `v` (the value only when it changed: a refresh of an
 	-- unchanged row makes no string)
@@ -2112,7 +2558,7 @@ do
 		box:EnableMouse(true)
 		box:EnableMouseWheel(false)
 		W.Paint(box, "text", "text")
-		box.field = W.Field(box)   -- (0.20.1: THE text field)
+		box.field = W.Field(box, nil, "field")   -- (0.20.1: THE text field; 2.1.116: the Book's in Oldschool's look)
 		box.melloSlider = slider
 		Perf.SetScript(box, "OnEnterPressed", BoxTake)
 		Perf.SetScript(box, "OnTabPressed", BoxTake)
@@ -2143,6 +2589,7 @@ do
 		track:SetObeyStepOnDrag(true)
 		slider.refreshing = false
 		FitBox(slider)
+		KC.Book.Follow(slider, BookSlider)
 		slider.Refresh, slider.SetRange = SliderRefresh, SliderSetRange
 		slider:Refresh()
 		return slider
@@ -2188,6 +2635,8 @@ do
 	local PLATE_TEXTURES = { "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }
 	local flatGold = setmetatable({}, weakKeys)    -- [button] = true: the main action's
 	local flatFilled = setmetatable({}, weakKeys)  -- [button] = true: (1.2.4) its gold filled, not outlined
+	local flatPlain = setmetatable({}, weakKeys)   -- [button] = true: (2.1.116) never the Book's plate (a chip)
+	local flatDown = setmetatable({}, weakKeys)    -- [button] = true while the mouse is down on it (the Book's plate)
 	local CLOSE = 22                               -- the close button
 	local closeDown = setmetatable({}, weakKeys)   -- [close button] = true while the mouse is down on it
 
@@ -2269,6 +2718,33 @@ do
 		end
 	end
 
+	-- (2.1.116, the Book's controls: the user's pick A of controls_sketch, "today's height") the Book's brass plate in
+	-- the flat plate's place while Oldschool's painted look dresses MelloUI's windows (KC.Book): one piece in three
+	-- slices on the button, a hair past it top and bottom (the sketch: 27 px on a 25 px button), its lit piece under
+	-- the pointer and on a filled main action, that one dimmed while the mouse is down on it; a disabled one at
+	-- FLAT_OFF. Made at a button's first lay in that look; laid again when the button is sized
+	local function BookPlate(b, on, lit, filled, alpha)
+		local BK = KC.Book
+		local g = b.melloBookPlate
+		if not g then
+			g = BK.Three(b, "BACKGROUND", 3)
+			b.melloBookPlate = g
+			Perf.HookScript(b, "OnSizeChanged", FlatState)
+		end
+		g.shown = true
+		b.melloFill:Hide()
+		for i = 1, #b.melloEdges do
+			b.melloEdges[i]:Hide()
+		end
+		local down = on and flatDown[b] or false
+		if down and IsMouseButtonDown and not IsMouseButtonDown() then
+			flatDown[b], down = nil, false   -- (hidden under the mouse: its OnMouseUp never came)
+		end
+		BK.Across(g, (lit or filled or down) and "button_lit" or "button_rest", b, BK.GROW.button, BK.GROW.button)
+		BK.Shown(g, true, alpha)
+		BK.Shade(g, down and BK.LIT.pressed or 1)
+	end
+
 	local function FlatLook(b, edges)
 		local on = b:IsEnabled() and true or false
 		local alpha = on and 1 or FLAT_OFF
@@ -2276,6 +2752,18 @@ do
 		local lit = on and flatHover[b]
 		local Skin = rawget(MelloUI, "Skin")
 		local game = Skin and Skin.IsDefault() or false
+		local book = not game and not flatPlain[b] and KC.Book.On(b.melloArea)
+		local plate = b.melloBookPlate
+		if plate and plate.shown and not book then
+			-- (the look went: the flat plate back, its edge painted again)
+			plate.shown = false
+			KC.Book.Shown(plate, false)
+			b.melloFill:Show()
+			for i = 1, #b.melloEdges do
+				b.melloEdges[i]:Show()
+			end
+			edges = true
+		end
 		if game or b.melloSkinParts then
 			GamePlate(b, game, on, lit)
 		end
@@ -2289,11 +2777,15 @@ do
 		-- (1.2.4, Edit Layout's dock: the user's pick A of editlayout_dock_sketch) a filled gold one, the main action
 		-- on a bar of its own: the selected fill under its gold edge, its label in the text colour
 		local filled = gold and flatFilled[b]
-		W.Paint(b.melloFill, (lit and "hover") or (filled and "selectedTab") or "raisedPanel", "fill", alpha)
-		if edges then
-			local key = gold and "selectedTrim" or "border"
-			for i = 1, 4 do
-				W.Paint(b.melloEdges[i], key, "fill", alpha)
+		if book then
+			BookPlate(b, on, lit, filled, alpha)
+		else
+			W.Paint(b.melloFill, (lit and "hover") or (filled and "selectedTab") or "raisedPanel", "fill", alpha)
+			if edges then
+				local key = gold and "selectedTrim" or "border"
+				for i = 1, 4 do
+					W.Paint(b.melloEdges[i], key, "fill", alpha)
+				end
 			end
 		end
 		local fs = b:GetFontString()
@@ -2306,7 +2798,17 @@ do
 		FlatLook(b, true)
 	end
 
-	function W.FlatButton(b, gold)
+	local FlatDown = Shared("OnMouseDown on MelloUI's flat buttons (the Book's plate pressed)", function(b)
+		flatDown[b] = true
+		b.melloLook(b)
+	end, "script")
+	local FlatUp = Shared("OnMouseUp on MelloUI's flat buttons (the Book's plate pressed)", function(b)
+		flatDown[b] = nil
+		b.melloLook(b)
+	end, "script")
+
+	-- `plain` (2.1.116): never the Book's plate -- a chip, whose look is its own (W.Chips)
+	function W.FlatButton(b, gold, plain)
 		if not b or b.melloFill then
 			return b
 		end
@@ -2322,6 +2824,13 @@ do
 			b:SetPushedTextOffset(0, -1)
 		end
 		HidePlate(b)
+		if plain then
+			flatPlain[b] = true
+		else
+			Perf.HookScript(b, "OnMouseDown", FlatDown)
+			Perf.HookScript(b, "OnMouseUp", FlatUp)
+			KC.Book.Follow(b, FlatState)
+		end
 		FlatHooks(b, FlatLook, true)
 		local Skin = rawget(MelloUI, "Skin")
 		if Skin then
@@ -2355,7 +2864,7 @@ do
 		if opts and opts.gold and opts.filled then
 			flatFilled[b] = true
 		end
-		return W.FlatButton(b, opts and opts.gold)
+		return W.FlatButton(b, opts and opts.gold, opts and opts.plain)
 	end
 
 	-- (the languages: a German or French label runs about 30% longer) a text button made wider when its text would
@@ -2396,6 +2905,7 @@ do
 		KitRep(close, false)   -- (the kit's sweep passes it by)
 		local plate = close:CreateTexture(nil, "ARTWORK")
 		plate.melloOn = close
+		plate.melloBook = true   -- (2.1.116: the Book's round red close in Oldschool's look, KC.Book)
 		close.melloPlate = plate
 		close.melloClose = true   -- (2.1.49: the pad's B coin goes under it, MelloUI.Gamepad)
 		Perf.HookScript(close, "OnMouseDown", CloseDown)
@@ -2838,6 +3348,29 @@ do
 		end
 	end
 
+	-- (2.1.116, the Book's controls: the user's picks of controls_sketch) the Book's iron field in the rail's place on
+	-- a field of MelloUI's own (f.book: "field" a number box or a plain text field, "search" a search line, the
+	-- painted magnifier in its left end) while Oldschool's painted look dresses MelloUI's windows (KC.Book): one
+	-- piece in three slices on the rect, its soft edge past it; with the keyboard at its own light, else a step
+	-- under. Made at the field's first lay in that look
+	local function BookField(f, on)
+		local BK = KC.Book
+		local g = f.bookParts
+		if on and not g then
+			g = BK.Three(f.host, "BACKGROUND", 2)
+			f.bookParts = g
+		end
+		if not g then
+			return
+		end
+		if on then
+			local grow = BK.GROW[f.book] or BK.GROW.field
+			BK.Across(g, f.book == "search" and "field_search" or "field", f.rect, grow, grow)
+			BK.Shade(g, f.focus and 1 or BK.REST)
+		end
+		BK.Shown(g, on, f.alpha)
+	end
+
 	local function Lay(f)
 		-- (the rail made only while the field is on the screen: a field seen while it was hidden (SetShown(false))
 		-- and shown again while its host is off the screen makes it at its next show, drawing nothing till then; the
@@ -2848,6 +3381,14 @@ do
 		local stone = false
 		f.pending = nil
 		want = want and not game   -- (the game's box in the rail's place: no rail made)
+		local book = f.book and want and KC.Book.On(f.host.melloArea) or false
+		if book or f.bookParts then
+			BookField(f, book)
+		end
+		if f.bookLook then
+			f.bookLook(f.host, book)   -- (its owner's parts that go with the piece: a search line's glass and insets)
+		end
+		want = want and not book   -- (the Book's field in the rail's place)
 		if want and f.border == nil and not f.host:IsVisible() then
 			f.pending = true
 			if not f.hooked then
@@ -2864,7 +3405,7 @@ do
 			end
 		end
 		GameBox(f, f.shown and game)
-		local plain = f.shown and not game and not stone and not f.pending and f.seen and true or false
+		local plain = f.shown and not game and not stone and not book and not f.pending and f.seen and true or false
 		if plain and not f.fill then
 			local fill = f.host:CreateTexture(nil, "BACKGROUND", nil, 2)
 			fill:SetAllPoints(f.rect)
@@ -2902,10 +3443,15 @@ do
 		end
 	end, "script")
 
-	function W.Field(host, rect)
+	-- `book` (2.1.116): "field" or "search" -- a field of MelloUI's own, the Book's iron field in Oldschool's look
+	-- (BookField); `bookLook(host, on)`: called at every lay with whether that piece stands
+	function W.Field(host, rect, book, bookLook)
 		local f = setmetatable({ host = host, rect = rect or host, shown = true, focus = false, disabled = false,
-			alpha = 1 }, Field)
+			alpha = 1, book = book or nil, bookLook = bookLook or nil }, Field)
 		fieldOf[host] = f
+		if book then
+			KC.Book.Follow(f, Lay, f.host)
+		end
 		if host:IsVisible() then
 			f.seen = true
 		else
@@ -3001,6 +3547,38 @@ do
 	-- centred (a slider's value, W.NumberBox) is never a flat field
 	local flatFields = setmetatable({}, weakKeys)
 	local fieldsHeard = false
+	-- (2.1.116) a search line's own glass while the Book's field, whose left end has a painted one, stands on it:
+	-- unseen, and what is typed and the prompt GLASS_PAD further in (the painted glass is the wider one); as they
+	-- were when the look goes
+	local GLASS_PAD = 5
+	local function BookGlass(box, on)
+		box.searchIcon:SetAlpha(on and 0 or 1)
+		local was = box.melloGlassIn
+		if on == (was ~= nil) then
+			return
+		end
+		local prompt = box.Instructions
+		if on then
+			local l, r, t, b = box:GetTextInsets()
+			was = { Num(l) or 0, Num(r) or 0, Num(t) or 0, Num(b) or 0 }
+			box.melloGlassIn = was
+			box:SetTextInsets(was[1] + GLASS_PAD, was[2], was[3], was[4])
+			local point, rel, relPoint, x, y = nil, nil, nil, nil, nil
+			if prompt and prompt.GetPoint then
+				point, rel, relPoint, x, y = prompt:GetPoint(1)
+			end
+			if point == "TOPLEFT" and Num(x) then
+				was.prompt = { rel, relPoint, Num(x), Num(y) or 0 }
+				prompt:SetPoint("TOPLEFT", rel, relPoint, was.prompt[3] + GLASS_PAD, was.prompt[4])
+			end
+		else
+			box.melloGlassIn = nil
+			box:SetTextInsets(was[1], was[2], was[3], was[4])
+			if was.prompt then
+				prompt:SetPoint("TOPLEFT", was.prompt[1], was.prompt[2], was.prompt[3], was.prompt[4])
+			end
+		end
+	end
 	local function FieldsLeft()
 		for box in pairs(flatFields) do
 			pcall(box.SetJustifyH, box, "LEFT")
@@ -3021,7 +3599,13 @@ do
 		local span = box:CreateTexture(nil, "BACKGROUND")   -- (the field's span: an empty region)
 		span:SetPoint("TOPLEFT", box, "TOPLEFT", -SEARCH_LEFT, 0)
 		span:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
-		box.melloField = W.Field(box, span)
+		-- (2.1.116: the Book's iron field in Oldschool's look -- a search line's with the painted magnifier, the
+		-- game's own glass unseen under it)
+		if box.searchIcon then
+			box.melloField = W.Field(box, span, "search", BookGlass)
+		else
+			box.melloField = W.Field(box, span, "field")
+		end
 		if not box.searchIcon and box.GetTextInsets then
 			local l, r, t, b = box:GetTextInsets()   -- (the game's; FieldLook pads them in MelloUI's look)
 			box.melloInsets = { l or 0, r or 0, t or 0, b or 0 }
@@ -4162,7 +4746,7 @@ function W.ThinScrollBar(parent, width, grab)
 	bar:SetThumbTexture(thumb)
 	bar:SetValueStep(1)
 	bar:SetObeyStepOnDrag(true)
-	bar.thumb = thumb
+	bar.thumb, bar.track = thumb, track
 	return bar
 end
 
@@ -6048,6 +6632,38 @@ do
 
 	local SWATCH_W, SWATCH_H = 50, 18
 
+	-- (2.1.116, the Book's controls: the user's pick of controls_sketch, "in the brass plate") the swatch in the
+	-- Book's brass plate while Oldschool's painted look dresses MelloUI's windows (KC.Book): the button's plate round
+	-- it (the sketch: 27 px tall on the 22 px swatch), the colour inside its frame, the flat edge unseen; so it
+	-- reads as something to click. Made at a swatch's first lay in that look
+	local BOOK_SWATCH = { OUT = 2.3, IN = 2.5 }
+	local function SwatchLook(swatch)
+		local BK = KC.Book
+		local on = BK.On()
+		local g = swatch.bookPlate
+		if on and not g then
+			g = BK.Three(swatch, "BACKGROUND", 0)
+			swatch.bookPlate = g
+		end
+		if not g then
+			return
+		end
+		if on then
+			BK.Across(g, "button_rest", swatch, BOOK_SWATCH.OUT, BOOK_SWATCH.OUT)
+		end
+		if g.shown ~= on then
+			g.shown = on
+			BK.Shown(g, on)
+			local inset = on and BOOK_SWATCH.IN or 1
+			swatch.fill:ClearAllPoints()
+			swatch.fill:SetPoint("TOPLEFT", swatch, "TOPLEFT", inset, -inset)
+			swatch.fill:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMRIGHT", -inset, inset)
+			for i = 1, #swatch.edges do
+				swatch.edges[i]:SetShown(not on)
+			end
+		end
+	end
+
 	function W.ColourRow(parent, y, label, hint, desc, get, set, opts)
 		opts = opts or NO_OPTS
 		local row = W.Row(parent, y, W.ROW_HEIGHT, label, hint, desc, opts)
@@ -6063,6 +6679,8 @@ do
 		swatch.Refresh = SwatchRefresh
 		Perf.SetScript(swatch, "OnClick", SwatchClick)
 		SwatchRefresh(swatch)
+		KC.Book.Follow(swatch, SwatchLook)
+		SwatchLook(swatch)
 		return Finish(row, swatch, opts, 14 + SWATCH_W)
 	end
 end
@@ -6398,6 +7016,34 @@ do
 		return any
 	end
 
+	-- (2.1.116, the Book's controls) the flyout's panel in Oldschool's painted look: the field's iron frame in nine
+	-- slices round it, dark stone inside, in the flat panel's place (the list's rows: below, with them). Looked at
+	-- as the flyout is laid; made at its first open in that look. Returns whether it stands
+	local function BookMenu(menu)
+		local BK = KC.Book
+		local on = BK.On()
+		local g = menu.bookPanel
+		if on and not g then
+			g = BK.Nine(menu, "BACKGROUND", -7)
+			menu.bookPanel = g
+		end
+		if not g then
+			return false
+		end
+		if on then
+			BK.Panel(g, "field", menu, BK.PANEL_K)
+		end
+		if g.shown ~= on then
+			g.shown = on
+			BK.NineShown(g, on)
+			menu.panelFill:SetShown(not on)
+			for i = 1, #menu.panelEdges do
+				menu.panelEdges[i]:SetShown(not on)
+			end
+		end
+		return on
+	end
+
 	-- the tiles for the box's choices, the chosen one marked; the flyout sized
 	-- to them
 	local function LayTiles(menu, box)
@@ -6431,6 +7077,7 @@ do
 		end
 		local cols, lines = math.min(n, TILE_COLS), math.ceil(n / TILE_COLS)
 		menu:SetSize(2 * MENU_PAD + (cols - 1) * TILE_STEP + TILE_BOX, 2 * MENU_PAD + lines * TILE_LINE - 6)
+		BookMenu(menu)
 	end
 
 
@@ -6458,9 +7105,61 @@ do
 		return math.min(count, rows)
 	end
 
+	-- (2.1.116, the Book's controls: the user's pick A of controls_sketch, "dark stone, iron frame") a flyout while
+	-- Oldschool's painted look dresses MelloUI's windows (KC.Book): the field's iron frame in nine slices round it,
+	-- dark stone inside, in the flat panel's place; a list's row under the pointer in the Book's soft row light, the
+	-- chosen entry's mark the Book's gold tick, a long list's bar the Book's track and thumb. Looked at as a flyout
+	-- opens; made at its first open in that look
+	local BOOK_LIST = { LIGHT = 0.32, IN = 2.5, UP = 0.8, MARK = 10, BAR = 6, THUMB = 7 }
+
+	local function BookRow(row, on)
+		local BK = KC.Book
+		if on and not row.bookGlow then
+			row.bookGlow = BK.Three(row, "BACKGROUND", 1)
+			row.bookMark = row:CreateTexture(nil, "ARTWORK")
+		end
+		row.bookOn = on or nil
+		if on then
+			BK.Across(row.bookGlow, "glow", row, -BOOK_LIST.IN, BOOK_LIST.UP)
+			local p = BK.data.pieces.mark
+			BK.One(row.bookMark, "mark", row.mark, BOOK_LIST.MARK, BOOK_LIST.MARK * (p[8] - p[6]) / (p[7] - p[5]))
+		elseif row.bookGlow then
+			BK.Shown(row.bookGlow, false)
+			row.bookMark:Hide()
+		end
+	end
+
+	local function BookBar(bar, on)
+		local BK = KC.Book
+		local g = bar.bookParts
+		if on and not g then
+			g = { track = BK.Three(bar, "BACKGROUND", 2), thumb = BK.Three(bar, "ARTWORK", 1) }
+			bar.bookParts = g
+		end
+		if not g then
+			return
+		end
+		if on then
+			BK.Down(g.track, "track", bar, BOOK_LIST.BAR)
+			BK.Down(g.thumb, "thumb", bar.thumb, BOOK_LIST.THUMB)
+		end
+		if g.shown ~= on then
+			g.shown = on
+			BK.Shown(g.track, on)
+			BK.Shown(g.thumb, on)
+			bar.thumb:SetAlpha(on and 0 or 1)   -- (the Slider's own thumb: still what is dragged)
+			bar.track:SetShown(not on)
+		end
+	end
+
 	local function RowLook(row)
 		local lit = row.lit and true or false
-		row.fill:SetShown(lit)
+		if row.bookOn then
+			row.fill:Hide()
+			KC.Book.Shown(row.bookGlow, lit, BOOK_LIST.LIGHT)
+		else
+			row.fill:SetShown(lit)
+		end
 		W.Paint(row.label, (row.chosen and not lit) and "selectedTrim" or "text", "text")
 	end
 
@@ -6570,7 +7269,10 @@ do
 				row:EnableMouse(not head)
 				row.label:SetText(head and "" or EntryText(entry))
 				row.chosen = not head and entry.value == chosen
-				row.mark:SetShown(row.chosen)
+				row.mark:SetShown(row.chosen and not row.bookOn)
+				if row.bookMark then
+					row.bookMark:SetShown(row.chosen and row.bookOn or false)
+				end
 				RowLook(row)
 				row:Show()
 			else
@@ -6656,12 +7358,14 @@ do
 		local right = LIST_PAD + (long and (LIST_BAR + 2) or 0)
 		local w = math.max(Num(box:GetWidth()) or 0, math.ceil(widest) + LIST_TEXT_X + 6 + LIST_PAD + right)
 		menu:SetSize(math.min(LIST_MAX_W, w), 2 * LIST_PAD + shown * LIST_ROW_H)
+		local book = BookMenu(menu)   -- (2.1.116: the Book's panel, row light and tick in Oldschool's look)
 		for i = 1, shown do
 			local row = menu.rows[i] or NewListRow(menu, i)
 			row:ClearAllPoints()
 			row:SetPoint("TOPLEFT", menu, "TOPLEFT", LIST_PAD, -(LIST_PAD + (i - 1) * LIST_ROW_H))
 			row:SetPoint("RIGHT", menu, "RIGHT", -right, 0)
 			row.lit = nil
+			BookRow(row, book)
 		end
 		-- the chosen one in the middle of the view (as near as the ends allow)
 		local at = ChoiceIndex(values, chosen)
@@ -6678,6 +7382,7 @@ do
 				bar:SetValue(top)
 				menu.listLaying = nil
 				bar.thumb:SetHeight(math.max(16, math.floor(shown * LIST_ROW_H * shown / n)))
+				BookBar(bar, book)
 				bar:Show()
 			else
 				bar:Hide()
@@ -7653,7 +8358,7 @@ do
 		for i, item in ipairs(type(items) == "table" and items or NO_OPTS) do
 			local b = chips.buttons[i]
 			if not b then
-				b = W.Button(holder, "", CHIP_MIN, nil, { height = h })
+				b = W.Button(holder, "", CHIP_MIN, nil, { height = h, plain = true })
 				if chips.spec.ink then
 					MakeInk(b)
 				else
@@ -9247,7 +9952,7 @@ do
 		box:EnableMouse(true)
 		box:EnableMouseWheel(false)
 		W.Paint(box, "text", "text")
-		box.field = W.Field(box)   -- (0.20.1)
+		box.field = W.Field(box, nil, "field")   -- (0.20.1; 2.1.116: the Book's field in Oldschool's look)
 		box.melloGet, box.melloSet = get, set
 		box.melloMin, box.melloMax = Num(opts.min), Num(opts.max)
 		box.melloStep = Num(opts.step) or 1
@@ -10053,7 +10758,7 @@ do
 		box:SetTextInsets(4, 4, 0, 0)
 		box:SetMaxLetters(32)
 		box:SetFrameLevel(content:GetFrameLevel() + 10)
-		box.field = W.Field(box)
+		box.field = W.Field(box, nil, "field")
 		box.list = list
 		Perf.SetScript(box, "OnEnterPressed", BoxEnter)
 		Perf.SetScript(box, "OnEscapePressed", BoxEscape)

@@ -1490,7 +1490,7 @@ function M:OnEnable(db)
 	-- they are now; nothing at the login, when the feed is not made yet)
 	feed:Each(Restyle)
 	Repaint()
-	MelloUI:AfterLogin(Start)
+	MelloUI:AfterLogin(Start, "Gains: its start")
 end
 
 function M:OnDisable()

@@ -2636,7 +2636,7 @@ local function Queue(why)
 	if why == "combat" and events then
 		events:RegisterEvent("PLAYER_REGEN_ENABLED")
 	elseif why == "login" then
-		MelloUI:AfterLogin(LoginQueued)
+		MelloUI:AfterLogin(LoginQueued, "Edit Layout: the places queued at the login")
 	end
 	if was ~= why then
 		MelloUI:Announce(why == "combat" and TEXT.queuedCombat or why == "editmode" and TEXT.queuedEditMode

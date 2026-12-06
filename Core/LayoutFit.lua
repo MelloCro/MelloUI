@@ -1372,25 +1372,6 @@ function LayoutFit.AurasOwn(f)
 	return f.rec["6:0"].anchorInfo.relativeTo == "UIParent"
 end
 
--- (2.1.107) the record a place in MelloUI's store pins (F0Store's pins, by the same three kinds): one of the four Edit
--- Mode frames', one of Edit Layout's copies ("EditMode.<system>.<index>", the game's systemIndex, 0 for none), one of
--- MelloUI's own bars' (LayoutFit.OwnBarRec); nil for any other place
-function LayoutFit.PinRec(f, key)
-	if type(key) ~= "string" then
-		return nil
-	end
-	for i = 1, #EDIT_MODE_FRAMES do
-		if EDIT_MODE_FRAMES[i] == key then
-			local s = f.byFrame[key]
-			return s and f.meta[s].key or nil
-		end
-	end
-	local sys, idx = key:match("^EditMode%.(%-?%d+)%.(%-?%d+)$")
-	idx = tonumber(idx)
-	local rec = (sys and idx) and (sys .. ":" .. (idx == 0 and -1 or idx - 1)) or LayoutFit.OwnBarRec(key)
-	return (rec and f.rec[rec]) and rec or nil
-end
-
 -- The state at the approved layout for a screen and a set of MelloUI's
 -- settings. A tracker sized by the game's tracker takes its size from 12:-1
 -- (startW / startH: what the places keep as 0 when the fit leaves it).

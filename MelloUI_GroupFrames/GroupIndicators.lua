@@ -20,7 +20,8 @@
 -- (a raid's unused buttons never get any); a unit the containers cannot take
 -- in a fight is handed to them when it ends. Nothing per frame: the game's own
 -- aura events.
---   Indicators:Start() / Stop()   on and off (the module, its switch)
+--   Indicators:Start([spread]) / Stop()   on and off (the module, its switch); `spread`: the hosts'
+--                                containers made one host a frame (after the login)
 --   Indicators:Host(frame, unit, healthFill)   a frame of ours as a host
 --   Indicators:SetUnit(frame, unit)            its unit now
 --   Indicators:Apply()           every host laid again from the list
@@ -601,17 +602,52 @@ local function Hook()
 	end, "GroupFrames.indicators")
 end
 
-function I:Start()
+-- (2.1.116; measured in the client, 2026-12-06: a host's containers and its spell groups cost 14.6 ms and 1.7 MB each;
+-- the four party frames' in the frame the login settles in -- three seconds into play -- were 58 ms of a 107 ms
+-- frame) `spread`: a host that has no containers yet gets them one host a frame from the next frame on; a fight
+-- meanwhile keeps the rest for its end, as ever (Ensure's `later`); a host asked for meanwhile (SetUnit) is made then
+-- and skipped here. The hosts that have theirs take their unit and the list now, as without `spread`
+local startQueue = {}
+local function StartStep()
+	local frame = table.remove(startQueue)
+	while frame and holders[frame] do
+		frame = table.remove(startQueue)
+	end
+	if not active then
+		wipe(startQueue)
+		return
+	end
+	if frame then
+		local unit = rawget(frame, "unit")
+		if unit then
+			Ensure(frame, unit)
+		end
+	end
+	if #startQueue > 0 then
+		Perf.C_Timer.After(0, StartStep)
+	end
+end
+
+function I:Start(spread)
 	if not (RD.module.isEnabled and RD.DB().indicators) then
 		return
 	end
 	active = true
 	Hook()
+	local waiting = #startQueue > 0   -- (a step on its way already: it takes the list as gathered now)
+	wipe(startQueue)
 	for frame in pairs(hosts) do
 		local unit = rawget(frame, "unit")
 		if unit then
-			Ensure(frame, unit)
+			if spread and not holders[frame] then
+				startQueue[#startQueue + 1] = frame
+			else
+				Ensure(frame, unit)
+			end
 		end
+	end
+	if #startQueue > 0 and not waiting then
+		Perf.C_Timer.After(0, StartStep)
 	end
 	self:Apply()
 end

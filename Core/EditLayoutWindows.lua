@@ -849,7 +849,7 @@ end), GW)
 function GW.OnEnable(db)
 	PlaceRegistered()
 	RegisterStored("shown")
-	MelloUI:AfterLogin(RegisterAllStored)
+	MelloUI:AfterLogin(RegisterAllStored, "Edit Layout: the stored windows registered")
 	registeredFrom = type(db) == "table" and db.positions or nil   -- (registered from it: its 'setting' at a Batch's end registers nothing again)
 end
 

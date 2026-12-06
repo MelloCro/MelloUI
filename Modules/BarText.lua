@@ -698,6 +698,15 @@ MelloUI:On("setting", Perf.Shared("'setting' on the bus: Bar Text's places (Unit
 	end
 end), "BarText places")
 
+-- (2.1.116; seen in the client 2026-12-06: the numbers' face changed and the values kept the old one until a /reload)
+-- the fonts changed: every value's font again. The hook on the font object's SetFont (HookFontObject) is not enough:
+-- a font object the Fonts module lays through its members never has its own SetFont called
+MelloUI:On("fonts", function()
+	if M.isEnabled and AnyFrame() then
+		ApplyAll()
+	end
+end, "BarText: the values' font")
+
 -- (2.1.6) the Unit Frames switch moved: the values on, or the game's text back
 Area.Listen("unitframes", function()
 	if M.isEnabled then

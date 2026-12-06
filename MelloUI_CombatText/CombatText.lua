@@ -3279,7 +3279,7 @@ function M:OnEnable(db)
 	Repaint()
 	-- Game: nothing more (no frame, no event, no CVar)
 	if Style() ~= "game" or Dealt() ~= "game" or (db and (db.savedGameText ~= nil or db.savedDealt ~= nil)) then
-		MelloUI:AfterLogin(Start)
+		MelloUI:AfterLogin(Start, "Combat Text: its start")
 	end
 end
 

@@ -2279,7 +2279,7 @@ do
 		if event == "PLAYER_LOGIN" and not asked then
 			asked = true
 			if MelloUI.AfterLogin then
-				MelloUI:AfterLogin(HandoverNow)
+				MelloUI:AfterLogin(HandoverNow, "Edit Layout: Edit Mode's layout handed over")
 			else
 				HandoverNow()
 			end

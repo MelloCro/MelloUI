@@ -74,15 +74,22 @@ function Coords.Text(x, y)
 	return format("%d, %d", floor(x * 100 + 0.5), floor(y * 100 + 0.5))
 end
 
-function Coords.Player()
-	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then
-		return nil
-	end
-	local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
-	mapID = ok and Finite(mapID) or nil
-	if not mapID then
-		return nil
-	end
+-- (2.1.116, measured in game: 30 seconds standing still, Route's minimap layer made 480 KB of garbage a second.
+-- C_Map.GetPlayerMapPosition hands out a new position table at every ask, 1.8 KB each, and the layer asks every
+-- frame.) Your place without a table: the world place the game gives as plain numbers (UnitPosition: north, west,
+-- the world's instance) laid on the map's own rect, read from the game once a map (C_Map.GetWorldPosFromMapPos at
+-- its top left and its middle). Never trusted blind: the game's own answer is asked the first time a map is used
+-- and every WHERE.CHECK seconds after, and a map where the two differ, or whose rect cannot be read, goes by the
+-- game's answer from then on. Where UnitPosition answers nothing (an instance): the game's answer, as before.
+local WHERE = {
+	CHECK = 5,        -- (s) the game's own answer asked again this often on a map read the plain way
+	NEAR = 0.0005,    -- the two answers agree within this share of the map (a yard or two of a zone)
+	rects = {},       -- [mapID] = { instance, left (west), top (north), width, height, checked = time } | false
+	plain = 0, game = 0,   -- answers given each way (the dump's and the tests')
+}
+
+-- the game's own answer on a map: x, y, or nil
+function WHERE.Game(mapID)
 	local okP, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
 	if not (okP and type(pos) == "table") then
 		return nil
@@ -96,7 +103,93 @@ function Coords.Player()
 	if not (x and y) or (x == 0 and y == 0) then
 		return nil
 	end
+	return x, y
+end
+
+-- a map's rect in the world (yards; north and west grow up and left), false where the game gives none
+function WHERE.Rect(mapID)
+	local r = WHERE.rects[mapID]
+	if r ~= nil then
+		return r
+	end
+	r = false
+	local make = rawget(_G, "CreateVector2D")
+	if C_Map.GetWorldPosFromMapPos and type(make) == "function" and rawget(_G, "UnitPosition") then
+		local ok1, inst, a = pcall(C_Map.GetWorldPosFromMapPos, mapID, make(0, 0))
+		local ok2, inst2, b = pcall(C_Map.GetWorldPosFromMapPos, mapID, make(0.5, 0.5))
+		local Secret = MelloUI.Safe.IsSecret
+		if ok1 and ok2 and not Secret(a) and not Secret(b) and type(a) == "table" and type(b) == "table" then
+			local okA, top, left = pcall(a.GetXY, a)
+			local okB, midN, midW = pcall(b.GetXY, b)
+			top, left = okA and Finite(top) or nil, okA and Finite(left) or nil
+			midN, midW = okB and Finite(midN) or nil, okB and Finite(midW) or nil
+			inst, inst2 = Finite(inst), Finite(inst2)
+			if top and left and midN and midW and inst and inst == inst2 then
+				local w, h = (left - midW) * 2, (top - midN) * 2
+				if w > 0 and h > 0 then
+					r = { inst, left, top, w, h }
+				end
+			end
+		end
+	end
+	WHERE.rects[mapID] = r
+	return r
+end
+
+-- your place on a rect from the world's plain numbers: x, y, or nil (no answer, another world, off the map)
+function WHERE.Plain(r)
+	local ok, north, west, _, inst = pcall(UnitPosition, "player")
+	if not ok then
+		return nil
+	end
+	north, west = Finite(north), Finite(west)
+	if not (north and west) or Finite(inst) ~= r[1] then
+		return nil
+	end
+	local x, y = (r[2] - west) / r[4], (r[3] - north) / r[5]
+	if x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then
+		return nil
+	end
+	return x, y
+end
+
+function Coords.Player()
+	if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then
+		return nil
+	end
+	local ok, mapID = pcall(C_Map.GetBestMapForUnit, "player")
+	mapID = ok and Finite(mapID) or nil
+	if not mapID then
+		return nil
+	end
+	local r = WHERE.Rect(mapID)
+	local now = r and GetTime() or nil
+	if r and r.checked and now - r.checked < WHERE.CHECK then
+		local x, y = WHERE.Plain(r)
+		if x then
+			WHERE.plain = WHERE.plain + 1
+			return mapID, x, y
+		end
+	end
+	local x, y = WHERE.Game(mapID)
+	WHERE.game = WHERE.game + 1
+	if r and x then
+		local px, py = WHERE.Plain(r)
+		if px and math.abs(px - x) <= WHERE.NEAR and math.abs(py - y) <= WHERE.NEAR then
+			r.checked = now
+		elseif px then
+			WHERE.rects[mapID] = false   -- (the two disagree here: this map by the game's answer from now on)
+		end
+	end
+	if not x then
+		return nil
+	end
 	return mapID, x, y
+end
+
+-- (the tests' and the dump's way in: the rects read, how many answers came the plain way and how many the game's)
+function Coords.Where()
+	return WHERE
 end
 
 -- (2.1.65, moved here from the Corpse Run widget for the map's corpse pin) where the body lies: on your map, else on the

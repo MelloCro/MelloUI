@@ -17,6 +17,9 @@ Oldschool.lua
 Media\Shipped.lua
 # (1.2.4) Oldschool's own painted icons (style B): their size copies' list, registered with MelloUI.Icons
 Media\IconSizes.lua
+# (2.1.116) the controls in the Book's look: their art's numbers (Tools/make_book_controls.py), handed to MelloUI's
+# widget set (MelloUI.Widgets.BookControls), which draws them on MelloUI's own controls while this look dresses
+Media\ControlsBook.lua
 
 # the painted engine, the painted parts of UI Modifications, Dark Mode and the quest ink, then the painted skins
 # of the game's windows and HUD (MelloUI.toc's order before stage I's step 2b)

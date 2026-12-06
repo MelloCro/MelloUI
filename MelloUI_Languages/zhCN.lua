@@ -400,15 +400,15 @@ Lang:Add("zhCN", {
 	["Warband"] = "Warband", -- draft
 	["Clarity"] = "Clarity", -- draft
 	["Gothic"] = "Gothic", -- draft
-	["Interface text (Friz Quadrata)"] = "界面文字（Friz Quadrata）", -- draft
+	["Interface text"] = "界面文字", -- draft
 	["The font of window text, buttons, tooltips and names. Names over characters change after a /reload."] = "窗口文字、按钮、说明条和名字的字体。角色头顶的名字在 /reload 后改变。", -- draft
 	["Keep the game's"] = "保留游戏的", -- draft
 	["Friz Quadrata (default)"] = "Friz Quadrata（默认）", -- draft
-	["Chat & numbers (Arial Narrow)"] = "聊天和数字（Arial Narrow）", -- draft
+	["Chat & numbers"] = "聊天和数字", -- draft
 	["The font of numbers: cooldowns, stacks and counts."] = "数字的字体：冷却、堆叠和计数。", -- draft
-	["Titles & headers (Morpheus)"] = "标题和题头（Morpheus）", -- draft
+	["Titles & headers"] = "标题和题头", -- draft
 	["The font of window titles, dialog headings, mail and books."] = "窗口标题、对话标题、邮件和书籍的字体。", -- draft
-	["Game Numbers Font (Skurri)"] = "游戏数字字体（Skurri）", -- draft
+	["Game numbers"] = "游戏数字字体", -- draft
 	["The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload."] = "敌人头顶伤害数字和头像上命中数字的字体。游戏自己的数字在 /reload 后改变。", -- draft
 	["Chat text"] = "聊天文字", -- draft
 	["The font of chat messages, the chat's input line and whisper windows."] = "聊天消息、聊天输入行和悄悄话窗口的字体。", -- draft
@@ -1688,12 +1688,8 @@ Lang:Add("zhCN", {
 	["Bar Texture, Dark"] = "条材质，深色", -- draft
 	["Bar Background Opacity"] = "条背景不透明度", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "条背景的不透明度。越低越能透出世界。", -- draft
-	["Frame Backdrop"] = "框体底板", -- draft
-	["A stone backdrop behind the player, target and focus frames, with a border of your choice."] = "玩家、目标和焦点框体后的石质底板，边框任选。", -- draft
 	["Red gems"] = "红宝石", -- draft
 	["Iron gems"] = "铁宝石", -- draft
-	["Frame Backdrop Background"] = "框体底板背景", -- draft
-	["What shows inside the unit frames' backdrop."] = "单位框体底板内显示的内容。", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "施法条套件", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "施法条在游戏自己的布局上穿上手绘套件。", -- draft
@@ -2388,7 +2384,6 @@ Lang:Add("zhCN", {
 	["Only with Party Frames (Portraits), not the painted unit frames"] = "仅限小队框体（头像），不适用于绘制的单位框体", -- draft
 	["Elite and Rare Marks: Unit Frames"] = "精英和稀有标记：单位框体", -- draft
 	["UI Shade: Unit Frames"] = "界面阴影：单位框体", -- draft
-	["Only with a Frame Backdrop"] = "仅在有框体底板时", -- draft
 	["Names Font"] = "名字字体", -- draft
 	["Font"] = "字体", -- draft
 	["their targets"] = "它们的目标", -- draft

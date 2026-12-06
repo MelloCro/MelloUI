@@ -128,13 +128,17 @@ end
 -- above characters, floating combat text) are read once at start-up: a
 -- change there shows after /reload.
 local ROLES = {
-	{ key = "fontText",   match = "frizqt",   name = "Interface text (Friz Quadrata)",
+	-- (2.1.116; seen in the client 2026-12-06: with the game's face in the name -- "Chat & numbers (Arial Narrow)" --
+	-- a row outgrew its half of the page in a wide face and took a line of its own, the row before it left with an
+	-- empty half. The names as the size sliders have them; which of the game's faces a role replaces is in the
+	-- comment above)
+	{ key = "fontText",   match = "frizqt",   name = "Interface text",
 	  desc = "The font of window text, buttons, tooltips and names. Names over characters change after a /reload." },
-	{ key = "fontChat",   match = "arialn",   name = "Chat & numbers (Arial Narrow)",
+	{ key = "fontChat",   match = "arialn",   name = "Chat & numbers",
 	  desc = "The font of numbers: cooldowns, stacks and counts." },
-	{ key = "fontTitle",  match = "morpheus", name = "Titles & headers (Morpheus)",
+	{ key = "fontTitle",  match = "morpheus", name = "Titles & headers",
 	  desc = "The font of window titles, dialog headings, mail and books." },
-	{ key = "fontDamage", match = "skurri",   name = "Game Numbers Font (Skurri)",
+	{ key = "fontDamage", match = "skurri",   name = "Game numbers",
 	  desc = "The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload." },
 }
 
@@ -228,9 +232,43 @@ end
 -- the role's default face (the title's Enchanted Land, the game's
 -- elsewhere: both 1). For the installer's samples and MelloUI:MergeSettings
 -- too (MelloUI.FontFaceFactor).
+-- (2.1.116; the user, 2026-12-06: "scale the font texts everywhere") The correction goes by the face's FAMILY where
+-- no style names the file itself: every weight and italic of one face stands at about one x-height (measured from
+-- the files: Spectral 0.450 of the em in Regular, 0.456 in Bold, 0.472 in Bold Italic), but only the one cut a
+-- style uses had a correction -- a profile on Spectral Bold drew a sixth smaller than the style's Spectral Regular,
+-- and its titles in a book face a quarter larger than a style's. By family: the styles' own numbers, and for the
+-- faces no style uses in that role, interface text by Noto Sans' x-height over the face's (the styles' own measure,
+-- to the nearest 0.05) and titles in the styles' own range (a book face as IM Fell English, capitals as Cinzel).
+local FAMILY_FACTOR = {
+	fontText = { fredoka = 1, notosans = 1, alegreya = 1.1, alegreyasc = 1.05, sourceserif4 = 1.05, spectral = 1.2,
+		crimsonpro = 1.25, ebgaramond = 1.25, imfellenglish = 1.15, cinzel = 0.9, pirataone = 0.95 },
+	fontTitle = { fredoka = 0.7, cinzel = 0.7, alegreyasc = 0.75, imfellenglish = 0.8, pirataone = 0.85, spectral = 0.8,
+		alegreya = 0.8, ebgaramond = 0.8, crimsonpro = 0.85, sourceserif4 = 0.75, notosans = 0.7, uncialantiqua = 0.65 },
+}
+
+-- a face's family: its folder under MelloUI's Fonts ("...\Fonts\Spectral\Spectral-Bold.ttf" -> "spectral"); nil
+-- for a file of its own (the game's, a pack's, Enchanted Land)
+-- (read once a path: asked on every 'fonts' Fire, and string work makes garbage)
+local familyOf = {}
+local function FamilyOf(path)
+	local family = familyOf[path]
+	if family == nil then
+		family = path:lower():gsub("/", "\\"):match("\\media\\fonts\\([^\\]+)\\[^\\]+$") or false
+		familyOf[path] = family
+	end
+	return family
+end
+
 local function FaceFactor(roleKey, path)
+	if type(path) ~= "string" then
+		return 1
+	end
 	local byPath = FACE_FACTOR[roleKey]
-	local f = byPath and type(path) == "string" and byPath[path]
+	local f = byPath and byPath[path]
+	if type(f) ~= "number" then
+		local byFamily, family = FAMILY_FACTOR[roleKey], FamilyOf(path)
+		f = byFamily and family and byFamily[family]
+	end
 	return type(f) == "number" and f or 1
 end
 MelloUI.FontFaceFactor = FaceFactor
@@ -414,6 +452,38 @@ local function Semibold(path)
 	end
 	return knownFonts[semi] and semi or nil
 end
+
+-- (2.1.116; the user, 2026-12-06: "use Italic where it makes sense") A face's italic cut of the same weight, when
+-- the font list has one ("Spectral-Bold.ttf" -> "Spectral-BoldItalic.ttf", "...-Regular.ttf" -> "...-Italic.ttf");
+-- nil for a face with none (Fredoka, Cinzel, the game's own) or one that is italic already. MelloUI's hints -- the
+-- muted lines that say what to do or that a list is empty (the widgets' own muted fonts, Core/Widgets.lua) -- wear it
+local italicOf = {}   -- [path] = its italic cut or false (read once a path; dropped with knownFonts)
+local function Italic(path)
+	if type(path) ~= "string" then
+		return nil
+	end
+	if not knownFonts then
+		knownFonts = {}
+		for _, entry in ipairs(BuildFontList()) do
+			knownFonts[entry.value] = true
+		end
+		wipe(italicOf)
+	end
+	local italic = italicOf[path]
+	if italic == nil then
+		italic = false
+		if not path:find("Italic%.ttf$") then
+			local cut = path:gsub("%-Regular%.ttf$", "-Italic.ttf")
+			if cut == path then
+				cut = path:gsub("%.ttf$", "Italic.ttf")
+			end
+			italic = cut ~= path and knownFonts[cut] and cut or false
+		end
+		italicOf[path] = italic
+	end
+	return italic or nil
+end
+MelloUI.FontItalic = Italic
 
 --------------------------------------------------------------------------------
 -- Font object discovery
@@ -617,6 +687,59 @@ function Family.Restore(members)
 	end
 end
 
+-- (2.1.116; proven in the client 2026-12-06 on families made for it) A family draws its Latin in its Latin member's
+-- face and height only until the family ITSELF is sized or faced: after SetFontHeight it keeps the face it had,
+-- whatever its members are given later, and SetFontObject does not move it either. The game sizes its own
+-- UserScaledFont families so at login (TextSizeManager, its text size setting), so the game's popups, the Social
+-- window, Add Friend and the chat's settings stayed in the game's face under any chosen one. Such a font is told by
+-- its own face or height not being its Latin member's after the members were set (nor, on a client that writes in
+-- another alphabet, that alphabet's member's). What moves it: a family copied ONTO it (CopyFontObject): it takes
+-- that family's Latin and follows it, and keeps its own members for the other alphabets (a single face copied or set
+-- on it would leave it that one face, its other alphabets boxes) -- Family.Own with `copy`.
+-- Most of them SHARE their members with another font (UserScaledFontGameNormal with GameFontNormal), and whether
+-- one is held shows only once those members were set: so every font is applied first, then each is asked
+-- (Family.Stuck, ApplyAll), and a held one stays marked (original.held) for every later apply.
+Family.HOME = ({ koKR = "korean", zhCN = "simplifiedchinese", zhTW = "traditionalchinese", ruRU = "russian" })[
+	type(GetLocale) == "function" and GetLocale() or ""] or "roman"
+
+function Family.Held(object, members)
+	local ok, path, size = pcall(object.GetFont, object)
+	path, size = ok and SafeText(path) or nil, ok and SafeNumber(size) or nil
+	if not (path and size) then
+		return false
+	end
+	path = path:lower()
+	for i = 1, 2 do
+		local m = members[i == 1 and "roman" or Family.HOME]
+		if m then
+			local okM, own, height = pcall(m.member.GetFont, m.member)
+			own, height = okM and SafeText(own) or nil, okM and SafeNumber(height) or nil
+			-- (a face that cannot be read is not proof of anything: left as it is)
+			if not (own and height) or (own:lower() == path and math.abs(height - size) <= 0.05) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- a font that does not draw in what it was given, every font applied: one that took a family of its own
+-- (SetFontObject) and does not draw in it, or one that follows its members and does not draw in them
+function Family.Stuck(object, original)
+	local fam = original.own and original.family
+	if not fam then
+		return Family.Held(object, original.members)
+	end
+	local ok, path, size = pcall(object.GetFont, object)
+	local okF, want, height = pcall(fam.GetFont, fam)
+	path, size = ok and SafeText(path) or nil, ok and SafeNumber(size) or nil
+	want, height = okF and SafeText(want) or nil, okF and SafeNumber(height) or nil
+	if not (path and size and want and height) then
+		return false
+	end
+	return path:lower() ~= want:lower() or math.abs(height - size) > 0.05
+end
+
 local function Slot(t, k)
 	local v = t[k]
 	if not v then
@@ -756,8 +879,9 @@ end
 -- a font object that shares its members and wants another face, size or
 -- outline than the one it shares with: a family of its own, made with its
 -- own alignment, indent and spacing, and its colour and shadow put back after
-function Family.Own(object, original, face, size, flags)
-	if type(object.SetFontObject) ~= "function" then
+-- (2.1.116) `copy`: the family copied onto the font (a family the game sized itself: Family.Held)
+function Family.Own(object, original, face, size, flags, copy)
+	if type(object[copy and "CopyFontObject" or "SetFontObject"]) ~= "function" then
 		return false
 	end
 	original.look = original.look or Family.Look(object)
@@ -772,7 +896,12 @@ function Family.Own(object, original, face, size, flags)
 	if not fam then
 		return false
 	end
-	pcall(object.SetFontObject, object, fam)
+	if copy then
+		pcall(object.CopyFontObject, object, fam)
+	else
+		pcall(object.SetFontObject, object, fam)
+	end
+	original.family = fam   -- (Family.Stuck: what it should draw in now)
 	if l.colour then
 		pcall(object.SetTextColor, object, l.colour[1], l.colour[2], l.colour[3], l.colour[4])
 	end
@@ -965,6 +1094,32 @@ function Glyph.Set(fs, face, size, flags, object)
 	return true
 end
 MelloUI.FaceGlyphs = Glyph.Set
+
+-- (2.1.116; the user, 2026-12-06: "so that it actually changes the font setting where you want them to appear") a
+-- text given a face here stands on a family of that one face and size: no font, size or Outline setting reaches it
+-- again until its owner gives it a face anew. For the owner that only took the text's outline off (the ink on
+-- parchment, QuestInk.lua) and wants the text's own font object back:
+--   MelloUI.IsFaceFamily(object) -> true for a family made here: never a font object for a text to go back to
+--   MelloUI.FaceObject(fs, object) -> ok   the text on `object` again, following it from now on, its own colour,
+--       shadow, alignment and alpha kept as Glyph.Set keeps them; false where its look reads secret (nothing done)
+function Glyph.Mine(object)
+	return Glyph.baseOf[object] ~= nil
+end
+
+function Glyph.Object(fs, object)
+	if type(object) ~= "table" or type(fs.SetFontObject) ~= "function" then
+		return false
+	end
+	local look = Glyph.Look(fs)
+	if not look then
+		return false
+	end
+	pcall(fs.SetFontObject, fs, object)
+	Glyph.Back(fs, look)
+	return true
+end
+MelloUI.IsFaceFamily = Glyph.Mine
+MelloUI.FaceObject = Glyph.Object
 M.Glyph = Glyph   -- (the tests)
 
 -- The face for a font object: its role's choice, else its own.
@@ -1028,9 +1183,20 @@ local function ApplyToObject(object)
 		Family.Set(original.members, face, scale, function(own)
 			return EffectiveFlags(object, own)
 		end)
+		-- (2.1.116) a family the game sized itself keeps its own Latin face whatever its members wear: a family of
+		-- the face copied onto it (Family.Stuck, told after every font was applied: ApplyAll)
+		if original.held then
+			original.own = Family.Own(object, original, face, size, flags, true) or nil
+		end
 		return
 	end
-	if original.members then
+	if original.members and original.held then
+		-- (the same for one that shares its members: it follows neither them nor a family set on it)
+		original.own = Family.Own(object, original, face, size, flags, true) or nil
+		if original.own then
+			return
+		end
+	elseif original.members then
 		-- sharing its members: it follows the font it shares them with, which
 		-- changes them, unless it wants another face, size or outline
 		local owner = original.owner
@@ -1055,11 +1221,15 @@ local function RestoreObject(object)
 	end
 	if original.members and not original.shared then
 		Family.Restore(original.members)
+		-- (a family the game sized itself, Family.Stuck: the game's face copied back onto it)
+		if original.own then
+			Family.Own(object, original, original.path, original.size, original.flags, true)
+		end
 	elseif original.members then
 		-- (a sharer back with its owner's members, unless it took a family of
 		-- its own: that one in the game's faces then)
 		if original.own then
-			Family.Own(object, original, original.path, original.size, original.flags)
+			Family.Own(object, original, original.path, original.size, original.flags, original.held)
 		end
 	else
 		pcall(object.SetFont, object, original.path, original.size, original.flags)
@@ -1709,6 +1879,15 @@ local function ApplyAll()
 	for _, entry in ipairs(DiscoverFontObjects()) do
 		ApplyToObject(entry.object)
 	end
+	-- (2.1.116) every font applied: one the game sized itself does not draw in what it was given (Family.Held) --
+	-- marked, and applied again its own way; a marked one is never asked again
+	for _, entry in ipairs(fontObjects) do
+		local original = originals[entry.object]
+		if original and original.members and not original.held and Family.Stuck(entry.object, original) then
+			original.held = true
+			ApplyToObject(entry.object)
+		end
+	end
 	-- the kit's title plates follow the title role: its face (the game's
 	-- own for "Keep the game's") and its size slider (set per string, not
 	-- through a font object)
@@ -1926,3 +2105,219 @@ end, M)
 -- What this module keeps beside the game's frames (hard rule 1: weak-keyed
 -- tables, never keys on the frames), for the dumps and the tests: read only
 M.kept = { chatBaseOf = chatBaseOf }
+
+--------------------------------------------------------------------------------
+-- /fontdump: every text on screen by the face it really draws in (2.1.116; the
+-- user, 2026-12-06: "so that it actually changes the font setting where you
+-- want them to appear"). The roles' chosen faces first, then each face found on
+-- a shown text with how many texts wear it, their sizes, the game font object
+-- they ride on and a few of the frames that hold them: a face that is no
+-- role's is a text the Fonts page does not reach. `/fontdump all` counts the
+-- hidden texts too. Read only: nothing is changed, nothing kept on a frame.
+--------------------------------------------------------------------------------
+do
+	local D = { SAMPLES = 6, SNIP = 22, UP = 6, DEEP = 40 }
+	local Secret = MelloUI.Safe.IsSecret
+
+	function D.File(path)
+		return (path:gsub("^.*[\\/]", ""))
+	end
+
+	-- the nearest named frame at or above a region (its name; "?" when none within D.UP steps)
+	function D.Owner(region)
+		local at, steps = region, 0
+		while at and steps <= D.UP do
+			local okN, name = pcall(at.GetName, at)
+			name = okN and SafeText(name) or nil
+			if name and name ~= "" then
+				return steps == 0 and name or (name .. " +" .. steps)
+			end
+			local okP, parent = pcall(at.GetParent, at)
+			at = okP and not Secret(parent) and type(parent) == "table" and parent or nil
+			steps = steps + 1
+		end
+		return "?"
+	end
+
+	-- the window a region stands in: its highest named frame under the screen ("?" when none has a name)
+	function D.Root(region)
+		local at, root = region, nil
+		local okR, own = pcall(region.GetName, region)
+		own = okR and SafeText(own) or nil
+		if own and own ~= "" then
+			root = own
+		end
+		for _ = 1, D.DEEP do
+			local okP, parent = pcall(at.GetParent, at)
+			at = okP and not Secret(parent) and type(parent) == "table" and parent or nil
+			if not at or at == UIParent or at == WorldFrame then
+				break
+			end
+			local okN, name = pcall(at.GetName, at)
+			name = okN and SafeText(name) or nil
+			if name and name ~= "" then
+				root = name
+			end
+		end
+		return root or "?"
+	end
+
+	function D.Add(faces, region, all)
+		if not all then
+			local okV, vis = pcall(region.IsVisible, region)
+			if not okV or Secret(vis) or not vis then
+				return
+			end
+		end
+		local ok, path, size = pcall(region.GetFont, region)
+		path, size = ok and SafeText(path) or nil, ok and SafeNumber(size) or nil
+		if not path then
+			return
+		end
+		local key = path:lower():gsub("/", "\\")
+		local face = faces[key]
+		if not face then
+			face = { path = path, n = 0, sizes = {}, objects = {}, owners = {}, nOwners = 0, roots = {} }
+			faces[key] = face
+		end
+		face.n = face.n + 1
+		local root = D.Root(region)
+		face.roots[root] = (face.roots[root] or 0) + 1
+		if size then
+			local s = math.floor(size + 0.5)
+			face.sizes[s] = (face.sizes[s] or 0) + 1
+		end
+		local okO, object = pcall(region.GetFontObject, region)
+		local oname = "(set on the text itself)"
+		if okO and not Secret(object) and type(object) == "table" and object.GetName then
+			local okN, n = pcall(object.GetName, object)
+			oname = okN and SafeText(n) or "(a font object without a name)"
+		end
+		face.objects[oname] = (face.objects[oname] or 0) + 1
+		if face.nOwners < D.SAMPLES then
+			local owner = D.Owner(region)
+			if not face.owners[owner] then
+				local okT, text = false, nil
+				if region.GetText then
+					okT, text = pcall(region.GetText, region)
+				end
+				text = okT and SafeText(text) or ""
+				text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("%s+", " ")
+				face.owners[owner] = text:sub(1, D.SNIP)
+				face.nOwners = face.nOwners + 1
+			end
+		end
+	end
+
+	function D.Counts(t, most)
+		local list = {}
+		for k, n in pairs(t) do
+			list[#list + 1] = { k = k, n = n }
+		end
+		table.sort(list, function(a, b)
+			if a.n ~= b.n then
+				return a.n > b.n
+			end
+			return tostring(a.k) < tostring(b.k)
+		end)
+		local out = {}
+		for i = 1, math.min(#list, most) do
+			out[#out + 1] = tostring(list[i].k) .. " x" .. list[i].n
+		end
+		if #list > most then
+			out[#out + 1] = "+" .. (#list - most) .. " more"
+		end
+		return table.concat(out, ", ")
+	end
+
+	function D.Report(all)
+		local L = {}
+		local function add(...)
+			L[#L + 1] = string.format(...)
+		end
+		add("MelloUI %s fonts: Custom Fonts %s, Font Style %s, Outline %s", tostring(MelloUI.version),
+			M.isEnabled and "on" or "OFF", tostring(M.db and M.db.style), tostring(M.db and M.db.outline))
+		add("")
+		add("THE ROLES AND THEIR FACES")
+		local role = {}   -- [face path, lower] = "Interface text, Chat text"
+		local function Role(name, path)
+			add("  %-24s %s", name, path and D.File(path) or "the game's own")
+			if path then
+				local key = path:lower()
+				role[key] = role[key] and (role[key] .. ", " .. name) or name
+			end
+		end
+		for _, r in ipairs(ROLES) do
+			Role(r.name:gsub(" %(.+%)$", ""), M.isEnabled and ChosenFont(r.key) or nil)
+		end
+		local chat = M.isEnabled and ChatTextFont() or nil
+		Role("Chat text", chat)
+		local paper = M.isEnabled and (ChosenFont("fontChatParchment") or Semibold(chat)) or nil
+		Role("Chat on parchment", paper)
+		local faces, frames, texts = {}, 0, 0
+		local function Regions(...)
+			for i = 1, select("#", ...) do
+				local r = select(i, ...)
+				if type(r) == "table" and not Secret(r) and r.GetFont and r:GetObjectType() == "FontString" then
+					D.Add(faces, r, all)
+				end
+			end
+		end
+		-- (one frame's texts, through pcall: a frame the client keeps to itself raises at the first ask)
+		local function Walk(f)
+			if f:IsForbidden() then
+				return
+			end
+			frames = frames + 1
+			-- (a frame that is a text of its own: an edit box, a chat window, a message frame)
+			if f.GetFont then
+				D.Add(faces, f, all)
+			end
+			Regions(f:GetRegions())
+		end
+		local f = EnumerateFrames()
+		while f do
+			pcall(Walk, f)
+			f = EnumerateFrames(f)
+		end
+		local list = {}
+		for key, face in pairs(faces) do
+			face.role = role[key]
+			texts = texts + face.n
+			list[#list + 1] = face
+		end
+		table.sort(list, function(a, b)
+			if (a.role ~= nil) ~= (b.role ~= nil) then
+				return a.role ~= nil
+			end
+			return a.n > b.n
+		end)
+		add("")
+		add("%s: %d texts in %d faces (%d frames walked)", all and "EVERY TEXT, HIDDEN ONES TOO" or "THE TEXTS SHOWN NOW",
+			texts, #list, frames)
+		local told = false
+		for _, face in ipairs(list) do
+			if not face.role and not told then
+				told = true
+				add("")
+				add("NOT ONE OF THE CHOSEN FACES (texts the Fonts page does not reach, or a face of their own on purpose)")
+			end
+			add("")
+			add("  %s  x%d  %s", D.File(face.path), face.n, face.role and ("= " .. face.role) or "")
+			add("    sizes: %s", D.Counts(face.sizes, 8))
+			add("    rides on: %s", D.Counts(face.objects, 6))
+			add("    windows: %s", D.Counts(face.roots, 12))
+			for owner, text in pairs(face.owners) do
+				add("    in %s%s", owner, text ~= "" and ('  "' .. text .. '"') or "")
+			end
+		end
+		return table.concat(L, "\n")
+	end
+
+	M.FontDump = D   -- (the tests' way in; M.FontDump.last: the last report's text)
+	SLASH_MELLOFONTDUMP1 = "/fontdump"
+	SlashCmdList.MELLOFONTDUMP = function(msg)
+		D.last = D.Report(strtrim(msg or ""):lower() == "all")
+		MelloUI:ShowText("Fonts", D.last)
+	end
+end

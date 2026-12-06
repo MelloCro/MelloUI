@@ -3,20 +3,20 @@
 --
 -- The cast bars (the player's PlayerCastingBarFrame in both Edit Mode looks,
 -- the overlay one, the pet's, the target's and focus' spell bars) dressed in
--- the painted kit (Modules/Kit.lua) on the game's own layout: the bar's
--- Border becomes the kit's cast bar bracket (gem-cluster caps) as regions of
--- the bar in the layer over its fill, its Background the bracket's trough,
--- the text box under the standalone bar a header plate, every glow / flake /
--- wisp effect faded and its animation stopped. User's picks
--- (kit_raw/castbar_catalog.png, 2026-09-21): C1 T1.
---   C1  the caps INSIDE the bar's width: the bracket's opening is the game's
---       bar, its caps stand outside it, and the bar is narrowed by the caps'
---       arms after each of the game's SetLook calls, so the whole still reads
---       the game's width (208 / 150). The spell icon moves out past the cap.
---   T1  lists/header on the 12 px under the bar (the text box's lower part).
+-- Oldschool's frame set (Modules/KitSets.lua) on the game's own layout: the
+-- bar's Border and Background faded under the set's ONE painting round the
+-- fill (SetBar), the text box under the standalone bar a header plate (T1:
+-- the 12 px under the bar), every glow / flake / wisp effect faded and its
+-- animation stopped. The painting's ends stand INSIDE the bar's width: the bar
+-- is narrowed by their reach after each of the game's SetLook calls, so the
+-- whole still reads the game's width (208 / 150).
+-- (2.1.116: the kit's bracket with its gem caps, the look before the frame
+-- sets, is gone from here -- since 2.1.58 the sets load before this file and
+-- every bar took the set's painting; the bracket's branch could not run.)
 -- Rules: docs/WINDOW-RULES.md 2d, docs/plans/hud_kit_plan.md section 1.
--- Covers the Dark Mode group "castbar" while on; the UI shade's Cast Bars area
--- (0.14.0: the bracket's and plate's shadows, from the bar's first show). /cbdump [player|pet|target|
+-- (No shade of its own, 2.1.116: a set's painting is one texture with its shading in it, and the text plate is the
+-- flat header plate, which has no shade partner -- the calls left from the bracket made nothing.)
+-- Covers the Dark Mode group "castbar" while on. /cbdump [player|pet|target|
 -- focus|overlay] [frames|reps] prints a bar's art into the copy window.
 --------------------------------------------------------------------------------
 
@@ -26,7 +26,6 @@ local Perf = MelloUI.Perf:Scope("CastBarPanel")
 local hooksecurefunc = Perf.hooksecurefunc
 local Kit = MelloUI.Kit
 -- what the kit keeps beside the game's frames (Kit.lua: weak-keyed, never keys on them)
-local bracketOf = MelloUI.Kept.bracketOf
 local repOf = MelloUI.Kept.repOf
 
 local M = MelloUI:RegisterModule("CastBarPanel", {
@@ -105,65 +104,7 @@ local function Follow(rep, region)
 end
 
 local narrowedBars = setmetatable({}, { __mode = "k" })   -- [cast bar] = true: narrowed from that width
-local narrowOf = setmetatable({}, { __mode = "k" })   -- [cast bar] = { width, icon }: its game width and icon points before Narrow
--- The bar narrowed by the bracket's arms (C1) after the game sizes it; the
--- icon moved out past the cap; both put back on disable.
-local function Narrow(bar, rep, known)
-	if not (active and rep and rep.GetArms) then
-		return
-	end
-	pcall(function()
-		local armL, armR = rep:GetArms()
-		local okW, w = pcall(bar.GetWidth, bar)
-		if not okW or Secret(w) or not (w and w > 0) then
-			w = known and known.w
-			if not w then
-				return
-			end
-		end
-		if narrowOf[bar] == nil then
-			narrowOf[bar] = { width = w }
-		elseif narrowedBars[bar] then
-			-- already narrowed from this game width: measure from the saved one
-			w = narrowOf[bar].width
-		end
-		narrowOf[bar].width = w
-		narrowedBars[bar] = true
-		bar:SetWidth(math.max(w - armL - armR, 20))
-		if bar.Icon then
-			if not narrowOf[bar].icon then
-				-- (2.1.106: read whole or not at all -- a cast holds the icon's anchors secret, MelloUI.Safe.Points)
-				narrowOf[bar].icon = MelloUI.Safe.Points(bar.Icon)
-			end
-			-- from the game's own anchor (saved), never from the moved one
-			local pt = narrowOf[bar].icon and narrowOf[bar].icon[1]
-			if pt and pt[1] and not Secret(pt[4]) then
-				bar.Icon:ClearAllPoints()
-				bar.Icon:SetPoint(pt[1], pt[2], pt[3], (pt[4] or 0) - armL, pt[5] or 0)
-			end
-		end
-	end)
-end
-
--- The shade (0.14.0: the whole UI's soft shade, Modules/KitShade.lua, the
--- Cast Bars area): the bracket and the text box's plate stand against the
--- world, their shadows on the bar's shade frame one level under the bar
--- (under its fill, trough and icon). Made the first time the bar shows (a bar
--- nobody has cast with adds nothing), once; they follow the pieces' Enable /
--- Disable and show / hide from then on. The shade frame lies on the bracket's
--- trough (ours), never on the bar: the player's cast bar is an Edit Mode system.
-local function Shade(bar)
-	local list = skin.shade[bar]
-	if not list or list.made then
-		return
-	end
-	list.made = true
-	local rep = repOf[bar]
-	local el = Kit:ShadeElement(bar, "castbars", { anchor = rep and rawget(rep, "trough") or nil })
-	for i = 1, #list do
-		el:Add(list[i])
-	end
-end
+local narrowOf = setmetatable({}, { __mode = "k" })   -- [cast bar] = { width, icon }: its game width and icon points before SetBar.Lay
 
 local function Widen(bar)
 	local saved = narrowOf[bar]
@@ -185,15 +126,14 @@ local function Widen(bar)
 end
 
 local stopHooked = setmetatable({}, { __mode = "k" })   -- [animation group] = true: Play hooked to stop it
-local refitting = setmetatable({}, { __mode = "k" })   -- [cast bar] = true while its bracket refits
 
 --------------------------------------------------------------------------------
 -- (2.1.58) The frame set's cast bar (Oldschool > Borders' Frame Set: Modules/KitSets.lua; the user, 2026-11-17: "all
 -- generated as 1 texture, which are scalable horizontally and Vertically"): while a set's numbers are there the bar
 -- wears its painting -- ONE texture round the fill as a region of the bar in the bracket's layer (over the fill, under
--- the text), its ends whole at the bar's height, its plain middle stretched -- in place of the bracket (never made):
+-- the text), its ends whole at the bar's height, its plain middle stretched:
 -- the game's border and background faded, a dark
--- ground in the painting's hole and its icon window, the spell's icon in that window. As the bracket did (C1), the bar
+-- ground in the painting's hole and its icon window, the spell's icon in that window. The bar is
 -- narrowed by the painting's reach either side, so the whole reads the game's width; both put back when the skin goes.
 --------------------------------------------------------------------------------
 local SetBar = { list = {} }   -- [i] = { bar, strip, known }
@@ -227,9 +167,7 @@ function SetBar.Lay(entry)
 		narrowOf[bar] = { width = w }
 	end
 	narrowedBars[bar] = true
-	refitting[bar] = true
 	bar:SetWidth(fill)
-	refitting[bar] = nil
 	strip:Ground(true)
 	strip:Lay(set, "cast", bar, h, fill)
 	-- the spell's icon in the painting's window (its own anchors kept the first time, put back by Widen)
@@ -294,75 +232,12 @@ local function SkinCastBar(bar, known)
 	end
 	skin.bars[bar] = true
 	local first = #skin.reps + 1
-	local setOn = Kit.Sets and Kit.Sets.Data()
-	if setOn then
+	-- the frame set's painting round the bar: its Border and Background faded there (SetBar.Make). No kit piece of
+	-- the bar's own: its rep false, so the kit's sweep passes the bar by
+	if Kit.Sets and Kit.Sets.Data() then
 		SetBar.Make(bar, known)
 	end
-	local layer, sublevel, troughLayer, troughSub = Kit:BracketLayers(bar)
-	-- the bracket as regions of the bar on the bar's own rect (its opening),
-	-- the caps outside; the Border faded; Bar Textures drops its mask (none
-	-- under a frame set's painting, SetBar)
-	local rep = not setOn and Replace(bar.Border, { as = "ui-castingbar-frame", parent = bar, rect = bar,
-		layer = layer, sublevel = sublevel, troughLayer = troughLayer, troughSub = troughSub,
-		fitHeight = known and known.h, fitWidth = known and known.w }) or nil
-	repOf[bar] = rep or false
-	local shade = {}   -- the outline's pieces (Shade: on the bar's first show)
-	skin.shade[bar] = shade
-	if rep then
-		shade[#shade + 1] = rep
-		local textures = MelloUI:GetModule("BarTextures")
-		rep.onEnable = function()
-			bracketOf[bar] = true
-			if textures and textures.RefreshMask then
-				textures:RefreshMask(bar)
-			end
-			Narrow(bar, rep, known)
-		end
-		rep.onDisable = function()
-			bracketOf[bar] = nil
-			if textures and textures.RefreshMask then
-				textures:RefreshMask(bar)
-			end
-			Widen(bar)
-		end
-		if active then
-			rep.onEnable()
-		end
-		-- (0.19.8) Cast Bar Border changed live (Kit:ApplyBorder -> rep:SetBar,
-		-- then this): the bar narrowed again from the game's width by the new
-		-- look's arms (none for a frame laid round it: the border library's)
-		rep.onBarChanged = function()
-			if active then
-				Kit:WhenOutOfCombat(function()
-					Narrow(bar, rep, known)
-					rep:Refit()
-				end)
-			end
-		end
-		-- the game sizes the bar in SetLook (the two Edit Mode looks, the
-		-- overlay look): narrow it again, refit the bracket
-		if bar.SetLook then
-			hooksecurefunc(bar, "SetLook", function()
-				if active then
-					narrowedBars[bar] = nil
-					Kit:WhenOutOfCombat(function()
-						Narrow(bar, rep, known)
-						rep:Refit()
-					end)
-				end
-			end)
-		end
-		Perf.HookScript(bar, "OnSizeChanged", function()
-			if active and not refitting[bar] then
-				refitting[bar] = true
-				rep:Refit()
-				refitting[bar] = nil
-			end
-		end)
-	end
-	if not setOn then
-		Replace(bar.Background, { as = "ui-castingbar-background" })
-	end
+	repOf[bar] = false
 	Replace(bar.Flash, { as = "ui-castingbar-full-glow-standard" })
 	Replace(bar.DropShadow, { as = "castbar_shadow_embedded" })
 	for _, key in ipairs(FX_KEYS) do
@@ -391,17 +266,12 @@ local function SkinCastBar(bar, known)
 		local plate = Replace(bar.TextBorder, { as = "ui-castingbar-textbox", rect = sizer,
 			fitHeight = known and known.box, fitWidth = known and known.w })
 		Follow(plate, bar.TextBorder)
-		if plate then
-			shade[#shade + 1] = plate
-		end
 	end
 	-- the bar is hidden at load and its regions have no rect until it first
-	-- shows: fit this bar's pieces again whenever it shows (its shade made
-	-- the first time)
+	-- shows: fit this bar's pieces again whenever it shows
 	local last = #skin.reps
 	Perf.HookScript(bar, "OnShow", function()
 		if active then
-			Shade(bar)
 			Kit:WhenOutOfCombat(function()
 				for i = first, last do
 					local piece = skin.reps[i]
@@ -416,7 +286,7 @@ end
 
 local function Build()
 	if not skin then
-		skin = { reps = {}, followers = {}, bars = {}, shade = {} }
+		skin = { reps = {}, followers = {}, bars = {} }
 		-- (2.1.0) a new frame set: the bars in its painting, narrowed again for its reach
 		if Kit.Sets then
 			Kit.Sets.OnChange(function()
@@ -442,12 +312,6 @@ local function Activate()
 	end
 	for _, entry in ipairs(skin.followers) do
 		entry.rep:SetShown(entry.region:IsShown())
-	end
-	-- a bar already up (a cast going on as the skin comes on): its shade now
-	for bar in pairs(skin.shade) do
-		if bar:IsVisible() then
-			Shade(bar)
-		end
 	end
 	SetBar.All()   -- (2.1.0: the frame set's pieces)
 	Kit:Cover("castbar")
@@ -525,5 +389,5 @@ end
 
 -- What this module keeps beside the game's frames (hard rule 1: weak-keyed
 -- tables, never keys on the frames), for the dumps and the tests: read only
-M.kept = { narrowOf = narrowOf, narrowedBars = narrowedBars, refitting = refitting, stopHooked = stopHooked,
+M.kept = { narrowOf = narrowOf, narrowedBars = narrowedBars, stopHooked = stopHooked,
 	setBars = SetBar.list }

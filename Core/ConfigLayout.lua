@@ -891,13 +891,9 @@ function L.Define(R, Link)
 	-- (the configurator walk, 2026-11-04: two rows named "Elite and Rare Marks", one "UI Shade" beside "UI Shade: Action
 	-- Bars": each says whose it is)
 	R("Oldschool", "Frame Art", "Look", "UnitFramePanel.marks", { name = "Elite and Rare Marks: Unit Frames" })
-	-- (0.19.8, the border library's stage 3: a backdrop round the frame, the kit's one backdrop system)
-	R("Oldschool", "Frame Art", "Look", "UnitFramePanel.backdrop")
 	-- (one look C13e, the user's yes to the audit's correction: UI Shade's Unit Frames area is the painted unit
 	-- frames' -- KitShade.lua's OLDSCHOOL block, UnitFramePanel's SHADE_AREA -- so its switch is Oldschool's)
 	R("Oldschool", "Frame Art", "Look", "UIModifications.shade_unitframes", { free = true, name = "UI Shade: Unit Frames" })
-	R("Oldschool", "Frame Art", "Look", "UnitFramePanel.backdropBackground",
-		{ when = { key = "UnitFramePanel.backdrop", notValue = "none", line = "Only with a Frame Backdrop" } })
 	-- (0.21.3, the animations: the level badge turning over, the XP bar's light, the notice;
 	-- one-look D5: the Unit Frames module's, Unit Frame Tweaks')
 	-- (one look C11, Q2: each text part its own face -- MelloUI.FontFaces, "Shared" today's)

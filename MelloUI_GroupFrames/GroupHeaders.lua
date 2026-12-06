@@ -33,8 +33,9 @@
 -- taint). Under In A Party: Party Frames our portrait party frames show at the
 -- party container's place (Edit Layout's "Party Frames": the party moves
 -- there only, whichever frames show it).
---   Headers:Start([first]) / Stop()   on and off; `first`: only the header the
---                              group needs now (the login's first step)
+--   Headers:Start([first[, spread]]) / Stop()   on and off; `first`: only the header the
+--                              group needs now (the login's first step); `spread`: a header made
+--                              now has its buttons dressed a few a frame (after the login)
 --   Headers:Layout()           the layout settings again (a fight: later)
 --   Headers:Repaint()          every button painted again (bus groupframes "paint": the made-up ones too)
 --   Headers:Blizzard()         the game's frames hidden or given back
@@ -512,7 +513,45 @@ local function SizeButtons()
 	end
 end
 
-local function MakeHeader(kind)
+-- (2.1.116; measured in the client, 2026-12-06: the raid's 40 buttons dressed in the frame the login settles in --
+-- three seconds into play, with everything else that waited for it -- were 31 ms of a 107 ms frame) A header made
+-- `spread` has its buttons dressed DRESS_A_FRAME a frame from the next frame on, never in a fight (one that begins
+-- meanwhile: the rest when it ends). Every button is there and takes clicks at once -- the header made them all, INIT
+-- sized them and set their clicks -- only its looks come a few frames later, and it is the header the group does not
+-- need now (H:Start's `first` made the other at the login). A button given a unit meanwhile takes it as it is dressed
+-- (Dress: SetUnit). With the last one dressed the layout once more: their size and parts as the settings say, what
+-- H:Start's own Layout does for buttons dressed at once
+local DRESS_A_FRAME = 4
+local Spread = { queue = {}, at = 1, last = 0, going = false }
+function Spread.Step()
+	if InCombatLockdown() then
+		Later(Spread.Step, "Group Frames: the buttons dressed")
+		return
+	end
+	Spread.going = false
+	local queue = Spread.queue
+	for _ = 1, DRESS_A_FRAME do
+		local b = queue[Spread.at]
+		if not b then
+			break
+		end
+		queue[Spread.at] = nil
+		Spread.at = Spread.at + 1
+		Dress(b)
+		MelloUI:ClickCast(b)
+	end
+	if queue[Spread.at] then
+		Spread.going = true
+		Perf.C_Timer.After(0, Spread.Step)
+	else
+		Spread.at, Spread.last = 1, 0
+		if S.made and S.on then
+			H:Layout()
+		end
+	end
+end
+
+local function MakeHeader(kind, spread)
 	local c = containers[kind] or MakeContainer(kind)
 	local name = kind == "party" and "MelloUIGroupPartyHeader" or "MelloUIGroupRaidHeader"
 	local h = CreateFrame("Frame", name, c, "SecureGroupHeaderTemplate")
@@ -534,9 +573,18 @@ local function MakeHeader(kind)
 		if not b then
 			break
 		end
-		Dress(b)
-		MelloUI:ClickCast(b)   -- (2.1.21: click-cast addons -- Clique -- on every button, all made here out of a fight)
+		if spread then
+			Spread.last = Spread.last + 1
+			Spread.queue[Spread.last] = b
+		else
+			Dress(b)
+			MelloUI:ClickCast(b)   -- (2.1.21: click-cast addons -- Clique -- on every button, all made here out of a fight)
+		end
 		i = i + 1
+	end
+	if spread and Spread.queue[Spread.at] and not Spread.going then
+		Spread.going = true
+		Perf.C_Timer.After(0, Spread.Step)
 	end
 	return h
 end
@@ -1187,7 +1235,7 @@ local KINDS = { "party", "raid" }
 -- is asked for (MelloUI:AskReload: once a session)
 H.RELOAD_SAY = "Group Frames is on: type /reload to finish putting the game's party frames away."
 
-function H:Start(first)
+function H:Start(first, spread)
 	-- (the login's module pass counts as the login: it can outlast LOGIN_SETTLE's 3 s on a slow client, and this addon's
 	-- module comes last in it -- then its Start ran after the login had "settled" and asked for a /reload at every login
 	-- and every reload; Modules/UnitFrames.lua asks the same two)
@@ -1209,7 +1257,7 @@ function H:Start(first)
 		local had = S.made
 		for _, kind in ipairs(first and { IsInRaid() and "raid" or "party" } or KINDS) do
 			if not headers[kind] then
-				MakeHeader(kind)
+				MakeHeader(kind, spread)
 			end
 		end
 		S.made = true

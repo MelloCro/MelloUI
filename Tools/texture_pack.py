@@ -299,9 +299,6 @@ STAY_TGA = [
     (r"^Textures/ActiveLook\.tga$", "the active look (Kit:SetActive, Tools/make_active_look.py): 256 KB of smooth alpha ramps (ring, halo, glow), shipped as its master's bytes like SoftGlowRound"),
     (r"^Textures/KitShadows\w*\.tga$", "the kit's shadow partners (Kit:Shadow): soft alpha ramps at a quarter size; "
                                        "DXT5 bands them (make_kit_shadows.py --gate: 17 levels off, its limit 4)"),
-    (r"^Textures/InstallerBanner\.tga$", "addressed as InstallerBanner.tga by Core/InstallerWindow.lua; its DXT5 fails "
-                                         "the gate (32.3 dB, p99.9 50); 1.0's (Tools/make_logo.py) ships at its "
-                                         "1024 x 512 master's bytes, sharp at its 558-unit width"),
     (r"^Textures/Masks/Minimap/[hv]\d+\.tga$", "the minimap's crop masks (Modules/MinimapPanel.lua Size.Crop): "
                                                "make_minimap_masks.py writes them into Media as TGA and --checks them "
                                                "there; 256 bands of 8 KB, 13 KB in the zip (as DXT1 BLPs: 15 KB)"),
@@ -341,6 +338,12 @@ NOT_SHIPPED = [
     (r"^Icons/Class/unmapped_\d+\.tga$", "a medallion extract_icons.py cut but mapped to no class"),
     (r"^Textures/Quests/tag_(classic|forever)\.tga$",
      "the Classic / Forever quest logos, taken off the Quest Log and the Quest List (the user, 2026-10-09)"),
+    (r"^Textures/InstallerBanner\.tga$", "the first installer's banner (Tools/make_logo.py): Core/InstallerWindow.lua "
+                                         "draws the pictures of Media/Installer since 1.2.4; no Lua path names it "
+                                         "(the cleanup of 2026-12-06)"),
+    (r"^Textures/Icons/piece_dd_(open|panel|row)\.tga$", "the dropdown's open trough, panel and row (Tools/make_icons.py "
+                                                          "PIECES, taken out of it): Core/Widgets.lua draws only "
+                                                          "piece_dd_closed and piece_dd_hover (2026-12-06)"),
 ]
 # Lua files that list the user's own files (dropped into Media, never masters)
 USER_FILE_LISTS = ("Media/CustomTextures.lua", "Media/CustomFonts.lua")

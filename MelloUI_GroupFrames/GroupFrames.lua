@@ -1149,7 +1149,8 @@ function M:OnEnable(db)
 	-- (0.21.3; the user, 2026-10-13: the party frames a second late after a
 	-- /reload) at login, the header the group needs now in the next frame
 	-- (Headers:Start's `first`); the rest after the login's settling seconds
-	if MelloUI.LoggingIn and MelloUI:LoggingIn() then
+	local login = (MelloUI.LoggingIn and MelloUI:LoggingIn()) and true or false
+	if login then
 		C_Timer.After(0, function()
 			if M.isEnabled and ns.Headers then
 				ns.Headers:Start(true)
@@ -1160,14 +1161,18 @@ function M:OnEnable(db)
 		if M.isEnabled then
 			RD:List()
 			RD:GatherAll()
+			-- (2.1.116: at the login both spread over the frames after -- the other header's buttons dressed a few a
+			-- frame, the hosts' indicator containers one host a frame; in the one frame the login settles in, with all
+			-- else that waited for it, they were a 107 ms hitch three seconds into play. The module switched on in a
+			-- session: all at once, as ever)
 			if ns.Headers then
-				ns.Headers:Start()
+				ns.Headers:Start(nil, login)
 			end
 			if ns.Indicators then
-				ns.Indicators:Start()
+				ns.Indicators:Start(login)
 			end
 		end
-	end)
+	end, "Group Frames: the roster, the headers, the indicators")
 end
 
 function M:OnDisable()

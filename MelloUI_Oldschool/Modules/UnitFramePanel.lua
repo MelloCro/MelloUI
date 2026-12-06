@@ -1,41 +1,39 @@
 --------------------------------------------------------------------------------
 -- MelloUI - Unit Frame Panel
 --
--- The player, target, focus, pet and target-of-target frames dressed in the
--- painted kit (Modules/Kit.lua) on the game's own layout: the game's single
--- frame picture (UI-HUD-UnitFrame-*-PortraitOn: ring, name band, both bar
--- rims in one texture) is faded and kit pieces stand on the game's own
--- sub-rects, as regions / children of the frames they replace, so they follow
--- Edit Mode's scale and the game's art swaps (vehicle, elite / rare rings,
--- the minus-mob bar). Rules: docs/WINDOW-RULES.md + docs/plans/hud_kit_plan.md
--- section 1 (secure frames: geometry out of combat only; secret values: every
--- read guarded). User's picks (kit_raw/unitframe_catalog.png, 2026-09-21):
---   B3  the P1 bracket on each bar, capless on the ring side, the far gem cap
---       grown outward, the fill on the whole rect behind it
---   R1  window/portrait_ring with its OPENING on the game's portrait rect
---   L1  buttons/orb under the level number (and the PvP badge's circle)
---   N3  the tabs/top title plate on the name band -- retired 2026-10-03
---       (user: longer names did not fit it): the name centred on the band's
---       rect as before, the nameplates' soft shade behind it (below), on
---       every unit frame's name
---   the level orb's dark ground under the number, as the nameplates' (user,
---       2026-10-03: Kit:OrbDisc)
+-- The player, target, focus, pet, target-of-target and party frames in the
+-- Oldschool look on the game's own layout: the game's single frame picture
+-- (UI-HUD-UnitFrame-*-PortraitOn: ring, name band, both bar rims in one
+-- texture) is faded and ONE painting of the Frame Set stands on it (2.1.58,
+-- Modules/KitSets.lua: stone, iron or wood; SetSkin below), with the frame it
+-- dresses, so it follows Edit Mode's scale and the game's art swaps (vehicle,
+-- elite / rare rings, the minus-mob bar). Rules: docs/WINDOW-RULES.md +
+-- docs/plans/hud_kit_plan.md section 1 (secure frames: geometry out of combat
+-- only; secret values: every read guarded). Beside the painting:
+--   the name centred on the painting's plaque
+--   L1  buttons/orb under the level number (the PvP icon on its top edge),
+--       its dark ground under the number as the nameplates' (Kit:OrbDisc)
+--   Bar Background: what lies in the painting's bar holes under the fill
+-- (2026-12-06: the look before the sets -- a kit ring round the portrait, a
+-- bracket on each bar, the bars tucked under the ring's rim, the soft shade
+-- behind the name, the Frame Backdrop and its two options -- is gone: the
+-- sets' numbers always load, MelloUI_Oldschool.toc, so none of it was made
+-- since 2.1.58.)
 -- The game's elite / rare / boss rings are faded; the Elite / Rare / Rare
 -- Elite / Boss marks (0.15.0, Modules/KitMarks.lua, the option `marks`) put
--- the target's and focus's ring and level orb in the unit's metal with a
--- crest on the ring's top gem instead (below). Bar Textures drops its shaped
--- mask on a bracketed bar (MelloUI.Kept.bracketOf) so the flat fill spans the rect
--- under the rails.
+-- the target's and focus's level orb in the unit's metal and the set's rank
+-- ring over its ring instead (below). Bar Textures drops its shaped mask on
+-- a fill in a painting's hole (SetSkin.Bracket) so the flat fill spans the rect.
 -- Covers the Dark Mode group "unitframes" while on (Kit:Cover).
 -- The UI shade (0.14.0, Modules/KitShade.lua, its area "unitframes"): each
 -- unit frame is one element whose shade lies under the whole frame (below).
 -- (one-look D5) Level Up, XP Gain, the frames' parts (PartsOf / CoverOf /
 -- RingOf), the stand-ins' dressing and the Reminder widget's anchor are the
 -- Unit Frames module's (core, Modules/UnitFrames.lua); this skin fills its
--- painted ring, orb, bracket, party circle and dressing in through
--- UF:SetSkinHooks (below). Its own painted level circle (PartyLevel) and
--- hugging name band (NameShade) stay its look; the core's level on the name
--- line and its line band step aside while it covers the frames.
+-- ring, orb, painting, party circle and dressing in through
+-- UF:SetSkinHooks (below). Its own painted level circle (PartyLevel) stays
+-- its look; the core's level on the name line and its line band step aside
+-- while it covers the frames.
 -- (one-look F1) M.PreviewCrest(texture, elite): the configurator preview's
 -- Elite mark (Core/ConfigPreview.lua asks it; below).
 -- /ufdump [player|target|focus|pet|tot|party|party1] [frames|reps] prints a frame's
@@ -101,23 +99,8 @@ local Sets = Kit.Sets
 -- in a test world without it): this skin's pieces handed to it, below
 local UF = MelloUI:GetModule("UnitFrames")
 -- what the kit keeps beside the game's frames (Kit.lua: weak-keyed, never keys on them)
-local bracketOf = MelloUI.Kept.bracketOf
-local kitRingOn = MelloUI.Kept.kitRingOn
 local pieceNameOf = MelloUI.Kept.pieceNameOf
-local pieceOf = MelloUI.Kept.pieceOf
 local portraitSavedOf = MelloUI.Kept.portraitSavedOf
-local repOf = MelloUI.Kept.repOf
-
--- (0.19.8) Frame Backdrop's looks: none, the action bars' gems, or a border
--- library style (all but its Backdrop: the gems are that look here, as on
--- the bars)
-local BACKDROP_LOOKS = { { value = "none", label = "None" }, { value = "red", label = "Red gems" },
-	{ value = "iron", label = "Iron gems" } }
-for _, look in ipairs(Kit.squareLooks or {}) do
-	if look.style ~= "backdrop" then
-		BACKDROP_LOOKS[#BACKDROP_LOOKS + 1] = { value = look.value, label = look.label }
-	end
-end
 
 local M = MelloUI:RegisterModule("UnitFramePanel", {
 	title = "Unit Frames Kit",
@@ -125,7 +108,7 @@ local M = MelloUI:RegisterModule("UnitFramePanel", {
 	-- (include: the option below sits under this row on UI Modifications' HUD tab)
 	window = { label = "Unit frames", desc = "The player, target, focus, pet and party frames in the painted art.", tab = "HUD", include = true },
 	enabledByDefault = true,
-	defaults = { marks = true, barBackground = "kit", barBackgroundAlpha = 100, backdrop = "none", backdropBackground = "stone" },
+	defaults = { marks = true, barBackground = "kit", barBackgroundAlpha = 100 },
 	options = {
 		{ type = "toggle", key = "marks", name = "Elite and Rare Marks",
 		  desc = "The target's and focus's ring and level in gold for elites, silver for rares and bronze for bosses, with a small crest." },
@@ -139,10 +122,6 @@ local M = MelloUI:RegisterModule("UnitFramePanel", {
 		{ type = "slider", key = "barBackgroundAlpha", name = "Bar Background Opacity", min = 0, max = 100, step = 5,
 		  format = function(v) return math.floor(v + 0.5) .. "%" end,
 		  desc = "How solid the bars' background is. Lower lets the world show through." },
-		{ type = "dropdown", key = "backdrop", name = "Frame Backdrop", values = BACKDROP_LOOKS,
-		  desc = "A stone backdrop behind the player, target and focus frames, with a border of your choice." },
-		{ type = "dropdown", key = "backdropBackground", name = "Frame Backdrop Background", values = Kit.buttonLooks.backgrounds,
-		  desc = "What shows inside the unit frames' backdrop." },
 		-- (Level Up and XP Gain: the Unit Frames module's since one-look D5)
 	},
 })
@@ -167,73 +146,40 @@ local Num = MelloUI.Safe.Number
 
 --------------------------------------------------------------------------------
 -- The UI shade (0.14.0; the one shade system, Modules/KitShade.lua, its area
--- "unitframes"; user, 2026-09-26: on by default, outline pieces only). Each
--- unit frame is ONE element -- the player, the pet, the target, the focus,
--- the target of target, each party member with its pet -- drawn by a
--- shade frame one level under the frame the unit's art stands on: every
--- partner lies under the whole frame (a health bar's under the name band and
--- the ring, which are regions of frames below the bar's), over the world.
--- The shade frame is never anchored on an Edit Mode system: the player's,
--- target's and focus's element is rooted on their container (the frame
--- under their content, one level above the unit's button), the party
--- backdrop's on the backdrop; the pet frame (a system with no container,
--- its art on its own button; Edit Mode may move it off the player frame,
--- to UIParent) gets a shade frame of its own (KitShade's opts.host), its
--- child one level under it, anchored on its picture. The target of target
--- stands five levels over its target frame (the game's) and over that
--- frame's bottom edge, under its ring: its shade frame sits at the target
--- frame's own level, so its shade never lies on the target's art. Only the
--- pieces on the frame's outline get one: the portrait ring, the bars'
--- brackets (a bracket running capless into the ring fades
--- out softly on that side: the left on the player's, the right on the
--- mirrored target's), the level / PvP orbs, and the party backdrop's rail.
--- Never the trough, the ring's cover over the bars' ends (a crop) or a faded
--- picture. The party members lie on that backdrop's stone while Edit Mode
--- shows it: their own shade is put away then (never a dark halo on a
--- surface). Each unit's shade is made on its frame's FIRST SHOW, never
--- before (nothing built at login for a frame nobody sees: a focus never
--- set, the party pool's hidden members -- the game keeps four --, the
--- backdrop Edit Mode shows only when asked); its parts wait in order.
+-- "unitframes"; user, 2026-09-26: on by default, outline pieces only) on
+-- what stands beside the frame sets' paintings: each party member's painted
+-- level circle, drawn by a shade frame one level under the member's frame,
+-- and the party backdrop's rail (Edit Mode's "Show Party Frame Background").
+-- The shade frame is never anchored on an Edit Mode system: a member's is
+-- rooted on the member's own frame, the backdrop's on the backdrop. The
+-- party members lie on that backdrop's stone while Edit Mode shows it:
+-- their own shade is put away then (never a dark halo on a surface). Each
+-- unit's shade is made on its frame's FIRST SHOW, never before (nothing
+-- built at login for a frame nobody sees: the party pool's hidden members
+-- -- the game keeps four --, the backdrop Edit Mode shows only when asked);
+-- its parts wait in order.
 --------------------------------------------------------------------------------
 local SHADE_AREA = "unitframes"
 local DUE_KEY = "Unit frames: shade on first show"   -- (Kit:WhenOutOfCombat's key)
--- a square piece drawn at its rect's size, not at its kit scale (the ring
--- round its portrait, the orb on its circle): KitShade reads its shade's
--- scale from the width it is drawn at (one table for every such part)
+-- a square piece drawn at its rect's size, not at its kit scale (the orb on
+-- its circle): KitShade reads its shade's scale from the width it is drawn
+-- at (one table for every such part)
 local DRAWN = { drawn = true }
 
--- the unit frame's element (nil where the shade system is not loaded);
--- opts: KitShade's (read once, on the element's first ask)
-local function ShadeOf(root, opts)
+-- the unit frame's element (nil where the shade system is not loaded)
+local function ShadeOf(root)
 	if not (root and Kit.ShadeElement) then
 		return nil
 	end
-	local ok, el = pcall(Kit.ShadeElement, Kit, root, SHADE_AREA, opts)
+	local ok, el = pcall(Kit.ShadeElement, Kit, root, SHADE_AREA)
 	return ok and el or nil
-end
-
--- the pet frame's element: its own shade frame, a child of the pet's button
--- one level under it (hidden, scaled and moved with it wherever Edit Mode
--- puts it), anchored on its picture -- never on the pet frame itself (made
--- once, out of combat: MakeUnit's)
-local function PetShade(pf, picture)
-	if not (Kit.ShadeElement and pf and picture) then
-		return nil
-	end
-	local host = CreateFrame("Frame", nil, pf)
-	host:SetFrameLevel(math.max(pf:GetFrameLevel() - 1, 0))
-	host:EnableMouse(false)
-	host:SetAllPoints(picture)
-	host.ignoreInLayout = true
-	host.kitShadeHost = true
-	return ShadeOf(pf, { host = host })
 end
 
 -- a drawn piece re-sized (a rect laid out after the piece was made, its
 -- sizer): its shade reaches as far at the new size -- from the size set, no
 -- read; nothing when the size is the same (Kit:ShadowFit). KitShade's
 -- DrawnScale's measure (the piece's painted width, Kit:Size)
-local Drawn_OnSetSize = Perf.Shared("SetSize on a unit frame's ring or orb: its shade", function(tex, w)
+local Drawn_OnSetSize = Perf.Shared("SetSize on a unit frame's orb: its shade", function(tex, w)
 	w = Num(w)
 	local pw = w and w > 0 and tex.kitShadow and pieceNameOf[tex] and Kit:Size(pieceNameOf[tex], 1)
 	if pw and pw > 0 then
@@ -260,10 +206,9 @@ end
 
 -- A unit: its shade's element and parts, made on its frame's first show.
 --   { watch = the frame whose first show makes it, root = the element's
---     root, picture = (the pet) its own shade frame's anchor, party = (a
---     party member) its shade frame put away with the backdrop, under = (a
---     target of target) the frame whose level its shade frame takes, el =
---     the element once made, made, due, n, [2i - 1] = rep, [2i] = drawn }
+--     root, party = (a party member) its shade frame put away with the
+--     backdrop, el = the element once made, made, due, n, [2i - 1] = rep,
+--     [2i] = drawn }
 local function Unit(watch, root)
 	if not (watch and root) then
 		return nil
@@ -271,8 +216,8 @@ local function Unit(watch, root)
 	return { watch = watch, root = root, n = 0 }
 end
 
--- one outline part of the unit: a rep (its strip, skin or texture);
--- `drawn` for a square piece fitted to its rect. Kept until the unit is made
+-- one outline part of the unit: a rep; `drawn` for a square piece fitted
+-- to its rect. Kept until the unit is made
 local function Shade(u, rep, drawn)
 	if not (u and rep) then
 		return
@@ -314,22 +259,7 @@ local function MakeUnit(u)
 		return
 	end
 	u.made = true
-	local el
-	if u.picture then
-		el = PetShade(u.root, u.picture)
-	else
-		local opts = nil
-		local under = u.under
-		if under then
-			local okU, lu = pcall(under.GetFrameLevel, under)
-			local okR, lr = pcall(u.root.GetFrameLevel, u.root)
-			lu, lr = okU and Num(lu), okR and Num(lr)
-			if lu and lr and lu - lr < -1 then
-				opts = { level = lu - lr }
-			end
-		end
-		el = ShadeOf(u.root, opts)
-	end
+	local el = ShadeOf(u.root)
 	u.el = el
 	-- (a member's shade frame first, so the backdrop's state reaches it
 	-- before its parts are made)
@@ -443,14 +373,14 @@ local function FadeArt(list)
 end
 
 -- Bar Background (0.19.0; user, 2026-10-04: "i need a option to change the
--- unitframe background"): what lies in a bracket's opening under the fill,
--- the heals coming in (HealerFrames) and the rails -- the bracket's trough.
--- One look for every bracketed bar here (the player, target, focus, pet,
--- target of target, party members, the preview's stand-ins): "kit" the
--- painted trough as before, "dark" a flat innerPanel, "texture" the Bar
--- Texture's finish in mainWindow, "none" nothing; its opacity. Set on the
--- trough itself (MelloUI's region): a palette paint follows the palette and
--- the dark-mode shade, the painted trough the kit's colours.
+-- unitframe background"): what lies in a painting's bar hole under the fill
+-- and the heals coming in (HealerFrames) -- the hole's ground (SetSkin.Ground).
+-- One look for every bar here (the player, target, focus, pet, target of
+-- target, party members, the preview's stand-ins): "kit" the painted trough,
+-- "dark" a flat innerPanel, "texture" the Bar Texture's finish in mainWindow,
+-- "none" nothing; its opacity. Set on the ground itself (MelloUI's region):
+-- a palette paint follows the palette and the dark-mode shade, the painted
+-- trough the kit's colours.
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local BACKGROUND_KEY = { dark = "innerPanel", texture = "mainWindow" }
 
@@ -463,128 +393,28 @@ local function TroughFile(look)
 	return WHITE
 end
 
-local function DressTrough(rep)
-	local trough = rep and rep.trough
-	if not trough then
-		return
-	end
-	local db = M.db or {}
-	local look = db.barBackground
-	local key = BACKGROUND_KEY[look]
-	if key then
-		Kit:Apply(trough, nil)   -- (no piece: out of the kit's colours and tiling)
-		trough:SetTexture(TroughFile(look))
-		trough:SetTexCoord(0, 1, 0, 1)
-		Kit:Paint(trough, key, "vertex")
-	elseif pieceNameOf[trough] ~= "bars/trough" then
-		Kit:Unpaint(trough, "vertex")
-		trough:SetVertexColor(1, 1, 1)
-		Kit:Apply(trough, "bars/trough")
-	end
-	local alpha = Num(db.barBackgroundAlpha) or 100
-	trough:SetAlpha(look == "none" and 0 or math.max(0, math.min(1, alpha / 100)))
-end
-
-local function DressTroughs()
-	if not skin then
-		return
-	end
-	for _, rep in ipairs(skin.reps) do
-		if rep.kind == "bar" then
-			DressTrough(rep)
-		end
-	end
-end
-
--- the Bar Texture changed: the "texture" troughs take the new finish
+-- the Bar Texture changed: the "texture" grounds take the new finish
 local function OnBarSetting(module, key)
 	if module == "BarTextures" and (key == "texture" or key == "unitframes") and M.db and M.db.barBackground == "texture" then
-		DressTroughs()
 		if Sets then
 			Sets.LayUnits()   -- (2.1.0: the set pictures' holes)
 		end
 	end
 end
 
--- (2.1.0; the user, 2026-11-03: "in some cases you will see the textures overlapping on the unitframes") a boxed look
--- of the Unit Frame Border row stands round the health bar, its top rail its depth above the bar: the name over the
--- bar rises by that depth, clear of it (the bracket, the row's default, has none above the bar): 0 without one
-local function NameLift(bar)
-	local rep = bar and repOf[bar]
-	local border = rep and rep.libraryStyle and rep.libraryBorder
-	if not (border and border.shown) then
-		return 0
-	end
-	local _, y = border:Inset()
-	return y or 0
-end
-
--- the names over the bars placed again (a health bar's border changed, its onBarChanged; a health bar dressed)
-local function PlaceNames()
-	for _, entry in ipairs(skin and skin.names or {}) do
-		entry.place()
-	end
-end
-
--- A bar's bracket (B3): regions of the bar itself in the layer over its
--- fill, fitted to `rect`; Bar Textures told to drop its mask.
-local function SkinBar(bar, rect, picture, mirrored, health)
-	if not (bar and rect and picture) or repOf[bar] ~= nil then
-		return bar and repOf[bar] or nil
-	end
-	local layer, sublevel, troughLayer, troughSub = Kit:BracketLayers(bar)
-	-- a health bar keeps its end gem red (UnitFrameHealthBar), the others are iron
-	local key = (health and "UnitFrameHealthBar" or "UnitFrameBar") .. (mirrored and "Mirrored" or "")
-	local rep = Replace(picture, { as = key, parent = bar, rect = rect, noFade = true,
-		layer = layer, sublevel = sublevel, troughLayer = troughLayer, troughSub = troughSub })
-	repOf[bar] = rep or false
-	if not rep then
-		return nil
-	end
-	DressTrough(rep)
-	local textures = MelloUI:GetModule("BarTextures")
-	rep.onEnable = function()
-		bracketOf[bar] = true
-		if textures and textures.RefreshMask then
-			textures:RefreshMask(bar)
-		end
-	end
-	rep.onDisable = function()
-		bracketOf[bar] = nil
-		if textures and textures.RefreshMask then
-			textures:RefreshMask(bar)
-		end
-	end
-	if active then
-		rep.onEnable()
-	end
-	if health then
-		rep.onBarChanged = PlaceNames
-		PlaceNames()
-	end
-	-- the rect changes with the game's own re-layouts (the target's minus-mob bar)
-	Perf.HookScript(rect, "OnSizeChanged", function()
-		if active then
-			Kit:WhenOutOfCombat(function() rep:Refit() end)
-		end
-	end)
-	return rep
-end
-
 --------------------------------------------------------------------------------
 -- (2.1.0) The frame sets (Oldschool > Borders' Frame Set: Modules/KitSets.lua; the user, 2026-11-01: "Our oldschool
 -- unitframes do not have 1 texture borders like we did on default and modern ... more detail, more ornate, like
--- beutifull oldschool unitframes", "i want all 3 as choice"). While a set's numbers are there every frame wears ONE
--- picture -- its shape's painting (the player's, the target's and focus's mirrored, the small one on the targets of
--- target, the pet and the party), laid by Kit.Sets over its bars and under its texts -- in place of the ring, the
--- bars' brackets, the ring's cover over their ends and the tucks, none of which is made; the name centred on the
--- painting's plaque (no name shade: the plaque is dark), the level orb kept (its own badge on the ring's lower edge),
--- the marks a crest over the ring, the combo points round the ring's painted edge, Bar Background the holes' ground.
--- The frame's backdrop (Frame Backdrop) is not laid round a painting.
+-- beutifull oldschool unitframes", "i want all 3 as choice"). Every frame wears ONE picture -- its shape's painting
+-- (the player's, the target's and focus's mirrored, the small one on the targets of target, the pet and the party),
+-- laid by Kit.Sets over its bars and under its texts; the name centred on the painting's plaque (the plaque is dark),
+-- the level orb kept (its own badge on the ring's lower edge), the marks a crest over the ring, the combo points round
+-- the ring's painted edge, Bar Background the holes' ground.
 --------------------------------------------------------------------------------
 local SetSkin = { entries = {} }
 
--- the paintings wanted: the sets' numbers loaded
+-- the sets' numbers loaded (always, in the addon: MelloUI_Oldschool.toc loads Media/FrameSets.lua and Modules/KitSets.lua
+-- before this file; false only in a world without them, where the skin stays off: Activate)
 function SetSkin.On()
 	return Sets ~= nil and Sets.Data() ~= nil
 end
@@ -595,7 +425,7 @@ function SetSkin.Own(frame, standIn)
 	return (standIn or (U and type(U.mine) == "table" and U.mine[frame])) and true or false
 end
 
--- a hole's ground in Bar Background's look (as a bracket's trough was: DressTrough)
+-- a hole's ground in Bar Background's look
 function SetSkin.Ground(tex)
 	local db = M.db or {}
 	local look = db.barBackground
@@ -614,7 +444,7 @@ function SetSkin.Ground(tex)
 	tex:SetAlpha(look == "none" and 0 or math.max(0, math.min(1, alpha / 100)))
 end
 
--- Bar Textures told a fill lies in a hole now, or no longer (its own shape mask off or back, as under a bracket)
+-- Bar Textures told a fill lies in a hole now, or no longer (its own shape mask off or back)
 function SetSkin.Bracket(bar)
 	local textures = MelloUI:GetModule("BarTextures")
 	if textures and textures.RefreshMask then
@@ -668,21 +498,7 @@ function SetSkin.Relay(e)
 	end
 end
 
--- The ring's width and the portrait's size, as the client reads them back;
--- nothing where one is secret on this client
-local function ReadFit(ring, portrait)
-	local rw = ring.tex:GetWidth()
-	local w, h = portrait:GetSize()
-	if Secret(rw) or Secret(w) or Secret(h) then
-		return nil
-	end
-	return rw, w, h
-end
-
--- [portrait] = its refit, for the SetPortraitTexture hook (a side table: no
--- field of the game's portrait written)
-local refits = setmetatable({}, { __mode = "k" })
--- (0.20.4) the round mask a ringed portrait gets besides the game's (SkinRing's RoundMask)
+-- the round mask a portrait gets besides the game's (SetSkin.Round)
 local ROUND_PORTRAIT_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 -- (2.1.58) the same under a frame set (v204/roundfade: "round whatever the game's mask"): the player's portrait keeps a
@@ -706,427 +522,13 @@ function SetSkin.Round(portrait, on)
 		pcall(on and portrait.AddMaskTexture or portrait.RemoveMaskTexture, portrait, r.mask)
 	end
 end
--- (0.19.0) [portrait] = the rep of the ring round it, for M:RingOf
-local ringOf = setmetatable({}, { __mode = "k" })
 -- (0.20.0) [level circle] = the kit's orb on it, for M:CoverOf
 local orbOf = setmetatable({}, { __mode = "k" })
--- (0.19.8) a ring's piece changed (Portrait Ring, the border library's rings: Kit:LayPortraitRing) -- below
-local RingChanged
-
--- The ring (R1) as a region in the faded picture's layer, its opening on the
--- portrait; the portrait (and a mask with its own anchors) then fitted to
--- the medallion size in the ring (rule 2b: 0.759 x the ring, so the class
--- medallion's disc fills the opening and a render sits under the rim), the
--- plain medallion variant asked of Class Icons. Returns the rep.
-local function SkinRing(picture, portrait, mask, key)
-	local rep = Replace(picture, { as = key or "UnitFramePortraitRing", rect = portrait, noFade = true })
-	if not rep then
-		return nil
-	end
-	ringOf[portrait] = rep
-	local icons = MelloUI:GetModule("ClassIcons")
-	-- the portrait (and a mask with its own anchors: the player's) fitted to
-	-- the medallion size in the ring, 0.759 x the ring (rule 2b), the disc's
-	-- edge tucked under the bezel — the user's choice on sight (2026-09-21;
-	-- "the disc exactly the opening" was tried and put back). What the fit
-	-- left is kept: the ring's width and the portrait's size as read back
-	-- (a read-back compared with a read-back is exact)
-	local fitRing, fitW, fitH
-	local function Fit()
-		pcall(Kit.FitPortrait, Kit, portrait, rep)
-		if mask then
-			pcall(Kit.FitPortrait, Kit, mask, rep)
-		end
-		fitRing, fitW, fitH = nil, nil, nil
-		if portraitSavedOf[portrait] then
-			local ok, rw, w, h = pcall(ReadFit, rep, portrait)
-			if ok and rw then
-				fitRing, fitW, fitH = rw, w, h
-			end
-		end
-	end
-	-- Still as the last fit left it: fitted (its mask too), the ring the
-	-- same width, the portrait the same size. The size alone depends on the
-	-- ring's width (Fit passes no mode: 0.759 x the ring whatever the
-	-- texture, a render or the medallion), and the game never re-anchors a
-	-- portrait (only its art swaps re-size it, which this sees)
-	local function Fitted()
-		if not (fitRing and portraitSavedOf[portrait]) or (mask and not portraitSavedOf[mask]) then
-			return false
-		end
-		local ok, rw, w, h = pcall(ReadFit, rep, portrait)
-		return ok and rw == fitRing and w == fitW and h == fitH
-	end
-	-- (0.20.4; the user, 2026-10-11, the game's own portrait -- Class Icons off -- square at its bottom right: "can you
-	-- maks that corner or just make that portrait be round") the game's portrait mask leaves that corner square (its
-	-- frame art covered it there; the ring does not): a round mask of ours on the portrait too while the ring is on,
-	-- the two masks together round, taken off with the ring
-	local round, roundOn = nil, false
-	local function RoundMask(on)
-		if on == roundOn or not (portrait.AddMaskTexture and portrait.RemoveMaskTexture) then
-			return
-		end
-		if on and not round then
-			round = portrait:GetParent():CreateMaskTexture()
-			round:SetTexture(ROUND_PORTRAIT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-			round:SetAllPoints(portrait)
-		end
-		if round then
-			roundOn = on
-			pcall(on and portrait.AddMaskTexture or portrait.RemoveMaskTexture, portrait, round)
-		end
-	end
-	rep.onEnable = function()
-		kitRingOn[portrait] = true
-		RoundMask(true)
-		if icons and icons.RefreshPortraits then
-			icons:RefreshPortraits({ portrait })
-		end
-		Fit()
-	end
-	rep.onDisable = function()
-		kitRingOn[portrait] = nil
-		RoundMask(false)
-		pcall(Kit.UnfitPortrait, Kit, portrait)
-		if mask then
-			pcall(Kit.UnfitPortrait, Kit, mask)
-		end
-		if icons and icons.RefreshPortraits then
-			icons:RefreshPortraits({ portrait })
-		end
-	end
-	if active then
-		rep.onEnable()
-	end
-	-- the game re-sizes the portrait with its art swaps and re-sets its
-	-- texture on every portrait update: fitted again when that moved it.
-	-- The target of target re-sets its portrait on EVERY frame (its
-	-- OnUpdate runs UnitFrame_Update, 41 a second in /melloperf 2026-09-24,
-	-- and Class Icons' medallion re-sets it once more): nothing is made per
-	-- call (one fit function per portrait, queued as it is in combat) and a
-	-- portrait still as its last fit left it costs three reads. `fitting`
-	-- covers the fit's own SetSize coming back through the hook, and a fit
-	-- already queued for the fight's end.
-	local fitting = false
-	local function RefitNow()
-		if active then
-			Fit()
-		end
-		fitting = false
-	end
-	local function Refit()
-		if active and not fitting and not Fitted() then
-			fitting = true
-			Kit:WhenOutOfCombat(RefitNow)
-		end
-	end
-	hooksecurefunc(portrait, "SetSize", Refit)
-	hooksecurefunc(portrait, "SetTexture", Refit)
-	refits[portrait] = Refit
-	-- (0.19.8) the ring in the Portrait Ring's choice (the gem ring, or a ring style of the border library's)
-	if Kit.PortraitRing then
-		Kit:PortraitRing(rep, function()
-			Refit()
-			RingChanged()
-		end)
-	end
-	return rep
-end
-
--- The bars END UNDER THE RING'S RIM (user, 2026-09-21: "start on or end at
--- the border, the border covering a small portion"): the game runs a bar's
--- ring-side end into the ring's opening (the target's power bar 8 px past
--- its health bar, the DF art tucked it under its own ring), which would
--- draw over the portrait. Each bar's ring-side edge is re-anchored to a
--- point TUCK UI px under the rim's OUTER edge (2 px, so the fill stays
--- readable to its very end — user, 2026-09-21: an end hidden under the rim
--- hides the last per cent of health; the game's own start, 18 px under the
--- rim, did), its far edge
--- and height kept, relative to the frame its own anchor names (so it still
--- follows the game's re-anchoring of that frame); the bar's own anchors are
--- saved and put back on disable (part of the replaced element's geometry,
--- law 5). Re-applied after the game's art swaps.
-local TUCK = 2
--- (2.1.3; a player, 2026-11-05: "the target's energy bar is now slightly offset to the left", "the player's own energy
--- bar and health bar are too close together", the party's too) the power bar under its health bar keeps BAR_GAP UI px
--- between the two (the game lays them touching: their brackets' gold rails met), and its far end where the health
--- bar's ends (the game's target power bar runs past it on the far side)
-local BAR_GAP = 3
-local tucked = {}          -- bars with saved anchors (re-anchored at least once)
-local tuckable = {}        -- every bar registered (a hidden frame's bars get their first tuck later)
-
-local tuckOf = setmetatable({}, { __mode = "k" })   -- [bar] = { points, w, h }: its place before the tuck
--- a bar's place before ours, kept for the untuck (read before anything here moves it)
-local function KeepTuck(bar, w, h)
-	if not tuckOf[bar] then
-		local points = {}
-		for i = 1, bar:GetNumPoints() do
-			points[i] = { bar:GetPoint(i) }
-		end
-		tuckOf[bar] = { points = points, w = w, h = h }
-		tucked[#tucked + 1] = bar
-	end
-end
-
--- (one function for every bar, called protected: nothing made per call)
--- (`above`: the health bar over a power bar, tucked first -- BAR_GAP)
-local function TuckBarNow(bar, tex, mirrored, above)
-	do
-		local rl, rb, rw, rh = tex:GetRect()
-		local piece = pieceOf[tex]
-		if not (rl and piece and piece.box) then
-			return
-		end
-		local l, b, w, h = bar:GetRect()
-		if not l then
-			return
-		end
-		local spaced = false
-		local al, ab, aw = nil, nil, nil
-		if above then
-			al, ab, aw = above:GetRect()
-		end
-		if al and ab and aw then
-			KeepTuck(bar, w, h)
-			-- the far end at the health bar's, the top BAR_GAP under its bottom (the game's own place when that is lower)
-			if mirrored then
-				w = w + (l - al)
-				l = al
-			else
-				w = al + aw - l
-			end
-			b = math.min(b, ab - BAR_GAP - h)
-			spaced = true
-		end
-		-- the ring is ROUND: its outer edge at the bar's height, taken at the
-		-- bar's edge farthest from the ring's centre so the whole end is under
-		-- the rim (the bars follow the curve, as the painting has them)
-		local cx, cy = rl + rw / 2, rb + rh / 2
-		-- the ring's BODY radius (KitLayout `radius`: measured off the compass
-		-- gems, which stick out past the body), else the box
-		local radius = rw * (piece.radius or (piece.box[3] - piece.box[1]) / 2) / piece.w
-		local dy = math.max(math.abs(b - cy), math.abs(b + h - cy))
-		-- (past the ring's curve: no end to tuck -- a power bar is still spaced)
-		local tuckX
-		if dy < radius then
-			local reach = math.sqrt(radius * radius - dy * dy)
-			tuckX = mirrored and (cx - reach + TUCK) or (cx + reach - TUCK)
-		elseif not spaced then
-			return
-		end
-		KeepTuck(bar, w, h)
-		local _, rel = bar:GetPoint(1)
-		rel = rel or bar:GetParent()
-		local pl, pb, _, ph = rel:GetRect()
-		if not pl then
-			return
-		end
-		local top = pb + ph
-		local left, right = l, l + w
-		if tuckX and mirrored then
-			right = math.min(right, tuckX)
-		elseif tuckX then
-			left = math.max(left, tuckX)
-		end
-		if right - left < 4 then
-			return
-		end
-		bar:ClearAllPoints()
-		bar:SetPoint("TOPLEFT", rel, "TOPLEFT", left - pl, -(top - (b + h)))
-		bar:SetPoint("BOTTOMRIGHT", rel, "TOPLEFT", right - pl, -(top - b))
-	end
-end
-
-local function TuckBar(bar, ring, mirrored, above)
-	local tex = ring and ring.tex
-	if not (bar and tex) then
-		return
-	end
-	local ok = pcall(TuckBarNow, bar, tex, mirrored, above)
-	return ok
-end
-
-local retuckOf = setmetatable({}, { __mode = "k" })   -- [bar] = its tuck laid again
--- (`bars`: the health bar first, its power bar after it: spaced under it, BAR_GAP)
-local function TuckBars(ring, bars, mirrored)
-	if not ring then
-		return
-	end
-	for i, bar in ipairs(bars) do
-		if bar then
-			local above = i == 2 and bars[1] or nil
-			retuckOf[bar] = function()
-				if active then
-					TuckBar(bar, ring, mirrored, above)
-				end
-			end
-			tuckable[#tuckable + 1] = bar
-			TuckBar(bar, ring, mirrored, above)
-		end
-	end
-end
-
-local function UntuckBars()
-	local kept = {}
-	for _, bar in ipairs(tucked) do
-		local saved = tuckOf[bar]
-		if saved then
-			local ok = pcall(function()
-				bar:ClearAllPoints()
-				for _, pt in ipairs(saved.points) do
-					bar:SetPoint(unpack(pt, 1, 5))
-				end
-				bar:SetSize(saved.w, saved.h)
-			end)
-			if ok then
-				tuckOf[bar] = nil
-			else
-				-- refused (the bars are protected; in combat): the game's
-				-- anchors stay saved for the next untuck
-				kept[#kept + 1] = bar
-			end
-		end
-	end
-	tucked = kept
-end
-
--- (0.19.8) the frames' backdrops laid again whenever their bars are (their
--- shape moved with them) -- below
-local LayoutFrameBackdrops
-
-local function RetuckAll()
-	for _, bar in ipairs(tuckable) do
-		if retuckOf[bar] then
-			retuckOf[bar]()
-		end
-	end
-	LayoutFrameBackdrops()
-end
-
--- The ring drawn OVER the bars' ring-side ends (user, 2026-09-21: the bars
--- start under the border and the border covers a little of them). The ring
--- is a region under the bar frames, so its own pixels are drawn once more
--- on a holder one level above the bars, cropped to the strip where the bars
--- meet it (the bars' vertical span, from their ring-side edge to the ring's
--- far edge) — a stacking cover like the rail junction covers, not a new
--- element. Follows the ring's tint. Re-laid with the bars.
-local function RingCover(ring, bars, mirrored, container)
-	if not (ring and ring.tex and container and #bars > 0) then
-		return nil
-	end
-	local tex = ring.tex
-	local holder = CreateFrame("Frame", nil, container)
-	holder:EnableMouse(false)
-	local cover = holder:CreateTexture(nil, "ARTWORK")
-	pieceOf[cover] = true
-	Kit:Apply(cover, pieceNameOf[tex])
-	cover:SetAllPoints(holder)
-	-- the crop, as fractions of the ring (Lay's), and the ring's piece on the
-	-- cover: again when the ring wears another piece (an Elite / Rare mark's
-	-- metal twin, the same shape): texture calls only, so in a fight too
-	local fx0, fx1, fy0, fy1
-	-- (1.2.4, lk-11) the ring's own tint, before Dark Mode's shade (the kit's base, Kit.tintBaseOf): the cover is a kit
-	-- piece the kit shades itself -- the shaded colour copied was shaded twice (a quarter at Brightness 0.5); a secret
-	-- one (neither kept nor shaded) as it is
-	local function Tint()
-		local r, g, b = tex:GetVertexColor()
-		if Secret(r) or Secret(g) or Secret(b) then
-			return r, g, b
-		end
-		local base = Kit.tintBaseOf[tex]
-		if base then
-			return base[1], base[2], base[3]
-		end
-		if Kit.__ and Kit.__.SHADED and Kit.__.SHADED[tex] then
-			return 1, 1, 1
-		end
-		return r or 1, g or 1, b or 1
-	end
-	local function Crop()
-		if pieceNameOf[cover] ~= pieceNameOf[tex] then
-			Kit:Apply(cover, pieceNameOf[tex])
-		end
-		local piece = pieceOf[tex]
-		if not (piece and fx0) then
-			return
-		end
-		local u1, u2, v1, v2 = piece.uv[1], piece.uv[2], piece.uv[3], piece.uv[4]
-		cover:SetTexCoord(u1 + (u2 - u1) * fx0, u1 + (u2 - u1) * fx1, v1 + (v2 - v1) * fy0, v1 + (v2 - v1) * fy1)
-	end
-	-- (laid protected: one function per cover, nothing made per call)
-	local function Lay()
-		local level = 0
-		for _, bar in ipairs(bars) do
-			level = math.max(level, bar:GetFrameLevel())
-		end
-		holder:SetFrameLevel(level + 1)
-		local rl, rb, rw, rh = tex:GetRect()
-		local top, bottom, edge
-		for _, bar in ipairs(bars) do
-			local l, b, w, h = bar:GetRect()
-			top = math.max(top or -math.huge, b + h)
-			bottom = math.min(bottom or math.huge, b)
-			local e = mirrored and (l + w) or l
-			if edge == nil then
-				edge = e
-			else
-				edge = mirrored and math.max(edge, e) or math.min(edge, e)
-			end
-		end
-		local cl, cr
-		if mirrored then
-			cl, cr = rl, math.min(edge, rl + rw)
-		else
-			cl, cr = math.max(edge, rl), rl + rw
-		end
-		local ct, cb = math.min(top, rb + rh), math.max(bottom, rb)
-		if cr <= cl or ct <= cb then
-			holder:Hide()
-			return
-		end
-		holder:ClearAllPoints()
-		holder:SetPoint("TOPLEFT", tex, "TOPLEFT", cl - rl, -(rb + rh - ct))
-		holder:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", -(rl + rw - cr), cb - rb)
-		fx0, fx1 = (cl - rl) / rw, (cr - rl) / rw
-		fy0, fy1 = (rb + rh - ct) / rh, (rb + rh - cb) / rh
-		Crop()
-		cover:SetVertexColor(Tint())
-		holder:Show()
-	end
-	local function Refit()
-		if not (active and tex:IsShown()) then
-			holder:Hide()
-			return
-		end
-		local ok = pcall(Lay)
-		if not ok then
-			holder:Hide()
-		end
-	end
-	for _, bar in ipairs(bars) do
-		Perf.HookScript(bar, "OnSizeChanged", function()
-			Kit:WhenOutOfCombat(Refit)
-		end)
-	end
-	local function Paint()
-		cover:SetVertexColor(Tint())
-	end
-	hooksecurefunc(tex, "SetVertexColor", function()
-		if holder:IsShown() then
-			pcall(Paint)
-		end
-	end)
-	ring.cover = { holder = holder, Refit = Refit, Repiece = Crop }
-	skin.covers[#skin.covers + 1] = ring.cover
-	Refit()
-	return ring.cover
-end
 
 local savedNameOf = setmetatable({}, { __mode = "k" })   -- [name] = { points, width, justify }: its place before the skin
--- The name centred on its band's rect (as a window's title on its plate;
--- the plate itself retired 2026-10-03, the soft shade behind the name
--- instead: NameShade): the game's anchors saved and put back on disable.
-local function CenterName(fs, rect, bar)
+-- The name centred on its rect (the painting's plaque, as a window's title
+-- on its plate): the game's anchors saved and put back on disable.
+local function CenterName(fs, rect)
 	if not (fs and rect) then
 		return
 	end
@@ -1142,7 +544,7 @@ local function CenterName(fs, rect, bar)
 			return
 		end
 		fs:ClearAllPoints()
-		fs:SetPoint("CENTER", rect, "CENTER", 0, NameLift(bar))   -- (`bar`: the health bar under it)
+		fs:SetPoint("CENTER", rect, "CENTER", 0, 0)
 		local ok, w = pcall(rect.GetWidth, rect)
 		if ok and not Secret(w) and w and w > 0 then
 			fs:SetWidth(w)
@@ -1167,119 +569,6 @@ local function RestoreNames()
 			fs:SetJustifyH(saved.justify or "LEFT")
 			savedNameOf[fs] = nil
 		end
-	end
-end
-
---------------------------------------------------------------------------------
--- The name shade (user, 2026-10-03: "most of the longer names dont fit into
--- the texture, why dont we just remove that texture and instead use the same
--- shadow effect under the names that we have behind the names on the
--- Nameplates. (For all Unitframes)"): the name plate (N3) is gone; behind
--- each unit frame's name -- the player's, the target's and the focus's,
--- their targets', the pet's, each party member's -- lies the shared soft band
--- (MelloUI.Shade) the nameplates have, as long as the name's text: hung on
--- the name's measure (Shade:Measure, an unseen copy of the name that the
--- engine sizes to its text; the text handed on from the name's own SetText
--- as it comes, a secret one too: nothing is read or compared). Where the
--- measure refuses a name, the band lies on the name's whole line. It draws
--- on the frame under the unit's art (the player's, target's and focus's
--- container; the others' own frame) at the bottom of its stack: under the
--- ring, the bars and the name. It is a readability band, as the notice's and
--- the nameplates' (0.19.4, the options audit): at the soft text look's
--- strength (MelloUI.Shade.TEXT), never the UI Shade's; it shows while the
--- skin is on and the game shows the name. Made once per name, with its
--- frame's dressing: no script, no work per frame.
---------------------------------------------------------------------------------
-
--- the nameplates' band: its full middle 4 past the text's ends, its soft ends
--- 20 long, 5 above and below the text; on the name's line (the measure
--- refused the name): its middle 10 inside the line's ends
-local NAME_BAND = { colour = "innerPanel", feather = 20, layer = "BACKGROUND", sublevel = -8 }
-local NAME_PAD = { x = 4, y = 5, lineX = -10 }
-
--- Text Shade (Look > General > Text: the one switch of the shade behind MelloUI's text -- the user, 2026-10-16;
--- Notice.lua's reader, on unless switched off)
-local function TextShadeOn()
-	local look = MelloUI.CentreLook
-	return not look or look.Setting("textShade") and true or false
-end
-
--- shown while the skin is on, the game shows the name and Text Shade is on
-local function SyncNameShade(entry)
-	local want = (active and entry.shown and TextShadeOn()) and true or false
-	if entry.band:IsShown() ~= want then
-		entry.band:SetShown(want)
-	end
-end
-
--- on the measure (it took the name's text) or on the name's line; anchored
--- again on a change only
-local function HangNameShade(entry, measured)
-	measured = measured and true or false
-	if entry.measured ~= measured then
-		entry.measured = measured
-		if measured then
-			entry.band:Anchor(entry.measure, NAME_PAD.x, NAME_PAD.y)
-		else
-			entry.band:Anchor(entry.fs, NAME_PAD.lineX, NAME_PAD.y)
-		end
-	end
-end
-
--- the name's band on `host` (once per name; after CenterName, so a centred
--- name's measure hangs on its centre, a left-justified one's on its left)
-local function NameShade(fs, host)
-	local Soft = MelloUI.Shade   -- (the shared bands; Shade here is the UI shade's)
-	if type(fs) ~= "table" or type(fs.SetText) ~= "function" or type(host) ~= "table" or not (skin and Soft)
-		or skin.nameShades[fs] then
-		return
-	end
-	-- (a readability band: the soft text look's strength, the notice's and the
-	-- nameplates' name bands' too; 0.19.4)
-	NAME_BAND.alpha = Soft.TEXT.alpha
-	local band = Soft:Band(host, NAME_BAND)
-	if not band then
-		return
-	end
-	local okJ, justify = pcall(fs.GetJustifyH, fs)
-	local point = (okJ and (justify == "LEFT" or justify == "RIGHT")) and justify or "CENTER"
-	local entry = { fs = fs, band = band, measure = Soft:Measure(host, fs, point) }
-	skin.nameShades[fs] = entry
-	local okT, text = pcall(fs.GetText, fs)
-	HangNameShade(entry, entry.measure and okT and Soft:MeasureText(entry.measure, text))
-	local okS, shown = pcall(fs.IsShown, fs)
-	entry.shown = not okS or Secret(shown) or (shown and true or false)
-	hooksecurefunc(fs, "SetText", function(_, t)
-		HangNameShade(entry, entry.measure and Soft:MeasureText(entry.measure, t))
-	end)
-	hooksecurefunc(fs, "SetFormattedText", function(_, ...)
-		HangNameShade(entry, entry.measure and Soft:MeasureFormatted(entry.measure, ...))
-	end)
-	local function Shown(on)
-		entry.shown = on
-		SyncNameShade(entry)
-	end
-	hooksecurefunc(fs, "Show", function()
-		Shown(true)
-	end)
-	hooksecurefunc(fs, "Hide", function()
-		Shown(false)
-	end)
-	hooksecurefunc(fs, "SetShown", function(_, on)
-		-- (asked for secret first: a secret answer counts as shown)
-		Shown(Secret(on) or (on and true or false))
-	end)
-	SyncNameShade(entry)
-end
-
--- every name's band: shown or hidden with the skin (its strength its own:
--- the UI Shade's bus is not its; 0.19.4)
-local function SyncNameShades()
-	if not skin then
-		return
-	end
-	for _, entry in pairs(skin.nameShades) do
-		SyncNameShade(entry)
 	end
 end
 
@@ -1394,30 +683,6 @@ local function SyncSkulls()
 	end
 end
 
--- The player's name band rect: the target's reaction strip mirrored (same
--- size, anchored from the left edge as the target's is from the right).
-local function PlayerBandRect(container)
-	local tf = ScreenTarget()
-	local band = tf and tf.TargetFrameContent and tf.TargetFrameContent.TargetFrameContentMain
-		and tf.TargetFrameContent.TargetFrameContentMain.ReputationColor
-	if not band then
-		return nil
-	end
-	local ok, w, h = pcall(band.GetSize, band)
-	if not ok or Secret(w) or Secret(h) or not (w and w > 0 and h and h > 0) then
-		return nil
-	end
-	local okP, _, _, _, x, y = pcall(band.GetPoint, band, 1)
-	if not okP or Secret(x) or Secret(y) then
-		x, y = -75, -25
-	end
-	local f = CreateFrame("Frame", nil, container)
-	f:EnableMouse(false)
-	f:SetSize(w, h)
-	f:SetPoint("TOPLEFT", container, "TOPLEFT", -x, y)
-	return f
-end
-
 --------------------------------------------------------------------------------
 -- The Elite / Rare / Rare Elite / Boss marks (0.15.0; user, 2026-09-28: the
 -- approved sketch's style B): the target's and the focus's portrait ring in
@@ -1451,21 +716,14 @@ local function MarksOn()
 	return active and Kit.WearMark ~= nil and M.db ~= nil and M.db.marks ~= false
 end
 
--- one marked frame: its ring (and the ring's cover) and level orb in the
--- metal of what its unit is now; plain with the marks off or no unit
+-- one marked frame: its level orb in the metal of what its unit is now and the
+-- set's rank ring over its ring; plain with the marks off or no unit
 local function MarkUnit(entry)
 	if not (entry and Kit.WearMark) then
 		return
 	end
 	local kind = MarksOn() and Kit:MarkOf(entry.unit) or nil
 	entry.kind = kind
-	local ring = entry.ring
-	if ring and ring.tex then
-		Kit:WearMark(ring.tex, ring.ringPiece or ring.rule.piece, kind)
-		if ring.cover then
-			ring.cover.Repiece()
-		end
-	end
 	local orb = entry.orb
 	if orb and orb.tex then
 		Kit:WearMark(orb.tex, orb.rule.piece, kind)
@@ -1724,41 +982,20 @@ local function SkinPlayer()
 		{ contextual and contextual.PlayerPortraitCornerIcon, "UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment" },
 	})
 	local playerName = ScreenPlayerName()
-	if SetSkin.On() then
-		-- (the frame set's painting: the name on its plaque, the level orb on the ring's edge)
-		local hc, area = main.HealthBarsContainer, main.ManaBarArea
-		local mana = area and area.ManaBar
-		local e = SetSkin.Lay({ frame = pf, region = picture, shape = "player", own = SetSkin.Own(pf),
-			bars = { { hc and hc.HealthBar, hc and hc.HealthBarMask, "health" }, { mana, mana and mana.ManaBarMask, "power" } },
-			texts = { playerName, ScreenPlayerLevel() } })
-		CenterName(playerName, e and e.plaque)
-		SkinCircle(main.LevelBackgroundCircle, ScreenPlayerLevel())
-		PvPOnLevel(main.PvpBackgroundCircle, main.PvpBackgroundIcon, main.LevelBackgroundCircle)
-		SetSkin.Round(container.PlayerPortrait, active)
-		return
-	end
-	-- (its shade: the outline's parts, under the whole frame)
-	local u = Unit(pf, container)
-	-- the name centred on the band's rect, its shade behind it
-	local band = PlayerBandRect(container)
-	CenterName(playerName, band, main.HealthBarsContainer and main.HealthBarsContainer.HealthBar)
-	NameShade(playerName, container)
-	skin.playerRing = SkinRing(picture, container.PlayerPortrait, container.PlayerPortraitMask)
-	Shade(u, skin.playerRing, true)
-	local health = main.HealthBarsContainer and main.HealthBarsContainer.HealthBar
-	Shade(u, SkinBar(health, health, picture, false, true))
-	local mana = main.ManaBarArea and main.ManaBarArea.ManaBar
-	Shade(u, SkinBar(mana, mana, picture, false))
-	skin.backdrops[pf] = { root = pf, ring = skin.playerRing, parts = { band, health, mana } }
-	TuckBars(skin.playerRing, { health, mana }, false)
-	RingCover(skin.playerRing, { health, mana }, false, container)
-	Shade(u, SkinCircle(main.LevelBackgroundCircle, ScreenPlayerLevel()), true)
+	-- (the frame set's painting: the name on its plaque, the level orb on the ring's edge)
+	local hc, area = main.HealthBarsContainer, main.ManaBarArea
+	local mana = area and area.ManaBar
+	local e = SetSkin.Lay({ frame = pf, region = picture, shape = "player", own = SetSkin.Own(pf),
+		bars = { { hc and hc.HealthBar, hc and hc.HealthBarMask, "health" }, { mana, mana and mana.ManaBarMask, "power" } },
+		texts = { playerName, ScreenPlayerLevel() } })
+	CenterName(playerName, e and e.plaque)
+	SkinCircle(main.LevelBackgroundCircle, ScreenPlayerLevel())
 	PvPOnLevel(main.PvpBackgroundCircle, main.PvpBackgroundIcon, main.LevelBackgroundCircle)
-	Watch(u)
+	SetSkin.Round(container.PlayerPortrait, active)
 end
 
--- A target-style frame (TargetFrame, FocusFrame): mirrored, the reaction
--- strip is the name band, its ring and level orb marked (above).
+-- A target-style frame (TargetFrame, FocusFrame): the set's painting
+-- mirrored, its level orb and rank ring marked (above).
 local function SkinTargetLike(frame)
 	if not frame or (skin.targets[frame]) then
 		return
@@ -1775,94 +1012,7 @@ local function SkinTargetLike(frame)
 		{ container.Flash, "UI-HUD-UnitFrame-Target-PortraitOn-InCombat" },
 		{ container.BossPortraitFrameTexture, "UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold" },
 	})
-	if SetSkin.On() then
-		SetSkin.TargetLike(frame, container, main, contextual, picture)
-		return
-	end
-	-- (its shade: the outline's parts, under the whole frame; the brackets'
-	-- soft ends on the right, the ring's side)
-	local u = Unit(frame, container)
-	if main.ReputationColor then
-		Replace(main.ReputationColor, { as = "UI-HUD-UnitFrame-Target-PortraitOn-Type" })
-		CenterName(main.Name, main.ReputationColor, main.HealthBarsContainer and main.HealthBarsContainer.HealthBar)
-		NameShade(main.Name, container)
-	end
-	local ring = SkinRing(picture, container.Portrait)   -- its mask follows the portrait's anchors
-	Shade(u, ring, true)
-	skin.backdrops[frame] = { root = frame, ring = ring, parts = { main.ReputationColor, main.HealthBarsContainer, main.ManaBar } }
-	local health = main.HealthBarsContainer and main.HealthBarsContainer.HealthBar
-	Shade(u, SkinBar(health, health, picture, true, true))
-	Shade(u, SkinBar(main.ManaBar, main.ManaBar, picture, true))
-	TuckBars(ring, { health, main.ManaBar }, true)
-	RingCover(ring, { health, main.ManaBar }, true, container)
-	local level = SkinCircle(main.LevelBackgroundCircle, main.LevelText)
-	Shade(u, level, true)
-	PvPOnLevel(contextual and contextual.PvpBackgroundCircle, contextual and contextual.PvpBackgroundIcon,
-		main.LevelBackgroundCircle)
-	SkullOnOrb(contextual and contextual.HighLevelTexture, main.LevelBackgroundCircle)
-	Watch(u)
-	skin.targets[frame] = { ring = ring }
-	-- its marks: the ring and the level orb in the unit's metal (the game's
-	-- own elite / rare / boss ring, BossPortraitFrameTexture, stays faded)
-	local unit = MarkUnitOf(frame)
-	skin.marks[unit] = { unit = unit, ring = ring, orb = level }
-	-- the game re-anchors the health container and re-atlases the art on
-	-- every target change (CheckClassification): re-fit the brackets and
-	-- re-lay the ring cover (the bars' positions moved)
-	-- (each made once: nothing made per target change)
-	local function Reclassify()
-		RetuckAll()
-		for _, rep in ipairs(skin.reps) do
-			if rep.kind == "bar" and rep.object:GetParent() and rep.rect and rep.object:GetParent():IsShown() then
-				rep:Refit()
-			end
-		end
-		for _, cover in ipairs(skin.covers) do
-			cover.Refit()
-		end
-	end
-	local function Relay()
-		RetuckAll()
-		for _, cover in ipairs(skin.covers) do
-			cover.Refit()
-		end
-		-- (the target's combo points round its ring, above: a lookup when laid)
-		if frame == ScreenTarget() then
-			Combo.Lay()
-		end
-	end
-	if frame.CheckClassification then
-		hooksecurefunc(frame, "CheckClassification", function()
-			Kit:WhenOutOfCombat(Reclassify)
-		end)
-	end
-	Perf.HookScript(frame, "OnShow", function()
-		Kit:WhenOutOfCombat(Relay)
-	end)
-	-- the target of target: a small frame with the same parts
-	local tot = frame.totFrame
-	if tot and tot.FrameTexture and not skin.targets[tot] then
-		skin.targets[tot] = true
-		FadeArt({
-			{ tot.FrameTexture, "UI-HUD-UnitFrame-TargetofTarget-PortraitOn" },
-		})
-		-- (its shade frame at the target frame's level: under that whole frame)
-		local totU = Unit(tot, tot)
-		totU.under = frame
-		local totRing = SkinRing(tot.FrameTexture, tot.Portrait)
-		Shade(totU, totRing, true)
-		Shade(totU, SkinBar(tot.HealthBar, tot.HealthBar, tot.FrameTexture, false, true))
-		Shade(totU, SkinBar(tot.ManaBar, tot.ManaBar, tot.FrameTexture, false))
-		TuckBars(totRing, { tot.HealthBar, tot.ManaBar }, false)
-		RingCover(totRing, { tot.HealthBar, tot.ManaBar }, false, tot)
-		Watch(totU)
-		NameShade(tot.Name, tot)
-		-- (its ring marked as its unit is: it has no level orb)
-		local totUnit = TOT_UNIT[unit]
-		if totUnit then
-			skin.marks[totUnit] = { unit = totUnit, ring = totRing }
-		end
-	end
+	SetSkin.TargetLike(frame, container, main, contextual, picture)
 end
 
 local function SkinPet()
@@ -1878,26 +1028,12 @@ local function SkinPet()
 		{ PetPart("flash"), "UI-HUD-UnitFrame-TargetofTarget-PortraitOn-InCombat" },
 		{ PetPart("attack"), "UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Status" },
 	})
-	if SetSkin.On() then
-		-- (2.1.0) the set's small painting
-		local name = PetPart("name") or pf.name
-		local e = SetSkin.Lay({ frame = pf, region = art, shape = "small", own = SetSkin.Own(pf),
-			bars = { { health, PetPart("healthMask"), "health" }, { mana, mana and mana.ManaBarMask, "power" } },
-			texts = { name } })
-		CenterName(name, e and e.plaque)
-		return
-	end
-	-- (its shade: a shade frame of its own, anchored on its picture)
-	local u = Unit(pf, pf)
-	u.picture = art
-	local petRing = SkinRing(art, pf.Portrait)
-	Shade(u, petRing, true)
-	Shade(u, SkinBar(health, health, art, false, true))
-	Shade(u, SkinBar(mana, mana, art, false))
-	TuckBars(petRing, { health, mana }, false)
-	RingCover(petRing, { health, mana }, false, pf)
-	Watch(u)
-	NameShade(PetPart("name") or pf.name, pf)
+	-- (2.1.0) the set's small painting
+	local name = PetPart("name") or pf.name
+	local e = SetSkin.Lay({ frame = pf, region = art, shape = "small", own = SetSkin.Own(pf),
+		bars = { { health, PetPart("healthMask"), "health" }, { mana, mana and mana.ManaBarMask, "power" } },
+		texts = { name } })
+	CenterName(name, e and e.plaque)
 end
 
 --------------------------------------------------------------------------------
@@ -1909,65 +1045,6 @@ end
 -- re-acquired from the pool on every show: skinned from that hook.
 --------------------------------------------------------------------------------
 
--- The name band's rect: the player's band geometry on the member frame
--- (user, 2026-09-21: the same name background as on the player frame) —
--- the band's height (the target's reaction strip, 18 px), centred on the
--- name's line, from the name's left edge to the health bar's right edge.
-local function NameBandRect(frame, name, health)
-	local okP, point, _, _, x, y = pcall(name.GetPoint, name, 1)
-	if not okP or Secret(point) or point ~= "TOPLEFT" or Secret(x) or Secret(y) then
-		return nil
-	end
-	local ok, nameH = pcall(name.GetHeight, name)
-	nameH = (ok and not Secret(nameH) and nameH and nameH > 0) and nameH or 12
-	local tf = ScreenTarget()
-	local band = tf and tf.TargetFrameContent and tf.TargetFrameContent.TargetFrameContentMain
-		and tf.TargetFrameContent.TargetFrameContentMain.ReputationColor
-	local okB, bandH = pcall(function() return band and band:GetHeight() end)
-	bandH = (okB and not Secret(bandH) and bandH and bandH > 0) and bandH or 18
-	-- scaled to the frame: the party portrait (37) against the player's (60)
-	local okR, ratio = pcall(function()
-		local pp = ScreenPlayer().PlayerFrameContainer.PlayerPortrait
-		local saved = portraitSavedOf[pp]
-		local pw = saved and saved.w or pp:GetWidth()
-		local mine = portraitSavedOf[frame.Portrait] and portraitSavedOf[frame.Portrait].w or frame.Portrait:GetWidth()
-		return mine / pw
-	end)
-	if okR and ratio and not Secret(ratio) and ratio > 0 and ratio < 1 then
-		bandH = bandH * ratio
-	end
-	bandH = bandH * 1.2       -- user, 2026-09-21: a fifth larger than the frame's proportion
-	local f = CreateFrame("Frame", nil, frame)
-	f:EnableMouse(false)
-	-- the name's TOPLEFT (x, y) on the frame; the band centred on its line,
-	-- at least as wide as the plate's two rune caps at that height (user,
-	-- 2026-09-21: the caps must show, as on the player frame), else to the
-	-- health bar's right edge
-	local layout = MelloUI_KitLayout and MelloUI_KitLayout.pieces
-	local mid = layout and layout[Kit:StripPieceName("tabs/top", "mid", "title")]
-	local cap = layout and layout[Kit:StripPieceName("tabs/top", "cap_l", "title")]
-	local needed = 0
-	if mid and mid.box and cap then
-		local scale = bandH / (mid.box[4] - mid.box[2])
-		needed = 2 * cap.w * scale + 6
-	end
-	-- centred over the health bar (user, 2026-09-21: the name in the middle
-	-- of the HP bar, the plate with it), on the name's line, as wide as the
-	-- bar or the caps need
-	local okW, hw = pcall(health.GetWidth, health)
-	local width = needed
-	if okW and hw and not Secret(hw) then
-		width = math.max(needed, hw)
-	end
-	local okP2, _, _, _, _, hy = pcall(health.GetPoint, health, 1)
-	hy = (okP2 and hy and not Secret(hy)) and hy or -19
-	-- the band's centre line, from the health container's top
-	local centreY = (y or 0) - nameH / 2
-	f:SetPoint("CENTER", health, "TOP", 0, centreY - hy)
-	f:SetSize(math.max(width, 1), bandH)
-	return f
-end
-
 -- the party backdrop shown or hidden: the members' shade frames put away or
 -- back (PartyShadeSync, above)
 local PartyBackdrop_OnShowHide = Perf.Shared("OnShow / OnHide on the party backdrop: the members' shade", function()
@@ -1975,21 +1052,12 @@ local PartyBackdrop_OnShowHide = Perf.Shared("OnShow / OnHide on the party backd
 end, "script")
 
 -- a member's name re-anchored or its art swapped: every name re-centred,
--- the bars re-tucked, the covers re-laid (made once: nothing per call)
+-- (made once: nothing per call)
 local function RelayParty()
-	RetuckAll()
 	for _, entry in ipairs(skin.names) do
 		entry.place()
 	end
-	for _, cover in ipairs(skin.covers) do
-		cover.Refit()
-	end
 end
-local Party_Relayout = Perf.Shared("UpdateNameTextAnchors / UpdateArt on a party member: the kit re-laid", function()
-	if active then
-		Kit:WhenOutOfCombat(RelayParty)
-	end
-end)
 
 --------------------------------------------------------------------------------
 -- The party members' level circle (0.21.3; the user's screenshot of
@@ -2141,72 +1209,17 @@ local function SkinPartyMember(frame, standIn)
 	if not (picture and portrait and frame.HealthBarContainer and frame.ManaBar) then
 		return
 	end
-	if SetSkin.On() then
-		local overlay = frame.PartyMemberOverlay
-		skin.party[frame] = Unit(frame, frame)
-		skin.party[frame].party = true
-		FadeArt({
-			{ picture, "UI-HUD-UnitFrame-Party-PortraitOn" },
-			{ frame.VehicleTexture, "UI-HUD-UnitFrame-Party-PortraitOn-Vehicle" },
-			{ frame.Flash, "UI-HUD-UnitFrame-Party-PortraitOn-InCombat" },
-			{ overlay and overlay.Status, "UI-HUD-UnitFrame-Party-PortraitOn-Status" },
-		})
-		SetSkin.Member(frame, picture, standIn)
-		Watch(skin.party[frame])
-		return
-	end
-	-- (its shade: the member and its pet one element, under the member's
-	-- frame, made on its first show -- the pool keeps four members, the
-	-- empty ones hidden; skin.party keeps it for the backdrop's switch)
-	local u = Unit(frame, frame)
-	u.party = true
-	skin.party[frame] = u
 	local overlay = frame.PartyMemberOverlay
+	skin.party[frame] = Unit(frame, frame)
+	skin.party[frame].party = true
 	FadeArt({
 		{ picture, "UI-HUD-UnitFrame-Party-PortraitOn" },
 		{ frame.VehicleTexture, "UI-HUD-UnitFrame-Party-PortraitOn-Vehicle" },
 		{ frame.Flash, "UI-HUD-UnitFrame-Party-PortraitOn-InCombat" },
 		{ overlay and overlay.Status, "UI-HUD-UnitFrame-Party-PortraitOn-Status" },
 	})
-	local health = frame.HealthBarContainer.HealthBar
-	local band = frame.Name and NameBandRect(frame, frame.Name, frame.HealthBarContainer)
-	if band then
-		CenterName(frame.Name, band, health)
-	end
-	NameShade(frame.Name, frame)
-	local ring = SkinRing(picture, portrait, nil, "UnitFramePortraitRingParty")
-	Shade(u, ring, true)
-	Shade(u, SkinBar(health, health, picture, false, true))
-	Shade(u, SkinBar(frame.ManaBar, frame.ManaBar, picture, false))
-	TuckBars(ring, { health, frame.ManaBar }, false)
-	RingCover(ring, { health, frame.ManaBar }, false, frame)
-	-- (0.21.3) its level circle, as the player's (PartyLevel, above)
-	Shade(u, SkinCircle(PartyLevel.Make(frame, portrait)), true)
-	-- the member's pet: the same at half size (its name has no shade: the pet's
-	-- frame shows none)
-	local pet = frame.PetFrame
-	if pet and pet.Texture and pet.Portrait and pet.HealthBar then
-		FadeArt({
-			{ pet.Texture, "UI-HUD-UnitFrame-Party-PortraitOn" },
-			{ pet.Flash, "UI-HUD-UnitFrame-Party-PortraitOn-InCombat" },
-		})
-		local petRing = SkinRing(pet.Texture, pet.Portrait, nil, "UnitFramePortraitRingParty")
-		Shade(u, petRing, true)
-		Shade(u, SkinBar(pet.HealthBar, pet.HealthBar, pet.Texture, false, true))
-		TuckBars(petRing, { pet.HealthBar }, false)
-		RingCover(petRing, { pet.HealthBar }, false, pet)
-	end
-	-- (made on its first show: its shade frame first, put away while the
-	-- party backdrop stands -- MakeUnit)
-	Watch(u)
-	-- the game re-anchors the name and swaps the art (player / vehicle):
-	-- re-centre, re-tuck, re-fit (one handler for every member)
-	if frame.UpdateNameTextAnchors then
-		hooksecurefunc(frame, "UpdateNameTextAnchors", Party_Relayout)
-	end
-	if frame.UpdateArt then
-		hooksecurefunc(frame, "UpdateArt", Party_Relayout)
-	end
+	SetSkin.Member(frame, picture, standIn)
+	Watch(skin.party[frame])
 end
 
 -- (a party member's replica -- Core/ConfigPreview.lua's, the preview's
@@ -2270,18 +1283,10 @@ local function Build()
 	if not skin then
 		-- (units / due: the shade's units waiting for a first show, and those
 		-- shown, made out of combat; marks: the marked frames by their unit)
-		-- nameShades: [name] = its shade (NameShade)
-		-- backdrops: [frame] = its Frame Backdrop's parts (0.19.8, LayoutFrameBackdrops)
-		skin = { reps = {}, followers = {}, targets = {}, names = {}, covers = {}, party = {}, units = {}, due = {}, marks = {},
-			nameShades = {}, backdrops = {}, pvpIcons = {}, skulls = {} }
+		skin = { reps = {}, followers = {}, targets = {}, names = {}, party = {}, units = {}, due = {}, marks = {},
+			pvpIcons = {}, skulls = {} }
 		-- (taken with the first dressing, once)
 		MelloUI:On("setting", OnBarSetting, "Unit Frames Kit bar background")
-		MelloUI:On("setting", function(module, key)
-			if module == "Tweaks" and key == "textShade" then
-				SyncNameShades()
-			end
-		end, "Unit Frames Kit name shades")
-		MelloUI:On("restart", SyncNameShades, "Unit Frames Kit name shades")
 		-- (fr-16) the game's party frames given back by Group Frames: dressed now (SkinParty left them alone till then)
 		MelloUI:On("groupframes", function(what)
 			if what == "game" and active and not GameLeftAlone() then
@@ -2296,111 +1301,9 @@ local function Build()
 	SkinParty()
 end
 
--- (0.19.8) a ring in another piece (Portrait Ring): the metal twins of the
--- new ring, the bars' ends tucked under its rim again, the covers cut from
--- it (each portrait was fitted to the new opening by its own Refit)
---------------------------------------------------------------------------------
--- The frame backdrop (0.19.8, the border library's stage 3: "one backdrop
--- round a unit frame"; the user, 2026-10-06: "Do them now"): the player's,
--- the target's and the focus's frame on a backdrop of its own, drawn by the
--- kit's one backdrop system (Modules/KitBackdrop.lua, the action bars'): the
--- outline round the ring's round body and the name band and bars beside it
--- (one shape: inner corners where the bars meet the ring), the background
--- through it, its border the gems' frame (red / iron, the L joint inside) or
--- a border library style (its inner corners mitred). Off by default. On a
--- holder of the frame's own, in the BACKGROUND strata (behind all of the
--- frame), at the gems' frame's scale of an action button at the frame's own
--- scale; laid out of combat, again whenever the frame's bars are (RetuckAll:
--- a target change, the game's art swaps, the ring's style). Its rails cast
--- no shadow of their own: the frame's shade lies on its stone.
---------------------------------------------------------------------------------
-local BACKDROP_GEMS = { red = "deco/barframe_red", iron = "deco/barframe_iron" }
-local BACKDROP_UNITS = 45   -- the gems' frame's scale: an action button's (45 units, 97 piece px) at the frame's scale
-local BACKDROP_GAP = 0.12   -- of that button: stone between the frame's parts and the rails (the action bars' gap)
-local SafeScreenRect = MelloUI.Safe.ScreenRect
-
-local function LayFrameBackdrop(e, value, bg)
-	local f, root = e.holder, e.root
-	local gems = BACKDROP_GEMS[value]
-	local styleId = not gems and value or nil
-	if value == "none" or (styleId and not (Kit.BorderStyles and Kit.BorderStyles[styleId])) or not Kit.DrawBackdrop then
-		if f then
-			f:Hide()
-		end
-		return
-	end
-	local eff = MelloUI.Safe.Finite(MelloUI.Safe.Call(root, "GetEffectiveScale"))
-	local tex = e.ring and e.ring.tex
-	local piece = tex and pieceOf[tex]
-	local l, b, r, t = SafeScreenRect(tex)
-	if not (eff and eff > 0 and piece and piece.radius and l) then
-		return
-	end
-	-- the ring's round body as a square (its studs and gems stand out of it)
-	local cx, cy = (l + r) / 2, (b + t) / 2
-	local half = (r - l) * piece.radius / piece.w
-	-- the name band and the bars as one rect
-	local pl, pb, pr, pt
-	for _, region in ipairs(e.parts) do
-		local al, ab, ar, at = SafeScreenRect(region)
-		if al then
-			pl, pb = math.min(pl or al, al), math.min(pb or ab, ab)
-			pr, pt = math.max(pr or ar, ar), math.max(pt or at, at)
-		end
-	end
-	local ks = BACKDROP_UNITS * eff / 97
-	local gap = BACKDROP_GAP * BACKDROP_UNITS * eff
-	e.pads = e.pads or { {}, {}, {}, {} }
-	local ring, bars = e.pads[3], e.pads[4]
-	ring[1], ring[2], ring[3], ring[4] = cx - half, cy - half, cx + half, cy + half
-	local pads = e.padList or {}
-	e.padList = pads
-	pads[1] = Kit:BackdropPad(ring, ks, gap, e.pads[1])
-	pads[2] = nil
-	if pl then
-		bars[1], bars[2], bars[3], bars[4] = pl, pb, pr, pt
-		pads[2] = Kit:BackdropPad(bars, ks, gap, e.pads[2])
-	end
-	if not f then
-		f = Kit:BackdropHolder(root)
-		e.holder = f
-	end
-	if not Kit:DrawBackdrop(f, pads, gems or BACKDROP_GEMS.red, bg, ks, styleId) then
-		f:Hide()
-	end
-end
-
-local BACKDROP_KEY = "Unit frames: backdrops"   -- (Kit:WhenOutOfCombat's key: one layout waits at a time)
-function LayoutFrameBackdrops()
-	if not skin then
-		return
-	end
-	local value = active and M.db and M.db.backdrop or "none"
-	if value ~= "none" and InCombatLockdown() then
-		-- (a holder on a protected frame, laid where the frame stands: after the fight)
-		Kit:WhenOutOfCombat(LayoutFrameBackdrops, BACKDROP_KEY)
-		return
-	end
-	local bg = M.db and M.db.backdropBackground or "stone"
-	for _, e in pairs(skin.backdrops) do
-		LayFrameBackdrop(e, value, bg)
-	end
-end
-
-function RingChanged()
-	if not active then
-		return
-	end
-	MarkAll()
-	RetuckAll()
-	for _, cover in ipairs(skin and skin.covers or {}) do
-		cover.Repiece()
-		cover.Refit()
-	end
-end
-
 local function Activate()
-	if active then
+	-- (a world without the frame sets' numbers has nothing to dress the frames in: the game's own stay)
+	if active or not SetSkin.On() then
 		return
 	end
 	active = true
@@ -2423,11 +1326,6 @@ local function Activate()
 	for _, entry in ipairs(skin.names) do
 		entry.place()
 	end
-	SyncNameShades()
-	RetuckAll()
-	for _, cover in ipairs(skin.covers) do
-		cover.Refit()
-	end
 	-- (2.1.0) the frame sets' pictures with the skin
 	SetSkin.Shown(true)
 	Combo.Lay()
@@ -2445,13 +1343,6 @@ local function Deactivate()
 	PlacePvPIcons(false)
 	SyncSkulls()
 	RestoreNames()
-	SyncNameShades()
-	UntuckBars()
-	for _, cover in ipairs(skin.covers) do
-		cover.holder:Hide()
-	end
-	-- (the frames' backdrops put away: `active` is off, so the layout hides them)
-	LayoutFrameBackdrops()
 	-- (the plain pieces back, the marks' events off)
 	MarksSync()
 	Combo.Restore()
@@ -2466,32 +1357,11 @@ local function Hook()
 		return
 	end
 	hooked = true
-	-- a render put on a ringed portrait (the C-side SetPortraitTexture, which
-	-- the texture's own SetTexture hook does not see): fit it again (a lookup
-	-- for any other portrait; the refit itself leaves a fitted one at once)
-	if type(SetPortraitTexture) == "function" then
-		hooksecurefunc("SetPortraitTexture", function(texture)
-			local refit = texture and refits[texture]
-			if refit then
-				refit()
-			end
-		end)
-	end
-	-- the player's art swaps (vehicle / class resource) re-anchor its bars
-	-- and its name: refit the brackets, re-centre the names (made once:
+	-- the player's art swaps (vehicle / class resource) re-anchor its name: the names centred again (made once:
 	-- nothing per call)
 	local function RelayPlayer()
-		RetuckAll()
-		for _, rep in ipairs(skin.reps) do
-			if rep.kind == "bar" then
-				rep:Refit()
-			end
-		end
 		for _, entry in ipairs(skin.names) do
 			entry.place()
-		end
-		for _, cover in ipairs(skin.covers) do
-			cover.Refit()
 		end
 	end
 	local function ArtSwapped()
@@ -2537,16 +1407,14 @@ end
 -- owns the frames' parts (M:PartsOf / CoverOf / RingOf), the stand-ins'
 -- dressing and the Reminder widget's anchor; while this skin is on it hands
 -- its painted pieces in (each nil while the skin is off or the piece hidden):
---   RingOf(portrait)       the kit's ring texture round a portrait (a unit
+--   RingOf(portrait)       the frame set's ring round a portrait (a unit
 --                          frame's, a party member's, a stand-in's):
 --                          HealerFrames' debuff glow hugs its rim, the frame
 --                          effects split on it (Kit:RingRim)
 --   OrbOf(circle, number)  the kit's orb on a level circle (L1) and its dark
 --                          disc (Kit:OrbDisc): what stands over a frame effect
---   PlayerRing()           the player's kit ring (the Reminder widget hangs
---                          beside it, reach 0: its rect is the whole ring)
---   FarEnd(health)         the kit's bracket strip on the player's health bar
---                          (its rect reaches the far cap's gem)
+--   PlateOf(frame)         the frame set's painting of a frame
+--   Twin(frame)            whether a target-like frame wears the player's painting mirrored
 --   PartyCircle(frame)     a party member's painted level circle and number
 --                          (PartyLevel: the frame effects laid under them)
 --   DressStandIn(frame)    a party stand-in dressed as a member
@@ -2555,18 +1423,8 @@ end
 if UF and UF.SetSkinHooks then
 	UF:SetSkinHooks({
 		RingOf = function(portrait)
-			local rep = active and portrait and ringOf[portrait]
-			local tex = rep and rep.tex
-			if not (tex and pieceOf[tex]) then
-				-- (2.1.58: a frame set's ring, where its painting dresses the frame)
-				return active and Sets and portrait and Sets.RingOf(portrait) or nil
-			end
-			-- (a secret or refused answer counts as shown)
-			local ok, shown = pcall(tex.IsShown, tex)
-			if ok and not Secret(shown) and not shown then
-				return nil
-			end
-			return tex
+			-- (2.1.58: a frame set's ring, where its painting dresses the frame)
+			return active and Sets and portrait and Sets.RingOf(portrait) or nil
 		end,
 		OrbOf = function(circle, number)
 			local rep = active and circle and orbOf[circle]
@@ -2591,22 +1449,6 @@ if UF and UF.SetSkinHooks then
 		-- health bar's box to match
 		Twin = function(frame)
 			return (active and Sets and Sets.TwinOf(frame)) and true or false
-		end,
-		PlayerRing = function()
-			local ring = active and skin and skin.playerRing
-			local tex = ring and ring.tex
-			if tex and pieceOf[tex] and tex:IsShown() then
-				return tex
-			end
-			return nil
-		end,
-		FarEnd = function(health)
-			local rep = active and health and repOf[health]
-			local strip = rep and rawget(rep, "strip")
-			if strip and strip:IsShown() then
-				return strip
-			end
-			return nil
 		end,
 		PartyCircle = function(frame)
 			local made = active and PartyLevel.of[frame]
@@ -2688,12 +1530,9 @@ function M:OnSettingChanged(key)
 	if key == "marks" then
 		MarksSync()
 	elseif key == "barBackground" or key == "barBackgroundAlpha" then
-		DressTroughs()
 		if Sets then
 			Sets.LayUnits()   -- (2.1.0: the set pictures' holes)
 		end
-	elseif key == "backdrop" or key == "backdropBackground" then
-		LayoutFrameBackdrops()
 	end
 end
 
@@ -2719,16 +1558,9 @@ end
 -- (Kit:DumpWindow guards every read). "names" (2026-10-03, a player's party
 -- frame showed two names over each other): every line of text under the
 -- frame, six frames deep -- its frame, the text, shown / seen, its alpha, its
--- draw layer, where it lies on the screen and what it hangs on; a name
--- shade's measure is marked (it must never be seen: alpha 0).
+-- draw layer, where it lies on the screen and what it hangs on.
 --------------------------------------------------------------------------------
 local function DumpNames(root)
-	local measures = {}
-	for name, entry in pairs(skin and skin.nameShades or {}) do
-		if entry.measure then
-			measures[entry.measure] = name
-		end
-	end
 	local function Show(v)
 		if Secret(v) then
 			return "<secret>"
@@ -2750,7 +1582,7 @@ local function DumpNames(root)
 			if okT and text ~= nil and (Secret(text) or text ~= "") then
 				count = count + 1
 				local okA, alpha = pcall(r.GetAlpha, r)
-				-- (what is seen: its own alpha times its frame's -- a measure's frame is at 0)
+				-- (what is seen: its own alpha times its frame's)
 				local okE, frameAlpha = pcall(f.GetEffectiveAlpha, f)
 				if okA and okE and not Secret(alpha) and not Secret(frameAlpha) and type(frameAlpha) == "number" then
 					alpha = string.format("%.2f (seen %.2f)", alpha, alpha * frameAlpha)
@@ -2761,12 +1593,11 @@ local function DumpNames(root)
 					l, b, rr, t = MelloUI.Safe.ScreenRect(r)
 				end
 				local okP, point, rel = pcall(r.GetPoint, r, 1)
-				MelloUI:Print("%s  \"%s\"  %s%s  alpha %s  %s %s  at %s  on %s %s%s", Label(f), Show(text),
+				MelloUI:Print("%s  \"%s\"  %s%s  alpha %s  %s %s  at %s  on %s %s", Label(f), Show(text),
 					r:IsShown() and "shown" or "hidden", r:IsVisible() and " seen" or "",
 					okA and Show(alpha) or "?", tostring(layer), tostring(sub),
 					l and string.format("%.0f,%.0f-%.0f,%.0f", l, b, rr, t) or "?",
-					okP and tostring(point) or "?", okP and rel and Label(rel) or "-",
-					measures[r] and "  [a name shade's measure]" or "")
+					okP and tostring(point) or "?", okP and rel and Label(rel) or "-")
 			end
 		end
 	end
@@ -2833,10 +1664,10 @@ SlashCmdList.MELLOUFDUMP = function(msg)
 			local ok, w, h = pcall(frame.GetSize, frame)
 			MelloUI:Print("== %s (%s) %s x %s  %s L%d %s", key, frame:GetName() or "?", ok and not Secret(w) and string.format("%.0f", w) or "?",
 				ok and not Secret(h) and string.format("%.0f", h) or "?", frame:GetFrameStrata(), frame:GetFrameLevel(), frame:IsShown() and "shown" or "hidden")
-			-- its mark (Elite / Rare ...: the metal twin its ring wears)
+			-- its mark (Elite / Rare ...: the metal its level orb and the set's rank ring wear)
 			local mark = skin and skin.marks[key == "tot" and "targettarget" or key]
 			if mark then
-				MelloUI:Print("mark: %s, ring %s", tostring(mark.kind or "none"), tostring(mark.ring and mark.ring.tex and pieceNameOf[mark.ring.tex]))
+				MelloUI:Print("mark: %s", tostring(mark.kind or "none"))
 			end
 			if mode == "names" then
 				DumpNames(frame)
@@ -2853,7 +1684,7 @@ SlashCmdList.MELLOUFDUMP = function(msg)
 						if mask then
 							Rect("portrait mask", mask)
 						end
-						-- the bars' and the ring cover's levels (the cover must be above)
+						-- the bars' levels
 						local main = frame.PlayerFrameContent and frame.PlayerFrameContent.PlayerFrameContentMain
 							or frame.TargetFrameContent and frame.TargetFrameContent.TargetFrameContentMain or frame
 						local health = main.HealthBarsContainer and main.HealthBarsContainer.HealthBar or main.HealthBar
@@ -2861,11 +1692,6 @@ SlashCmdList.MELLOUFDUMP = function(msg)
 						for _, entry in ipairs({ { "health bar", health }, { "power bar", mana } }) do
 							if entry[2] then
 								Rect(entry[1], entry[2], string.format("%s L%d", entry[2]:GetFrameStrata(), entry[2]:GetFrameLevel()))
-							end
-						end
-						for _, cover in ipairs(skin and skin.covers or {}) do
-							if cover.holder:GetParent() == (frame.PlayerFrameContainer or frame.TargetFrameContainer or frame) then
-								Rect("ring cover", cover.holder, string.format("%s L%d %s", cover.holder:GetFrameStrata(), cover.holder:GetFrameLevel(), cover.holder:IsShown() and "shown" or "hidden"))
 							end
 						end
 					end
@@ -2879,4 +1705,4 @@ end
 
 -- What this module keeps beside the game's frames (hard rule 1: weak-keyed
 -- tables, never keys on the frames), for the dumps and the tests: read only
-M.kept = { retuckOf = retuckOf, savedNameOf = savedNameOf, tuckOf = tuckOf }
+M.kept = { savedNameOf = savedNameOf }

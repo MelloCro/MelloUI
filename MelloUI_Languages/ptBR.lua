@@ -400,15 +400,15 @@ Lang:Add("ptBR", {
 	["Warband"] = "Warband", -- draft
 	["Clarity"] = "Clarity", -- draft
 	["Gothic"] = "Gothic", -- draft
-	["Interface text (Friz Quadrata)"] = "Texto da interface (Friz Quadrata)", -- draft
+	["Interface text"] = "Texto da interface", -- draft
 	["The font of window text, buttons, tooltips and names. Names over characters change after a /reload."] = "A fonte do texto de janelas, botões, dicas e nomes. Nomes sobre os personagens mudam após um /reload.", -- draft
 	["Keep the game's"] = "Manter a do jogo", -- draft
 	["Friz Quadrata (default)"] = "Friz Quadrata (padrão)", -- draft
-	["Chat & numbers (Arial Narrow)"] = "Bate-papo e números (Arial Narrow)", -- draft
+	["Chat & numbers"] = "Bate-papo e números", -- draft
 	["The font of numbers: cooldowns, stacks and counts."] = "A fonte dos números: recargas, pilhas e contagens.", -- draft
-	["Titles & headers (Morpheus)"] = "Títulos e cabeçalhos (Morpheus)", -- draft
+	["Titles & headers"] = "Títulos e cabeçalhos", -- draft
 	["The font of window titles, dialog headings, mail and books."] = "A fonte dos títulos de janela, cabeçalhos de diálogo, correio e livros.", -- draft
-	["Game Numbers Font (Skurri)"] = "Fonte de números do jogo (Skurri)", -- draft
+	["Game numbers"] = "Fonte de números do jogo", -- draft
 	["The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload."] = "A fonte dos números de dano sobre inimigos e dos golpes nos retratos. Os números do jogo mudam após um /reload.", -- draft
 	["Chat text"] = "Texto do bate-papo", -- draft
 	["The font of chat messages, the chat's input line and whisper windows."] = "A fonte das mensagens do bate-papo, da linha de digitação e das janelas de sussurro.", -- draft
@@ -1688,12 +1688,8 @@ Lang:Add("ptBR", {
 	["Bar Texture, Dark"] = "Textura das barras, escura", -- draft
 	["Bar Background Opacity"] = "Opacidade do fundo das barras", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "A opacidade do fundo das barras. Mais baixo deixa o mundo aparecer.", -- draft
-	["Frame Backdrop"] = "Fundo do quadro", -- draft
-	["A stone backdrop behind the player, target and focus frames, with a border of your choice."] = "Um fundo de pedra atrás dos quadros de jogador, alvo e foco, com uma borda à sua escolha.", -- draft
 	["Red gems"] = "Gemas vermelhas", -- draft
 	["Iron gems"] = "Gemas de ferro", -- draft
-	["Frame Backdrop Background"] = "Material do fundo do quadro", -- draft
-	["What shows inside the unit frames' backdrop."] = "O que aparece dentro do fundo dos quadros de unidade.", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Kit das barras de lançamento", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "As barras de lançamento vestidas com o kit pintado no layout do jogo.", -- draft
@@ -2388,7 +2384,6 @@ Lang:Add("ptBR", {
 	["Only with Party Frames (Portraits), not the painted unit frames"] = "Só com Quadros de grupo (retratos), não com os quadros de unidade pintados", -- draft
 	["Elite and Rare Marks: Unit Frames"] = "Marcas de elite e raro: quadros de unidade", -- draft
 	["UI Shade: Unit Frames"] = "Sombra da interface: quadros de unidade", -- draft
-	["Only with a Frame Backdrop"] = "Só com um Fundo do quadro", -- draft
 	["Names Font"] = "Fonte dos nomes", -- draft
 	["Font"] = "Fonte", -- draft
 	["their targets"] = "alvos deles", -- draft

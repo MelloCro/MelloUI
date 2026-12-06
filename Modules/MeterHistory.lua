@@ -1474,7 +1474,7 @@ function Meter.HistoryApply()
 		MelloUI:On("meter", Changed, "Fight History")
 	end
 	if on then
-		MelloUI:AfterLogin(MakeButton)
+		MelloUI:AfterLogin(MakeButton, "Damage Meter: the history's button")
 		if button then
 			button:Show()
 		end

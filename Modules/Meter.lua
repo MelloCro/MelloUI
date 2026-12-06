@@ -2351,7 +2351,7 @@ function M:OnEnable(db)
 	-- (the events now: the login's PLAYER_ENTERING_WORLD drops the last
 	-- login's fights; the rest waits for Ready)
 	Events()
-	MelloUI:AfterLogin(Ready)
+	MelloUI:AfterLogin(Ready, "Damage Meter: ready")
 end
 
 function M:OnDisable()

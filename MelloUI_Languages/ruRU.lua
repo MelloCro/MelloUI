@@ -400,15 +400,15 @@ Lang:Add("ruRU", {
 	["Warband"] = "Warband", -- draft
 	["Clarity"] = "Clarity", -- draft
 	["Gothic"] = "Gothic", -- draft
-	["Interface text (Friz Quadrata)"] = "Текст интерфейса (Friz Quadrata)", -- draft
+	["Interface text"] = "Текст интерфейса", -- draft
 	["The font of window text, buttons, tooltips and names. Names over characters change after a /reload."] = "Шрифт текста окон, кнопок, подсказок и имён. Имена над персонажами меняются после /reload.", -- draft
 	["Keep the game's"] = "Оставить игровой", -- draft
 	["Friz Quadrata (default)"] = "Friz Quadrata (по умолчанию)", -- draft
-	["Chat & numbers (Arial Narrow)"] = "Чат и числа (Arial Narrow)", -- draft
+	["Chat & numbers"] = "Чат и числа", -- draft
 	["The font of numbers: cooldowns, stacks and counts."] = "Шрифт чисел: восстановления, стопки и счётчики.", -- draft
-	["Titles & headers (Morpheus)"] = "Заголовки (Morpheus)", -- draft
+	["Titles & headers"] = "Заголовки", -- draft
 	["The font of window titles, dialog headings, mail and books."] = "Шрифт заголовков окон, заголовков диалогов, почты и книг.", -- draft
-	["Game Numbers Font (Skurri)"] = "Шрифт чисел игры (Skurri)", -- draft
+	["Game numbers"] = "Шрифт чисел игры", -- draft
 	["The font of damage numbers over enemies and hit numbers on portraits. The game's own numbers change after a /reload."] = "Шрифт чисел урона над противниками и попаданий на портретах. Числа игры меняются после /reload.", -- draft
 	["Chat text"] = "Текст чата", -- draft
 	["The font of chat messages, the chat's input line and whisper windows."] = "Шрифт сообщений чата, строки ввода и окон шёпота.", -- draft
@@ -1688,12 +1688,8 @@ Lang:Add("ruRU", {
 	["Bar Texture, Dark"] = "«Текстура полос», тёмная", -- draft
 	["Bar Background Opacity"] = "Непрозрачность фона полос", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "Непрозрачность фона полос. Меньше — сквозь него виден мир.", -- draft
-	["Frame Backdrop"] = "Подложка рамок", -- draft
-	["A stone backdrop behind the player, target and focus frames, with a border of your choice."] = "Каменная подложка за рамками игрока, цели и фокуса с каймой на ваш выбор.", -- draft
 	["Red gems"] = "Красные самоцветы", -- draft
 	["Iron gems"] = "Железные самоцветы", -- draft
-	["Frame Backdrop Background"] = "Фон подложки рамок", -- draft
-	["What shows inside the unit frames' backdrop."] = "Что видно внутри подложки рамок юнитов.", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Набор индикаторов заклинаний", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Индикаторы заклинаний в рисованном наборе в раскладке игры.", -- draft
@@ -2388,7 +2384,6 @@ Lang:Add("ruRU", {
 	["Only with Party Frames (Portraits), not the painted unit frames"] = "Только с «Рамки группы (портреты)», не с нарисованными рамками юнитов", -- draft
 	["Elite and Rare Marks: Unit Frames"] = "Метки элиты и редких: рамки", -- draft
 	["UI Shade: Unit Frames"] = "Тень интерфейса: рамки", -- draft
-	["Only with a Frame Backdrop"] = "Только с «Подложкой рамок»", -- draft
 	["Names Font"] = "Шрифт имён", -- draft
 	["Font"] = "Шрифт", -- draft
 	["their targets"] = "их цели", -- draft

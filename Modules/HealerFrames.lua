@@ -929,7 +929,7 @@ function M:OnEnable(db)
 	active = true
 	Hook()
 	-- (the HUD's pieces after the login's frames, as the UI shade's)
-	MelloUI:AfterLogin(SetUpSoon)
+	MelloUI:AfterLogin(SetUpSoon, "Healer Frames: the HUD's pieces")
 	RefreshAll()
 end
 

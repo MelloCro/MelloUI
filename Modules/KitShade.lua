@@ -577,7 +577,7 @@ local function Held()
 	end
 	if MelloUI.LoggingIn and MelloUI:LoggingIn() then
 		held = true
-		MelloUI:AfterLogin(Resume)
+		MelloUI:AfterLogin(Resume, "UI shade: the HUD's partners")
 		return true
 	end
 	return false

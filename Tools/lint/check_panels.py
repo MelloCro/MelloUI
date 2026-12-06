@@ -53,7 +53,9 @@ CEILINGS = {
     "secret-helper": 0,
     "plain-helper": 0,
     "self-hook": 0,
-    "dump-slash": 57,
+    # (2026-12-06: /fontdump, Modules/Fonts.lua -- which face every text on the screen wears and which Fonts role it
+    # follows; a census of texts, not a frame's art, so no mode of Kit:DumpWindow)
+    "dump-slash": 58,
     "start-moving": 0,
     "animation-group": 3,
     "new-ticker": 10,  # (2026-11-06: Zygor's reader: no hook on its methods can be used, they yield. Opt-in, with Zygor only)

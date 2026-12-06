@@ -491,7 +491,39 @@ end
 --   M.UnlayPlace(fs)             its own size and alpha back
 --------------------------------------------------------------------------------
 local Places = { FRAMES = { player = true, target = true, focus = true, pet = true },
-	sizes = setmetatable({}, { __mode = "k" }), laid = setmetatable({}, { __mode = "k" }) }
+	sizes = setmetatable({}, { __mode = "k" }), laid = setmetatable({}, { __mode = "k" }),
+	-- (2.1.116; seen in the client 2026-12-06: with the Interface text's face changed, a name with a size of its own
+	-- kept the old face until a /reload -- a text given a size stands on a family of that one face) the font object a
+	-- text rode before its first own size (false: none of its own), the face it wore from that object at its last
+	-- lay, and the size it was given: Places.OnFonts gives it the object's face again when the fonts change
+	objects = setmetatable({}, { __mode = "k" }), faces = setmetatable({}, { __mode = "k" }),
+	given = setmetatable({}, { __mode = "k" }) }
+
+-- a font object's or a text's face and flags (nil while one reads secret or is missing)
+function Places.Font(from)
+	local ok, path, _, flags = pcall(from.GetFont, from)
+	if not ok or Secret(path) or Secret(flags) or type(path) ~= "string" then
+		return nil
+	end
+	return path, type(flags) == "string" and flags or ""
+end
+
+-- the fonts changed: a placed text still in its font object's face (never one with a face picked for it: Names Font,
+-- Values Font -- their own code lays those again) takes the object's face and flags as they are now, at its own size
+function Places.OnFonts()
+	for fs in pairs(Places.laid) do
+		local object, face, size = Places.objects[fs], Places.faces[fs], Places.given[fs]
+		if object and face and size then
+			local now, nowFlags = Places.Font(fs)
+			local path, flags = Places.Font(object)
+			if now == face and path and (path ~= face or flags ~= nowFlags) then
+				MelloUI:SetFace(fs, path, size, flags)
+				Places.faces[fs] = path
+			end
+		end
+	end
+end
+MelloUI:On("fonts", Places.OnFonts, "UnitFrames: placed texts' faces")
 
 function M.PartPlace(frame, part)
 	local db = M.db or MelloUI:GetModuleDB("UnitFrames")
@@ -548,8 +580,17 @@ function M.LayLook(fs, place)
 		if font then
 			if Places.sizes[fs] == nil then
 				Places.sizes[fs] = Num(was) or false
+				-- (its font object before the first own size; a family of MelloUI:SetFace's is no font object of its
+				-- own: a face its owner gave it, and its owner lays it again)
+				local okO, object = pcall(fs.GetFontObject, fs)
+				local IsFamily = rawget(MelloUI, "IsFaceFamily")
+				Places.objects[fs] = okO and not Secret(object) and type(object) == "table"
+					and not (IsFamily and IsFamily(object)) and object or false
 			end
 			MelloUI:SetFace(fs, font, size, flags)
+			local object = Places.objects[fs]
+			Places.faces[fs] = object and not Secret(font) and Places.Font(object) == font and font or nil
+			Places.given[fs] = size
 		end
 	end
 	fs:SetAlpha(place.show == false and 0 or 1)
@@ -599,6 +640,7 @@ function M.UnlayPlace(fs)
 	Places.laid[fs] = nil
 	local size = Places.sizes[fs]
 	Places.sizes[fs] = nil
+	Places.objects[fs], Places.faces[fs], Places.given[fs] = nil, nil, nil
 	if size then
 		local font, _, flags = fs:GetFont()
 		if font then
@@ -1163,12 +1205,9 @@ end
 -- The painted skin's hooks (one-look D5). The Unit Frames Kit (UnitFramePanel;
 -- MelloUI_Oldschool after the split) dresses the frames in the painted kit and
 -- hands its pieces in here once, at its load:
---   M:SetSkinHooks{ RingOf, OrbOf, PlayerRing, FarEnd, PartyCircle, DressStandIn }
---     RingOf(portrait)       -> the kit's ring texture round it while shown
+--   M:SetSkinHooks{ RingOf, OrbOf, PartyCircle, DressStandIn, PlateOf, Twin }
+--     RingOf(portrait)       -> the frame set's ring round it while shown
 --     OrbOf(circle, number)  -> the kit's orb on a level circle, and its disc
---     PlayerRing()           -> the player's kit ring while shown
---     FarEnd(health)         -> the kit's bracket strip on the player's
---                               health bar while shown
 --     PartyCircle(frame)     -> a party member's painted level circle and
 --                               its number
 --     DressStandIn(frame)    a party stand-in dressed as a member while the
@@ -1183,7 +1222,7 @@ end
 -- (the modern look) none is there.
 --------------------------------------------------------------------------------
 
-local Skin = { NAMES = { "RingOf", "OrbOf", "PlayerRing", "FarEnd", "PartyCircle", "DressStandIn", "PlateOf", "Twin" } }
+local Skin = { NAMES = { "RingOf", "OrbOf", "PartyCircle", "DressStandIn", "PlateOf", "Twin" } }
 
 function M:SetSkinHooks(hooks)
 	if type(hooks) ~= "table" then
@@ -2579,17 +2618,14 @@ end, "Unit Frames: party levels")
 --       widget (Core/Reminders.lua) hangs (user, 2026-09-26: "left of the
 --       player ring", Above and Right as options, its own mover when the
 --       player frame is hidden)
---     region  the kit's portrait ring while the skin dresses the frames (a
---             texture whose rect is the ring's whole outline), else the
---             game's own portrait (PlayerFrame.PlayerFrameContainer.PlayerPortrait)
+--     region  the player's portrait (PlayerFrame.PlayerFrameContainer.PlayerPortrait)
 --     side    the ring's free side, away from the bars and the name: "LEFT"
 --     reach   how far the frame's art stands past `region`'s edges, in UI
---             units of region's scale: 0 on the kit ring, 4 on the game's
---             portrait (its own ring round it), 13 there while the game's
---             PvP badge shows (its circle over the ring's left rim); add it
---             to the gap. Read at each call (ask again at each raise)
---     far     the frame's other end, for the "Right" place: the health
---             bar's kit bracket while it is on, else the game's health bar;
+--             units of region's scale: 4 on the portrait (the ring round
+--             it), 13 while the game's PvP badge shows (its circle over the
+--             ring's left rim); add it to the gap. Read at each call (ask
+--             again at each raise)
+--     far     the frame's other end, for the "Right" place: the health bar;
 --             nil when there is none
 --   nil while the player frame is hidden: the widget takes its own mover
 --   then. The kit coming or going is told on the bus's 'cover' (area
@@ -2599,12 +2635,10 @@ end, "Unit Frames: party levels")
 
 local REACH = { ring = 4, badge = 13 }   -- the game's ring round its 60 px portrait / its PvP badge circle, past the portrait
 
--- the player frame's health bar, or the kit's bracket on it while shown
+-- the player frame's health bar
 local function FarEnd(main)
 	local bars = main and main.HealthBarsContainer
-	local health = bars and bars.HealthBar or nil
-	local strip = health and Skin.FarEnd and Skin.FarEnd(health)
-	return strip or health
+	return bars and bars.HealthBar or nil
 end
 
 function M:RingOf(portrait)
@@ -2713,10 +2747,6 @@ function M:ReminderAnchor()
 	end
 	local content = pf.PlayerFrameContent
 	local main = content and content.PlayerFrameContentMain
-	local tex = Skin.PlayerRing and Skin.PlayerRing()
-	if tex then
-		return tex, "LEFT", 0, FarEnd(main)
-	end
 	local container = pf.PlayerFrameContainer
 	local portrait = container and container.PlayerPortrait
 	if not portrait then
