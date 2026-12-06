@@ -1904,6 +1904,7 @@ function Yours.Build(canvas, width)
 	text:SetPoint("TOPLEFT", canvas, "TOPLEFT", 14, -6)
 	text:SetWidth(inner)
 	text:SetJustifyH("LEFT")
+	W.CanvasInk(canvas, text)   -- (2.1.116: on the canvas's own ground: in ink on a parchment page)
 	local AP = MelloUI.AddonsPage
 	if AP and AP.LinkBox then
 		local link = AP.LinkBox(canvas, Yours.GUIDE, math.min(520, inner))

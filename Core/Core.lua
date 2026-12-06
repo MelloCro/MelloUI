@@ -4417,6 +4417,10 @@ local function CopyFrame()
 	scroll:SetPoint("TOPLEFT", body, "TOPLEFT", 10, -8)
 	scroll:SetPoint("BOTTOMRIGHT", body, "BOTTOMRIGHT", -30, 8)
 	f.scroll = scroll
+	-- (2.1.116: the game's classic bar, as the configurator's page has; the Book's groove and knob in Oldschool's look)
+	if W.BookScrollBar and scroll.ScrollBar then
+		W.BookScrollBar(scroll.ScrollBar)
+	end
 	local edit = CreateFrame("EditBox", "MelloUICopyEdit", scroll)
 	edit:SetMultiLine(true)
 	edit:SetAutoFocus(false)

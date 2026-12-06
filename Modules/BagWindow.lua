@@ -4278,7 +4278,7 @@ function D.Box(holder, field)
 	box:SetTextInsets(6, 6, 0, 0)
 	box:SetMaxLetters(32)
 	box.field, box.holder = field, holder
-	W.Field(box)
+	W.Field(box, nil, "field")   -- (2.1.116: the Book's field in Oldschool's look)
 	Perf.SetScript(box, "OnEnterPressed", D.BoxSave)
 	Perf.SetScript(box, "OnEditFocusLost", D.BoxSave)
 	Perf.SetScript(box, "OnEscapePressed", D.BoxEscape)

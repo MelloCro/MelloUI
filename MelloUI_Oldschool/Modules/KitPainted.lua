@@ -1117,11 +1117,10 @@ Kit.Replacements = {
 	["UI-HUD-UnitFrame-TargetofTarget-PortraitOn-Status"] = { kind = "fade" },
 	["UI-HUD-UnitFrame-Player-PortraitOn-CornerEmbellishment"] = { kind = "fade" },   -- the corner flourish on the player ring
 	["UI-HUD-UnitFrame-Target-PortraitOn-Boss-Gold"] = { kind = "fade" },   -- the elite / rare / boss rings: faded, the kit ring tinted gold / silver instead
-	["UnitFramePortraitRing"]                 = { kind = "texture", piece = "window/portrait_ring", opening = true, owner = true },   -- R1: the ring's OPENING on the game's portrait rect, as a region in the faded picture's layer
-	["UnitFrameBar"]                          = { kind = "bar", bar = "frame", dropCap = "l", capOut = true, troughSub = -1, borderGroup = "unitframe" },   -- B3: the P1 bracket on the bar, ring side capless, the far cap grown outward; the trough under the BACKGROUND-0 fill
-	["UnitFrameBarMirrored"]                  = { kind = "bar", bar = "frame", dropCap = "r", capOut = true, troughSub = -1, borderGroup = "unitframe" },   -- ... the target's (ring on the right)
-	["UnitFrameHealthBar"]                    = { kind = "bar", bar = "frame", dropCap = "l", capOut = true, troughSub = -1, state = "red", borderGroup = "unitframe" },   -- a health bar: the same B3, its end gem kept red (user, 2026-09-23, painted on the player frame) where every other bracket's is iron
-	["UnitFrameHealthBarMirrored"]            = { kind = "bar", bar = "frame", dropCap = "r", capOut = true, troughSub = -1, state = "red", borderGroup = "unitframe" },
+	-- (2.1.116: the ring's and the bars' own keys of the look before the Frame Sets -- UnitFramePortraitRing,
+	-- UnitFrameBar, UnitFrameBarMirrored, UnitFrameHealthBar, UnitFrameHealthBarMirrored -- went with that look's
+	-- code: MelloUI's own names, no game atlas, and nothing asked for them any more. The party's ring key stays:
+	-- the ready check's)
 	["UI-HUD-UnitFrame-SmallCircle"]          = { kind = "texture", piece = "buttons/orb_normal", square = true, owner = true },   -- L1: the level circle: the orb plate under the frame's own level text
 	-- (0.20.2, the user: "can we remove the circle border and background from the PVP icon, and just place the icon on
 	-- the top side of the Level Border?") the PvP badge's circle (the same atlas, its own key: UnitFramePanel's

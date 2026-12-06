@@ -370,6 +370,11 @@ User's picks from `kit_raw/unitframe_catalog.png` (`UITest/tools/unitframe_catal
 `/ufdump [player|target|focus|pet|tot|party] [frames|reps]` (reps also prints the portrait, mask, bars and
 ring cover with their levels). Covers the Dark Mode group `unitframes` while on.
 
+**2026-12-06:** the rows `UnitFramePortraitRing`, `UnitFrameBar` / `UnitFrameBarMirrored` and the tuck below describe
+the look from before the Frame Sets. Its code went with 2.1.116's clean-up and these keys (with `UnitFrameHealthBar` /
+`UnitFrameHealthBarMirrored`) are out of `Kit.Replacements`: the Frame Sets draw the frame as one picture
+(`KitSets.lua`). The party's ring key `UnitFramePortraitRingParty` stays (the ready check's).
+
 | game art | where | kit piece |
 |---|---|---|
 | `UI-HUD-UnitFrame-Player-PortraitOn` / `-Target-PortraitOn` / `-TargetofTarget-PortraitOn` (`FrameTexture`, `PetFrameTexture`; the vehicle / class-resource / rare / minus variants are the same region re-atlased) | the frame's ONE picture: ring, name band, both bar rims | faded; the pieces below stand on the frame's own sub-rects, as regions in this picture's layer or of the bars |

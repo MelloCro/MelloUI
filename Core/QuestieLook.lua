@@ -17,6 +17,7 @@
 --   * its quests' + / - in the Configurator's glyphs (W.FlatOver), its zones' beside their names, its title's icon
 --     the game's quest mark (as its icons on MelloUI's map), its quest items on the tracker's tray (W.TrayBox), its
 --     quests' focus buttons (Questie 12.6) MelloUI's tracker's own quest marks (the !, the ?, Route's flag)
+--   * its scroll bar in the Book's groove and knob while Oldschool's controls are on (QL.Bar: Widgets' BookScrollBar)
 --   * a leveling guide's steps stay MelloUI's tracker's, docked on top of Questie's (Modules/QuestTracker.lua's Dock;
 --     told here when Questie's shows, hides or changes size), on their own while Questie's has nothing to list (Empty)
 -- Its quest icons never take the place of MelloUI's (the user, 2026-11-10: "didnt i say that we provide the look? this
@@ -1146,6 +1147,31 @@ local function Inked()
 	end
 end
 
+-- (2.1.116; the user, 2026-12-06: "the scroll bar ... on the quest tracker both with and without questie") Questie's
+-- tracker's scroll bar (its ScrollFrameTemplate's, the game's MinimalScrollBar) in the Book's groove and knob while the
+-- look is on and Oldschool's controls are: Widgets' BookScrollBar, which follows the look's switch by itself and leaves
+-- a bar of another shape as it is; given back with the rest of the look. Nothing is written on Questie's frames
+function QL.Bar(on)
+	local W = MelloUI.Widgets
+	if type(W.BookScrollBar) ~= "function" then
+		return
+	end
+	if not on then
+		local bar = S.bar
+		if bar then
+			S.bar = nil
+			W.BookScrollBar(bar, false)
+		end
+		return
+	end
+	local scroll = rawget(_G, "TrackedQuestsScrollFrame")
+	local bar = type(scroll) == "table" and scroll.ScrollBar or nil
+	if bar and bar ~= S.bar then
+		S.bar = bar
+		W.BookScrollBar(bar)
+	end
+end
+
 function QL.Dress()
 	-- (the user, 2026-11-10: "Do not even consider having both Questie Tracker and our own tracker active at the same
 	-- time") Questie's tracker switched on or off (its Toggle: then its Update): MelloUI's steps aside or back at once
@@ -1180,6 +1206,7 @@ function QL.Dress()
 			Undress()
 			Unfollow(base)   -- (2.1.52: its own default place again)
 			Give()   -- (2.1.53: its own sizes, text and sort again)
+			QL.Bar(false)
 			Inked()
 			-- (its own fonts back: Questie sets them at its next Update)
 			local QT = Questie("QuestieTracker")
@@ -1207,6 +1234,7 @@ function QL.Dress()
 		S.redo = true
 	end
 	DressHeader(base, panel)
+	QL.Bar(true)
 	Lines(DressLine)
 	for i = 1, 25 do
 		local btn = rawget(_G, "Questie_ItemButton" .. i)

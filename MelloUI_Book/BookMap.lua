@@ -875,6 +875,12 @@ function Map:Dress(win, on)
 			end
 		end
 	end
+	-- (2.1.116; the user: "We have 2 icon size sliders on the map, the big one with % stays, the small one goes away")
+	-- Widgets' own lay of an Oldschool slider (the Book's frame with its - and +) kept off the painted one while the
+	-- scroll dresses it; laid whole again once its track and knob are back (so its lay has the last word)
+	if slider and W.SliderPainted then
+		W.SliderPainted(slider, on)
+	end
 end
 
 function Map:Lay(win)

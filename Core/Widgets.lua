@@ -771,6 +771,106 @@ do
 	end
 end
 
+-- (2.1.116: room for large text. The text size sliders go to 150 %; seen at 130 % in the configurator: the header's
+-- line ran into the tabs, the side foot's two texts lay on each other, the Language box and a side list entry cut
+-- their words) A text in a room of a fixed size is drawn smaller before it is cut or runs into its neighbour: by
+-- its scale (FontString:SetTextScale -- its measures follow it, seen in the client), so its face and size stay its
+-- own and a font change needs nothing here. Never under `floor` (W.FIT_FLOOR: what is still too long there is cut
+-- as it was before), 1 again where it fits. Called where a text or its room is set (a refresh, a lay), never per
+-- frame; a text that reads secret is left as it is.
+--   W.FitText(fs, width[, floor]) -> scale       one line, `width` wide at most
+--   W.FitTexts(room, gap, floor, ...) -> scale, fits   one-line texts side by side in `room`, `gap` between each
+--                                                two: one scale for all of them; `fits` false where they are still
+--                                                too long at the floor (the caller leaves something out)
+--   W.FitHeight(fs, height[, floor]) -> scale    a wrapped text of a set width, `height` high at most; at the
+--                                                floor only the lines that fit (the last one cut)
+W.FIT_FLOOR = 0.7
+do
+	local STEP = 0.05   -- (a wrapped text's tries: at most (1 - floor) / STEP)
+	-- (the client draws a scaled text at a whole font size, so it comes out a little wider than its scale says: a
+	-- side list name asked to 179 was 184, seen 2026-12-06. Measured again and stepped down, TRIES times at most)
+	local TRIES, UNDER, LEAST = 8, 0.005, 0.02   -- (LEAST: a try's step at least -- a width that did not move)
+	local function Width(fs)
+		local get = fs.GetUnboundedStringWidth or fs.GetStringWidth
+		return Num(get(fs))
+	end
+	-- the texts' widths together as they stand (nil: one cannot be read)
+	local function Sum(n, ...)
+		local sum = 0
+		for i = 1, n do
+			local w = Width((select(i, ...)))
+			if not w then
+				return nil
+			end
+			sum = sum + w
+		end
+		return sum
+	end
+	local function Scale(k, n, ...)
+		for i = 1, n do
+			select(i, ...):SetTextScale(k)
+		end
+	end
+
+	function W.FitTexts(room, gap, floor, ...)
+		local n = select("#", ...)
+		for i = 1, n do
+			local fs = select(i, ...)
+			if not (fs and fs.SetTextScale) then
+				return 1, true
+			end
+		end
+		Scale(1, n, ...)
+		local sum = Sum(n, ...)
+		local most = room and room - (gap or 0) * math.max(0, n - 1)
+		if not (sum and most and most > 0 and sum > most) then
+			return 1, true
+		end
+		floor = floor or W.FIT_FLOOR
+		local k = math.max(floor, most / sum)
+		Scale(k, n, ...)
+		local now = Sum(n, ...) or sum * k
+		local tries = 0
+		while now > most and k > floor and tries < TRIES do
+			tries = tries + 1
+			k = math.max(floor, math.min(k * most / now - UNDER, k - LEAST))
+			Scale(k, n, ...)
+			now = Sum(n, ...) or sum * k
+		end
+		return k, now <= most + 0.5
+	end
+
+	function W.FitText(fs, width, floor)
+		return (W.FitTexts(width, 0, floor, fs))
+	end
+
+	function W.FitHeight(fs, height, floor)
+		if not (fs and fs.SetTextScale and fs.SetMaxLines) then
+			return 1
+		end
+		floor = floor or W.FIT_FLOOR
+		fs:SetMaxLines(0)
+		fs:SetTextScale(1)
+		local k = 1
+		local h = Num(fs:GetStringHeight())
+		if not (h and height and height > 0) then
+			return 1
+		end
+		while h > height and k > floor do
+			k = math.max(floor, k - STEP)
+			fs:SetTextScale(k)
+			h = Num(fs:GetStringHeight()) or h
+		end
+		if h > height then
+			local lines = Num(fs:GetNumLines())
+			if lines and lines > 1 then
+				fs:SetMaxLines(math.max(1, math.floor(lines * height / h)))
+			end
+		end
+		return k
+	end
+end
+
 function W.Solid(parent, layer, key, alpha)
 	local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
 	tex:SetTexture(WHITE)
@@ -1565,6 +1665,15 @@ do
 		end
 	end
 
+	-- a control given back to its owner's look: no longer laid at a look's switch
+	function BK.Unfollow(control)
+		local frame = BK.frame[control] or control
+		BK.follow[control], BK.frame[control] = nil, nil
+		if BK.late[frame] == control then
+			BK.late[frame] = nil
+		end
+	end
+
 	function BK.Follow(control, look, frame)
 		BK.follow[control] = look
 		BK.frame[control] = frame
@@ -2087,11 +2196,18 @@ do   -- (in a block: the main chunk is near Lua's 200 locals)
 	end
 end
 
+-- (2.1.116, room for large text: a value a little too long for its box is drawn smaller before it is cut -- the
+-- footer's "English" at 130 % text; the box's room is its width less the text's two ends. Looked at again when
+-- the fonts changed: W.MeasureStamp)
 local function DropdownRefresh(self)
 	local label = ChoiceLabel(self.melloValues, self.melloGet and self.melloGet()) or W.Tr(self.melloDefault) or ""
-	if label ~= self.shownLabel then
-		self.shownLabel = label
+	local stamp, w = W.MeasureStamp(), Num(self:GetWidth())
+	if label ~= self.shownLabel or stamp ~= self.fitStamp or w ~= self.fitWidth then
+		self.shownLabel, self.fitStamp, self.fitWidth = label, stamp, w
 		self.Text:SetText(label)
+		if w and self.melloTextEnds then
+			W.FitText(self.Text, w - self.melloTextEnds)
+		end
 	end
 end
 
@@ -2123,6 +2239,7 @@ function W.Dropdown(parent, width, get, set, values, opts)
 	text:SetPoint("LEFT", dd, "LEFT", DD_TEXT_X, 0)
 	text:SetPoint("RIGHT", dd, "RIGHT", -(DD_PIECE.normal.r * DD_H / DD_PIECE.normal.h + 4), 0)
 	dd.Text = text
+	dd.melloTextEnds = DD_TEXT_X + DD_PIECE.normal.r * DD_H / DD_PIECE.normal.h + 4   -- (DropdownRefresh's fit)
 	dd.melloGet, dd.melloSet, dd.melloValues = get, set, values
 	dd.melloDefault, dd.melloSkin = opts.default, opts.skin
 	dd.Refresh, dd.SetValues = DropdownRefresh, DropdownSetValues
@@ -2307,6 +2424,17 @@ do
 		end
 		local on = BK.On(slider.melloArea)
 		local g = slider.bookFrame
+		if slider.melloPainted then
+			-- (W.SliderPainted: its window's look paints the slider whole and lays its track and knob itself -- the
+			-- frame and its - and + away, the track left alone; g.shown nil: laid whole again when it comes back)
+			if g then
+				g.shown = nil
+				BK.Shown(g, false)
+				g.minus:Hide()
+				g.plus:Hide()
+			end
+			return
+		end
 		if on and not g then
 			g = BK.Three(slider, "BACKGROUND", 0)
 			g.span = slider:CreateTexture(nil, "BACKGROUND")   -- (the frame's rect: an empty region)
@@ -2343,7 +2471,7 @@ do
 				track.fill:Hide()
 				track.part:Hide()
 			end
-		elseif g.shown then
+		elseif g.shown ~= false then   -- (true: the frame was on; nil: back from a painted look)
 			g.shown = false
 			track:ClearAllPoints()
 			track:SetPoint("LEFT", slider, "LEFT", 0, 0)
@@ -2567,6 +2695,24 @@ do
 		Perf.SetScript(box, "OnEditFocusLost", BoxFocusLost)
 		Perf.SetScript(box, "OnHide", BoxHidden)
 		return box
+	end
+
+	-- (2.1.116; the user, 2026-12-06: "We have 2 icon size sliders on the map, the big one with % stays, the small
+	-- one goes away" -- the map scroll paints its slider itself, and the Book's controls drew theirs in the title
+	-- row as well) A slider its window's own look paints whole: the Book's frame with its - and + stays away and
+	-- the track and knob are that look's to lay. `painted` false: the slider's own look again, laid whole (the
+	-- Book's frame or the flat track, as the look in use has it) -- call it after the window's look has put the
+	-- track and knob back.
+	function W.SliderPainted(slider, painted)
+		if type(slider) ~= "table" or not slider.Slider then
+			return
+		end
+		painted = painted and true or nil
+		if slider.melloPainted == painted then
+			return
+		end
+		slider.melloPainted = painted
+		BookSlider(slider)
 	end
 
 	function W.Slider(parent, width, get, set, opts)
@@ -4729,6 +4875,48 @@ end
 -- hit; the bar's hit rect grown to it, half on each side. None: the bar's own width, as before.
 --------------------------------------------------------------------------------
 
+-- (2.1.116, the Book's controls: the user's pick "scroll bar: the Book's", at first on a long list's bar only --
+-- the user, 2026-12-06: "the scroll bar where the categories are, the scroll bar on the chat, and on the quest
+-- tracker") Every thin bar while the Book's pieces dress MelloUI's windows (KC.Book.On): the Book's iron groove
+-- down the bar and its brass knob on the Slider's thumb, at one size whatever the bar's own width (KC.Book.THIN: a
+-- 3 px bar's knob is the Book's knob too; the strip that takes the mouse stays the bar's own), in the flat track's
+-- and thumb's place -- the track hidden, the thumb at alpha 0 (still what is dragged, and what the caller sizes).
+-- A look's switch lays it again (KC.Book.Follow; a bar off the screen then: at its next show); a bar made in the
+-- flat look has no Book part until the look comes. bar.bookParts = { track, thumb } (three slices each)
+do
+	local BK = KC.Book
+	local THIN = { TRACK = 6, THUMB = 7 }
+	BK.THIN = THIN   -- (the page's bar too: KC.Book.PageBar)
+
+	local function Look(bar)
+		local on = BK.On() and true or false
+		local g = bar.bookParts
+		if on and not g then
+			g = { track = BK.Three(bar, "BACKGROUND", 2), thumb = BK.Three(bar, "ARTWORK", 1) }
+			bar.bookParts = g
+		end
+		if not g then
+			return
+		end
+		if on then
+			BK.Down(g.track, "track", bar, THIN.TRACK)
+			BK.Down(g.thumb, "thumb", bar.thumb, THIN.THUMB)
+		end
+		if g.shown ~= on then
+			g.shown = on
+			BK.Shown(g.track, on)
+			BK.Shown(g.thumb, on)
+			bar.thumb:SetAlpha(on and 0 or 1)   -- (the Slider's own thumb: still what is dragged)
+			bar.track:SetShown(not on)
+		end
+	end
+
+	function BK.ThinBar(bar)
+		BK.Follow(bar, Look, bar)
+		Look(bar)
+	end
+end
+
 function W.ThinScrollBar(parent, width, grab)
 	local bar = CreateFrame("Slider", nil, parent)
 	bar:SetOrientation("VERTICAL")
@@ -4747,6 +4935,7 @@ function W.ThinScrollBar(parent, width, grab)
 	bar:SetValueStep(1)
 	bar:SetObeyStepOnDrag(true)
 	bar.thumb, bar.track = thumb, track
+	KC.Book.ThinBar(bar)   -- (2.1.116: the Book's groove and knob in Oldschool's look)
 	return bar
 end
 
@@ -6197,10 +6386,32 @@ end
 --     canvas:Refresh()       on the row's refresh (a setting changed, the
 --                            page shown again): the module's, if it set one
 --   opts: W.Row's (inset, gate, new ...)
+--   W.CanvasInk(canvas, ...) -> true where the canvas stands on parchment
+--     the texts a builder writes straight onto the canvas's ground (a list's
+--     heading, its help line, an intro): in ink there, as a row's label
 --------------------------------------------------------------------------------
 
 do
 	local function NoRefresh()
+	end
+
+	-- (2.1.116; seen in the private client, 2026-12-06: the bag's Kinds heading and its help line pale on the
+	-- Oldschool parchment -- the same as 2.1.104's rows, for the texts that are no row's) a text a module's builder
+	-- writes straight onto its canvas, on a parchment page: in the label's ink, by the page's own function (the
+	-- canvas's melloPaperRow: the configurator's CONFIG.Paper, which reads a heading's `label`). Nothing on a dark
+	-- page. At the build only: a table a text, never per frame
+	function W.CanvasInk(canvas, ...)
+		local paper = type(canvas) == "table" and rawget(canvas, "melloPaperRow")
+		if type(paper) ~= "function" then
+			return false
+		end
+		for i = 1, select("#", ...) do
+			local fs = select(i, ...)
+			if fs then
+				paper({ label = fs, quiet = true })
+			end
+		end
+		return true
 	end
 
 	function W.CanvasRow(parent, y, height, build, opts)
@@ -7108,9 +7319,9 @@ do
 	-- (2.1.116, the Book's controls: the user's pick A of controls_sketch, "dark stone, iron frame") a flyout while
 	-- Oldschool's painted look dresses MelloUI's windows (KC.Book): the field's iron frame in nine slices round it,
 	-- dark stone inside, in the flat panel's place; a list's row under the pointer in the Book's soft row light, the
-	-- chosen entry's mark the Book's gold tick, a long list's bar the Book's track and thumb. Looked at as a flyout
+	-- chosen entry's mark the Book's gold tick (a long list's bar: every thin bar's, KC.Book.ThinBar). Looked at as a flyout
 	-- opens; made at its first open in that look
-	local BOOK_LIST = { LIGHT = 0.32, IN = 2.5, UP = 0.8, MARK = 10, BAR = 6, THUMB = 7 }
+	local BOOK_LIST = { LIGHT = 0.32, IN = 2.5, UP = 0.8, MARK = 10 }
 
 	local function BookRow(row, on)
 		local BK = KC.Book
@@ -7126,29 +7337,6 @@ do
 		elseif row.bookGlow then
 			BK.Shown(row.bookGlow, false)
 			row.bookMark:Hide()
-		end
-	end
-
-	local function BookBar(bar, on)
-		local BK = KC.Book
-		local g = bar.bookParts
-		if on and not g then
-			g = { track = BK.Three(bar, "BACKGROUND", 2), thumb = BK.Three(bar, "ARTWORK", 1) }
-			bar.bookParts = g
-		end
-		if not g then
-			return
-		end
-		if on then
-			BK.Down(g.track, "track", bar, BOOK_LIST.BAR)
-			BK.Down(g.thumb, "thumb", bar.thumb, BOOK_LIST.THUMB)
-		end
-		if g.shown ~= on then
-			g.shown = on
-			BK.Shown(g.track, on)
-			BK.Shown(g.thumb, on)
-			bar.thumb:SetAlpha(on and 0 or 1)   -- (the Slider's own thumb: still what is dragged)
-			bar.track:SetShown(not on)
 		end
 	end
 
@@ -7382,8 +7570,7 @@ do
 				bar:SetValue(top)
 				menu.listLaying = nil
 				bar.thumb:SetHeight(math.max(16, math.floor(shown * LIST_ROW_H * shown / n)))
-				BookBar(bar, book)
-				bar:Show()
+				bar:Show()   -- (its look in the Book's style: the thin bar's own, KC.Book.ThinBar)
 			else
 				bar:Hide()
 			end
@@ -8557,6 +8744,19 @@ end
 local Rail = {}
 Rail.__index = Rail
 local railOf = setmetatable({}, weakKeys)   -- [row or header] = its rail
+-- (2.1.116, room for large text) every rail, to fit its entries' names again when the fonts change: a size
+-- slider moved while the list is up makes the names larger without laying the list (seen in the client: the
+-- names cut at 150 % until the window was opened again). row.fitRoom: its name's room at the last lay
+local railsLive = setmetatable({}, weakKeys)   -- [rail] = true
+local function Rails_OnFonts()
+	for rail in pairs(railsLive) do
+		for _, row in pairs(rail.rows) do
+			if row.fitRoom ~= nil and row.text then
+				W.FitText(row.text, row.fitRoom or nil)
+			end
+		end
+	end
+end
 local PLUS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\btn_expand"     -- (0.25.0: the set's; the game's 1x UI-PlusButton-Up until then)
 local MINUS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\btn_collapse"
 local RAIL_TAG_IN = 2    -- a New tag's (snug) plate inside the row's right edge
@@ -8762,6 +8962,10 @@ local function NewHeader(rail)
 end
 
 function W.NavRail(parent, spec)
+	if not Rail.fontsHeard and MelloUI.On then
+		Rail.fontsHeard = true
+		MelloUI:On("fonts", Rails_OnFonts, "the side lists' names")
+	end
 	spec.rowHeight = spec.rowHeight or 30
 	spec.headerHeight = spec.headerHeight or 24
 	spec.gap = spec.gap or 1
@@ -8772,6 +8976,7 @@ function W.NavRail(parent, spec)
 	local rail = setmetatable({ spec = spec, rows = {}, headers = {}, order = {}, folded = {}, groupOf = {},
 		state = {}, rowPool = {}, headerPool = {}, selected = nil, resultRows = {}, resultCount = 0,
 		resultsShown = false, resultHeight = spec.resultHeight }, Rail)
+	railsLive[rail] = true
 	local skin = spec.skin
 	local box = CreateFrame("Frame", nil, parent)
 	box:SetWidth(spec.width)
@@ -9002,12 +9207,22 @@ function Rail:SetGroups(groups)
 				row.newTag:SetPoint("RIGHT", row, "RIGHT", (kept and right or -RAIL_TAG_IN) - TAG_SNUG_X, 0)
 			end
 			W.TagShown(row.newTag, tagged)
+			-- (2.1.116, room for large text: a name a little too long for the list is drawn smaller before it is cut --
+			-- "Unit & Group Frames" at 130 % text; its room the row's width from the name's start to the mark's room
+			-- or the New tag's plate)
+			local room = self.width - x + right
 			if tagged then
 				row.text:SetPoint("RIGHT", row.newTag.plate, "LEFT", -RAIL_TAG_GAP, 0)
 				groupNew = true
+				local tag = TextWidth(row.newTag)
+				room = tag and (self.width - x + (kept and right or -RAIL_TAG_IN) - tag - 2 * TAG_SNUG_X - RAIL_TAG_GAP) or nil
 			else
 				row.text:SetPoint("RIGHT", right, 0)
 			end
+			if not tiles then
+				W.FitText(row.text, room)
+			end
+			row.fitRoom = not tiles and (room or false) or nil   -- (false: no room known, drawn at its own size)
 			local click = spec.clickable == nil or spec.clickable(self, e.key, e)
 			row:EnableMouse(click and true or false)
 			self.rows[e.key] = row
@@ -9647,6 +9862,97 @@ end
 -- visible, or when asked.
 --------------------------------------------------------------------------------
 
+-- (2.1.116, the Book's controls: the user's pick "scroll bar: the Book's") a Pager's bar is the game's classic one
+-- (UIPanelScrollFrameTemplate: a Slider with its knob and a stepper at each end; no look of MelloUI's draws it).
+-- While the Book's pieces dress MelloUI's windows it wears the Book's: the iron groove from the top stepper's top
+-- to the bottom one's foot, the brass knob on the game's knob (shown and hidden with it; on this client the template
+-- keeps its knob on a page with nothing to scroll, SecureScrollTemplates.lua:89-95, and so does the Book's). The
+-- game's knob and the two steppers show nothing then -- the Book's own bars have no steppers -- and still step the
+-- page under a click. Every other look: the game's bar as before.
+-- The game's newer bar too (MinimalScrollBar, what ScrollFrameTemplate makes: a Track frame with its Thumb button
+-- and a stepper at each end, Back and Forward): the same groove and knob, its Track (and so its Thumb) and its
+-- steppers at alpha 0. Nothing is written on the bar: its parts are kept here, so a bar of another addon's (the
+-- Questie tracker's) can wear it.
+--   KC.Book.PageBar(bar)   at the bar's making; it follows the look's switches (KC.Book.Follow)
+--   W.BookScrollBar(bar)   the same for another file: a bar of the game's two kinds; any other is left as it is
+--   W.BookScrollBar(bar, false)   given back: the game's own look on it again (its Track or knob and its steppers
+--                          at alpha 1, the Book's groove and knob hidden), no longer following the look's
+--                          switches, until it is asked for again without false (Questie's tracker with its own
+--                          look back)
+do
+	local BK = KC.Book
+	local SIZE = BK.THIN   -- (every thin bar's)
+	local parts = setmetatable({}, weakKeys)   -- [bar] = its Book parts
+	local barOf = setmetatable({}, weakKeys)   -- [the game's knob] = its bar
+
+	local function Knob_Shown(knob)
+		local bar = barOf[knob]
+		local g = bar and parts[bar]
+		if g and g.on then
+			BK.Shown(g.thumb, knob:IsShown() and true or false)
+		end
+	end
+
+	local function Lay(bar, on)
+		local g = parts[bar]
+		if not g then
+			if not on then
+				return   -- (nothing made for a look that never wears it)
+			end
+			local knob = bar.GetThumbTexture and bar:GetThumbTexture()
+			local up, down = bar.ScrollUpButton, bar.ScrollDownButton
+			local own = knob   -- (what shows the game's knob: the classic bar's knob texture itself)
+			if not (knob and up and down) then
+				local track = bar.Track   -- (the newer bar: the knob a button on its Track)
+				knob, up, down, own = type(track) == "table" and track.Thumb or nil, bar.Back, bar.Forward, track
+			end
+			if not (knob and up and down and knob.IsShown and up.SetAlpha and down.SetAlpha) then
+				return   -- (another bar than the game's two: left as it is)
+			end
+			-- the groove's reach: an empty region from the top stepper's top to the bottom one's foot
+			local span = bar:CreateTexture(nil, "BACKGROUND")
+			span:SetPoint("TOP", up, "TOP", 0, 0)
+			span:SetPoint("BOTTOM", down, "BOTTOM", 0, 0)
+			span:SetWidth(1)
+			g = { track = BK.Three(bar, "BACKGROUND", 1), thumb = BK.Three(bar, "OVERLAY", 1), span = span, knob = knob,
+				up = up, down = down, own = own }
+			parts[bar] = g
+			barOf[knob] = bar
+			hooksecurefunc(knob, "Show", Knob_Shown)
+			hooksecurefunc(knob, "Hide", Knob_Shown)
+			hooksecurefunc(knob, "SetShown", Knob_Shown)
+		end
+		if on then
+			BK.Down(g.track, "track", g.span, SIZE.TRACK)
+			BK.Down(g.thumb, "thumb", g.knob, SIZE.THUMB)
+		end
+		g.on = on
+		BK.Shown(g.track, on)
+		BK.Shown(g.thumb, on and g.knob:IsShown() and true or false)
+		g.own:SetAlpha(on and 0 or 1)
+		g.up:SetAlpha(on and 0 or 1)
+		g.down:SetAlpha(on and 0 or 1)
+	end
+
+	local function Look(bar)
+		Lay(bar, BK.On() and true or false)
+	end
+
+	function BK.PageBar(bar, wear)
+		if type(bar) ~= "table" or not bar.CreateTexture then
+			return
+		end
+		if wear == false then
+			BK.Unfollow(bar)
+			Lay(bar, false)
+			return
+		end
+		BK.Follow(bar, Look, bar)
+		Look(bar)
+	end
+	W.BookScrollBar = BK.PageBar
+end
+
 local Pager = {}
 Pager.__index = Pager
 local pagerOf = setmetatable({}, weakKeys)   -- [page] = its pager
@@ -9664,6 +9970,7 @@ function W.Pager(parent, opts)
 	local p = setmetatable({ current = nil, alphaOnly = setmetatable({}, weakKeys) }, Pager)
 	local scroll = CreateFrame("ScrollFrame", opts.name, parent, opts.template)
 	p.scroll = scroll
+	KC.Book.PageBar(scroll.ScrollBar)   -- (2.1.116: the template's bar in the Book's groove and knob in Oldschool's look)
 	p.canvas = CreateFrame("Frame", nil, scroll)
 	p.canvas:SetSize(1, 1)
 	scroll:SetScrollChild(p.canvas)
@@ -10717,6 +11024,7 @@ do
 		title:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -4)
 		local help = W.Text(f, "GameFontHighlightSmall", spec.help, "text")   -- (small: never muted, Suggestion 1 point 7)
 		help:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+		W.CanvasInk(parent, title, help)   -- (2.1.116: both stand on the page's ground, over the list's dark panel)
 		local panel = W.Panel(f)
 		panel:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -HEAD_H)
 		panel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, FOOT_H)

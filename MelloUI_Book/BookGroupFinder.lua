@@ -17,9 +17,9 @@
 --     a group your assigned role with Role Check and Select Your Role; New Players Welcome; the categories), the right
 --     page the picked category's activities (groups fold, the level range beside each, orange above you, faded below,
 --     the warning mark where you are saved with bosses down), Playstyle, Voice chat, the description and Back / List
---     Self (Update and Delist once listed). The description lives only in the game's own secure box: Write opens the
---     game's Create Listing for it, and the book shows what that box holds. In a group and not its leader: what your
---     group is listed for.
+--     Self (Update and Delist once listed). The description is typed into the game's own box (its secure field, the
+--     only place the client reads it from), lent to the book's field while Create Listing shows and given back as the
+--     page shuts or the game's window opens. In a group and not its leader: what your group is listed for.
 --   Group Browser: the filters (category, activities, Refresh, the cog's Show All Level Ranges) and the listings on the
 --     left (yours on top with its Delist mark, then Players and Groups, each folds), the picked listing on the right as a
 --     notice (who leads, the comment, the members and their roles, voice chat, bosses already down) with Send Message,
@@ -150,7 +150,7 @@ local L = {
 	-- Create Listing, the right page: the activities, Playstyle, Voice chat, the description, Back and List Self
 	ACT_X = 816, ACT_Y = 378, ACT_H = 31, ACT_ROWS = 7, ACT_IND = 34, ACT_BOX = 22,
 	STYLE_Y = 617, VOICE_Y = 665, LABEL_W = 112, CHIP_W = 220, CHIP_H = 40,
-	DESC_Y = 731, BAR = { 784, 753, 1236, 787 },
+	DESC_Y = 731, DESC = { 784, 753, 1236, 830 }, DESC_IN = 10,   -- (the field: about three lines, as the game's)
 	BACK = { 784, 844, 904, 886 }, POST = { 1096, 844, 1236, 886 },
 	MINE = { 784, 384, 1236, 830 },
 	-- Group Browser
@@ -173,8 +173,6 @@ local TEXT = {
 	npw = "New players welcome", npwTip = "New players are welcome in your group: they see the mark beside your listing.",
 	pickCategory = "Pick a category on the left.", picked = "%d activities picked", pickedOne = "1 activity picked",
 	pickSome = "Pick what you want to do", playstyle = "Playstyle", voice = "Voice chat", description = "Description",
-	write = "Write", writeTip = "The description is the game's own box: Write opens the game's Create Listing to type it.",
-	writeShown = "(as written in the game's Create Listing)",
 	listed = "Listed", listedFor = "Your listing", back = "Back", delist = "Delist", listSelf = "List Self",
 	listGroup = "List Group", update = "Update", roleCheck = "Role Check", selectRole = "Select Your Role",
 	showAll = "Show All Level Ranges", showAllTip = "Activities for every level, not only those near yours.",
@@ -200,7 +198,7 @@ local TEXT = {
 	onlyLeaderUpdate = "Only your group leader can update the listing.",
 	myListHeader = "Your group is currently listed for:", tooMany = "Too many activities selected.",
 	tooManyFor = "Your group is too big for one of these activities (%d players at most).",
-	styleRequired = "Select Playstyle (required)", descRequired = "This category needs a description: Write it first.",
+	styleRequired = "Select Playstyle (required)", descRequired = "This category needs a description: type one first.",
 	unavailable = "The Group Finder is not available right now.", saved = "%d/%d Bosses Defeated",
 	roleNot = "Your class can't take this role.", pollTip = "Only the group leader or an assistant can start a role check.",
 	authenticator = "This category's description needs the Authenticator on your account.",
@@ -248,11 +246,6 @@ local P = { ribbons = {}, roles = {}, cats = {}, actRows = {}, members = {}, bos
 	whoChips = {} }
 Page.parts = P
 local results, people   -- the Group Browser's and the Who List's Book.Tree lists
-
--- the game's Group Finder loaded (its window made: its helpers and its secure description box exist)
-local function Loaded()
-	return rawget(_G, "LFGParentFrame") ~= nil
-end
 
 -- the listing and results reads secret now (an instance's chat lockdown)
 local function Lockdown()
@@ -597,14 +590,25 @@ local function GroupTick(g)
 	return any and (all and "all" or "some") or nil
 end
 
+-- the game's box lent to the book's field (the description field below): where it stood, and whether it stands here
+local CM = { hosted = false }
+Page.CM = CM   -- (the tests)
+
+-- the game's own description box (LFGListingComment: a ScrollFrame and its EditBox), nil before its Group Finder loads
+function CM.Box()
+	local f = rawget(_G, "LFGListingFrame")
+	local box = f and f.ActivityView and f.ActivityView.Comment
+	return box and box.EditBox and box or nil
+end
+
 -- the description the game's own box holds (its secure field: read only, and only when it reads as plain text)
 local function GameComment()
-	local f = rawget(_G, "LFGListingFrame")
-	local box = f and f.ActivityView and f.ActivityView.Comment and f.ActivityView.Comment.EditBox
+	local box = CM.Box()
 	if not box then
 		return nil
 	end
-	local text = Txt(Call(box.GetText, box))
+	local e = box.EditBox
+	local text = Txt(Call(e.GetText, e))
 	return text ~= "" and text or nil
 end
 Page.GameComment = GameComment
@@ -1020,21 +1024,29 @@ local function DrawCategories(show)
 	end
 end
 
--- the description line: what the game's own box holds, the listing's (shown, never read), else the hint
+-- the description's hint, as the game's OnShow sets it on its box
+function CM.Hint(c)
+	return c and c.auto and G("DESCRIPTION_OF_YOUR_GROUP_MANDATORY", "More details about your group (required)")
+		or G("DESCRIPTION_OF_YOUR_GROUP", "More details about your group (optional)")
+end
+
+-- the description field when the game's box is not lent to it (the game's window open under the book, the Gamepad UI's
+-- cover): what that box holds, the listing's (shown, never read), else the hint
 local function DrawDescription()
+	if CM.hosted then
+		return
+	end
 	local text = GameComment()
 	local e = not text and Listed() and Entry()
-	local c = D.cat and CatOf(D.cat)
 	if text then
 		P.descText:SetText(text)
-		Book.Light(P.descText, "plate")
+		Book.Ink(P.descText, "text")
 	elseif e and e.comment ~= nil then
 		P.descText:SetText(e.comment)
-		Book.Light(P.descText, "plate")
+		Book.Ink(P.descText, "text")
 	else
-		P.descText:SetText(c and c.auto and G("DESCRIPTION_OF_YOUR_GROUP_MANDATORY", "More details about your group (required)")
-			or G("DESCRIPTION_OF_YOUR_GROUP", "More details about your group (optional)"))
-		Book.Light(P.descText, "faint")
+		P.descText:SetText(CM.Hint(D.cat and CatOf(D.cat)))
+		Book.Ink(P.descText, "faded")
 	end
 end
 
@@ -1049,6 +1061,185 @@ local function DrawPost()
 	SetOff(P.back, D.cat ~= nil and CanEdit(), listed and G("LFG_LIST_ONLY_LEADER_UPDATE", TEXT.onlyLeaderUpdate) or nil)
 end
 Page.DrawPost = DrawPost
+
+--------------------------------------------------------------------------------
+-- the description typed in the book (the user, 2026-12-06: "i cant writte in the description, clicking on "Write" opens
+-- the games default dungeon finder, which shouldnt be the case")
+--
+-- The game's box is its secure field (StoreSecureReference; no addon sets its text) and CreateListing reads the
+-- description from it alone, so the book keeps no text of its own: while Create Listing's field shows (and the game's
+-- window does not) the box itself stands in the book's field and the player types into it there. It goes home -- its
+-- parent, places, size, strata and level, widths, fonts, colours, its frame and scroll bar -- as the page or the book
+-- shuts, another ribbon shows, the category goes, or the game's own window opens (its OnShow places it again while it
+-- stands here: those places kept, moved onto its own parent). Method calls only on the game's frames (no key written,
+-- nothing of the game's run); its text never set. As in the game's: Enter a new line, Escape lets go, a typed letter
+-- marks the listing changed (its SetDirty), the hint the category's, the box off without the Authenticator a category
+-- asks for (a click on it then: the game's own popup, from its own script).
+--------------------------------------------------------------------------------
+
+do
+	local BORDER = { "TopLeftTex", "TopRightTex", "TopTex", "BottomLeftTex", "BottomRightTex", "BottomTex", "LeftTex",
+		"RightTex", "MiddleTex" }
+
+	-- (a box the game made protected is never moved in a fight: it stays where it stands until the next draw or hide)
+	local function Held(box)
+		return InCombatLockdown() and Yes(Call(box.IsProtected, box))
+	end
+
+	local function Points(f)
+		local pts = {}
+		for i = 1, Num(f:GetNumPoints()) or 0 do
+			local p, rel, rp, x, y = f:GetPoint(i)
+			pts[i] = { p, rel, rp, x, y }
+		end
+		return pts
+	end
+
+	function CM.GiveBack(moved)
+		if not CM.hosted or Held(CM.box) then
+			return
+		end
+		local box, home = CM.box, CM.home
+		local e, hint = box.EditBox, box.EditBox.Instructions
+		local pts = home.points
+		if moved then
+			local here = box:GetParent()
+			pts = Points(box)
+			for _, p in ipairs(pts) do
+				if p[2] == here then
+					p[2] = home.parent
+				end
+			end
+		end
+		CM.hosted = false
+		e:ClearFocus()
+		box:SetParent(home.parent)
+		box:ClearAllPoints()
+		for _, p in ipairs(pts) do
+			box:SetPoint(p[1], p[2], p[3], p[4], p[5])
+		end
+		box:SetWidth(home.w)
+		if not moved then
+			box:SetHeight(home.h)
+		end
+		box:SetFrameStrata(home.strata)
+		box:SetFrameLevel(home.level)
+		for k, a in pairs(home.border) do
+			box[k]:SetAlpha(a)
+		end
+		if box.ScrollBar then
+			box.ScrollBar:SetAlpha(home.bar)
+		end
+		e:SetWidth(home.ew)
+		if home.font then
+			e:SetFontObject(home.font)
+		end
+		e:SetTextColor(home.r, home.g, home.b, home.a)
+		if hint then
+			hint:SetWidth(home.hw)
+			if home.hfont then
+				hint:SetFontObject(home.hfont)
+			end
+			hint:SetTextColor(home.hr, home.hg, home.hb, home.ha)
+		end
+		P.descText:Show()
+		DrawDescription()
+	end
+
+	-- (the first lending) a letter typed marks the listing changed; the game's window opening takes its box home
+	local function HookComment(box)
+		if CM.hooked then
+			return
+		end
+		CM.hooked = true
+		box.EditBox:HookScript("OnTextChanged", function(_, typed)
+			if CM.hosted and typed then
+				D.dirty = true
+				DrawPost()
+			end
+		end)
+		local view = rawget(_G, "LFGListingFrame").ActivityView
+		view:HookScript("OnShow", function()
+			CM.GiveBack(true)
+		end)
+		local game = rawget(_G, "LFGParentFrame")
+		if game then
+			game:HookScript("OnShow", function()
+				CM.GiveBack()
+			end)
+		end
+	end
+
+	local function Lend(box)
+		local e, hint = box.EditBox, box.EditBox.Instructions
+		local home = { parent = box:GetParent(), points = Points(box), strata = box:GetFrameStrata(),
+			level = box:GetFrameLevel(), w = box:GetWidth(), h = box:GetHeight(), border = {},
+			bar = box.ScrollBar and box.ScrollBar:GetAlpha(), ew = e:GetWidth(),
+			font = e:GetFontObject() or rawget(_G, "GameFontHighlightSmall") }
+		home.r, home.g, home.b, home.a = e:GetTextColor()
+		if hint then
+			home.hw, home.hfont = hint:GetWidth(), hint:GetFontObject() or rawget(_G, "GameFontNormalSmall")
+			home.hr, home.hg, home.hb, home.ha = hint:GetTextColor()
+		end
+		CM.box, CM.home, CM.hosted = box, home, true
+		HookComment(box)
+		box:SetParent(P.descField)
+		for _, k in ipairs(BORDER) do
+			local t = box[k]
+			if t then
+				home.border[k] = t:GetAlpha()
+				t:SetAlpha(0)
+			end
+		end
+		if box.ScrollBar then
+			box.ScrollBar:SetAlpha(0)
+		end
+		local font = W.FontObject and W.FontObject("GameFontHighlightSmall")
+		if font then
+			e:SetFontObject(font)
+			if hint then
+				hint:SetFontObject(font)
+			end
+		end
+		e:SetTextColor(K.Ink("text"))
+		if hint then
+			hint:SetTextColor(K.Ink("faded"))
+		end
+		P.descText:Hide()
+	end
+
+	-- (each draw of Create Listing, Update) the box in the book's field while that field shows, else at home
+	function CM.Place()
+		local box = CM.Box()
+		local game = rawget(_G, "LFGParentFrame")
+		local field = P.descField
+		if box and Held(box) then
+			return
+		end
+		if not (box and field and D.view == "listing" and field:IsVisible()) or (game and game:IsShown()) then
+			CM.GiveBack()
+			return
+		end
+		if not CM.hosted then
+			Lend(box)
+		end
+		local d, i = L.DESC, L.DESC_IN
+		Book.Rect(box, d[1] + i, d[2] + 6, d[3] - i, d[4] - 6)
+		box:SetFrameLevel(field:GetFrameLevel() + 1)
+		local e, hint = box.EditBox, box.EditBox.Instructions
+		local w = U(d[3] - d[1] - 2 * i)
+		e:SetWidth(w)
+		-- (the game's OnShow: the box off without the Authenticator the category asks for, the hint the category's)
+		local ok = Safe.Value(LFG("IsPlayerAuthenticatedForLFG", D.cat)) ~= false
+		e:SetEnabled(ok)
+		if hint then
+			hint:SetWidth(w)
+			hint:SetText(ok and CM.Hint(D.cat and CatOf(D.cat))
+				or G("LFG_AUTHENTICATOR_DESCRIPTION_BOX", TEXT.authenticator))
+		end
+	end
+end
+Page.GiveBack, Page.PlaceComment = CM.GiveBack, CM.Place
 
 -- in a group and not its leader: what the group is listed for (the game's locked view)
 local function DrawLocked()
@@ -1116,6 +1307,7 @@ function DrawListing()
 	P.actPart:SetShown(edit and cat ~= nil)
 	P.pickCat:SetShown(edit and cat == nil)
 	P.optR.cog:SetShown(edit)
+	CM.Place()   -- (the game's box in the description field while it shows)
 	if not edit then
 		P.nameR:SetText(listed and Tr(TEXT.listedFor) or "")
 		DrawLocked()
@@ -1277,23 +1469,6 @@ local function Back()
 	DrawListing()
 end
 Page.Back = Back
-
--- Write: the description is the game's own secure box; its Create Listing opened for it through the book's own door
--- (the game's window kept), the book put away
-local function Write()
-	if InCombatLockdown() or not Loaded() then
-		return
-	end
-	CloseMenu()
-	Book.dooring = true
-	Global("LFGVanilla_ShowFrame", 1)
-	Book.dooring = nil
-	local game = rawget(_G, "LFGParentFrame")
-	if game and game:IsShown() then
-		Book.Hide()
-	end
-end
-Page.Write = Write
 
 -- the chips' lists
 local function StyleMenu(from)
@@ -2764,6 +2939,9 @@ function Update()
 	else
 		DrawWho()
 	end
+	if D.view ~= "listing" then
+		CM.Place()   -- (home)
+	end
 end
 Page.Update = Update
 
@@ -3234,16 +3412,16 @@ do
 		P.descHead = K.Heading(a)
 		Book.Rect(P.descHead, L.RX, L.DESC_Y - 12, L.RX + 300, L.DESC_Y + 12)
 		P.descHead:SetText(G("DESCRIPTION", TEXT.description))
-		P.write = K.Btn(a, { L.RX1 - L.EDIT_W, L.DESC_Y - 18, L.RX1, L.DESC_Y + 18 }, TEXT.write, Write, TEXT.write,
-			TEXT.writeTip)
-		P.descBar = K.Bar(a, L.BAR)
-		P.descText = K.Text(a, "GameFontHighlightSmall", "plate")
-		P.descText:SetWordWrap(false)
-		Book.Rect(P.descText, L.BAR[1] + 16, L.BAR[2], L.BAR[3] - 14, L.BAR[4])
-		local tip = CreateFrame("Frame", nil, a)
-		tip:SetFrameLevel(a:GetFrameLevel() + 3)
-		Book.Rect(tip, L.BAR[1], L.BAR[2], L.BAR[3], L.BAR[4])
-		Book.Tip(tip, G("DESCRIPTION", TEXT.description), Tr(TEXT.writeTip))
+		-- the field: the Guild page's writing band, the game's own box laid in it (CM.Place)
+		local d = L.DESC
+		P.descField = CreateFrame("Frame", nil, a)
+		P.descField:SetFrameLevel(a:GetFrameLevel() + 3)
+		Book.Rect(P.descField, d[1], d[2], d[3], d[4])
+		P.descBand = Book.Piece(P.descField, "band", "ARTWORK", 0)
+		P.descBand:SetAlpha(0.35)
+		Book.Rect(P.descBand, d[1] - 4, d[2] - 4, d[3] + 4, d[4] + 4)
+		P.descText = K.Text(P.descField, "GameFontHighlightSmall", "ink", "LEFT", true)
+		Book.Rect(P.descText, d[1] + L.DESC_IN, d[2] + 6, d[3] - L.DESC_IN, d[4] - 6)
 		P.back = K.Btn(a, L.BACK, TEXT.back, Back)
 		P.post = K.Btn(a, L.POST, TEXT.listSelf, Post)
 		-- Show All Level Ranges: the cog on the right page
@@ -3711,6 +3889,7 @@ end
 
 function Page.OnHide()
 	CloseMenu()
+	CM.GiveBack()
 	if D.view == "who" then
 		Friends("SetWhoToUi", false)
 	end
@@ -3739,8 +3918,8 @@ end
 
 -- (the game's own code opening its Group Finder: the queue eye's View Group, /who and a who answer, a search the game
 -- shows, another addon's call) the book in its place on the page the game picked, out of a fight, while it stands in;
--- its Gamepad UI keeps the game's (BookPad.lua covers it there); not through the book's own door (Write's too: looked
--- at as the game opens it, GameOpenedSoon)
+-- its Gamepad UI keeps the game's (BookPad.lua covers it there); not through the book's own door (looked at as the
+-- game opens it, GameOpenedSoon)
 local function GameOpened()
 	if not Book.standing or InCombatLockdown() or Safe.GamepadUI() then
 		return
