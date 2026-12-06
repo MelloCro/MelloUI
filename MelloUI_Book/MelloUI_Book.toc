@@ -26,3 +26,5 @@ BookProfessions.lua
 BookPad.lua
 Media\BackpackBook.lua
 BookBag.lua
+Media\MapBook.lua
+BookMap.lua

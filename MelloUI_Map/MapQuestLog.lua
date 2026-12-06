@@ -1402,6 +1402,7 @@ function Log.Init(win)
 	rule:SetHeight(1)
 	rule:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD, -T.HEAD)
 	rule:SetPoint("TOPRIGHT", col, "TOPRIGHT", -T.PAD, -T.HEAD)
+	S.foldButton, S.rule = fold, rule   -- (2.1.116: hidden in the Oldschool book's scroll, Log.SetLook)
 	-- the pages: the list and a quest's, in one pager (the configurator's switch)
 	local pager = W.Pager(S.paneQ, { step = 80, slide = T.SLIDE, outInstant = true })
 	S.pager = pager
@@ -1606,7 +1607,7 @@ function Tabs()
 	local log = S.mode == "log"
 	S.tabs.quests:SetShown(log)
 	S.tabs.list:SetShown(here and log)
-	S.layersTab:SetShown(S.mode == "layers")
+	S.layersTab:SetShown(S.mode == "layers" and not S.look)   -- (2.1.116: the scroll's heading is its own)
 	if not here and S.tab == "list" then
 		Log.Tab("quests", true)
 	end
@@ -1668,39 +1669,109 @@ end
 -- rest of the page moves down. Questie is there or not for the whole session, so the page is laid once
 -- (2.1.53) the HandyNotes group's rows the same way without their plugin, or with MelloUI's look of it off; the page
 -- one page of a pager of its own with the thin bar beside it: with the town kinds it is longer than the column
+-- (2.1.116) a group's name on its heading: in capitals (the heading's look), as written on the Oldschool scroll's band
+local function GroupLabel(name)
+	return S.look and W.Tr(name) or W.Tr(name):upper()
+end
+
+-- (2.1.116; docs/plans/map-oldschool.md) the layers' page laid: its pane, scroll and bar, its headings, rows and hint
+-- lines one under the other -- in the Oldschool book's scroll by the scroll's measures (S.look: the dresser's LG,
+-- MelloUI_Book/Media/MapBook.lua), else by the column's own
+local function LayLayers()
+	local pane, pager = S.layersPane, S.layersPager
+	if not pane then
+		return
+	end
+	local L = S.look
+	local zone, zoneGap, rowH = L and L.ZONE or T.ZONE, L and L.ZONE_GAP or 2, L and L.ROW or T.LAYER_ROW
+	local icon, iconX = L and L.ICON or T.LAYER_ICON, L and L.ICON_X or 4
+	local labelX = L and L.LABEL_X or (4 + T.LAYER_ICON + 10)
+	local groupGap, right = L and L.GROUP_GAP or 8, L and L.SCROLL_RIGHT or 2 * T.BAR
+	local barW, barGap = L and L.BAR or T.BAR, L and L.BAR_GAP or T.BAR
+	local paneY = S.paneY
+	paneY:ClearAllPoints()
+	paneY:SetPoint("TOPLEFT", S.col, "TOPLEFT", T.PAD, -(L and L.TOP or (T.HEAD + 6)))
+	paneY:SetPoint("BOTTOMRIGHT", S.col, "BOTTOMRIGHT", -T.PAD, T.PAD)
+	local scroll, bar = pager.scroll, S.layersBar
+	scroll:ClearAllPoints()
+	scroll:SetPoint("TOPLEFT", paneY, "TOPLEFT", 0, 0)
+	scroll:SetPoint("BOTTOMRIGHT", paneY, "BOTTOMRIGHT", -right, 0)
+	bar:SetWidth(barW)
+	bar.thumb:SetWidth(barW)
+	bar:ClearAllPoints()
+	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", barGap, 0)
+	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", barGap, 0)
+	local width = T.W - 2 * T.PAD - right
+	pane:SetWidth(width)
+	local Icons = MelloUI.Icons
+	local y = 0
+	for _, e in ipairs(S.layerItems) do
+		if e.head then
+			local h = e.head
+			h:SetHeight(zone)
+			h:ClearAllPoints()
+			h:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
+			h:SetWidth(width)
+			y = y + zone + zoneGap
+		elseif e.row then
+			local r = e.row
+			r:SetSize(width, rowH)
+			r:ClearAllPoints()
+			r:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
+			if r.iconSize ~= icon then
+				r.iconSize = icon
+				r.icon:SetSize(icon, icon)
+				Icons.Set(r.icon, r.iconName, icon)
+			end
+			r.icon:ClearAllPoints()
+			r.icon:SetPoint("LEFT", r, "LEFT", iconX, 0)
+			r.label:SetPoint("LEFT", r, "LEFT", labelX, 0)
+			y = y + rowH
+		elseif e.line then
+			local line, b = e.line, e.button
+			line:ClearAllPoints()
+			line:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -(y + 4))
+			line:SetWidth(width - 8)
+			-- (a line that takes two rows of the column: the button under it)
+			local tall = max(T.HINT_LINE, ceil((Finite(line:GetStringHeight()) or 0) + 6))
+			b:SetWidth(min(width - 8, max(60, floor((b:GetFontString():GetStringWidth() or 40) + 0.5) + 26)))
+			b:ClearAllPoints()
+			b:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -(y + 4 + tall))
+			y = y + 4 + tall + T.HINT_BUTTON + T.HINT_GAP
+		else
+			y = y + groupGap
+		end
+	end
+	pager:SetPageHeight(pane, y)
+	SyncLayersBar()
+end
+
 local function LayersPage()
 	local spec = S.layers
 	if S.layerRows or not spec then
 		return
 	end
-	S.layerRows = {}
+	S.layerRows, S.layerItems, S.layerHints = {}, {}, {}
+	local items = S.layerItems
 	local Icons = MelloUI.Icons
 	local pager = W.Pager(S.paneY, { step = 80 })
 	S.layersPager = pager
 	local scroll = pager.scroll
-	scroll:SetPoint("TOPLEFT", S.paneY, "TOPLEFT", 0, 0)
-	scroll:SetPoint("BOTTOMRIGHT", S.paneY, "BOTTOMRIGHT", -2 * T.BAR, 0)
-	local width = T.W - 2 * T.PAD - 2 * T.BAR
 	local pane = pager:NewPage()
-	pane:SetWidth(width)
+	S.layersPane = pane
 	local bar = W.ThinScrollBar(S.paneY, T.BAR)
-	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", T.BAR, 0)
-	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", T.BAR, 0)
 	bar:Hide()
 	bar.pager = pager
 	Perf.SetScript(bar, "OnValueChanged", BarChanged)
 	S.layersBar = bar
 	Perf.hooksecurefunc(scroll, "SetVerticalScroll", SyncLayersBar)
 	Perf.SetScript(scroll, "OnSizeChanged", SyncLayersBar)
-	local y = 0
 	for g, name in ipairs(spec.groups) do
 		local h = HeadLook(CreateFrame("Frame", nil, pane))
 		h.mapLabelKey = name
-		h.label:SetText(W.Tr(name):upper())   -- (capitals, as before: the heading's look)
+		h.label:SetText(GroupLabel(name))
 		S.layerHeads[#S.layerHeads + 1] = h
-		h:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
-		h:SetWidth(width)
-		y = y + T.ZONE + 2
+		items[#items + 1] = { head = h }
 		local hint, hintButton, hintAddon = nil, nil, nil
 		for _, s in ipairs(spec.switches) do
 			if s.group == g then
@@ -1711,14 +1782,13 @@ local function LayersPage()
 					hint, hintButton, hintAddon = why, words, addon
 				end
 				local r = CreateFrame("Button", nil, pane)
-				r:SetSize(width, T.LAYER_ROW)
-				r:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
 				r:RegisterForClicks("LeftButtonUp")
 				r.icon = r:CreateTexture(nil, "ARTWORK")
 				r.icon:SetSize(T.LAYER_ICON, T.LAYER_ICON)
-				r.icon:SetPoint("LEFT", r, "LEFT", 4, 0)
 				-- (2.1.53: a town kind's picture as its marks wear it, MapTownMarks' Icon)
-				Icons.Set(r.icon, s.town and ns.TownMarks.Icon(s.town) or s.icon, T.LAYER_ICON)
+				r.iconName = s.town and ns.TownMarks.Icon(s.town) or s.icon
+				r.iconSize = T.LAYER_ICON
+				Icons.Set(r.icon, r.iconName, T.LAYER_ICON)
 				r.mapLabelKey = s.label
 				r.label = W.Text(r, "GameFontHighlight", W.Tr(s.label), "text")
 				r.label:SetPoint("LEFT", r, "LEFT", 4 + T.LAYER_ICON + 10, 0)
@@ -1740,32 +1810,27 @@ local function LayersPage()
 					r.needs = addon   -- (2.1.53: the addon its marks wait for, by its key on the Addons page)
 				else
 					Perf.SetScript(r, "OnClick", LayerRowClick)
-					W.RowPlate(r)
+					r.plate = W.RowPlate(r)   -- (2.1.116: kept, the Oldschool scroll's row light stands in for it)
 					W.RowPlateChild(r, r.switch)
 				end
 				S.layerRows[#S.layerRows + 1] = r
-				y = y + T.LAYER_ROW
+				items[#items + 1] = { row = r }
 			end
 		end
 		if hint then
 			local line = W.Text(pane, "GameFontHighlight", hint, "text")
-			line:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -(y + 4))
-			line:SetWidth(width - 8)
 			line:SetJustifyH("LEFT")
 			line:SetWordWrap(true)
-			-- (a line that takes two rows of the column: the button under it)
-			local tall = max(T.HINT_LINE, ceil((Finite(line:GetStringHeight()) or 0) + 6))
 			local b = W.Button(pane, hintButton, 60, nil, { onClick = GetAddonClick, height = T.HINT_BUTTON })
 			b.addon = hintAddon
-			b:SetWidth(min(width - 8, max(60, floor((b:GetFontString():GetStringWidth() or 40) + 0.5) + 26)))
-			b:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -(y + 4 + tall))
-			y = y + 4 + tall + T.HINT_BUTTON + T.HINT_GAP
+			local e = { line = line, button = b }
+			items[#items + 1] = e
+			S.layerHints[#S.layerHints + 1] = e
 		end
-		y = y + 8
+		items[#items + 1] = { gap = true }
 	end
-	pager:SetPageHeight(pane, y)
+	LayLayers()
 	pager:Show(pane, 0, true)
-	SyncLayersBar()
 end
 
 function Log.Layers(spec)
@@ -1784,7 +1849,7 @@ end
 
 local function RefreshLayerLabels()
 	for _, h in ipairs(S.layerHeads) do
-		h.label:SetText(W.Tr(h.mapLabelKey):upper())
+		h.label:SetText(GroupLabel(h.mapLabelKey))
 	end
 	for _, r in ipairs(S.layerRows or {}) do
 		if r.mapLabelKey then
@@ -1798,6 +1863,46 @@ MelloUI:On("language", function()
 		RefreshLayerLabels()
 	end
 end, Log)
+
+-- (2.1.116; docs/plans/map-oldschool.md) the Oldschool book's scroll (MelloUI_Book's BookMap.lua, through Map.lua's
+-- M.Look) on the map or off: the column then only the Layers page, out and folded by the scroll's cog -- no rail, no
+-- tabs, no fold button (the quest log and Dungeon Info are the book's then) -- beside the map where the scroll's chrome
+-- has it (G: from the map's right edge, its top and foot), its rows by the scroll's measures (lg); `pad` the pad's stop
+-- for it ({ rail, first }: the cog's). Off: all as it was
+function Log.SetLook(on, lg, G, pad)
+	if not S.built then
+		return
+	end
+	on = on and true or false
+	if on == (S.look ~= nil) then
+		return
+	end
+	S.look, S.lookPad = on and lg or nil, on and pad or nil
+	local body = S.win.body
+	S.holder:ClearAllPoints()
+	if on then
+		S.holder:SetPoint("TOPLEFT", body, "TOPRIGHT", G.COL_X - T.GAP, G.COL_TOP)
+		S.holder:SetPoint("BOTTOMLEFT", body, "BOTTOMRIGHT", G.COL_X - T.GAP, G.COL_BOTTOM)
+	else
+		S.holder:SetPoint("TOPLEFT", S.rail, "TOPRIGHT", 0, 0)
+		S.holder:SetPoint("BOTTOMLEFT", S.rail, "BOTTOMRIGHT", 0, 0)
+	end
+	S.rail:SetShown(not on)
+	S.foldButton:SetShown(not on)
+	S.rule:SetShown(not on)
+	if on then
+		-- (the Layers alone: the column folded first when it showed another page; the Layers kept out when they showed)
+		if S.out and S.mode ~= "layers" then
+			Log.SetOut(false, true)
+		end
+		Log.Mode("layers", true)
+	end
+	Tabs()
+	if S.layersPane then
+		RefreshLayerLabels()
+		LayLayers()
+	end
+end
 
 -- the panes by mode, in the rail's order (a page further down the rail slides in from the right)
 local ORDER = { log = 1, layers = 2, dungeonInfo = 3 }
@@ -1815,7 +1920,9 @@ function Log.Mode(mode, instant)
 		return
 	end
 	local J = DungeonInfo()
-	if not ORDER[mode] or (mode == "dungeonInfo" and not J) then
+	if S.look then
+		mode = "layers"   -- (2.1.116: the Oldschool scroll's column holds the Layers only)
+	elseif not ORDER[mode] or (mode == "dungeonInfo" and not J) then
 		mode = "log"
 	end
 	local db = S.module and S.module.db
@@ -1962,7 +2069,8 @@ function Log.SetOut(out, instant)
 		return
 	end
 	S.out = out
-	instant = instant or not S.win.frame:IsVisible()
+	-- (2.1.116: in the Oldschool scroll at once -- its parchment and rollers lie past the column, outside the drawer)
+	instant = instant or S.look ~= nil or not S.win.frame:IsVisible()
 	Light()
 	if out then
 		Read()
@@ -2081,7 +2189,7 @@ end
 
 -- (2.1.58: the pad walks the rail beside the column -- MapGamepad's spec.also)
 function Log.Rail()
-	return S.rail
+	return S.lookPad and S.lookPad.rail or S.rail   -- (2.1.116: in the Oldschool scroll, its cog's)
 end
 
 -- (2.1.115; a controller player's report, 2026-12-03: the D-pad's right from the map skipped the rail's buttons) the
@@ -2090,6 +2198,8 @@ end
 function Log.PadRailFirst(from)
 	if not S.built then
 		return nil
+	elseif S.lookPad then
+		return S.lookPad.first   -- (2.1.116: the Oldschool scroll's cog)
 	end
 	local first, lit
 	for _, b in ipairs({ S.opener, S.filter, S.door }) do
@@ -2115,6 +2225,9 @@ end
 function Log.PadBack()
 	if not (S.built and S.pager) then
 		return nil
+	elseif S.look then
+		Log.SetOut(false)   -- (2.1.116: the Oldschool scroll's Layers folded, back on the map)
+		return "map"
 	elseif S.mode == "layers" then
 		Log.Mode("log")
 		return "map"
