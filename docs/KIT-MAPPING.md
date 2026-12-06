@@ -673,6 +673,14 @@ lines (the tooltip data's `lineIndex`) centred under the name, a player's guild,
 into three, the class emblem on C's gem (`gemBox`) or beside B's name, the unit frame's frame-settings hint left out,
 other addons' and quest lines left-aligned under the rule. Any of its lines read secret: the game's lines as they come.
 
+Past what a string reads of itself (`FIT`, the user's game 2026-12-06): a width that reads secret on a plain text (a tooltip placed on a
+minimap icon) is measured on an unseen twin of the same face and size (`FIT.Twin`, on a frame of our own on UIParent); a text with
+line breaks takes that many lines (word wrap on at no width); a title the game wraps (or one with line breaks, or a wrappable one
+over `FIT.NAME_LONG`) is the body's first line with no plate; a secret name is centred in a room from the game's box (`FIT.NameEst`).
+A secret text on the body (a fight) and nothing the panel lays itself (bar, card, pictures, money): each row stands on its game line
+in the line's own font (TOPLEFT, and TOPRIGHT + 1 where it may wrap), the game's box padded left / top / bottom so its lines sit where
+the rows go (`FIT.Follow`, `FIT.MirrorPads`); a game line without a font object: the game's own tooltip.
+
 ## The chat bubbles (MelloUI_Oldschool/Modules/ChatBubblePanel.lua; MelloUI's own bubbles, 2.1.116)
 
 Every chat bubble the game hands to addons (`C_ChatBubbles.GetAllChatBubbles(false)`), by the user's pick (2026-12-06,
