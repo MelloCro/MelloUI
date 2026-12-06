@@ -64,6 +64,7 @@ local function CutPicture(tex, inst, w, h)
 	end
 	return true
 end
+P.CutPicture = CutPicture   -- (the book's Dungeon Info: MelloUI_Book/BookDungeonInfo.lua)
 
 -- a picture's fade, made on `parent` over its picture (the column's colour; its points and size set by the caller)
 local function Fade(parent, sublevel, across)
@@ -182,6 +183,7 @@ local function Star(tex, on)
 		tex:SetTexCoord(0.5, 1, 0, 1)
 	end
 end
+P.Star = Star
 
 -- an item's square picture in its quality's colour round it (the game's own item colours)
 local function ItemPicture(parent, size)
@@ -342,8 +344,10 @@ local function Section(inst, level)
 	end
 	return 1
 end
+P.Section = Section
 
 local SECTIONS = { "forLevel", "later", "earlier", "other" }
+P.SECTIONS = SECTIONS
 
 function P.LayList()
 	local page, width = S.list, S.pageW
@@ -407,51 +411,67 @@ local StarEnter = Perf.Shared("OnEnter on Dungeon Info's stars", function(self)
 	W.ShowTooltip(self, J.IsTracked(r.item) and TEXT.starOn or TEXT.starOff, TEXT.starTip)
 end, "script")
 
-local ItemEnter = Perf.Shared("OnEnter on Dungeon Info's item rows", function(self)
-	if self.item then
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		pcall(GameTooltip.SetItemByID, GameTooltip, self.item)
-		-- (1.2.2) who drops it (the trash's), and where it is known from when not the data
-		local d, c = self.d, MelloUI.Look.TipPalette().text
-		if d and d.mobs and d.mobs ~= "" then
-			GameTooltip:AddLine(W.Tr(TEXT.droppedBy):format(d.mobs), c[1], c[2], c[3], true)
-		end
-		if d and d.src == "everloot" then
-			GameTooltip:AddLine(W.Tr(TEXT.everloot), c[1], c[2], c[3], true)
-		elseif d and d.src == "curated" then
-			GameTooltip:AddLine(W.Tr(TEXT.curated), c[1], c[2], c[3], true)
-		elseif d and d.src == "listed" then
-			GameTooltip:AddLine(W.Tr(TEXT.listed), c[1], c[2], c[3], true)
-		elseif d and d.src == "seen" then
-			GameTooltip:AddLine(W.Tr(TEXT.seenTip), c[1], c[2], c[3], true)
-		end
-		GameTooltip:Show()
+-- an item's tooltip: the game's, then who drops it (the trash's) and where it is known from when not the data (the
+-- book's Dungeon Info's too)
+function P.ItemTip(owner, item, d, anchor)
+	if not item then
+		return
 	end
+	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
+	pcall(GameTooltip.SetItemByID, GameTooltip, item)
+	-- (1.2.2) who drops it (the trash's), and where it is known from when not the data
+	local c = MelloUI.Look.TipPalette().text
+	if d and d.mobs and d.mobs ~= "" then
+		GameTooltip:AddLine(W.Tr(TEXT.droppedBy):format(d.mobs), c[1], c[2], c[3], true)
+	end
+	if d and d.src == "everloot" then
+		GameTooltip:AddLine(W.Tr(TEXT.everloot), c[1], c[2], c[3], true)
+	elseif d and d.src == "curated" then
+		GameTooltip:AddLine(W.Tr(TEXT.curated), c[1], c[2], c[3], true)
+	elseif d and d.src == "listed" then
+		GameTooltip:AddLine(W.Tr(TEXT.listed), c[1], c[2], c[3], true)
+	elseif d and d.src == "seen" then
+		GameTooltip:AddLine(W.Tr(TEXT.seenTip), c[1], c[2], c[3], true)
+	end
+	GameTooltip:Show()
+end
+
+local ItemEnter = Perf.Shared("OnEnter on Dungeon Info's item rows", function(self)
+	P.ItemTip(self, self.item, self.d)
 end, "script")
 
-local ItemClick = Perf.Shared("OnClick on Dungeon Info's item rows", function(self)
+-- an item's modified click: Shift links it, Ctrl tries it on; true when it was one (the book's Dungeon Info's too)
+function P.ItemModified(item)
 	-- (Shift-click: the item linked in the chat, as anywhere in the game; 2.1.50, asked on Discord: "ctrl click it
 	-- there as well to show how it looks on your character" -- Ctrl-click: tried on in the dressing room. The game's
 	-- own modified clicks, HandleModifiedItemClick)
-	if self.item and IsModifiedClick and (IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP")) then
-		-- (2.1.51; the user: "Neither Linking nor the Preview work") this client has no global GetItemInfo: C_Item's,
-		-- as the bag window reads it. An item not loaded yet: asked for (a Shift-click links it next time), and tried on
-		-- by its id meanwhile (the dressing room takes an item string)
-		local GetInfo = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
-		local ok, _, link = pcall(GetInfo, self.item)
-		link = ok and link or nil
-		if not link then
-			if C_Item and C_Item.RequestLoadItemDataByID then
-				pcall(C_Item.RequestLoadItemDataByID, self.item)
-			end
-			if IsModifiedClick("DRESSUP") then
-				link = "item:" .. tostring(self.item)
-			end
+	if not (item and IsModifiedClick and (IsModifiedClick("CHATLINK") or IsModifiedClick("DRESSUP"))) then
+		return false
+	end
+	-- (2.1.51; the user: "Neither Linking nor the Preview work") this client has no global GetItemInfo: C_Item's,
+	-- as the bag window reads it. An item not loaded yet: asked for (a Shift-click links it next time), and tried on
+	-- by its id meanwhile (the dressing room takes an item string)
+	local GetInfo = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+	local ok, _, link = pcall(GetInfo, item)
+	link = ok and link or nil
+	if not link then
+		if C_Item and C_Item.RequestLoadItemDataByID then
+			pcall(C_Item.RequestLoadItemDataByID, item)
 		end
-		local handle = rawget(_G, "HandleModifiedItemClick")
-		if link and handle then
-			pcall(handle, link)
+		if IsModifiedClick("DRESSUP") then
+			link = "item:" .. tostring(item)
 		end
+	end
+	local handle = rawget(_G, "HandleModifiedItemClick")
+	if link and handle then
+		pcall(handle, link)
+	end
+	return true
+end
+
+local ItemClick = Perf.Shared("OnClick on Dungeon Info's item rows", function(self)
+	if P.ItemModified(self.item) then
+		return
 	elseif self.inst and self.mine then
 		MelloUI:PlayUISound("click")
 		P:Show(self.inst, self.boss and self.boss.id or nil)
@@ -501,6 +521,31 @@ local function ItemRow(page, i)
 	return r
 end
 
+-- an item's line under its name: `line` when given (who drops it), else its kind and the level it needs ("Starts a
+-- quest" for one that does)
+function P.ItemLine(item, d, line)
+	if line then
+		return line
+	end
+	local kind = J.ItemKind(item)
+	if d and d.starts and d.starts > 0 then
+		kind = W.Tr(TEXT.startsQuest)
+	elseif d and d.req and d.req > 0 then
+		kind = (kind ~= "" and (kind .. ", ") or "") .. W.Tr(TEXT.level):format(d.req)
+	end
+	return kind
+end
+
+-- its chance: the data's, or the counts' (1.2.2); none known: "Seen drop" when only seen, nothing when listed
+function P.Chance(d)
+	local ch = d and d.chance
+	if ch then
+		return ch >= 1 and W.Tr(TEXT.chance):format(floor(ch + 0.5)) or ch >= 0.1 and W.Tr(TEXT.chanceTenth):format(ch)
+			or W.Tr(TEXT.chanceSmall)
+	end
+	return (not d or d.src == "seen") and W.Tr(TEXT.seen) or ""
+end
+
 -- an item's row filled: d a drop of the data's, or nil (seen in front of you: item only)
 local function FillItemRow(r, item, d, line)
 	r.item, r.d = item, d
@@ -509,24 +554,8 @@ local function FillItemRow(r, item, d, line)
 	SetItemPicture(r.frame, r.icon, item, quality)
 	r.name:SetText(J.ItemName(item, d and d.name))
 	r.name:SetTextColor(J.QualityColour(quality))
-	local kind = line
-	if not kind then
-		kind = J.ItemKind(item)
-		if d and d.starts and d.starts > 0 then
-			kind = W.Tr(TEXT.startsQuest)
-		elseif d and d.req and d.req > 0 then
-			kind = (kind ~= "" and (kind .. ", ") or "") .. W.Tr(TEXT.level):format(d.req)
-		end
-	end
-	r.kind:SetText(kind)
-	-- its chance: the data's, or the counts' (1.2.2); none known: "Seen drop" when only seen, nothing when listed
-	local ch = d and d.chance
-	if ch then
-		r.chance:SetText(ch >= 1 and W.Tr(TEXT.chance):format(floor(ch + 0.5)) or ch >= 0.1 and W.Tr(TEXT.chanceTenth):format(ch)
-			or W.Tr(TEXT.chanceSmall))
-	else
-		r.chance:SetText((not d or d.src == "seen") and W.Tr(TEXT.seen) or "")
-	end
+	r.kind:SetText(P.ItemLine(item, d, line))
+	r.chance:SetText(P.Chance(d))
 	Star(r.starB.tex, J.IsTracked(item))
 end
 
@@ -602,17 +631,12 @@ local function BossRow(i)
 	return r
 end
 
-local function FillBossRow(r, boss, i, n)
-	r.boss = boss
-	local last = i == n
-	r.disc:SetShown(not last)
-	r.ring:SetShown(not last)
-	r.num:SetShown(not last)
-	r.skull:SetShown(last)
-	r.num:SetText(i)
-	r.name:SetText(J.BossShown(boss))
-	-- (his three best drops, your starred ones first)
-	local shown, drops = {}, J.Drops(boss)
+-- a boss's three best drops, your starred ones first (into `out`, reused; the book's Dungeon Info's too)
+function P.BestDrops(boss, out)
+	local shown, drops = out or {}, J.Drops(boss)
+	for k = #shown, 1, -1 do
+		shown[k] = nil
+	end
 	for _, d in ipairs(drops) do
 		if J.IsTracked(d.item) and #shown < 3 then
 			shown[#shown + 1] = d
@@ -623,6 +647,20 @@ local function FillBossRow(r, boss, i, n)
 			shown[#shown + 1] = d
 		end
 	end
+	return shown
+end
+
+local function FillBossRow(r, boss, i, n)
+	r.boss = boss
+	local last = i == n
+	r.disc:SetShown(not last)
+	r.ring:SetShown(not last)
+	r.num:SetShown(not last)
+	r.skull:SetShown(last)
+	r.num:SetText(i)
+	r.name:SetText(J.BossShown(boss))
+	local shown = P.BestDrops(boss, r.best)
+	r.best = shown
 	for k = 1, 3 do
 		local slot = r.drops[4 - k]   -- (from the right: the first drop rightmost)
 		local d = shown[k]
@@ -650,14 +688,20 @@ local function TrashRow(inst)
 	return r
 end
 
-local QuestClick = Perf.Shared("OnClick on Dungeon Info's quest rows", function(self)
-	local row = self.row
+-- a quest's giver routed to (Route); false when its giver has no place (the book's Dungeon Info's too)
+function P.RouteToGiver(row)
 	local R = rawget(MelloUI, "Route")
 	local F = J.F
 	if row and R and R.SetDestinationTo and row[F.CONT] and row[F.CONT] >= 0 and (row[F.WX] ~= 0 or row[F.WY] ~= 0) then
 		MelloUI:PlayUISound("click")
 		R:SetDestinationTo({ cont = row[F.CONT], wx = row[F.WX], wy = row[F.WY] }, row[F.GIVER], true)
+		return true
 	end
+	return false
+end
+
+local QuestClick = Perf.Shared("OnClick on Dungeon Info's quest rows", function(self)
+	P.RouteToGiver(self.row)
 end, "script")
 
 local QuestEnter = Perf.Shared("OnEnter on Dungeon Info's quest rows", function(self)
@@ -667,6 +711,7 @@ local QuestEnter = Perf.Shared("OnEnter on Dungeon Info's quest rows", function(
 end, "script")
 
 local MARK = { take = "quest_mark", log = "track_todo", done = "ql_completed", later = "ql_notyet" }
+P.MARK = MARK
 
 local function QuestRow(page, i)
 	local pool = S.qrows[page]
@@ -717,6 +762,7 @@ local function QuestLine(q)
 	local zone = J.ZoneShown(row[8], data and data.zones and data.zones[row[8]])   -- (2.1.60: in the client's language)
 	return zone and (row[F.GIVER] .. ", " .. zone) or row[F.GIVER] or ""
 end
+P.QuestLine = QuestLine
 
 function P.FillQuestRow(r, q)
 	local F, row = J.F, q.row
@@ -763,6 +809,31 @@ function P.StoryLabels()
 	end
 end
 
+-- Show (the map at its door) or Route (the way to it); its door not known yet: said so (the book's Dungeon Info's too:
+-- quiet, its own button sounds the click)
+function P.Door(inst, route, quiet)
+	local door = inst and J.Door(inst)
+	if not door then
+		MelloUI:Print(W.Tr(TEXT.noDoor))
+		return false
+	end
+	if not quiet then
+		MelloUI:PlayUISound("click")
+	end
+	if route then
+		local R = rawget(MelloUI, "Route")
+		if R and R.SetDestinationTo then
+			R:SetDestinationTo({ cont = door.cont, wx = door.wx, wy = door.wy }, J.Shown(inst), true)
+		end
+	else
+		local map = MelloUI:GetModule("Map")
+		if map and map.ShowWorld then
+			map:ShowWorld(door.cont, door.wx, door.wy)
+		end
+	end
+	return true
+end
+
 local ButtonClick = Perf.Shared("OnClick on Dungeon Info's page buttons", function(self)
 	local inst, B = S.inst, S.buttons
 	if not inst then
@@ -777,23 +848,10 @@ local ButtonClick = Perf.Shared("OnClick on Dungeon Info's page buttons", functi
 		P.StoryLabels()
 		return
 	end
-	local door = J.Door(inst)
-	if (self == B.show or self == B.route) and not door then
-		MelloUI:Print(W.Tr(TEXT.noDoor))
-		return
-	end
-	MelloUI:PlayUISound("click")
-	if self == B.show then
-		local map = MelloUI:GetModule("Map")
-		if map and map.ShowWorld then
-			map:ShowWorld(door.cont, door.wx, door.wy)
-		end
-	elseif self == B.route then
-		local R = rawget(MelloUI, "Route")
-		if R and R.SetDestinationTo then
-			R:SetDestinationTo({ cont = door.cont, wx = door.wx, wy = door.wy }, J.Shown(inst), true)
-		end
+	if self == B.show or self == B.route then
+		P.Door(inst, self == B.route)
 	elseif self == B.quests then
+		MelloUI:PlayUISound("click")
 		if J.Trip and J.Trip.Start then
 			J.Trip.Start(inst)
 		end
@@ -1041,8 +1099,9 @@ end
 
 local mineIDs, mineBy, mineOrder = {}, {}, {}
 
-function P.LayMine()
-	local page, width = S.list, S.pageW
+-- your stars by the instance they drop in (false: found nowhere, last), the instances by level then name; -> the order
+-- of the keys, the items by key ({ id, inst, boss, d }); reused tables (the book's Dungeon Info's too)
+function P.MineGroups()
 	J.Tracked(mineIDs)
 	for k in pairs(mineBy) do
 		mineBy[k] = nil
@@ -1066,6 +1125,12 @@ function P.LayMine()
 		end
 		return a.lo < b.lo or (a.lo == b.lo and a.name < b.name)
 	end)
+	return mineOrder, mineBy
+end
+
+function P.LayMine()
+	local page, width = S.list, S.pageW
+	P.MineGroups()
 	local y, nh, ni = 0, 0, 0
 	for _, key in ipairs(mineOrder) do
 		nh = nh + 1
@@ -1196,6 +1261,20 @@ function P.Measures()
 	return T
 end
 
+-- an instance's boss (or its trash) by the encounter id; nil for none
+function P.FindBoss(inst, encounterID)
+	if not (inst and encounterID) then
+		return nil
+	end
+	local boss = inst.trash and inst.trash.id == encounterID and inst.trash or nil
+	for _, b in ipairs(inst.bosses) do
+		if b.id == encounterID then
+			boss = b
+		end
+	end
+	return boss
+end
+
 -- a page of Dungeon Info: the instance's (its boss's with an encounter id), the list without one
 function P:Show(inst, encounterID)
 	if not S.built then
@@ -1218,12 +1297,7 @@ function P:Show(inst, encounterID)
 		S.listOffset = pager:Offset()
 	end
 	S.inst = inst
-	local boss = encounterID and inst.trash and inst.trash.id == encounterID and inst.trash or nil
-	for _, b in ipairs(inst.bosses) do
-		if b.id == encounterID then
-			boss = b
-		end
-	end
+	local boss = P.FindBoss(inst, encounterID)
 	S.boss = boss
 	local instant = not S.shown
 	if boss then

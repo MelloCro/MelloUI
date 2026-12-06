@@ -32,9 +32,13 @@
 -- (Character, Spellbook: Book.WINDOWS), each with its own ribbons on a holder of its own; a page belongs to one
 -- (page.window, the Character window's by default) and a bookmark turns to its window's page last shown. The
 -- Spellbook window (BookSpells.lua): its keys (TOGGLESPELLBOOK; TOGGLEPETBOOK on its Pet chapter), the Spellbook micro
--- button's cover and the game's code opening its Spellbook (SpellbookOpened) open the book there.
+-- button's cover and the game's code opening its Spellbook (SpellbookOpened) open the book there. The Quest Log
+-- window (BookQuestLog.lua): L (claimed from MelloUI's map while the book stands in: MelloUI.Keys), the Quest Log micro
+-- button's cover, a quest opened from MelloUI's Quest Tracker (Book.OpenQuest); other addons' calls to the game's
+-- quest log stay the game's.
 --
 --   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
+--   Book.OpenQuest(questID) -> true   the Quest Log at that quest's letter (false while the book does not stand in)
 --   Book.SetPage(key)   the book turned to that page (built on its first show; its secure parts follow: BookFight.lua)
 --   Book.Pages[key] = { key, art, Build(holder), EVENTS, Wants(event, ...), Refresh(what), OnShow(), OnHide(), frame }
 --   Book.U(px), Book.Rect(region, x0, y0, x1, y1)  the painting's pixels (1469 x 1002) in the book's units
@@ -67,9 +71,12 @@ Book.TOGGLES["spellbook:pet"] = "MelloUIBookPetbook"
 Book.TOGGLES.talents = "MelloUIBookTalents"
 -- (2.1.116, the Professions window: its key, BookProfessions.lua)
 Book.TOGGLES.professions = "MelloUIBookProfessions"
+-- (2.1.116, the Quest Log window: its key, BookQuestLog.lua)
+Book.TOGGLES.questlog = "MelloUIBookQuestLog"
 -- the book's windows: a bookmark each along the top, its own ribbons down the side (its pages: page.window, the
 -- Character window's by default), the page it opens on first
-Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents", professions = "professions" }
+Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents", professions = "professions",
+	questlog = "questlog" }
 Book.last = {}   -- [window] = the page of it last shown (a bookmark turns back to it)
 
 local function Tr(s)
@@ -313,6 +320,56 @@ function Book.Over(t, rect, rel)
 	Book.Rect(t, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, rel)
 end
 
+-- (2.1.116, the user on Dungeon Info's chips: "the raids and my items button seem to be stretched too much") a picture
+-- laid in three slices at any width: its two ends at the picture's own aspect, a strip of its middle stretched between
+-- them; one object answering Show / Hide / SetShown / SetAlpha / IsShown as a texture does
+local Slices = {}
+Slices.__index = Slices
+function Slices:SetShown(on)
+	for i = 1, 3 do
+		self[i]:SetShown(on)
+	end
+end
+function Slices:Show()
+	self:SetShown(true)
+end
+function Slices:Hide()
+	self:SetShown(false)
+end
+function Slices:SetAlpha(a)
+	for i = 1, 3 do
+		self[i]:SetAlpha(a)
+	end
+end
+function Slices:IsShown()
+	return self[1]:IsShown()
+end
+
+-- tex the file (texW x texH), piece { x0, y0, x1, y1 } the picture in it, cap each end's width, mid { m0, m1 } the strip
+-- of its middle stretched (nil: all between the ends), all in its px
+function Book.Slices(parent, layer, sub, tex, texW, texH, piece, cap, mid)
+	local g = setmetatable({ piece = piece, cap = cap }, Slices)
+	local m0, m1 = mid and mid[1] or piece[1] + cap, mid and mid[2] or piece[3] - cap
+	local u = { piece[1], piece[1] + cap, m0, m1, piece[3] - cap, piece[3] }
+	for i = 1, 3 do
+		local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub)
+		t:SetTexture(tex)
+		t:SetTexCoord(u[2 * i - 1] / texW, u[2 * i] / texW, piece[2] / texH, piece[4] / texH)
+		g[i] = t
+	end
+	return g
+end
+
+-- laid at (x0, y0)-(x1, y1) (picture px from rel's top left): the picture's whole height there, its ends as wide as
+-- that height makes them (at most half the width each)
+function Book.LaySlices(g, x0, y0, x1, y1, rel)
+	local p = g.piece
+	local cw = math.min(g.cap * (y1 - y0) / (p[4] - p[2]), (x1 - x0) / 2)
+	Book.Rect(g[1], x0, y0, x0 + cw, y1, rel)
+	Book.Rect(g[2], x0 + cw, y0, x1 - cw, y1, rel)
+	Book.Rect(g[3], x1 - cw, y0, x1, y1, rel)
+end
+
 local function ButtonLook(b)
 	local on = b:IsEnabled() and true or false
 	b.text:SetAlpha(on and 1 or OFF_A)
@@ -378,6 +435,24 @@ function Book.Button(parent, rect, label, onClick, title, line, rel)
 	Perf.SetScript(b, "OnClick", Button_OnClick)
 	Perf.SetScript(b, "OnEnable", ButtonLook)
 	Perf.SetScript(b, "OnDisable", ButtonLook)
+	ButtonLook(b)
+	return b
+end
+
+-- a Book.Button wider or narrower than the painted plate (PLATE_W x PLATE_H): its lit and pressed pieces in three
+-- slices instead, so their notched ends keep their shape (Dungeon Info's chips, feet and back plate)
+local CAPS = { lit = 24, pressed = 18 }
+function Book.SliceButton(b, rect, rel)
+	local s = (rect[4] - rect[2]) / PLATE_H
+	local cy = (rect[2] + rect[4]) / 2
+	for key, name in pairs({ lit = "lit", down = "pressed" }) do
+		local p = PIECE[name]
+		b[key]:Hide()
+		local g = Book.Slices(b, "ARTWORK", key == "lit" and 1 or 2, STATES, STATES_W, STATES_H, p, CAPS[name])
+		local over, half = ((p[3] - p[1]) - PLATE_W) * s / 2, (p[4] - p[2]) * s / 2   -- (the lit piece's glow past the plate)
+		Book.LaySlices(g, rect[1] - over, cy - half, rect[3] + over, cy + half, rel)
+		b[key] = g
+	end
 	ButtonLook(b)
 	return b
 end
@@ -750,6 +825,26 @@ local function Book_OnShow()
 end
 
 -- (closed: the secure holder hides its covers with it; they stay laid for its next open, a fight's too)
+-- (2.1.116; check_panels' new-ticker: one ticker for the book) the book's clock: fn() every second for each key set,
+-- the ticker only while one is; a page sets its own as it shows and takes it away as it hides (the PvP page's season,
+-- the Quest Log's time left). Book.Clock(key, nil) takes it away (the last one stops the ticker at once)
+local clocks, clock = {}, nil
+local function Clock_Tick()
+	for _, fn in pairs(clocks) do
+		fn()
+	end
+end
+
+function Book.Clock(key, fn)
+	clocks[key] = fn
+	if fn and not clock and C_Timer and C_Timer.NewTicker then
+		clock = C_Timer.NewTicker(1, Clock_Tick)
+	elseif clock and next(clocks) == nil then
+		clock:Cancel()
+		clock = nil
+	end
+end
+
 local function Book_OnHide()
 	events:UnregisterAllEvents()
 	wipe(pending)
@@ -906,7 +1001,10 @@ local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLESPELLBOOK", "CLICK " .. Book.TOGGLES.spellbook .. ":LeftButton" },
 	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" },
 	{ "TOGGLETALENTS", "CLICK " .. Book.TOGGLES.talents .. ":LeftButton" },
-	{ "TOGGLEPROFESSIONBOOK", "CLICK " .. Book.TOGGLES.professions .. ":LeftButton" } })
+	{ "TOGGLEPROFESSIONBOOK", "CLICK " .. Book.TOGGLES.professions .. ":LeftButton" },
+	-- (L: claimed from MelloUI's map, which holds it while it is on, for as long as the book stands in; M stays the
+	-- map's -- decided 2026-12-04, docs/plans/universal-book.md)
+	{ "TOGGLEQUESTLOG", "CLICK " .. Book.TOGGLES.questlog .. ":LeftButton", true } })
 Book.keys = keys
 local cover
 
@@ -1033,6 +1131,30 @@ local function ProfessionCoverTip(self)
 end
 local professionCover
 
+-- (2.1.116) the Quest Log micro button: the book's Quest Log; while the game's rules shut the log (the world map or
+-- the button disabled) the click does nothing, as the game's
+local function QuestMicroClick()
+	local page = Book.Pages.questlog
+	if page and page.KeyDead and page.KeyDead() then
+		return
+	end
+	Book.Toggle("questlog")
+end
+
+local function QuestCoverTip(self)
+	local button = rawget(_G, "QuestLogMicroButton")
+	local page = Book.Pages.questlog
+	if button and button.disabledTooltip and page and page.KeyDead and page.KeyDead() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(Name("QUESTLOG_BUTTON", "Quest Log"))
+		Book.TipLine(button.disabledTooltip, "RED_FONT_COLOR")
+		GameTooltip:Show()
+		return
+	end
+	MicroTip(self, Name("QUESTLOG_BUTTON", "Quest Log"), "TOGGLEQUESTLOG")
+end
+local questCover
+
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
 	local on = Book.Active()
@@ -1075,6 +1197,14 @@ function Book.Follow()
 	end
 	if professionCover then
 		professionCover:SetShown(on)
+	end
+	local questButton = rawget(_G, "QuestLogMicroButton")
+	if on and questButton and Book.Pages.questlog and not questCover then
+		questCover = MelloUI.Keys.Cover(questButton, { onClick = QuestMicroClick, onEnter = QuestCoverTip })
+		Book.Fight.Micro(questCover, QuestCoverTip, "questlog")
+	end
+	if questCover then
+		questCover:SetShown(on)
 	end
 	if not on then
 		Book.Hide()
@@ -1168,10 +1298,11 @@ local SPELL_OPENERS = { "ToggleSpellBookFrame", "OpenToSpellBookTab", "OpenToSpe
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",
 	new = "2.1.116",
-	desc = "MelloUI's own Character window and Spellbook in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, and your spells in chapters, one for each skill line. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
+	desc = "MelloUI's own Character window, Spellbook, Talents, Professions and Quest Log in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, your spells in chapters, one for each skill line, and your quests as letters from the people who gave them. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
 	flavour = "Your gear and stats in one book.",
 	enabledByDefault = true,   -- (the user, 2026-12-04: on by default, a switch gives the game's window back)
-	defaults = {},
+	-- (2.1.116) the Quest Log's Show Objectives (its cog): the book's own, never the game's CVar (BookQuestLog.lua)
+	defaults = { questObjectives = true },
 	options = {},
 })
 Book.M = M

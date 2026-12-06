@@ -220,11 +220,28 @@ function MelloUI:QuestTurnIn(questID)
 	return name, (npc and npc ~= 0) and npc or nil, cont, wx, wy, QL.EnderZoneName(row)
 end
 
+-- (2.1.116, the book's Quest Log: the letter signed by who gave the quest) Who gave a quest, and where: name, zoneName,
+-- item (true: an item starts it, `name` the item's). nil when the data names nobody. Read through the by-ID lookup, as
+-- QuestTurnIn
+function MelloUI:QuestGiver(questID)
+	if IsSecret(questID) or type(questID) ~= "number" then
+		return nil
+	end
+	local row = RowByID()[questID]
+	local name = row and row[QL.F_GIVER]
+	if not name or name == "" then
+		return nil
+	end
+	local zone = QL.ZoneOf(row)
+	return name, zone and zone ~= 0 and QL.ZoneShown(zone) or nil, QL.IsItemStart(row) and true or false
+end
+
 QL.byZone = nil        -- [areaID] = { rows }   (pick-up zone, falling back to quest zone)
 QL.allRows = nil       -- every zone row, sorted by level once
 QL.searchText = nil    -- [row] = lower-cased "title giver zone" for the search box; filled on the first search (below)
 QL.byDungeon = nil     -- [dungeonID] = { rows }
 QL.chainStep = nil     -- [row] = position in its chain (1 = first)
+QL.byChain = nil       -- [chainID] = its rows by step (2.1.116: the book's Quest List)
 local chainTotal = nil    -- [chainID] = number of steps
 local nextInChain = nil   -- [questID] = the row that follows it
 QL.eventRows = nil     -- holiday / world event quests, kept out of the zone lists
@@ -817,6 +834,7 @@ local function BuildIndex()
 	end
 	-- Chain steps: follow the "previous quest" links back to the chain start.
 	QL.chainStep, chainTotal, nextInChain, QL.byDungeon = {}, {}, {}, {}
+	QL.byChain = {}   -- (2.1.116, the book's Quest List: a chain's steps on its notice) [chainID] = its rows by step
 	RowByID()   -- the by-ID lookup the steps below follow
 	for _, row in ipairs(data.quests or {}) do
 		if row[QL.F_DUNGEON] ~= 0 then
@@ -848,7 +866,21 @@ local function BuildIndex()
 			if prev ~= 0 and rowByID[prev] and not nextInChain[prev] then
 				nextInChain[prev] = row
 			end
+			local chain = QL.byChain[row[QL.F_CHAIN]]
+			if not chain then
+				chain = {}
+				QL.byChain[row[QL.F_CHAIN]] = chain
+			end
+			chain[#chain + 1] = row
 		end
+	end
+	for _, chain in pairs(QL.byChain) do
+		table.sort(chain, function(a, b)
+			if QL.chainStep[a] ~= QL.chainStep[b] then
+				return QL.chainStep[a] < QL.chainStep[b]
+			end
+			return QL.ByLevel(a, b)
+		end)
 	end
 	local _, classFile = UnitClass("player")
 	for mask, name in pairs(data.classes or {}) do

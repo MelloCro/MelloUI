@@ -65,18 +65,53 @@ local FILTERS = {
 	{ key = "events", label = "Events" },
 }
 
+-- (2.1.116, the book's Quest List too: MelloUI_Book/BookQuestList.lua) a header's fold, its sound: a group, or its
+-- Done section (0.19.9: shut by default, opened here); -> open now
+function QL.Panel.Fold(entry)
+	local open
+	if entry.sub then
+		QL.doneOpen[entry.parent] = not QL.doneOpen[entry.parent] or nil
+		open = QL.doneOpen[entry.parent] and true or false
+	else
+		QL.collapsed[entry.key] = not QL.collapsed[entry.key] or nil
+		open = not QL.collapsed[entry.key]
+	end
+	MelloUI:PlayUISound(open and "option_on" or "option_off")
+	return open
+end
+
 local function HeaderClick(self)
 	local entry = self.entry
 	if entry and entry.header then
-		if entry.sub then
-			-- (0.19.9) a group's Done section: shut by default, opened here
-			QL.doneOpen[entry.parent] = not QL.doneOpen[entry.parent] or nil
-			MelloUI:PlayUISound(QL.doneOpen[entry.parent] and "option_on" or "option_off")
-		else
-			QL.collapsed[self.entry.key] = not QL.collapsed[self.entry.key] or nil
-			MelloUI:PlayUISound(QL.collapsed[self.entry.key] and "option_off" or "option_on")
-		end
+		QL.Panel.Fold(entry)
 		QL.Panel:Update()
+	end
+end
+
+-- (2.1.116, the book's Quest List too) a quest's act: Alt hides it for this character or shows it again (0.19.5; the
+-- list and the map laid again: QL.ToggleHidden), else its map pin set (through Route when it is on: pin, route and
+-- notice in one) or taken off when it is the pinned one; the map's pins laid again
+function QL.Panel.Act(entry, alt)
+	local row = entry and entry.row
+	if not row then
+		return
+	end
+	if alt then
+		QL.ToggleHidden(row)
+		return
+	end
+	if QL.trackedQuestID == row[QL.F_ID] then
+		QL.ClearWaypoint()
+		MelloUI:PlayUISound("waypoint_clear")
+	else
+		-- (through Route its notice chimes instead: one sound, not two)
+		local set, chimed = QL.SetWaypoint(row, entry.ready)
+		if set and not chimed then
+			MelloUI:PlayUISound("waypoint_set")
+		end
+	end
+	if QL.RefreshPins then
+		QL.RefreshPins()
 	end
 end
 
@@ -85,23 +120,11 @@ local function RowClick(self)
 		return
 	end
 	if IsAltKeyDown() then
-		QL.ToggleHidden(self.entry.row)   -- (0.19.5: hidden for this character, or shown again)
+		QL.Panel.Act(self.entry, true)
 		return
 	end
-	if QL.trackedQuestID == self.entry.row[QL.F_ID] then
-		QL.ClearWaypoint()
-		MelloUI:PlayUISound("waypoint_clear")
-	else
-		-- (through Route its notice chimes instead: one sound, not two)
-		local set, chimed = QL.SetWaypoint(self.entry.row, self.entry.ready)
-		if set and not chimed then
-			MelloUI:PlayUISound("waypoint_set")
-		end
-	end
+	QL.Panel.Act(self.entry)
 	QL.Panel:Update()
-	if QL.RefreshPins then
-		QL.RefreshPins()
-	end
 end
 
 -- The quest's icon in colour at the tooltip's top right (user, 2026-09-23):
@@ -171,12 +194,12 @@ end
 -- the lines' colours by name, QL.TipLine) the title in its difficulty colour, the level it needs (in that level's),
 -- where it begins, how it stands now (a ready quest's turn-in NPC when it is another), its event, your other
 -- characters' (QL.Record), one line of what a click does
-local function RowEnter(self)
-	local e = self.entry
+-- (2.1.116, the book's Quest List too: its own anchor, and its own click line -- `clicks` false leaves the line out)
+function QL.Panel.Tip(owner, e, anchor, clicks)
 	if not e or not e.row then return end
 	local row = e.row
 	local tip, Line = GameTooltip, QL.TipLine
-	tip:SetOwner(self, "ANCHOR_LEFT")
+	tip:SetOwner(owner, anchor or "ANCHOR_LEFT")
 	local r, g, b = QL.DifficultyColor(row[QL.F_LEVEL])
 	tip:SetText(row[QL.F_TITLE], r, g, b)
 	tip:AddLine(MelloUI.Widgets.Tr("Requires level %d"):format(row[QL.F_REQ]), QL.DifficultyColor(row[QL.F_REQ]))
@@ -217,12 +240,18 @@ local function RowEnter(self)
 		pin = "Click: route to the entrance"
 	end
 	local hide = e.hidden and "Alt-click: show again" or (not (e.completed or e.onQuest) and "Alt-click: hide" or nil)
-	if pin or hide then
+	if (pin or hide) and clicks ~= false then
 		Line(tip, (pin and hide) and (pin .. "   " .. hide) or pin or hide, "pinHint")
 	end
 	ShowTipIcon(row)
 	tip:Show()
 end
+
+local function RowEnter(self)
+	QL.Panel.Tip(self, self.entry)
+end
+
+QL.Panel.BeginsAt = BeginsAt   -- (2.1.116: the book's Quest List, its notice's "Where it begins")
 
 local function Leave()
 	GameTooltip:Hide()
@@ -509,6 +538,67 @@ local function MouseOver(b)
 	return ok and over == true
 end
 
+-- (2.1.116, the book's Quest List too) the line under a quest's name: who takes it back once it is ready, else who
+-- gives it (found inside an instance), the zone before it where the list mixes zones; no coordinates (they ran under the
+-- Classic / Forever logo: the tooltip has them)
+function QL.Panel.Where(entry)
+	local W, row = MelloUI.Widgets, entry.row
+	local where
+	if entry.ready and (row[QL.F_ENDER] or "") ~= "" then
+		where = W.Tr("Turn in: %s"):format(row[QL.F_ENDER])
+		if entry.showZone then
+			local endZone = QL.EnderZoneName(row) or QL.ZoneShown(QL.ZoneOf(row))
+			if endZone then
+				where = endZone .. "  -  " .. where
+			end
+		end
+	elseif row[QL.F_GIVER] ~= "" then
+		where = QL.GiverLabel(row)
+		if QL.InstanceStart(row) then
+			where = where .. " - " .. W.Tr("found inside")
+		end
+		if entry.showZone then
+			local giverZone = QL.ZoneShown(QL.ZoneOf(row))
+			if giverZone then
+				where = giverZone .. "  -  " .. where
+			end
+		end
+	else
+		where = entry.showZone and (QL.ZoneShown(row[QL.F_ZONE]) or "") or W.Tr("quest giver unknown")
+	end
+	return where
+end
+
+-- (2.1.116, the book's Quest List too) a quest's icon as its state says: the tick done before (greyed), the ? to hand in,
+-- the grey ? still in the log, the ! to take, the grey ! not yet (its level), or what the quest begins from (swords,
+-- chest, instance door); one hidden by hand greyed (0.19.5)
+function QL.Panel.StateIcon(tex, entry)
+	local W = MelloUI.Widgets
+	if entry.completed then
+		W.Icon(tex, "ql_completed")
+		tex:SetDesaturated(true)
+		tex:SetAlpha(0.7)
+	elseif entry.onQuest then
+		W.Icon(tex, entry.ready and "turnin_mark" or "voice_progress")
+		tex:SetDesaturated(false)
+		tex:SetAlpha(entry.ready and 1 or 0.85)
+	else
+		local starter = QL.StarterKind(entry.row)
+		if starter and QL.SetStarterIcon(tex, starter) then
+			tex:SetDesaturated(not entry.available)
+			tex:SetAlpha(entry.available and 1 or 0.6)
+		else
+			W.Icon(tex, entry.available and "quest_mark" or "ql_notyet")
+			tex:SetDesaturated(false)
+			tex:SetAlpha(entry.available and 1 or 0.85)
+		end
+		if entry.hidden then
+			tex:SetDesaturated(true)
+			tex:SetAlpha(0.45)
+		end
+	end
+end
+
 local function InitRow(button, entry)
 	EnsureWidgets(button)
 	button.entry = entry
@@ -559,64 +649,22 @@ local function InitRow(button, entry)
 	-- not finished; yellow ! = can be picked up; grey ! = not yet (level).
 	-- (0.25.0, MelloUI's icon set; the game's atlases, greyed for the states between, until then) the tick done
 	-- before (greyed), the ? to hand in, the grey ? still in the log, the ! to take, the grey ! not yet (its level),
-	-- or what the quest begins from
-	local W = MelloUI.Widgets
+	-- or what the quest begins from (QL.Panel.StateIcon)
 	button.check:Show()
+	QL.Panel.StateIcon(button.check, entry)
 	if entry.completed then
-		W.Icon(button.check, "ql_completed")
-		button.check:SetDesaturated(true)
-		button.check:SetAlpha(0.7)
 		KeyColour(button.title, "text", QL.DONE_ALPHA)   -- done: the text colour a step down
 	elseif entry.onQuest then
-		W.Icon(button.check, entry.ready and "turnin_mark" or "voice_progress")
-		button.check:SetDesaturated(false)
-		button.check:SetAlpha(entry.ready and 1 or 0.85)
 		button.title:SetTextColor(r, g, b, 1)   -- (a row laid done before comes back to full)
 	else
-		-- not taken yet: the "!", or what the quest begins from (swords, chest, instance door)
-		local starter = QL.StarterKind(row)
-		if starter and QL.SetStarterIcon(button.check, starter) then
-			button.check:SetDesaturated(not entry.available)
-			button.check:SetAlpha(entry.available and 1 or 0.6)
-		else
-			W.Icon(button.check, entry.available and "quest_mark" or "ql_notyet")
-			button.check:SetDesaturated(false)
-			button.check:SetAlpha(entry.available and 1 or 0.85)
-		end
 		button.title:SetTextColor(r, g, b, 1)
 		if entry.hidden then
 			-- (0.19.5: hidden by hand, listed while Show Hidden Quests is on)
 			button.title:SetText(button.title:GetText() .. "  (hidden)")
-			button.check:SetDesaturated(true)
-			button.check:SetAlpha(0.45)
 			KeyColour(button.title, "text", QL.DONE_ALPHA)
 		end
 	end
-	local where
-	if entry.ready and (row[QL.F_ENDER] or "") ~= "" then
-		-- no coordinates on the row (they ran under the Classic / Forever logo);
-		-- the tooltip has them
-		where = W.Tr("Turn in: %s"):format(row[QL.F_ENDER])
-		if entry.showZone then
-			local endZone = QL.EnderZoneName(row) or QL.ZoneShown(QL.ZoneOf(row))
-			if endZone then
-				where = endZone .. "  -  " .. where
-			end
-		end
-	elseif row[QL.F_GIVER] ~= "" then
-		where = QL.GiverLabel(row)
-		if QL.InstanceStart(row) then
-			where = where .. " - " .. W.Tr("found inside")
-		end
-		if entry.showZone then
-			local giverZone = QL.ZoneShown(QL.ZoneOf(row))
-			if giverZone then
-				where = giverZone .. "  -  " .. where
-			end
-		end
-	else
-		where = entry.showZone and (QL.ZoneShown(row[QL.F_ZONE]) or "") or W.Tr("quest giver unknown")
-	end
+	local where = QL.Panel.Where(entry)
 	-- as a quest log objective line: its small round bullet (QI.RowBullet),
 	-- in the text colour; a step down once done
 	button.where:SetText(QI.RowBullet(button.where) .. where)
@@ -997,40 +1045,53 @@ end, "script")
 -- the game's list lies under the page (faded): its wheel stops on the page
 local Swallow = Perf.Shared("OnMouseWheel on the Quest List's page", function() end, "script")
 
--- the gear's menu: what the quests start from (they apply to the map pins
--- too), and the two hides that stood as check boxes beside the side window's
--- Filter button (user, 2026-09-23)
-local function MenuSetup(_, root)
-	root:CreateTitle(MelloUI.Widgets.Tr("Quests that start from"))
+-- the gear's options (user, 2026-09-23): what the quests start from (they apply to the map pins too), and the two
+-- hides that stood as check boxes beside the side window's Filter button; (2.1.116) as one list, read by the gear's
+-- menu here and by the book's options tray (MelloUI_Book/BookQuestList.lua): { label, start (a start kind's), get(),
+-- set() }, made as asked (a menu or a tray opening)
+function QL.Panel.Options()
+	local Tr, out = MelloUI.Widgets.Tr, {}
 	for _, k in ipairs(QL.START_KINDS) do
-		root:CreateCheckbox(QL.StarterIconMarkup(k.key, 18) .. " " .. MelloUI.Widgets.Tr(k.label),
-			function() return M.db[k.setting] ~= false end,
-			function()
+		out[#out + 1] = { label = QL.StarterIconMarkup(k.key, 18) .. " " .. Tr(k.label), start = true,
+			get = function() return M.db[k.setting] ~= false end,
+			set = function()
 				MelloUI:NotifySettingChanged(M.name, k.setting, M.db[k.setting] == false)
-			end)
+			end }
 	end
-	root:CreateDivider()
-	-- the "Hide Quests More Than N Levels Above Me" setting at +4 (the red
-	-- ones); off puts it back to no limit, any other value reads as off
-	root:CreateCheckbox(MelloUI.Widgets.Tr("Hide quests 5+ levels above me"),
-		function() return tonumber(M.db.levelAbove) == LEVEL_SHORTCUT end,
-		function()
+	-- the "Hide Quests More Than N Levels Above Me" setting at +4 (the red ones); off puts it back to no limit, any
+	-- other value reads as off
+	out[#out + 1] = { label = Tr("Hide quests 5+ levels above me"),
+		get = function() return tonumber(M.db.levelAbove) == LEVEL_SHORTCUT end,
+		set = function()
 			MelloUI:NotifySettingChanged(M.name, "levelAbove", tonumber(M.db.levelAbove) ~= LEVEL_SHORTCUT and LEVEL_SHORTCUT or 0)
-		end)
-	root:CreateCheckbox(MelloUI.Widgets.Tr("Hide completed quests"),
-		function() return M.db.hideCompleted and true or false end,
-		function()
+		end }
+	out[#out + 1] = { label = Tr("Hide completed quests"),
+		get = function() return M.db.hideCompleted and true or false end,
+		set = function()
 			MelloUI:NotifySettingChanged(M.name, "hideCompleted", not M.db.hideCompleted)
-		end)
+		end }
 	-- (0.19.5) the quests hidden by hand, listed dimmed to Alt-click back
-	root:CreateCheckbox(MelloUI.Widgets.Tr("Show hidden quests (%d)"):format(QL.HiddenCount()),
-		function() return M.db.showHidden and true or false end,
-		function()
+	out[#out + 1] = { label = Tr("Show hidden quests (%d)"):format(QL.HiddenCount()),
+		get = function() return M.db.showHidden and true or false end,
+		set = function()
 			MelloUI:NotifySettingChanged(M.name, "showHidden", not M.db.showHidden)
-		end)
+		end }
+	return out
 end
 
--- the group dropdown's list: the module's Show Quests For
+local function MenuSetup(_, root)
+	root:CreateTitle(MelloUI.Widgets.Tr("Quests that start from"))
+	local divided = false
+	for _, o in ipairs(QL.Panel.Options()) do
+		if not o.start and not divided then
+			divided = true
+			root:CreateDivider()
+		end
+		root:CreateCheckbox(o.label, o.get, o.set)
+	end
+end
+
+-- the group dropdown's list: the module's Show Quests For (2.1.116: the book's group plate opens it too)
 local function GroupSetup(_, root)
 	for _, f in ipairs(FILTERS) do
 		root:CreateRadio(MelloUI.Widgets.Tr(f.label), function() return M.db.filter == f.key end, function()
@@ -1038,6 +1099,7 @@ local function GroupSetup(_, root)
 		end)
 	end
 end
+QL.Panel.GroupSetup, QL.Panel.FILTERS = GroupSetup, FILTERS
 
 function QL.Panel:Create(host)
 	if self.frame then
@@ -1542,25 +1604,18 @@ end
 -- row's button set up anew and the kit's rows skinned again, for the same
 -- list, was the bulk of a rebuild's time -- /melloperf, 2026-09-24). A
 -- click, a filter, a setting or showing the panel always lay it out.
-function QL.Panel:Update(quiet)
-	local frame = self.frame
-	if not frame or not QL.byZone then
-		return
-	end
-	-- laid while the page shows (the log shown instead: laid afresh as the
-	-- page shows)
-	if not frame:IsShown() then
-		return
-	end
-	if self:Hint() then
-		return   -- (2.1.52: no Questie, no quests -- the hint in the list's place)
+-- (2.1.116, the book's Quest List too: MelloUI_Book/BookQuestList.lua) what the list shows for the search `term`
+-- (lower case, trimmed; "" for none) and the module's settings: its entries (BuildEntries: the headers and the rows),
+-- its title (the group dropdown's), how many of its quests are done of how many, and the line an empty list shows
+-- (nil when it has entries); nil while the quests are not read yet
+function QL.Panel:Entries(term)
+	if not QL.byZone then
+		return nil
 	end
 	local db, data = M.db, QL.Data()
 	QL.SyncTracked()
 
 	local rows, title, groupOf, showZone
-	local term = frame.search and frame.search:GetText() or ""
-	term = term:lower():gsub("^%s+", ""):gsub("%s+$", "")
 
 	local function ByZoneGroup(row)
 		local zone = QL.ZoneOf(row)
@@ -1655,6 +1710,37 @@ function QL.Panel:Update(quiet)
 	end
 
 	local entries, done, total = BuildEntries(rows, groupOf, showZone)
+	local empty = nil
+	if #entries == 0 then
+		local filtered = false
+		for _, k in ipairs(QL.START_KINDS) do
+			filtered = filtered or db[k.setting] == false
+		end
+		empty = term ~= "" and "Nothing found." or (total == 0 and (filtered and "No quests match the filter."
+			or "No quests known for this zone.") or "All completed.")
+	end
+	return entries, title, done, total, empty
+end
+
+function QL.Panel:Update(quiet)
+	local frame = self.frame
+	if not frame or not QL.byZone then
+		return
+	end
+	-- laid while the page shows (the log shown instead: laid afresh as the
+	-- page shows)
+	if not frame:IsShown() then
+		return
+	end
+	if self:Hint() then
+		return   -- (2.1.52: no Questie, no quests -- the hint in the list's place)
+	end
+	local term = frame.search and frame.search:GetText() or ""
+	term = term:lower():gsub("^%s+", ""):gsub("%s+$", "")
+	local entries, title, done, total, empty = self:Entries(term)
+	if not entries then
+		return
+	end
 	-- besides the entries, a row's look follows the tracked quest (its pin),
 	-- the level (the difficulty colours), the parchment (the ink and the
 	-- stamp) and the quest log's fonts (the Fonts module)
@@ -1678,14 +1764,8 @@ function QL.Panel:Update(quiet)
 	frame.count:SetText(MelloUI.Widgets.Tr("%d of %d done"):format(done, total))   -- (2.1.60: in German too)
 	artLaid = artLaid + 1   -- (each row's art set again as it is laid: NewArt)
 	frame.scrollBox:SetDataProvider(CreateDataProvider(entries), ScrollBoxConstants.RetainScrollPosition)
-	if #entries == 0 then
-		local filtered = false
-		for _, k in ipairs(QL.START_KINDS) do
-			filtered = filtered or db[k.setting] == false
-		end
-		frame.empty:SetText(term ~= "" and MelloUI.Widgets.Tr("Nothing found.") or (total == 0 and (filtered
-			and MelloUI.Widgets.Tr("No quests match the filter.") or MelloUI.Widgets.Tr("No quests known for this zone."))
-			or MelloUI.Widgets.Tr("All completed.")))
+	if empty then
+		frame.empty:SetText(MelloUI.Widgets.Tr(empty))
 		frame.empty:Show()
 	else
 		frame.empty:Hide()

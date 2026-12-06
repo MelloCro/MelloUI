@@ -23,6 +23,9 @@ BookStatistics.lua
 BookSpells.lua
 BookTalents.lua
 BookProfessions.lua
+BookQuestLog.lua
+BookQuestList.lua
+BookDungeonInfo.lua
 BookPad.lua
 Media\BackpackBook.lua
 BookBag.lua

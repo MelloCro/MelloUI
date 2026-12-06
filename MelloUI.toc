@@ -24,6 +24,7 @@ Core\Companions.lua
 Core\Overlaps.lua
 Core\ControllerForever.lua
 Core\QuestObjectives.lua
+Core\QuestLogRead.lua
 Core\QuestSource.lua
 Core\QuestieLook.lua
 Core\RareScannerLook.lua

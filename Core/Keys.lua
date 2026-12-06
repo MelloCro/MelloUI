@@ -9,7 +9,10 @@
 -- level up, nothing of the game's button changed.
 --
 --   local keys = MelloUI.Keys.New({ { "TOGGLEWORLDMAP", "MELLOUI_MAP_TOGGLE" }, ... })
---       pairs: the game's binding action, and the command (a Bindings.xml of the addon's) its keys run instead
+--       pairs: the game's binding action, and the command (a Bindings.xml of the addon's) its keys run instead; a
+--       third field true claims the action: while this holder holds its keys, every other holder leaves that
+--       action's keys to it (2.1.116: the book's Quest Log takes L from MelloUI's map, which has it back as the book
+--       stops standing in)
 --   keys:Take(on)            take the keys (true) or give them back (false)
 --   keys.bound, keys.boundCmd the keys held now, sorted, and each one's command (the tests and the dumps)
 --
@@ -35,13 +38,29 @@ end
 
 local Holder = {}
 Holder.__index = Holder
+local holders = {}   -- every holder made (a claimed action's keys are its claimer's alone)
+
+-- the holder holding its keys now that claims `action` (a pair's third field), or nil
+local function Claimer(action)
+	for _, h in ipairs(holders) do
+		if h.on then
+			for _, pair in ipairs(h.pairs) do
+				if pair[3] and pair[1] == action then
+					return h
+				end
+			end
+		end
+	end
+	return nil
+end
 
 -- the keys to take now, sorted, and each one's command into `cmd`
 function Holder:Now(out, cmd)
 	wipe(out)
 	wipe(cmd)
 	for _, pair in ipairs(self.pairs) do
-		local keys = { GetBindingKey(pair[1]) }
+		local by = Claimer(pair[1])
+		local keys = (by == nil or by == self) and { GetBindingKey(pair[1]) } or {}
 		for _, key in ipairs(keys) do
 			if type(key) == "string" and key ~= "" and not cmd[key] then
 				out[#out + 1] = key
@@ -111,10 +130,26 @@ function Holder:Take(on)
 	end
 	self.applied = false
 	self:Apply()
+	-- (a holder that claims actions: the others laid again, leaving them to it or taking them back)
+	if self.claims then
+		for _, h in ipairs(holders) do
+			if h ~= self and h.frame then
+				h.applied = false
+				h:Apply()
+			end
+		end
+	end
 end
 
 function Keys.New(pairs)
-	return setmetatable({ pairs = pairs, on = false, bound = {}, want = {}, cmd = {}, boundCmd = {} }, Holder)
+	local h = setmetatable({ pairs = pairs, on = false, bound = {}, want = {}, cmd = {}, boundCmd = {} }, Holder)
+	for _, pair in ipairs(pairs) do
+		if pair[3] then
+			h.claims = true
+		end
+	end
+	holders[#holders + 1] = h
+	return h
 end
 
 --------------------------------------------------------------------------------

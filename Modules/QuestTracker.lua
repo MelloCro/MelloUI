@@ -2003,7 +2003,8 @@ end
 -- map opened from MelloUI code runs the Gamepad UI's frame manager in
 -- MelloUI's run and blocks its bindings (the Gamepad UI freeze); the player
 -- opens the map there. (0.25.0) While MelloUI's map is on (MelloUI_Map: the game's map and quest log keys open
--- it), the quest's page in its quest log instead; a quest that hands itself in keeps the game's completion.
+-- it), the quest's page in its quest log instead; a quest that hands itself in keeps the game's completion. (2.1.116)
+-- While the Oldschool book stands in (MelloUI_Book: Book.OpenQuest), a click and "log" open its Quest Log's letter.
 Act.GAMEPAD = "Quest Tracker: in the Gamepad UI, open your map to see this quest's details."
 function Act.Open(id, how)
 	if MelloUI.Safe.GamepadUI() then
@@ -2014,6 +2015,20 @@ function Act.Open(id, how)
 		-- (the Gamepad UI asked again: turned on since the click)
 		if MelloUI.Safe.GamepadUI() then
 			return
+		end
+		-- (2.1.116, the book's Quest Log: MelloUI_Book) while the Oldschool book stands in for the quest log, a
+		-- click and "Open in Quest Log" open the quest's letter in it; "Show on Map" stays the map's, and a quest that
+		-- hands itself in keeps the game's completion
+		local book = rawget(MelloUI, "Book")
+		if type(book) == "table" and type(book.OpenQuest) == "function" and how ~= "map"
+			and not (how == nil and Act.AutoComplete(id)) then
+			local ok, taken = pcall(book.OpenQuest, id)
+			if not ok then
+				geterrorhandler()(taken)
+			end
+			if ok and taken then
+				return
+			end
 		end
 		local map = MelloUI:GetModule("Map")
 		if map and map.isEnabled and map.OpenQuest and not (how == nil and Act.AutoComplete(id)) then

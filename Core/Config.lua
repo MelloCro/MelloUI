@@ -185,7 +185,7 @@ local CHANGELOG = {
 		"Character book: right-click a trinket in it to use it, in a fight too; click a piece to enchant it.",
 		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
 		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
-		"New (Oldschool): the Spellbook, Talents and Professions are books too: General spells left and your line right, your talent trees summed up, each profession's recipes beside a workbench.",
+		"New (Oldschool): the Spellbook, Talents, Professions and Quest Log are books too, each quest a letter from its giver; the Quest List and Dungeon Info have ribbons in the Quest Log.",
 		"New (Oldschool): tooltips match the books: paper with the Parchment background, stone without, in the books' font and ink with room between the lines.",
 		"New (Oldschool): your bags, the map and Dungeon Call match the books, brass rims on every slot, and the minimap is square in a chart frame with the Services buttons on a rail under it.",
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
@@ -1010,7 +1010,7 @@ end
 -- configurator, left you in the world, where Edit Layout and Keybind Mode brought you back) a window opened from the
 -- configurator brings it back on its page as it closes: CONFIG.Away(frame, was) -- `was`, the configurator shown as the
 -- window was asked for. Its hide opens the configurator again when it is not on screen; opening the configurator
--- meanwhile (OpenConfig) lets go. A button option names its window in `opens` (a global name)
+-- meanwhile (OpenConfig) lets go. A button option names its window in `opens` (a global name, or a function giving one)
 CONFIG.awayHooked = setmetatable({}, { __mode = "k" })
 CONFIG.AwayHidden = Shared("OnHide on a window opened from the configurator", function(f)
 	if CONFIG.away ~= f then
@@ -1039,7 +1039,12 @@ local RowButtonClick = Shared("OnClick on the configurator's row buttons", funct
 		opt.onClick(self.melloModule, MelloUI:GetModuleDB(self.melloModule.name))
 	end
 	if opt.opens then
-		CONFIG.Away(rawget(_G, opt.opens), was)
+		-- (a window's global name, or a function that says it: Dungeon Info's, the book's or the map's)
+		local name = opt.opens
+		if type(name) == "function" then
+			name = name()
+		end
+		CONFIG.Away(type(name) == "string" and rawget(_G, name) or nil, was)
 	end
 end, "script")
 

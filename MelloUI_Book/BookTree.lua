@@ -17,7 +17,9 @@
 --                   depth = 1 .. 3, collapsed, bar = { frac, colour, text, hoverText } or nil, pick (a click picks
 --                   it), folds (a click on the row folds it), lit (lit under the pointer though never picked), war
 --                   (the at-war band), inkEnd (where its name ends, picture px from the row's left), inkX
---                   (where it starts, px from its indent: 6 by default; the Professions page's mark before it) }
+--                   (where it starts, px from its indent: 6 by default; the Professions page's mark before it),
+--                   h (2.1.116, the Quest Log: its height in px, 32 by default; a quest with its objective lines under
+--                   its name), bandH (its own line's height: the band, the name, the fold; the row's by default) }
 --     Selected()    -> the game's picked line's index
 --     Pick(d, row)  a row that picks was clicked (the page picks it in the game; row: its button, for a tooltip)
 --     Fold(d)       a fold asked by the row or its button (the page calls the game's expand / collapse, then updates)
@@ -35,7 +37,9 @@
 --                   game's Statistics rows)
 --   }
 --   a row's own: noFold (a plate without its fold button), headX (its name's place on the plate, px from its left)
---   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place;
+--     wheel         (optional) entries a turn of the mouse wheel moves (3 by default; tall entries fewer)
+--   L.Build(holder)  the list and its scroll knob; L.Draw()  the rows from L.data at the kept scroll place (as many
+--   entries as fit the list's height, each as tall as its h);
 --   L.Reset()  back to its top (another category's lines)
 --   L.Enter(row), L.Leave(row)   (a page's own part under the pointer counts as its row); L.hovered
 --   the pad (2.1.116; docs/plans/book-gamepad.md stage 3): the list is MelloUI.Gamepad's G.Rows (L.Step(n), L.More():
@@ -236,6 +240,23 @@ function Tree.New(spec)
 	local box = spec.box or {}
 	local X0, Y0, RW, RN = box.x or LIST_X0, box.y or LIST_Y0, box.w or ROW_W, box.rows or ROWS
 	local GR, fit = box.groove or GROOVE, spec.box ~= nil
+	local BOX_H = RN * ROW_H
+
+	-- (2.1.116) an entry's height, and how far the list scrolls: the first entry from which the rest fit the list
+	local function H(d)
+		return d.h or ROW_H
+	end
+
+	local function Top()
+		local data, y = L.data, 0
+		for i = #data, 1, -1 do
+			y = y + H(data[i])
+			if y > BOX_H then
+				return i
+			end
+		end
+		return 0
+	end
 
 	local function FoldLook(r, down)
 		local d = r.data
@@ -352,13 +373,9 @@ function Tree.New(spec)
 
 	local function MakeRow(i)
 		local r = CreateFrame("Button", nil, list)
-		r:SetSize(U(RW), U(ROW_H))
-		r:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * U(ROW_H))
 		r.war = Tree.Atlas(r, "war", "BACKGROUND", 0)
-		Book.Rect(r.war, 0, -2, RW, ROW_H + 2, r)
 		r.war:SetAlpha(WAR_A)
 		r.band = Book.Piece(r, "band", "BACKGROUND", 1)
-		Book.Rect(r.band, 0, -2, RW, ROW_H + 2, r)
 		r.plate = Tree.Atlas(r, "group", "BACKGROUND", 2)
 		r.plateEnd = Tree.Atlas(r, "group", "BACKGROUND", 2)   -- (its right end, when laid to the list's width)
 		r.plateEnd:Hide()
@@ -417,6 +434,7 @@ function Tree.New(spec)
 		local x = INDENT[d.depth]
 		local header = d.kind == "group" or d.kind == "sub"
 		local over = L.hovered == d
+		local lh = d.bandH or H(d)   -- (its own line: a tall entry's band and name on its first line)
 		r.data = d
 		r:EnableMouse(d.pick or d.folds or d.lit or spec.tips or false)
 		local p = header and PIECE[d.kind]
@@ -438,11 +456,16 @@ function Tree.New(spec)
 			end
 			Book.Rect(r.fold, x + 3, 5, x + 25, 27, r)
 			FoldLook(r, false)
-			Book.Rect(r.head, x + (d.headX or 32), 0, d.bar and BAR_X - 8 or RW - 10, ROW_H, r.content)
+			Book.Rect(r.head, x + (d.headX or 32), 0, d.bar and BAR_X - 8 or RW - 10, lh, r.content)
 			r.head:SetText(d.name)
 		else
-			Book.Rect(r.ink, x + (d.inkX or 6), 0, d.inkEnd or (BAR_X - 8), ROW_H, r.content)
+			Book.Rect(r.ink, x + (d.inkX or 6), 0, d.inkEnd or (BAR_X - 8), lh, r.content)
 			r.ink:SetText(d.name)
+		end
+		if r.lh ~= lh then   -- (the band's and the at-war band's height: laid when it changes)
+			r.lh = lh
+			Book.Rect(r.war, 0, -2, RW, lh + 2, r)
+			Book.Rect(r.band, 0, -2, RW, lh + 2, r)
 		end
 		-- (the game's highlight: an at-war row always lit in its red, brighter under the pointer and brightest picked;
 		-- another row picked or under the pointer on the book's gold band)
@@ -468,18 +491,35 @@ function Tree.New(spec)
 			return
 		end
 		local data = L.data
-		local top = max(0, #data - RN)
+		local top = Top()
 		offset = max(0, min(offset, top))
 		local sel = spec.Selected()
-		for i = 1, RN do
-			local r = rows[i] or MakeRow(i)
-			local d = data[offset + i]
-			if d then
-				DrawRow(r, d, sel)
-			else
-				r.data = nil
+		-- (as many entries as fit the list's height, each laid where the one before it ends; at least one)
+		local y, n = 0, 0
+		while true do
+			local d = data[offset + n + 1]
+			if not d then
+				break
 			end
-			r:SetShown(d ~= nil)
+			local h = H(d)
+			if n > 0 and y + h > BOX_H then
+				break
+			end
+			n = n + 1
+			local r = rows[n] or MakeRow(n)
+			if r.y ~= y or r.h ~= h then
+				r.y, r.h = y, h
+				r:ClearAllPoints()
+				r:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -U(y))
+				r:SetSize(U(RW), U(h))
+			end
+			DrawRow(r, d, sel)
+			r:Show()
+			y = y + h
+		end
+		for i = n + 1, #rows do
+			rows[i].data = nil
+			rows[i]:Hide()
 		end
 		knob:SetMinMaxValues(0, top)
 		knob:SetValue(offset)
@@ -490,7 +530,7 @@ function Tree.New(spec)
 	end
 
 	local function OnWheel(_, delta)
-		offset = offset - delta * 3
+		offset = offset - delta * (spec.wheel or 3)
 		L.Draw()
 	end
 
@@ -498,10 +538,35 @@ function Tree.New(spec)
 		offset = 0
 	end
 
+	-- (2.1.116, the Quest Log: a quest opened from the Quest Tracker) entry i brought into view: the list scrolled so
+	-- that it shows, as little as it takes
+	function L.ShowEntry(i)
+		local data = L.data
+		if not data[i] then
+			return
+		end
+		if i <= offset then
+			offset = i - 1
+		else
+			local y, first = 0, i
+			for k = i, offset + 1, -1 do
+				y = y + H(data[k])
+				if y > BOX_H then
+					break
+				end
+				first = k
+			end
+			if first > offset + 1 then
+				offset = first - 1
+			end
+		end
+		offset = max(0, min(offset, Top()))
+	end
+
 	-- (2.1.116; the pad, docs/plans/book-gamepad.md stage 3) the list moved `n` entries (MelloUI.Gamepad's G.Rows: the
 	-- D-pad past its first or last row, the right stick) -> true when it moved; More: it holds more than shows
 	function L.Step(n)
-		local to = max(0, min(max(0, #L.data - RN), offset + n))
+		local to = max(0, min(Top(), offset + n))
 		if to == offset then
 			return false
 		end
@@ -511,7 +576,7 @@ function Tree.New(spec)
 	end
 
 	function L.More()
-		return #L.data > RN
+		return Top() > 0
 	end
 
 	-- the pad's first stop on the page (the game's SelectScrollBoxCurrentOrTop): the picked row if it shows, else the
@@ -519,7 +584,7 @@ function Tree.New(spec)
 	function L.PadFirst()
 		local sel = spec.Selected()
 		local top
-		for i = 1, RN do
+		for i = 1, #rows do
 			local r = rows[i]
 			local d = r and r:IsShown() and r:IsMouseEnabled() and r.data
 			if d then
@@ -535,7 +600,7 @@ function Tree.New(spec)
 	-- the pad's buttons on control `c` (BookPad: page.PadKeys) when it is one of this list's rows: A's words false on a
 	-- row that neither picks nor folds (the Statistics page's lines: their cut names' tooltips on the focus alone)
 	function L.PadKeys(c)
-		for i = 1, RN do
+		for i = 1, #rows do
 			local r = rows[i]
 			if r == c then
 				local d = r.data

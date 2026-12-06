@@ -57,8 +57,9 @@ local M = MelloUI:RegisterModule("DungeonInfo", {
 	},
 	options = {
 		{ type = "button", name = "Open Dungeon Info", text = "Open",
-		  desc = "Opens Dungeon Info beside the map. /dungeoninfo opens it too.",
-		  opens = "MelloUIMapFrame",   -- (closed again: back in the configurator, Core/Config.lua's CONFIG.Away)
+		  desc = "Opens Dungeon Info (in the book while the book is on, else beside the map). /dungeoninfo opens it too.",
+		  -- (closed again: back in the configurator, Core/Config.lua's CONFIG.Away; the book's window while it stands in)
+		  opens = function() return J.Window() end,
 		  onClick = function() J.Open() end },
 		{ type = "toggle", key = "doorRow", name = "At A Dungeon's Door",
 		  desc = "At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests." },
@@ -677,7 +678,20 @@ end
 -- Opening it: the map, its column on Dungeon Info's page
 --------------------------------------------------------------------------------
 
+-- (2.1.116; the user, 2026-12-06: "also make a ribbon for dungeon info and migrate it", their pick A) the book's Dungeon
+-- Info while the book stands in (MelloUI_Book/BookDungeonInfo.lua: the Quest Log window's third ribbon), else the map's
+-- column; every door goes through here (the map's entrances, HandyNotes' doors, the row at a door, the key, /dinfo,
+-- the configurator's button)
+local function Book()
+	local B = rawget(MelloUI, "Book")
+	return (type(B) == "table" and B.OpenDungeon and B.standing) and B or nil
+end
+
 function J.Open(key, encounterID)
+	local B = Book()
+	if B and B.OpenDungeon(key and J.Get(key) or nil, encounterID) then
+		return true
+	end
 	local map = MelloUI:GetModule("Map")
 	if not (map and map.isEnabled and map.OpenDungeonInfo) then
 		MelloUI:Print(W.Tr(TEXT.mapOff))
@@ -692,12 +706,32 @@ function J.Open(key, encounterID)
 end
 
 function J.Toggle()
+	local B = Book()
+	if B and B.DungeonShown and B.DungeonShown() then
+		B.Hide()
+		return
+	end
 	local map = MelloUI:GetModule("Map")
 	if map and map.isEnabled and map.DungeonInfoShown and map:DungeonInfoShown() then
 		map:Toggle(false)
 		return
 	end
 	J.Open()
+end
+
+-- the quest trip's page (DungeonInfoTrip.lua): the book's while its Dungeon Info shows, else the map column's
+function J.ShowTrip(inst)
+	local B = Book()
+	if B and B.DungeonShown and B.DungeonShown() and B.DungeonTrip and B.DungeonTrip(inst) then
+		return true
+	end
+	local P = J.Panel
+	return P and P.ShowTrip and P.ShowTrip(inst) or false
+end
+
+-- the window the configurator's Open button steps away to: the book while it stands in, else the map
+function J.Window()
+	return Book() and "MelloUIBookFrame" or "MelloUIMapFrame"
 end
 
 SLASH_MELLODUNGEONINFO1 = "/dungeoninfo"

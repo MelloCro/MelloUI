@@ -65,7 +65,7 @@ local _, ns = ...
 local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
 local Perf = MelloUI.Perf:Scope("MelloUI_Map (QuestLog)")
 local Safe = MelloUI.Safe
-local Plain, Finite, Text, Secret = Safe.Value, Safe.Finite, Safe.Text, Safe.IsSecret
+local Plain, Finite, Secret = Safe.Value, Safe.Finite, Safe.IsSecret
 local W, Anim = MelloUI.Widgets, MelloUI.Anim
 local floor, max, min, ceil = math.floor, math.max, math.min, math.ceil
 local pcall, type, ipairs, wipe = pcall, type, ipairs, wipe
@@ -250,48 +250,12 @@ end
 -- quest left out); the entries' tables reused
 --------------------------------------------------------------------------------
 
-local function Entry()
-	S.n = S.n + 1
-	local e = S.entries[S.n]
-	if not e then
-		e = {}
-		S.entries[S.n] = e
-	end
-	return e
-end
-
+-- (2.1.116) the log as MelloUI's one reader reads it (Core/QuestLogRead.lua: the book's Quest Log reads it so too)
 local function Read()
 	S.n, S.quests = 0, 0
-	local Q = C_QuestLog
-	if not (Q and Q.GetNumQuestLogEntries and Q.GetInfo) then
-		return
-	end
-	local count = Finite(Ask(Q.GetNumQuestLogEntries)) or 0
-	local head
-	for i = 1, count do
-		local info = Ask(Q.GetInfo, i)
-		if type(info) == "table" and not Plain(info.isHidden) then
-			if Plain(info.isHeader) then
-				head = Entry()
-				head.header, head.title, head.count, head.id = true, Text(info.title) or "", 0, nil
-			else
-				local id = Finite(info.questID)
-				if id and id > 0 then
-					local e = Entry()
-					e.header, e.id, e.index = false, id, i
-					e.title, e.level = Text(info.title) or "", Finite(info.level)
-					-- (2.1.107: its kind as the game's own log writes it after the title -- "(Dungeon)" --, nil a plain one)
-					local QI = MelloUI.QuestInk
-					e.tag = QI and QI.Tag and QI.Tag(id, true) or nil
-					e.zone = head and head.title or ""
-					e.complete = Ask(Q.IsComplete, id) == true
-					S.quests = S.quests + 1
-					if head then
-						head.count = head.count + 1
-					end
-				end
-			end
-		end
+	local QR = MelloUI.QuestLogRead
+	if QR then
+		S.n, S.quests = QR.Read(S.entries)
 	end
 end
 
@@ -305,30 +269,13 @@ local function EntryOf(id)
 	return nil
 end
 
--- a quest's log text: its story and its objectives' summary (the game's own words)
+-- a quest's log text: its story and its objectives' summary (the game's own words); who takes it back, and where
 local function LogText(index)
-	local fn = rawget(_G, "GetQuestLogQuestText")
-	if type(fn) ~= "function" or not index then
-		return nil, nil
-	end
-	local ok, story, summary = pcall(fn, index)
-	if not ok then
-		return nil, nil
-	end
-	return Text(story), Text(summary)
+	return MelloUI.QuestLogRead.Text(index)
 end
 
--- who takes it back, and where (the Quest List's data, when it is loaded)
 local function TurnIn(id)
-	local fn = rawget(MelloUI, "QuestTurnIn")
-	if type(fn) ~= "function" then
-		return nil
-	end
-	local ok, name, _, cont, wx, wy, zone = pcall(fn, MelloUI, id)
-	if not ok then
-		return nil
-	end
-	return Text(name), Finite(cont), Finite(wx), Finite(wy), Text(zone)
+	return MelloUI.QuestLogRead.TurnIn(id)
 end
 
 -- a quest's line under its title: what is still to do, or where it goes back
@@ -742,20 +689,7 @@ end, "script")
 -- game's own quest log has it: the quest's item link (its quest named, as the tooltip's), checked against the reward's
 -- own name (a client that read the game's selected quest instead links nothing wrong); else the item's own link
 local function RewardLink(b)
-	local name = Text(b.name:GetText())
-	local link = Text((Ask(rawget(_G, "GetQuestLogItemLink"), b.kind, b.index, S.selected)))
-	if link and name and link:find("[" .. name .. "]", 1, true) then
-		return link
-	end
-	local item = rawget(_G, "C_Item")
-	if b.itemID and type(item) == "table" then
-		local ok, _, own = pcall(item.GetItemInfo, b.itemID)
-		own = ok and Text(own) or nil
-		if own then
-			return own
-		end
-	end
-	return nil
+	return MelloUI.QuestLogRead.RewardLink(b.kind, b.index, S.selected, b.name:GetText(), b.itemID)
 end
 
 -- shift: the link into the chat; ctrl: the dressing room (the game's HandleModifiedItemClick, its own reward buttons')
@@ -798,36 +732,27 @@ local function Reward(i)
 	return b
 end
 
--- the rewards of one kind ("reward": every one; "choice": one of them) from row `n` on, at `y`; returns n, y
-local function Rewards(id, kind, n, y)
-	local count = Finite(Ask(kind == "choice" and rawget(_G, "GetNumQuestLogChoices") or rawget(_G, "GetNumQuestLogRewards"), id)) or 0
-	local info = kind == "choice" and rawget(_G, "GetQuestLogChoiceInfo") or rawget(_G, "GetQuestLogRewardInfo")
-	if count <= 0 or type(info) ~= "function" then
-		return n, y
-	end
-	if kind == "choice" and count > 1 then
+-- the rewards of one kind (`list`: the reader's "reward", every one, or "choice", one of them) from row `n` on, at
+-- `y`; returns n, y
+local function Rewards(list, kind, n, y)
+	if kind == "choice" and #list > 1 then
 		S.choose:ClearAllPoints()
 		S.choose:SetPoint("TOPLEFT", S.page, "TOPLEFT", 0, -y)
 		S.choose:Show()
 		y = y + (Finite(S.choose:GetStringHeight()) or 12) + 6
 	end
-	for i = 1, count do
-		local ok, name, texture, amount, _, _, itemID = pcall(info, i, id)
-		name = ok and Text(name) or nil
-		if name then
-			n = n + 1
-			local b = Reward(n)
-			b.kind, b.index, b.itemID = kind, i, Finite(itemID)
-			b.icon:SetTexture(Plain(texture) or 134400)
-			amount = Finite(amount)
-			b.count:SetText(amount and amount > 1 and amount or "")
-			b.name:SetText(name)
-			b:ClearAllPoints()
-			b:SetPoint("TOPLEFT", S.page, "TOPLEFT", 0, -y)
-			b:SetWidth(S.pageW)
-			b:Show()
-			y = y + T.REWARD + 4
-		end
+	for _, r in ipairs(list) do
+		n = n + 1
+		local b = Reward(n)
+		b.kind, b.index, b.itemID = r.kind, r.index, r.itemID
+		b.icon:SetTexture(r.icon or 134400)
+		b.count:SetText(r.count > 1 and r.count or "")
+		b.name:SetText(r.name)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", S.page, "TOPLEFT", 0, -y)
+		b:SetWidth(S.pageW)
+		b:Show()
+		y = y + T.REWARD + 4
 	end
 	return n, y
 end
@@ -985,18 +910,18 @@ local function FillPage(id)
 	S.choose:Hide()
 	local top = y
 	y = Heading(P.rewardHead, y)
+	local QR = MelloUI.QuestLogRead
+	local R = QR.Rewards(id, S.rewardRead)
+	S.rewardRead = R
 	local r = 0
-	r, y = Rewards(id, "reward", r, y)
-	r, y = Rewards(id, "choice", r, y)
+	r, y = Rewards(R.reward, "reward", r, y)
+	r, y = Rewards(R.choice, "choice", r, y)
 	for i = r + 1, #S.rewards do
 		S.rewards[i]:Hide()
 	end
-	local money = Finite(Ask(rawget(_G, "GetQuestLogRewardMoney"), id)) or 0
-	local xp = Finite(Ask(rawget(_G, "GetQuestLogRewardXP"), id)) or 0
+	local xp = R.xp
 	local parts = wipe(S.moneyParts)
-	-- (the coins as the client writes them: C_CurrencyInfo's, else the old global)
-	local coins = money > 0 and Text(Ask(C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString
-		or rawget(_G, "GetCoinTextureString"), money))
+	local coins = QR.Coins(R.money)
 	if coins then
 		parts[#parts + 1] = coins
 	end

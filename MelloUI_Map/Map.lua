@@ -1712,6 +1712,27 @@ function M:ShowWorld(wcont, wx, wy, box)
 	return true
 end
 
+-- (2.1.116, the book's Quest List: its notice's Show) the map shown and glided to a point of a map (where a quest
+-- begins: the pin the Quest List set there); false while the map is off or the point is not on it
+function M:ShowPoint(mapID, x, y)
+	mapID, x, y = Finite(mapID), Finite(x), Finite(y)
+	if not (self.isEnabled and mapID and x and y) then
+		return false
+	end
+	self:Toggle(true)
+	local c = win.canvas
+	local wx, wy
+	if c then
+		wx, wy = c:ToWorld(mapID, x, y)
+	end
+	if not wx then
+		return false
+	end
+	Dungeon.Hide()   -- (a place on the world, not in a dungeon's plan)
+	c:Glide(wx, wy, max(c.z or 1, T.PIN_ZOOM))
+	return true
+end
+
 -- a quest's page in the map's quest log (the Quest Tracker's click: the game's map and quest log are this map
 -- while it is on). Two answers: this map shown (false: off, or no quest ID -- nothing opened), and the quest's page
 -- out (false: not in the log as this map lists it -- the quest log's list stands beside the map instead).
@@ -1736,6 +1757,16 @@ function M:OpenQuest(questID)
 	Log.Mode("log", opening)   -- (no page for it: the quest log's list, as its key shows it)
 	Log.SetOut(true, opening)
 	return true, false
+end
+
+-- (2.1.116, the book's Quest Log: its Show) the map with the quest's page out, glided to where the quest is done (its
+-- open objectives, its turn-in once it is ready: Log.ShowQuest); false while the map is off or the quest has no place
+function M:ShowQuest(questID)
+	questID = Finite(questID)
+	if not self:OpenQuest(questID) then
+		return false
+	end
+	return Log.ShowQuest(questID) and true or false
 end
 
 --------------------------------------------------------------------------------

@@ -243,13 +243,15 @@ local function AllTaken(cur)
 	return true
 end
 
--- the page laid again while it shows
+-- the page laid again while it shows (the map column's; the book's Dungeon Info lays its own on the bus's
+-- "dungeonInfo:trip")
 local function Refresh()
 	local P = J.Panel
 	local S = P and P.S
 	if S and S.built and S.shown and S.pager:Current() == S.tripPage then
 		Trip.LayPage()
 	end
+	MelloUI:Fire("dungeonInfo:trip")
 end
 
 --------------------------------------------------------------------------------
@@ -504,7 +506,7 @@ function Trip.Start(inst)
 	local cur = Trip.cur
 	local R = Route()
 	if cur and cur.inst == inst and (cur.status == "pricing" or cur.status == "on") and R and R:TripState() == cur.rt then
-		J.Panel.ShowTrip(inst)   -- (on its way already: its page)
+		J.ShowTrip(inst)   -- (on its way already: its page)
 		return
 	end
 	if not R then
@@ -521,9 +523,7 @@ function Trip.Start(inst)
 	end
 	cur = { inst = inst, quests = quests, door = door, stops = {}, secs = {}, status = "pricing" }
 	Trip.cur = cur
-	if J.Panel and J.Panel.ShowTrip then
-		J.Panel.ShowTrip(inst)
-	end
+	J.ShowTrip(inst)
 	R:WhenReady(function()
 		Price(cur)
 	end)
@@ -604,18 +604,93 @@ end
 
 local G = { rows = {} }
 
-local ButtonClick = Perf.Shared("OnClick on Dungeon Info's trip buttons", function(self)
-	local R = Route()
-	local cur = Trip.cur
-	if not (R and cur and cur.status == "on" and R:TripState() == cur.rt) then
-		return
+-- the trip being led now (Route's), else nil
+local function Led()
+	local R, cur = Route(), Trip.cur
+	local rt = cur and cur.status == "on" and R and R:TripState()
+	return (rt and rt == cur.rt) and rt or nil, R
+end
+
+-- Skip This Stop (next = true) or End The Trip, while it is led; false when it is not (the book's Dungeon Info's too:
+-- quiet, its own button sounds the click)
+function Trip.Act(next, quiet)
+	local rt, R = Led()
+	if not rt then
+		return false
 	end
-	MelloUI:PlayUISound("click")
-	if self == G.skip then
+	if not quiet then
+		MelloUI:PlayUISound("click")
+	end
+	if next then
 		R:TripNext()
 	else
 		R:TripEnd()
 	end
+	return true
+end
+
+-- a stop shown on the map (the map glides there; it opens it from the book)
+function Trip.ShowStop(s)
+	local map = MelloUI:GetModule("Map")
+	if s and map and map.ShowWorld then
+		MelloUI:PlayUISound("click")
+		return map:ShowWorld(s.wcont, s.wx, s.wy)
+	end
+	return false
+end
+
+-- what its page says: its sub line, whether it is led (the buttons), its stops (each: n, passed, now, door, title,
+-- line, time, stop); reused tables (the map column's page and the book's)
+local view = { stops = {} }
+function Trip.View()
+	local cur = Trip.cur
+	if not cur then
+		return nil
+	end
+	local rt = Led()
+	local at = rt and rt.at or (cur.status == "done" and #cur.stops + 1 or 1)
+	local sub
+	if cur.status == "pricing" then
+		sub = W.Tr(TT.pricing)
+	elseif cur.status == "done" then
+		sub = W.Tr(TT.done)
+	elseif cur.status == "ended" then
+		sub = W.Tr(TT.ended)
+	elseif rt and rt.arrived then
+		sub = W.Tr(TT.arrived)
+	else
+		local secs, quests, door = 0, 0, false
+		for i = at, #cur.stops do
+			secs = secs + (cur.secs[i] or 0)
+			if cur.stops[i].door then
+				door = true
+			else
+				quests = quests + 1
+			end
+		end
+		sub = W.Tr(door and TT.stopsDoor or TT.stops):format(quests, Took(secs))
+	end
+	view.inst, view.sub, view.led = cur.inst, sub, rt ~= nil
+	local list = cur.status == "pricing" and cur.quests or cur.stops
+	local out = view.stops
+	for i, s in ipairs(list) do
+		local e = out[i] or {}
+		out[i] = e
+		e.stop, e.n, e.door = s, i, s.door == true
+		e.passed = cur.status ~= "pricing" and i < at
+		e.now = rt ~= nil and i == at
+		e.title = s.door and (W.Tr("Door: %s"):format(s.label)) or s.label
+		e.line = s.door and W.Tr(TT.doorLine) or table.concat(s.titles, ", ")
+		e.time = cur.status ~= "pricing" and not e.passed and cur.secs[i] and ("+" .. Took(cur.secs[i])) or ""
+	end
+	for i = #list + 1, #out do
+		out[i] = nil
+	end
+	return view
+end
+
+local ButtonClick = Perf.Shared("OnClick on Dungeon Info's trip buttons", function(self)
+	Trip.Act(self == G.skip)
 end, "script")
 
 local ButtonEnter = Perf.Shared("OnEnter on Dungeon Info's trip buttons", function(self)
@@ -623,12 +698,7 @@ local ButtonEnter = Perf.Shared("OnEnter on Dungeon Info's trip buttons", functi
 end, "script")
 
 local RowClick = Perf.Shared("OnClick on Dungeon Info's trip stops", function(self)
-	local s = self.stop
-	local map = MelloUI:GetModule("Map")
-	if s and map and map.ShowWorld then
-		MelloUI:PlayUISound("click")
-		map:ShowWorld(s.wcont, s.wx, s.wy)
-	end
+	Trip.ShowStop(self.stop)
 end, "script")
 
 local RowEnter = Perf.Shared("OnEnter on Dungeon Info's trip stops", function(self)
@@ -715,37 +785,11 @@ function Trip.LayPage()
 	local y = T.FOLD + 10
 	G.title:ClearAllPoints()
 	G.title:SetPoint("TOPLEFT", page, "TOPLEFT", 2, -y)
-	local R = Route()
-	local rt = cur.status == "on" and R and R:TripState()
-	if cur.status == "on" and rt ~= cur.rt then
-		rt = nil
-	end
-	local at = rt and rt.at or (cur.status == "done" and #cur.stops + 1 or 1)
-	local sub
-	if cur.status == "pricing" then
-		sub = W.Tr(TT.pricing)
-	elseif cur.status == "done" then
-		sub = W.Tr(TT.done)
-	elseif cur.status == "ended" then
-		sub = W.Tr(TT.ended)
-	elseif rt and rt.arrived then
-		sub = W.Tr(TT.arrived)
-	else
-		local secs, quests, door = 0, 0, false
-		for i = at, #cur.stops do
-			secs = secs + (cur.secs[i] or 0)
-			if cur.stops[i].door then
-				door = true
-			else
-				quests = quests + 1
-			end
-		end
-		sub = W.Tr(door and TT.stopsDoor or TT.stops):format(quests, Took(secs))
-	end
-	G.sub:SetText(sub)
+	local v = Trip.View()
+	G.sub:SetText(v.sub)
 	y = y + (Num(G.title:GetStringHeight()) or 16) + 4 + (Num(G.sub:GetStringHeight()) or 12) + 12
 	-- the buttons, while it is on
-	local on = rt ~= nil
+	local on = v.led
 	G.row:SetShown(on)
 	G.skip.label:SetShown(on)
 	G.stop.label:SetShown(on)
@@ -761,26 +805,25 @@ function Trip.LayPage()
 		y = y + T.BUTTON_ROW + 6
 	end
 	-- the stops
-	local list = cur.status == "pricing" and cur.quests or cur.stops
+	local list = v.stops
 	y = K.PutHeading(page, 1, y, width, W.Tr(TT.stopsHead), #list > 0 and #list or nil)
-	for i, s in ipairs(list) do
+	for i, e in ipairs(list) do
 		local r = Row(page, i)
-		r.stop = s
-		local passed = cur.status ~= "pricing" and i < at
-		local now = rt ~= nil and i == at
+		r.stop = e.stop
+		local passed, door = e.passed, e.door
 		r.num:SetText(i)
-		r.num:SetShown(not passed and not s.door)
+		r.num:SetShown(not passed and not door)
 		if passed then
 			W.Icon(r.icon, "ql_completed")
-		elseif s.door then
+		elseif door then
 			r.icon:SetTexture(EMBLEM .. cur.inst.emblem)
 			r.icon:SetTexCoord(0, 1, 0, 1)
 		end
-		r.icon:SetShown(passed or s.door == true)
-		r.title:SetText(s.door and (W.Tr("Door: %s"):format(s.label)) or s.label)
-		W.Paint(r.title, now and "selectedTrim" or "text", "text")
-		r.line:SetText(s.door and W.Tr(TT.doorLine) or table.concat(s.titles, ", "))
-		r.time:SetText(cur.status ~= "pricing" and not passed and cur.secs[i] and ("+" .. Took(cur.secs[i])) or "")
+		r.icon:SetShown(passed or door)
+		r.title:SetText(e.title)
+		W.Paint(r.title, e.now and "selectedTrim" or "text", "text")
+		r.line:SetText(e.line)
+		r.time:SetText(e.time)
 		r:SetAlpha(passed and 0.55 or 1)
 		r:ClearAllPoints()
 		r:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)

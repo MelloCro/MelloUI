@@ -17,7 +17,7 @@
 --     by faction. No rank data: the game's line on the right page, the left page not filled (the game's).
 --   No tooltips, no sound, no clicks (the game's tab has none). Everything from the PvP rank faction (2800); a number
 --     read secret counts as no data.
---   Its life: built on its first show; heard only while it shows; the timer's ticker only while it shows.
+--   Its life: built on its first show; heard only while it shows; the timer on the book's clock only while it shows.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -560,8 +560,8 @@ function Page.Refresh(what)
 	end
 end
 
--- (the game's ticker, every second while the tab shows: the season's end, and the whole page when the season turns)
-local ticker
+-- (the game's ticker, every second while the tab shows: the season's end, and the whole page when the season turns; on
+-- the book's one clock, Book.Clock)
 local function Tick()
 	Timer()
 	if Page.season ~= Season() then
@@ -572,14 +572,9 @@ Page.Tick = Tick   -- (the tests)
 
 function Page.OnShow()
 	Page.Refresh("all")
-	if not ticker and C_Timer and C_Timer.NewTicker then
-		ticker = C_Timer.NewTicker(1, Tick)
-	end
+	Book.Clock("pvp", Tick)
 end
 
 function Page.OnHide()
-	if ticker then
-		ticker:Cancel()
-		ticker = nil
-	end
+	Book.Clock("pvp", nil)
 end
