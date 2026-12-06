@@ -1288,6 +1288,18 @@ SlashCmdList.MELLOCHDUMP = function(msg)
 		MelloUI:ShowLog("chdump shade")
 		return
 	end
+	-- (2.1.116) /chdump bubbles: the chat bubbles, dressed or the game's (ChatBubblePanel's report)
+	if msg:find("^bubble") then
+		MelloUI:ClearLog()
+		local cb = MelloUI:GetModule("ChatBubblePanel")
+		if cb and cb.Dump then
+			cb.Dump()
+		else
+			MelloUI:Print("The Chat Bubble Kit is not loaded.")
+		end
+		MelloUI:ShowLog("chdump bubbles")
+		return
+	end
 	local n = tonumber(msg:match("^(%d+)")) or 1
 	local what = msg:match("%a+")
 	MelloUI:ClearLog()

@@ -178,6 +178,70 @@ function QI.InkOf(r, g, b, sheet)
 	return Srgb(R * k), Srgb(G * k), Srgb(B * k)
 end
 
+-- (2.1.116, the book's chat bubbles: concept D's name line, the class colour
+-- standing on the paper as it is drawn) a NAME's ink: its own hue, kept vivid
+-- (saturation at least NAME_SAT), at linear luminance NAME_TARGET: about
+-- 4 : 1 on the book's page, enough for a large, heavy face, where InkOf's
+-- deeper text ink turns a class colour to a dull shade. A colourless one (a
+-- priest's white) is the title ink.
+local NAME_TARGET, NAME_SAT = 0.09, 0.75
+
+local function HueRGB(p, q, t)
+	if t < 0 then
+		t = t + 1
+	elseif t > 1 then
+		t = t - 1
+	end
+	if t < 1 / 6 then
+		return p + (q - p) * 6 * t
+	elseif t < 1 / 2 then
+		return q
+	elseif t < 2 / 3 then
+		return p + (q - p) * (2 / 3 - t) * 6
+	end
+	return p
+end
+
+local function FromHSL(h, s, l)
+	local q = l < 0.5 and l * (1 + s) or l + s - l * s
+	local p = 2 * l - q
+	return HueRGB(p, q, h + 1 / 3), HueRGB(p, q, h), HueRGB(p, q, h - 1 / 3)
+end
+
+function QI.NameInkOf(r, g, b)
+	r, g, b = r or 1, g or 1, b or 1
+	local mx, mn = math.max(r, g, b), math.min(r, g, b)
+	if mx <= 0 or (mx - mn) / mx < 0.25 then
+		local c = QI.INK.title
+		return c[1], c[2], c[3]
+	end
+	-- its hue and saturation (HSL)
+	local l = (mx + mn) / 2
+	local d = mx - mn
+	local s = l > 0.5 and d / (2 - mx - mn) or d / (mx + mn)
+	local h
+	if mx == r then
+		h = ((g - b) / d) % 6
+	elseif mx == g then
+		h = (b - r) / d + 2
+	else
+		h = (r - g) / d + 4
+	end
+	h, s = h / 6, math.max(s, NAME_SAT)
+	-- the lightness that gives the luminance (it grows with the lightness)
+	local lo, hi = 0, 1
+	for _ = 1, 20 do
+		local mid = (lo + hi) / 2
+		local R, G, B = FromHSL(h, s, mid)
+		if 0.2126 * Lin(R) + 0.7152 * Lin(G) + 0.0722 * Lin(B) > NAME_TARGET then
+			hi = mid
+		else
+			lo = mid
+		end
+	end
+	return FromHSL(h, s, lo)
+end
+
 -- The |cAARRGGBB codes in a text inked alike (a chat line's names, links,
 -- channel colours)
 local function Code(r, g, b, a, sheet)

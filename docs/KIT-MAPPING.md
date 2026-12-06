@@ -673,6 +673,27 @@ lines (the tooltip data's `lineIndex`) centred under the name, a player's guild,
 into three, the class emblem on C's gem (`gemBox`) or beside B's name, the unit frame's frame-settings hint left out,
 other addons' and quest lines left-aligned under the rule. Any of its lines read secret: the game's lines as they come.
 
+## The chat bubbles (MelloUI_Oldschool/Modules/ChatBubblePanel.lua; MelloUI's own bubbles, 2.1.116)
+
+Every chat bubble the game hands to addons (`C_ChatBubbles.GetAllChatBubbles(false)`), by the user's pick (2026-12-06,
+docs/plans/chat-bubbles.md): concept **D with the name line**: a thin gold edge with rivets, the books' crimson ribbon
+hanging under it in place of a tail, paper (`b`) with Parchment: Chat Bubbles, dark stone (`c`) without; the speaker's
+name on its own top line in the class colour (QuestInk's `NameInkOf` on the paper), a gold rule under it, the text
+centred below in the tooltip's Alegreya. **Not a reskin:** a frame of MelloUI's made the bubble's child (it shows, hides
+and follows the head with the game's bubble), scaled to the UI's units, centred on the game's box (the game's `Tail` is
+a hook standing left of its middle), its ribbon's tip where the box meets the tail (the tail's top: the whole bubble
+above the head; the box as tall as the text draws, `GetStringHeight`).
+The speaker comes from the chat line that made the bubble (its sender and GUID), matched by the text; a line never heard
+has no name line. ChatGPT's piece sheet of concept D, cut by `Tools/make_book_bubble.py` into `Media/Bubble/` (corners
+whole, each edge and the fill one repeat, wrapped by the client with `SetTexture(file, "REPEAT", ...)`), its numbers in
+`Media/BubbleBook.lua`. No event names a bubble: looked at a frame after each chat line that makes one, and once more a
+little later.
+
+| game part (ChatBubbleTemplate) | while ours shows | ours |
+|---|---|---|
+| the template frame (`NineSlice` "ChatBubble", `String`, `Tail`) | its alpha 0 (alpha 1 when ours goes) | fill (BACKGROUND -7), edges and corners (BORDER 0 / 1), ribbon (BACKGROUND -8), rule (ARTWORK), name and text (OVERLAY) |
+| a forbidden bubble (dungeons and raids, as far as known), a secret text | -- | none: the game's own bubble shows |
+
 ## The whole UI's shade (Modules/KitShade.lua, 0.14.0)
 
 Not a replacement: an agreed addition for every element (user, 2026-09-26: "on by default, strength 70% (slider

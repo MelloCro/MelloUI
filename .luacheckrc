@@ -120,6 +120,8 @@ read_globals = {
 	"CHAT_FRAMES", "CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA", "CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA",
 	"FCFDock_GetSelectedWindow", "FCF_OpenTemporaryWindow", "FCFTab_UpdateColors", "UnitEffectiveLevel", "UnitQuestTrivialLevelRange", "GENERAL_CHAT_DOCK", "ChatTypeInfo",
 	"Ambiguate", "C_BattleNet", "C_ChatInfo", "SetItemRef", "YOU",
+	-- the game's chat bubbles, dressed by MelloUI_Oldschool's ChatBubblePanel (2.1.116)
+	"C_ChatBubbles",
 	-- a community channel line's author (the chat's class gems on parchment, 0.14.0)
 	"C_Club",
 	"C_ClassColor", "C_FriendList", "GetGuildRosterInfo", "GetNumGuildMembers", "GetPlayerInfoByGUID",

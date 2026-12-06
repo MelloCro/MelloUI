@@ -512,6 +512,7 @@ L.words = {
 	backdrops = { "ActionBars", "actionbars:element" },
 	minimappanel = { "Minimap", "minimap:element" },
 	minimapkit = { "Oldschool", "Painted Skins" },   -- (onelook D7: the painted minimap; one look stage G: Oldschool's)
+	chatbubblepanel = { "Oldschool", "Painted Skins" },   -- (2.1.116: the book's chat bubbles)
 	services = { "Minimap", "services:element" },
 	stats = { "QualityOfLife", "FPS / Latency" },
 	fps = { "QualityOfLife", "FPS / Latency" },
@@ -768,6 +769,8 @@ function L.Define(R, Link)
 	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_dialog")
 	-- (2.1.116) the minimap's Chart frame, with its parchment margin or without
 	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_minimap", { gate = "UIModifications.MinimapKit" })
+	-- (2.1.116) the book's chat bubbles: paper or stone
+	R("Oldschool", "Parchment", "Look", "UIModifications.parchment_bubble", { gate = "UIModifications.ChatBubblePanel" })
 
 	-- Windows (the picker: the registry's windows). A kit panel's row here is
 	-- live on the CURRENT pick's Painted Skin, not on the panel owning the
@@ -1096,6 +1099,8 @@ function L.Define(R, Link)
 	R("Nameplates", "objects:element", "General", "Sparkles.questObjects")
 	-- (one look stage G: the painted Nameplate Kit's own rows, Oldschool's)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.NameplatePanel", { name = "Nameplates" })
+	-- (2.1.116) MelloUI's own chat bubbles in the book's look, over the game's (Oldschool's ChatBubblePanel)
+	R("Oldschool", "Painted Skins", "Look", "UIModifications.ChatBubblePanel", { name = "Chat Bubbles" })
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.marks", { name = "Elite and Rare Marks: Nameplates" })
 	-- (stage G, Q12: Name Shade's Whole plate, the kit's own switch; it needs the UI Shade)
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.plateShade", { when = { key = "UIModifications.uiShade", value = true,

@@ -529,7 +529,7 @@ local function Lists()
 			local w, t = module.window, module.tweak
 			if w and w.label then
 				local e = { at = at, tab = TAB_RANK[w.tab] or 3, order = type(w.order) == "number" and w.order or math.huge,
-					row = { module.name, w.label, w.desc or "", tab = w.tab } }
+					row = { module.name, w.label, w.desc or "", tab = w.tab, new = w.new } }
 				panelEntries[#panelEntries + 1] = e
 				new = new or {}
 				new[e.row] = true
@@ -568,7 +568,8 @@ local function Lists()
 	for _, area in ipairs(PANELS) do
 		if new[area] then
 			AREA_OF[area[1]] = { name = area[1] }
-			Add({ type = "toggle", key = area[1], name = area[2], desc = area[3], requires = PanelRequires() })
+			-- (a panel's `window.new`: its switch's New tag, the update it came with)
+			Add({ type = "toggle", key = area[1], name = area[2], desc = area[3], requires = PanelRequires(), new = area.new })
 		end
 	end
 	for _, tweak in ipairs(TWEAKS) do

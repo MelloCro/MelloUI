@@ -4644,6 +4644,7 @@ MelloUI.Features = {
 	ChatPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	DamageMeterPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	TooltipPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
+	ChatBubblePanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	NameplatePanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 }
 
