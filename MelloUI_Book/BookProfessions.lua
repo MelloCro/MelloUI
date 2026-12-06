@@ -1944,7 +1944,8 @@ function Page.SetView(view)
 		Book.Repaint()
 	end
 	if changed and P.built then
-		MelloUI:PlayUISound("page")
+		-- (the leaf turns from the old picture, the Overview before the recipes: BookTurn.lua)
+		Book.TurnView(Page, view == "craft" and 1 or 2, view == "craft" and 2 or 1)
 	end
 	if view == "craft" then
 		D.adopt = D.adopt or changed

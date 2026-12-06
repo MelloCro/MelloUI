@@ -48,6 +48,7 @@
 --   the rows that pick or fold are the stops, a fold button only where the row picks
 --   Book.Tree.Atlas(parent, piece, layer, sub), .SetPiece(t, piece), .Fill(t, x0, y0, x1, y1, frac, colour, rel),
 --   .RGB(colour), .BAR_X, .ROW_W, .INDENT, .DIM_A
+--   Book.Tree.Bar(parent, layer, sub), .LayBar(g, fill, x0, y, w, frac, colour, rel)   the bar at any width
 --
 -- The right page's parts those pages share (the same painting under them):
 --   Tree.Check(holder, i, label, tip, onClick)   the i-th painted checkbox (Reputation's three, Currency's two):
@@ -147,6 +148,21 @@ function Tree.Fill(t, x0, y0, x1, y1, frac, colour, rel)
 		t:SetTexCoord(p[1] / ATLAS_W, (p[1] + (p[3] - p[1]) * frac) / ATLAS_W, p[2] / ATLAS_H, p[4] / ATLAS_H)
 		t:SetVertexColor(Tree.RGB(colour))
 	end
+end
+
+-- (2.1.116, the Legacy page) the bar frame at any width (its ends kept, its middle stretched: Book.Slices), its fill
+-- laid in its well with Tree.LayBar
+local BAR_CAP = 14
+function Tree.Bar(parent, layer, sub)
+	return Book.Slices(parent, layer or "ARTWORK", sub, ATLAS, ATLAS_W, ATLAS_H, PIECE.bar, BAR_CAP)
+end
+
+-- a Tree.Bar laid at (x0, y) `w` px wide (its own height), its fill as far as frac in its well
+function Tree.LayBar(g, fill, x0, y, w, frac, colour, rel)
+	local h = PIECE.bar[4] - PIECE.bar[2]
+	Book.LaySlices(g, x0, y, x0 + w, y + h, rel)
+	Tree.Fill(fill, x0 + WELL[1], y + WELL[2], x0 + w - (BAR_W - WELL[3]), y + WELL[4], math.min(1, math.max(0, frac)),
+		colour, rel)
 end
 
 --------------------------------------------------------------------------------

@@ -253,6 +253,10 @@ local GAMES = {
 	{ "CharacterFrame", "CharacterFrameCloseButton" },
 	{ "PlayerSpellsFrame", "PlayerSpellsFrameCloseButton" },
 	{ "ProfessionsFrame", "ProfessionsFrameCloseButton" },   -- (2.1.116: the Professions window, BookProfessions.lua)
+	{ "LegacySystemFrame", "LegacySystemFrameCloseButton" },   -- (2.1.116: the Legacy window, BookLegacy.lua)
+	{ "CommunitiesFrame", "CommunitiesFrameCloseButton" },   -- (2.1.116: Guild & Communities, BookGuild.lua)
+	{ "LFGParentFrame", "LFGParentFrameCloseButton" },       -- (2.1.116: the Group Finder, BookGroupFinder.lua)
+	{ "CollectionsJournal", "CollectionsJournalCloseButton" },   -- (2.1.116: Collections, BookCollections.lua)
 }
 
 local function CloseOf(game)
@@ -283,6 +287,18 @@ local function PageFor(game)
 	elseif game == rawget(_G, "ProfessionsFrame") then
 		-- (its Overview or a profession's recipes: the book's page shows the same, BookProfessions.lua)
 		return Book.Pages.professions and "professions" or nil
+	elseif game == rawget(_G, "LegacySystemFrame") then
+		-- (its three tabs: the book's Legacy window on the same view, page.FromGame as it covers)
+		return Book.Pages.legacy and "legacy" or nil
+	elseif game == rawget(_G, "CommunitiesFrame") then
+		-- (the guild or a community it shows: the book's Guild window turns to the same club, BookGuild.lua)
+		return Book.Pages.guild and "guild" or nil
+	elseif game == rawget(_G, "LFGParentFrame") then
+		-- (the page it shows: the book's Group Finder turns to the same ribbon, BookGroupFinder.lua)
+		return Book.Pages.groupfinder and "groupfinder" or nil
+	elseif game == rawget(_G, "CollectionsJournal") then
+		-- (the tab it shows: the book's Collections turns to the same ribbon, BookCollections.lua)
+		return Book.Pages.collections and "collections" or nil
 	end
 	return nil
 end
@@ -460,6 +476,11 @@ local function Cover(game, page)
 	Pad.game, Pad.gamePage = game, page
 	if turn or not (f and f:IsShown()) then
 		Pad.busy = true
+		-- (a page with views of its own on the game's window's tab: the Legacy window's, BookLegacy.lua)
+		local p = fresh and Book.Pages[page]
+		if p and p.FromGame then
+			p.FromGame(game)
+		end
 		Book.Show(turn and page or nil)
 		Pad.busy = nil
 	end
@@ -833,7 +854,9 @@ Perf.SetScript(Pad.events, "OnEvent", function(self, event, name)
 			Pad.Refresh()
 		end
 	elseif event == "ADDON_LOADED" then
-		if name == "Blizzard_PlayerSpells" or name == "Blizzard_Professions" then
+		if name == "Blizzard_PlayerSpells" or name == "Blizzard_Professions" or name == "Blizzard_LegacySystem"
+			or name == "Blizzard_Communities" or name == "Blizzard_GroupFinder_VanillaStyle"
+			or name == "Blizzard_Collections" then
 			Ready()
 		end
 	elseif event == "PLAYER_LOGIN" then

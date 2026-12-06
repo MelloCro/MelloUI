@@ -212,7 +212,7 @@ L.pages = {
 		tabs = { "General", "Frames", "Nameplates", "Bars & Windows", "Travel" },
 		cards = { Frames = { "Heal Effects", "Cooldown Effects", "MelloUI Players", "Personal Display" },
 			["Bars & Windows"] = { "Action Bars", "XP Bar", "Bag Window", "Quest Tracker", "Quest Moments", "Role Picker",
-				"Dungeon Call", "Services Bar" } } },
+				"Dungeon Call", "Book", "Services Bar" } } },
 	-- (one look C8, the user 2026-10-15: one designer per family) the player, target, focus, pet, your buffs, the
 	-- party and raid frames (MelloUI's own) and the Personal Display: pick a frame, then a part of it; its own
 	-- options under the part's (docs/plans/onelook-designer/c7-lite.md, ugf-audit.md)
@@ -1805,6 +1805,7 @@ function L.Define(R, Link)
 	-- (2.1.55; the user, 2026-11-16: the role picker above the character, "A, but make it animated", the pick "B, 4, B")
 	R("Animations", "Bars & Windows", "Look", "RolePicker.motion", { card = "Role Picker" })
 	R("Animations", "Bars & Windows", "Look", "DungeonCall.motion", { card = "Dungeon Call" })   -- (2.1.116: the call's arrival)
+	R("Animations", "Bars & Windows", "Look", "Book.pageTurn", { card = "Book" })   -- (2.1.116: the book's page turn)
 	R("Animations", "Bars & Windows", "Look", "Services.trayDrawer", { card = "Services Bar" })   -- (0.22.1: the trays slide out)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")

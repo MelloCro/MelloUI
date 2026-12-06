@@ -33,6 +33,22 @@
 --   With a pad (BookPad.lua asks; the game's PlayerSpellsFrame talents footer): every talent a stop, A learns, Y takes
 --     a staged rank back, X applies; LB / RB the trees.
 --   Inspecting another player's talents and talent build links stay the game's window.
+--
+-- (2.1.116, the Legacy page: docs/plans/book-legacy.md) One engine for the book's talent trees (CLAUDE.md rule 5):
+-- the Legacy window's Trees (BookLegacy.lua) are the same three trees summed up on the left and the picked one on the
+-- right, so the page's state and drawing live in Book.TalentEngine(page, src): the Talents page is its first user
+-- (src = {}: everything as above), the Legacy Trees its second. src's hooks (all optional):
+--   Read(D, page) -> ok    the data in D's shape (groups with id, name, icon, spent, cfg, tree, max; nodes with cfg,
+--                          group, col, row; byGroup; gates; left; staged; cannotRefund), page.Look(entry, cfg) to help
+--   Icon(t, g)             a tree's picture on a texture (its icon by default)
+--   Points(g), Frac(g, D)  a tree's points line and its bar's share
+--   LeftLine(D)            the unspent points line; Build(holder, P), Draw(P, D): the page's own parts
+--   commit = "traits"      Apply commits each staged tree's config (C_Traits.CommitConfig), Undo rolls each back
+--   CanReset(D, page), resetText   Undo's plate as Reset (asked first): the picked tree reset (C_Traits.ResetTree)
+--   L                      the layout's changes (the rest the Talents painting's)
+--   title, leftName        the banner's and the left page's names (false: none); tabs, ribbons, search = false:
+--                          no spec tabs, no ribbons (the page's own), no search field (the page's own calls SearchNow)
+--   DefaultPick(D)         the tree shown first
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -47,10 +63,6 @@ local Lang = MelloUI.Lang
 local Tr = Lang and Lang.T or function(s)
 	return s
 end
-
-local Page = { key = "talents", art = "talents", window = "talents", ownTitle = true }
-Book.Pages = Book.Pages or {}
-Book.Pages.talents = Page
 
 local floor, max, min, abs = math.floor, math.max, math.min, math.abs
 local U = function(px)
@@ -88,7 +100,7 @@ end
 
 local MEDIA = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\"
 local FLY = MEDIA .. "flyout.tga"
-local L = {
+local BASE_L = {
 	TITLE = { 610, 152, 860, 204 },
 	TABS = { { 118, 156, 273, 198 }, { 289, 156, 444, 198 } },   -- the spec tabs' plates (Primary, Secondary)
 	APPLY = { 225, 796, 380, 838 }, UNDO = { 409, 796, 564, 838 },
@@ -111,8 +123,11 @@ local L = {
 	DIM_A = 0.47, SHUT_A = 0.6,
 	-- Forever's grid (posX / posY): a column or row every 600, the trees 4000 apart (the warrior's, seen in wowsim)
 	STEP = 600, TREE_GAP = 4000,
+	-- the game's own talents window (Camelot's Blizzard_PlayerSpellsFrame.xml, 1618 x 883): a node stands at posX / 10,
+	-- posY / 10 under its buttons' top left (TalentButtonUtil.TranslateNodePositionsToAnchorPositions, the pan offsets
+	-- a few dozen px) and that area clips (ButtonsParent clipChildren), so a node past it is never seen there
+	GAME_W = 1618, GAME_H = 883,
 }
-Page.L = L   -- (the tests)
 
 -- the gear flyout's dark plate (its name plate)
 local FLY_SIZE = 512
@@ -131,6 +146,16 @@ local ARROWS = {
 	red = { rod = { 2, 125, 118, 155 }, rodDown = { 399, 2, 429, 118 }, head = { 122, 125, 163, 184 }, headDown = { 167, 125, 226, 166 }, elbow = { 230, 125, 275, 169 },
 		rodMid = 13.0, headMid = 29.0, headLen = 36.4, elbowY = 12.8, elbowX = 31.3 },
 }
+
+--------------------------------------------------------------------------------
+-- the engine (one per page that shows trees: its own state, parts and drawing; its body is not indented)
+--------------------------------------------------------------------------------
+
+function Book.TalentEngine(Page, Src)
+Src = Src or {}
+local L = Src.L and setmetatable(Src.L, { __index = BASE_L }) or BASE_L
+Page.L = L   -- (the tests)
+Page.src = Src
 
 --------------------------------------------------------------------------------
 -- the data: the game's reads and its rules (Camelot's ClassTalentsFrame, the shared TalentFrameBase and its buttons)
@@ -162,9 +187,10 @@ local function CanUse()
 end
 Page.CanUse = CanUse
 
--- the talent's spell, name and icon (the game's TalentUtil: an override name or icon first)
-local function Look(entryID)
-	local entry = entryID and Traits("GetEntryInfo", D.cfg, entryID)
+-- the talent's spell, name and icon (the game's TalentUtil: an override name or icon first); cfg: its tree's config
+-- (the Legacy trees have one each), the page's by default
+local function Look(entryID, cfg)
+	local entry = entryID and Traits("GetEntryInfo", cfg or D.cfg, entryID)
 	local def = entry and entry.definitionID and Traits("GetDefinitionInfo", entry.definitionID)
 	local spell = def and Num(def.spellID)
 	local name = def and Txt(def.overrideName)
@@ -177,6 +203,7 @@ local function Look(entryID)
 	end
 	return spell, name or "", icon or 134400
 end
+Page.Look = Look
 
 -- a node's place on the page's grid: its column from its tree's left, its row from the class tree's top
 local function Grid(n, g, origin, top)
@@ -246,8 +273,16 @@ local function GroupOf(info)
 	return nil
 end
 
--- everything read again: the viewed spec's config, its tree, its groups and their points, every node, the gates
+-- everything read again: the viewed spec's config, its tree, its groups and their points, every node, the gates (a
+-- source of its own reads its trees itself: Src.Read)
 local function Read()
+	if Src.Read then
+		wipe(D.groups)
+		wipe(D.nodes)
+		wipe(D.byGroup)
+		wipe(D.gates)
+		return Src.Read(D, Page)
+	end
 	wipe(D.groups)
 	wipe(D.nodes)
 	wipe(D.byGroup)
@@ -302,14 +337,17 @@ local function Read()
 	for _, id in ipairs(Traits("GetTreeNodes", D.tree) or {}) do
 		local n = Traits("GetNodeInfo", cfg, id)
 		local kind = n and Num(n.type)
-		-- (not visible, or a sub-tree's pick: never built, as the game's)
-		if n and n.isVisible and kind ~= 3 then
+		local x, y = Num(n and n.posX) or 0, Num(n and n.posY) or 0
+		-- (not visible, a sub-tree's pick, or a node the game's own window clips -- the Holy priest's "Holy
+		-- Specialization" at posY 21300, 2130 px under a window 883 tall, which grew the tree to 8 x 33 and bunched
+		-- it in a corner: never built, as the game's)
+		if n and n.isVisible and kind ~= 3 and x <= L.GAME_W * 10 and y <= L.GAME_H * 10 then
 			local at = GroupOf(n)
 			if at then
 				local entry = (n.activeEntry and n.activeEntry.entryID) or (n.entryIDs and n.entryIDs[1])
 				local spell, name, icon = Look(entry)
 				local node = { id = id, info = n, group = at, entry = entry, spell = spell, name = name, icon = icon,
-					x = Num(n.posX) or 0, y = Num(n.posY) or 0 }
+					x = x, y = y }
 				node.canBuy = n.canPurchaseRank == true and not D.locked and D.left > 0
 				node.canRefund = n.canRefundRank == true and not D.locked and (Num(n.ranksPurchased) or 0) > 0
 				D.nodes[id] = node
@@ -391,7 +429,11 @@ local function SlotPlace(n)
 	local colW = min(L.COL, (L.GRID_X1 - L.GRID_X0 - L.SW) / max(1, cols - 1))
 	local rowH = min(L.ROW, (L.GRID_Y1 - L.GRID_Y0 - L.SH) / max(1, rows - 1))
 	local x0 = (L.GRID_X0 + L.GRID_X1) / 2 - ((cols - 1) * colW + L.SW) / 2
-	return x0 + n.col * colW, L.GRID_Y0 + n.row * rowH
+	local y0 = L.GRID_Y0
+	if L.MIDDLE_Y then
+		y0 = (L.GRID_Y0 + L.GRID_Y1) / 2 - ((rows - 1) * rowH + L.SH) / 2
+	end
+	return x0 + n.col * colW, y0 + n.row * rowH
 end
 Page.SlotPlace = SlotPlace
 
@@ -682,17 +724,27 @@ local function DrawSummary()
 		local g = D.groups[i]
 		row:SetShown(g ~= nil)
 		if g then
-			row.icon:SetTexture(g.icon)
+			if Src.Icon then
+				Src.Icon(row.icon, g)
+			else
+				row.icon:SetTexture(g.icon)
+			end
 			row.name:SetText(g.name)
-			row.points:SetText(g.spent == 1 and Tr("1 point") or Tr("%d points"):format(g.spent))
+			Book.Fit(row.name, U(L.SUM_TEXT_W))   -- (a long tree name, the Legacy's "Resourcefulness")
+			row.points:SetText(Src.Points and Src.Points(g)
+				or (g.spent == 1 and Tr("1 point") or Tr("%d points"):format(g.spent)))
 			row.ring:SetShown(i == Page.pick)
 			local w = L.BAR_WELL
 			local Tree = Book.Tree
-			Tree.Fill(row.fill, L.BAR_X + w[1], row.y + w[2], L.BAR_X + w[3], row.y + w[4], min(1, g.spent / most),
+			local frac = Src.Frac and Src.Frac(g, D) or g.spent / most
+			Tree.Fill(row.fill, L.BAR_X + w[1], row.y + w[2], L.BAR_X + w[3], row.y + w[4], min(1, frac),
 				rawget(_G, "NORMAL_FONT_COLOR"))
 		end
 	end
-	P.left:SetText(("%s: %d"):format(G("UNSPENT_POINTS", "Unspent Talents"), D.left))
+	P.left:SetText(Src.LeftLine and Src.LeftLine(D) or ("%s: %d"):format(G("UNSPENT_POINTS", "Unspent Talents"), D.left))
+	if Src.Draw then
+		Src.Draw(P, D)
+	end
 end
 
 -- the spec tabs: the viewed one lit, the active one ticked, a locked one with the lock
@@ -724,12 +776,21 @@ local function DrawButtons()
 		P.apply:SetEnabled(not fight and not D.commit and D.dual)
 	else
 		P.apply.text:SetText(G("TALENT_FRAME_APPLY_BUTTON_TEXT", "Apply Changes"))
-		local can = Api("C_ClassTalents", "CanChangeTalents")
+		-- (a source of its own: no class talent rule over it)
+		local can = true
+		if Src.commit ~= "traits" then
+			can = Api("C_ClassTalents", "CanChangeTalents")
+		end
 		P.apply:SetEnabled(D.staged and not D.commit and not fight and can ~= false)
 	end
 	Book.Fit(P.apply.text, U(L.APPLY[3] - L.APPLY[1] - 24))
-	-- Undo with staged changes; else Reset Talents where the tree may be reset (Forever's may not: cannotRefund)
-	P.reset = not D.staged and not D.cannotRefund and not D.locked
+	-- Undo with staged changes; else Reset Talents where the tree may be reset (Forever's may not: cannotRefund; a
+	-- source's own rule: Src.CanReset)
+	if Src.CanReset then
+		P.reset = not D.staged and not D.locked and Src.CanReset(D, Page) == true
+	else
+		P.reset = not D.staged and not D.cannotRefund and not D.locked
+	end
 	P.undo.text:SetText(P.reset and G("TALENT_FRAME_RESET_BUTTON_DROPDOWN_TITLE", "Reset Talents") or Tr("Undo"))
 	Book.Fit(P.undo.text, U(L.UNDO[3] - L.UNDO[1] - 24))
 	P.undo:SetEnabled(not D.commit and not fight and not D.locked and (D.staged or P.reset))
@@ -806,6 +867,9 @@ end
 
 -- the default tree: the one with the most points (the first when none has any)
 local function DefaultPick()
+	if Src.DefaultPick then
+		return Src.DefaultPick(D)
+	end
 	local best, most = 1, -1
 	for i, g in ipairs(D.groups) do
 		if g.spent > most then
@@ -830,9 +894,10 @@ Page.Update = Update
 
 function Page.Pick(i)
 	if D.groups[i] and Page.pick ~= i then
+		local was = Page.pick
 		Page.pick = i
-		MelloUI:PlayUISound("page")
 		Draw()
+		Book.TurnView(Page, was, i)   -- (the leaf turns, by the ribbons' order: BookTurn.lua)
 	end
 end
 
@@ -870,7 +935,7 @@ function Page.Buy(n)
 	if not n or not n.canBuy or Busy() then
 		return false
 	end
-	if Traits("PurchaseRank", D.cfg, n.id) then
+	if Traits("PurchaseRank", n.cfg or D.cfg, n.id) then
 		MelloUI:PlayUISound("talent_spend")
 		Update()
 		return true
@@ -883,7 +948,7 @@ function Page.Refund(n, clearEdges)
 	if not n or not n.canRefund or Busy() then
 		return false
 	end
-	if Traits("RefundRank", D.cfg, n.id, clearEdges and true or false) then
+	if Traits("RefundRank", n.cfg or D.cfg, n.id, clearEdges and true or false) then
 		MelloUI:PlayUISound("talent_refund")
 		Update()
 		return true
@@ -916,7 +981,15 @@ function Page.Apply()
 	end
 	D.commit = true
 	MelloUI:PlayUISound("talent_apply")
-	if not Api("C_ClassTalents", "CommitConfig", nil) then
+	local done
+	if Src.commit == "traits" then
+		done = Page.EachStaged(function(cfg)
+			return Traits("CommitConfig", cfg)
+		end)
+	else
+		done = Api("C_ClassTalents", "CommitConfig", nil)
+	end
+	if not done then
 		D.commit = nil
 		Error(G("GENERIC_TRAIT_FRAME_INTERNAL_ERROR", "Internal error. Try again later."))
 	else
@@ -930,20 +1003,51 @@ function Page.Undo()
 		return
 	end
 	if D.staged then
-		Traits("RollbackConfig", D.cfg)
+		if Src.commit == "traits" then
+			Page.EachStaged(function(cfg)
+				return Traits("RollbackConfig", cfg)
+			end)
+		else
+			Traits("RollbackConfig", D.cfg)
+		end
 		Update()
 	elseif P.reset then
+		-- (a source of its own: the picked tree, in its own config)
+		local g = Src.commit == "traits" and D.groups[Page.pick] or nil
 		MelloUI:Confirm({
-			text = Tr("Reset every talent? It takes effect when you apply the changes."),
-			accept = G("TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL", "All"),
+			text = g and Src.resetText and Src.resetText:format(g.name)
+				or Tr("Reset every talent? It takes effect when you apply the changes."),
+			accept = g and G("TALENT_FRAME_RESET_BUTTON_DROPDOWN_TITLE", "Reset")
+				or G("TALENT_FRAME_RESET_BUTTON_DROPDOWN_ALL", "All"),
 			onAccept = function()
 				if not Busy() then
-					Traits("ResetTree", D.cfg, D.tree)
+					if g then
+						Traits("ResetTree", g.cfg, g.tree)
+					else
+						Traits("ResetTree", D.cfg, D.tree)
+					end
 					Update()
 				end
 			end,
 		})
 	end
+end
+
+-- each tree's own config with changes staged (a source of its own: Src.commit = "traits"), fn(cfg) on each; true
+-- when every call said yes and there was one
+function Page.EachStaged(fn)
+	local seen, any, all = {}, false, true
+	for _, g in ipairs(D.groups) do
+		local cfg = g.cfg
+		if cfg and not seen[cfg] then
+			seen[cfg] = true
+			if Traits("ConfigHasStagedChanges", cfg) == true then
+				any = true
+				all = (fn(cfg) and true or false) and all
+			end
+		end
+	end
+	return any and all
 end
 
 local function Line(fn, ...)
@@ -987,7 +1091,7 @@ local function Conditions(n)
 	local best, bestNeed, met = nil, nil, {}
 	local conds = {}
 	for _, id in ipairs(n.info.conditionIDs or {}) do
-		local c = Traits("GetConditionInfo", D.cfg, id, false, g and g.name or "")
+		local c = Traits("GetConditionInfo", n.cfg or D.cfg, id, false, g and g.name or "")
 		if c then
 			conds[#conds + 1] = { id = id, c = c }
 			if c.isSufficient and c.isMet then
@@ -1158,7 +1262,7 @@ end
 
 local shoulders
 function Page.PadShoulders()
-	if not P.built or #D.groups < 2 then
+	if not P.built or #D.groups < 2 or Src.ribbons == false then
 		return nil
 	end
 	if not shoulders then
@@ -1296,17 +1400,19 @@ function Page.Build(holder)
 	P.art = CreateFrame("Frame", nil, holder)
 	P.art:SetAllPoints(holder)
 	P.art:SetFrameLevel(holder:GetFrameLevel() + 2)
-	P.title = Book.Text(holder, "GameFontNormalLarge", "title")
-	Book.Rect(P.title, L.TITLE[1], L.TITLE[2], L.TITLE[3], L.TITLE[4])
-	P.title:SetJustifyH("CENTER")
-	P.title:SetJustifyV("MIDDLE")
-	P.title:SetText(G("TALENTS", "Talents"))
-	Book.Fit(P.title, U(L.TITLE[3] - L.TITLE[1]))
+	if Src.title ~= false then
+		P.title = Book.Text(holder, "GameFontNormalLarge", "title")
+		Book.Rect(P.title, L.TITLE[1], L.TITLE[2], L.TITLE[3], L.TITLE[4])
+		P.title:SetJustifyH("CENTER")
+		P.title:SetJustifyV("MIDDLE")
+		P.title:SetText(Src.title or G("TALENTS", "Talents"))
+		Book.Fit(P.title, U(L.TITLE[3] - L.TITLE[1]))
+	end
 	P.leftName = Book.Text(holder, "Fancy24Font", "engraved")
 	Book.Rect(P.leftName, L.LEFT_NAME[1], L.LEFT_NAME[2], L.LEFT_NAME[3], L.LEFT_NAME[4])
 	P.leftName:SetJustifyH("CENTER")
 	P.leftName:SetJustifyV("MIDDLE")
-	P.leftName:SetText(G("TALENTS", "Talents"))
+	P.leftName:SetText(Src.leftName or G("TALENTS", "Talents"))
 	P.treeName = Book.Text(holder, "Fancy24Font", "engraved")
 	Book.Rect(P.treeName, L.RIGHT_NAME[1], L.RIGHT_NAME[2], L.RIGHT_NAME[3], L.RIGHT_NAME[4])
 	P.treeName:SetJustifyH("CENTER")
@@ -1322,7 +1428,7 @@ function Page.Build(holder)
 	P.left = Book.Text(holder, "GameFontNormalLarge", "ink")
 	P.left:SetPoint("CENTER", Book.frame, "TOPLEFT", U((L.LEFT_NAME[1] + L.LEFT_NAME[3]) / 2), -U(L.LEFT_Y))
 	P.tabs = {}
-	for i = 1, 2 do
+	for i = 1, Src.tabs == false and 0 or 2 do
 		P.tabs[i] = Book.Button(holder, L.TABS[i], i == 1 and G("DUAL_SPEC_PRIMARY", "Primary")
 			or G("DUAL_SPEC_SECONDARY", "Secondary"), function()
 			Page.SetTab(i)
@@ -1341,8 +1447,15 @@ function Page.Build(holder)
 	P.gateHit:EnableMouse(true)
 	P.gateHit:SetScript("OnEnter", GateTip)
 	P.gateHit:SetScript("OnLeave", GameTooltip_Hide)
-	MakeRibbons(holder)
-	P.search = Book.SearchBox(holder, L.SEARCH, G("TALENT_FRAME_SEARCH_INSTRUCTIONS", "Search"), Page.SearchNow)
+	if Src.ribbons ~= false then
+		MakeRibbons(holder)
+	end
+	if Src.search ~= false then
+		P.search = Book.SearchBox(holder, L.SEARCH, G("TALENT_FRAME_SEARCH_INSTRUCTIONS", "Search"), Page.SearchNow)
+	end
+	if Src.Build then
+		Src.Build(holder, P)
+	end
 	P.built = true
 	Update()
 end
@@ -1399,3 +1512,13 @@ end
 function Page.KeyDead()
 	return not CanUse()
 end
+
+return Page
+end
+
+--------------------------------------------------------------------------------
+-- the Talents page: the engine on the class's own trees
+--------------------------------------------------------------------------------
+
+Book.Pages = Book.Pages or {}
+Book.Pages.talents = Book.TalentEngine({ key = "talents", art = "talents", window = "talents", ownTitle = true })

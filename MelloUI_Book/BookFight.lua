@@ -483,10 +483,10 @@ local function Toggle_PostClick(self)
 	end
 	if want then
 		Fight.hideAfter = nil
-		if wasShown and page ~= wasPage then
+		-- (a leaf turned plays its own sound: BookTurn.lua; else the plain click, as before)
+		if not Book.Show(page) and wasShown and page ~= wasPage then
 			MelloUI:PlayUISound("page")
 		end
-		Book.Show(page)
 		if not InCombatLockdown() then
 			H:SetShown(Book.frame and Book.frame:IsShown() or false)   -- (it may not stand in now)
 		elseif Book.Live() then

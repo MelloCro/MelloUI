@@ -1665,13 +1665,14 @@ function Page.SetView(view, quiet)
 	if not Available(view) then
 		view = "log"
 	end
-	local changed = D.view ~= view
+	local was = D.view
+	local changed = was ~= view
 	D.view = view
 	if not P.built then
 		return
 	end
 	if changed and not quiet then
-		MelloUI:PlayUISound("page")
+		Book.TurnView(Page, was, view, Page.ORDER)   -- (the leaf turns: BookTurn.lua)
 	end
 	local V = View()
 	if P.search then

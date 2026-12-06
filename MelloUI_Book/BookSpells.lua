@@ -1274,8 +1274,10 @@ local function DrawPages()
 	P.ribbonCount = count
 end
 
--- the driver turned the pages (or a push showed them): drawn, a page turn heard
+-- the driver turned the pages (or a push showed them): drawn, the leaf turned (2.1.116: a page arrow the way it
+-- stepped on its page, a ribbon by the lines' order; Book.TurnView, the plain click when no leaf turns)
 function Page.Drawn(l, line, r, how, moved)
+	local wasL, wasR, wasLine = wanted.lpage, wanted.rpage, LineIndex()
 	wanted.lpage, wanted.rpage = Num(l) or 1, Num(r) or 1
 	local c = D.lines[Num(line) or 0]
 	if c then
@@ -1286,7 +1288,13 @@ function Page.Drawn(l, line, r, how, moved)
 	end
 	DrawPages()
 	if moved and how ~= "set" and Book.frame and Book.frame:IsShown() then
-		MelloUI:PlayUISound("page")
+		if how == "step" and wanted.lpage ~= wasL then
+			Book.TurnView(Page, wasL, wanted.lpage)
+		elseif how == "step" then
+			Book.TurnView(Page, wasR, wanted.rpage)
+		else
+			Book.TurnView(Page, wasLine, Num(line))
+		end
 	end
 	-- (the spell under the pointer drawn again: its tooltip follows; the one under the pad's focus too)
 	local over = P.over
@@ -2040,7 +2048,7 @@ function Page.Unsearch(c)
 	searching = nil
 	P.search:SetText("")
 	P.search:ClearFocus()
-	MelloUI:PlayUISound("page")
+	Book.TurnView(Page)   -- (2.1.116: the leaf turns forward to the line, else the plain click)
 	Page.Update(nil, c)
 end
 

@@ -10,6 +10,7 @@
 
 Book.lua
 BookFight.lua
+BookTurn.lua
 BookStats.lua
 BookCharacter.lua
 BookLists.lua
@@ -22,10 +23,14 @@ BookCurrency.lua
 BookStatistics.lua
 BookSpells.lua
 BookTalents.lua
+BookLegacy.lua
 BookProfessions.lua
 BookQuestLog.lua
 BookQuestList.lua
 BookDungeonInfo.lua
+BookGuild.lua
+BookGroupFinder.lua
+BookCollections.lua
 BookPad.lua
 Media\BackpackBook.lua
 BookBag.lua

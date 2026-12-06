@@ -35,7 +35,9 @@
 -- button's cover and the game's code opening its Spellbook (SpellbookOpened) open the book there. The Quest Log
 -- window (BookQuestLog.lua): L (claimed from MelloUI's map while the book stands in: MelloUI.Keys), the Quest Log micro
 -- button's cover, a quest opened from MelloUI's Quest Tracker (Book.OpenQuest); other addons' calls to the game's
--- quest log stay the game's.
+-- quest log stay the game's. The Legacy window (BookLegacy.lua): its key (TOGGLELEGACYSYSTEM), the Legacy micro button's
+-- cover, the game's code opening its Legacy window (ToggleLegacySystemUI, ToggleLegacyChallenges, ShowLegacyChallenge),
+-- all only once Legacy is unlocked; its bookmark greyed with the game's words until then (page.deadMark).
 --
 --   MelloUI.Book.Toggle([key]) / Show([key]) / Hide()   (key: a page, "character" by default)
 --   Book.OpenQuest(questID) -> true   the Quest Log at that quest's letter (false while the book does not stand in)
@@ -48,6 +50,7 @@
 --   Book.Carving(parent, set, live), Book.Carve(c, name, cx)   a name carved in the parchment, else live text
 --   Book.Secure(target, setup[, opts])   a secure button over `target` while the book shows (BookFight.lua)
 --   Book.Piece / Book.Over / Book.Button   the painted controls' states (ChatGPT's states picture)
+--   Book.Slices / Book.Nine   a picture laid in three slices at any width, or in nine at any size
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -73,11 +76,29 @@ Book.TOGGLES.talents = "MelloUIBookTalents"
 Book.TOGGLES.professions = "MelloUIBookProfessions"
 -- (2.1.116, the Quest Log window: its key, BookQuestLog.lua)
 Book.TOGGLES.questlog = "MelloUIBookQuestLog"
+-- (2.1.116, the Legacy window: its key, BookLegacy.lua)
+Book.TOGGLES.legacy = "MelloUIBookLegacy"
 -- the book's windows: a bookmark each along the top, its own ribbons down the side (its pages: page.window, the
 -- Character window's by default), the page it opens on first
 Book.WINDOWS = { character = "character", spellbook = "spellbook", talents = "talents", professions = "professions",
-	questlog = "questlog" }
+	questlog = "questlog", legacy = "legacy" }
 Book.last = {}   -- [window] = the page of it last shown (a bookmark turns back to it)
+-- (2.1.116, the Guild window: its key, its bookmark, BookGuild.lua)
+Book.TOGGLES.guild = "MelloUIBookGuild"
+Book.WINDOWS.guild = "guild"
+-- (2.1.116, the Group Finder window: its key on Create Listing, the Who key on the Who List, its bookmark,
+-- BookGroupFinder.lua)
+Book.TOGGLES["groupfinder:listing"] = "MelloUIBookGroupFinder"
+Book.TOGGLES["groupfinder:who"] = "MelloUIBookWho"
+Book.WINDOWS.groupfinder = "groupfinder"
+-- (2.1.116, the Collections window: its key on the ribbon shown last, the Mounts, Pets, Toy Box and Appearances keys
+-- on theirs, its bookmark, BookCollections.lua)
+Book.TOGGLES.collections = "MelloUIBookCollections"
+Book.TOGGLES["collections:mounts"] = "MelloUIBookMounts"
+Book.TOGGLES["collections:pets"] = "MelloUIBookPets"
+Book.TOGGLES["collections:toys"] = "MelloUIBookToys"
+Book.TOGGLES["collections:appearances"] = "MelloUIBookAppearances"
+Book.WINDOWS.collections = "collections"
 
 local function Tr(s)
 	return W.Tr(s)
@@ -271,7 +292,7 @@ local function Tip_OnEnter(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(self.tipTitle or "")
 	if self.tipLine then
-		Book.TipLine(self.tipLine)
+		Book.TipLine(self.tipLine, self.tipColour)
 	end
 	GameTooltip:Show()
 end
@@ -326,8 +347,9 @@ end
 local Slices = {}
 Slices.__index = Slices
 function Slices:SetShown(on)
-	for i = 1, 3 do
-		self[i]:SetShown(on)
+	self.shown = on and true or false
+	for i = 1, #self do
+		self[i]:SetShown(self.shown and not self[i].melloFlat)
 	end
 end
 function Slices:Show()
@@ -337,12 +359,20 @@ function Slices:Hide()
 	self:SetShown(false)
 end
 function Slices:SetAlpha(a)
-	for i = 1, 3 do
+	for i = 1, #self do
 		self[i]:SetAlpha(a)
 	end
 end
 function Slices:IsShown()
-	return self[1]:IsShown()
+	return self.shown ~= false
+end
+-- a piece laid: one with no width or no height kept hidden while it is (a texture given 0 takes its file's size and
+-- smears its edge texels that far -- the Legacy road's lines, 2026-12-06, the user: "there are these lines at the
+-- first and last reward"), the group's own show kept
+function Slices:Lay(t, x0, y0, x1, y1, rel)
+	Book.Rect(t, x0, y0, x1, y1, rel)
+	t.melloFlat = x1 <= x0 or y1 <= y0
+	t:SetShown(self.shown ~= false and not t.melloFlat)
 end
 
 -- tex the file (texW x texH), piece { x0, y0, x1, y1 } the picture in it, cap each end's width, mid { m0, m1 } the strip
@@ -365,9 +395,45 @@ end
 function Book.LaySlices(g, x0, y0, x1, y1, rel)
 	local p = g.piece
 	local cw = math.min(g.cap * (y1 - y0) / (p[4] - p[2]), (x1 - x0) / 2)
-	Book.Rect(g[1], x0, y0, x0 + cw, y1, rel)
-	Book.Rect(g[2], x0 + cw, y0, x1 - cw, y1, rel)
-	Book.Rect(g[3], x1 - cw, y0, x1, y1, rel)
+	g:Lay(g[1], x0, y0, x0 + cw, y1, rel)
+	g:Lay(g[2], x0 + cw, y0, x1 - cw, y1, rel)
+	g:Lay(g[3], x1 - cw, y0, x1, y1, rel)
+end
+
+-- (2.1.116, the Legacy page: its challenge cards and the reward road) a picture laid in nine slices at any size: its
+-- corners at one scale, its edges stretched along them, its middle both ways; cap = { left, top, right, bottom } in its
+-- px (0 where a side has no edge: the road's sides, so it stretches only along its length; no piece made there, each
+-- piece keeping its row and column). The same object as Book.Slices' (Show / Hide / SetShown / SetAlpha / IsShown)
+function Book.Nine(parent, layer, sub, tex, texW, texH, piece, cap)
+	local g = setmetatable({ piece = piece, cap = cap }, Slices)
+	local u = { piece[1], piece[1] + cap[1], piece[3] - cap[3], piece[3] }
+	local v = { piece[2], piece[2] + cap[2], piece[4] - cap[4], piece[4] }
+	for row = 1, 3 do
+		for col = 1, 3 do
+			if u[col + 1] > u[col] and v[row + 1] > v[row] then
+				local t = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub)
+				t:SetTexture(tex)
+				t:SetTexCoord(u[col] / texW, u[col + 1] / texW, v[row] / texH, v[row + 1] / texH)
+				t.melloRow, t.melloCol = row, col
+				g[#g + 1] = t
+			end
+		end
+	end
+	return g
+end
+
+-- laid at (x0, y0)-(x1, y1) (picture px from rel's top left), its corners and edges k picture px a texel (never more
+-- than half the size each way)
+function Book.LayNine(g, x0, y0, x1, y1, k, rel)
+	local c = g.cap
+	local l, r = math.min(c[1] * k, (x1 - x0) / 2), math.min(c[3] * k, (x1 - x0) / 2)
+	local t, b = math.min(c[2] * k, (y1 - y0) / 2), math.min(c[4] * k, (y1 - y0) / 2)
+	local xs, ys = { x0, x0 + l, x1 - r, x1 }, { y0, y0 + t, y1 - b, y1 }
+	for i = 1, #g do
+		local p = g[i]
+		local row, col = p.melloRow, p.melloCol
+		g:Lay(p, xs[col], ys[row], xs[col + 1], ys[row + 1], rel)
+	end
 end
 
 local function ButtonLook(b)
@@ -550,7 +616,7 @@ local TABS = {
 	{ "talents", 375, 505, "TALENTS", "Talents", "TalentMicroButton" },
 	{ "professions", 515, 648, "PROFESSIONS_BUTTON", "Professions", "ProfessionMicroButton" },
 	{ "questlog", 657, 792, "QUESTLOG_BUTTON", "Quest Log", "QuestLogMicroButton" },
-	{ "legacy", 800, 930, nil, "Legacy", "LegacyMicroButton" },
+	{ "legacy", 800, 930, "LEGACY_BUTTON", "Legacy", "LegacyMicroButton" },
 	{ "guild", 940, 1070, "GUILD", "Guild", "GuildMicroButton" },
 	{ "groupfinder", 1078, 1210, nil, "Group Finder", "LFDMicroButton" },
 	{ "collections", 1218, 1350, "COLLECTIONS", "Collections", "CollectionsMicroButton", "Collections" },
@@ -564,6 +630,15 @@ local RIBBONS = {
 	{ "currency", 650, 737, 722, "CURRENCY", "Currency" },
 	{ "statistics", 752, 840, 824, "STATISTICS", "Statistics" },
 }
+-- (2.1.116, the page turn: BookTurn.lua) the bookmarks' order (the windows) and the ribbons' (the Character window's
+-- pages): which way a page turns and how many leaves
+Book.TAB_AT, Book.TAB_LIST, Book.RIBBON_AT = {}, {}, {}
+for i, t in ipairs(TABS) do
+	Book.TAB_AT[t[1]], Book.TAB_LIST[i] = i, t[1]
+end
+for i, r in ipairs(RIBBONS) do
+	Book.RIBBON_AT[r[1]] = i
+end
 
 local function Name(global, fallback)
 	local v = global and rawget(_G, global)
@@ -593,6 +668,19 @@ end
 -- the ribbons' names: the picked page's in the picked colour (the lit ribbon is painted on each page's picture); the
 -- bookmarks' names: the shown window's (its bookmark lit on the picture)
 local ribbons, marks = {}, {}
+-- (2.1.116, the Legacy window: page.deadMark) a window whose doors the game keeps shut for now: its bookmark's name
+-- greyed, the game's words why in its tooltip, its click nothing (its secure cover's too: its "dead", as the keys')
+local deadMarks = {}
+local function DrawDeadMarks()
+	for _, m in pairs(deadMarks) do
+		local dead = m.page.KeyDead() == true
+		m.strip:SetAlpha(dead and 0.5 or 1)
+		local line = dead and m.page.DeadTip and m.page.DeadTip() or nil
+		for _, b in ipairs(m.buttons) do
+			b.tipLine, b.tipColour = line, line and "RED_FONT_COLOR" or nil
+		end
+	end
+end
 -- (the pad's LB / RB, BookPad.lua) the Character window's built ribbons top to bottom: { key, button }
 local ribbonList = {}
 function Book.Ribbons(win)
@@ -610,13 +698,15 @@ local function PickRibbons()
 	for key, strip in pairs(marks) do
 		Book.Light(strip, key == win and "lit" or "plate")
 	end
+	DrawDeadMarks()
 end
 
 -- a built page's ribbon clicked by plain code (no secure cover over it: the fight's first open): the page turned
 function Book.Turn(key)
 	if Book.frame and Book.frame:IsShown() and not (Book.page and Book.page.key == key) then
-		MelloUI:PlayUISound("page")
-		Book.SetPage(key)
+		if not Book.SetPage(key) then
+			MelloUI:PlayUISound("page")   -- (no leaf turned, with its own sound: the plain click, as before)
+		end
 	end
 end
 
@@ -671,13 +761,23 @@ local function BuildMarkers(f)
 		local strip = Strip(b, name, (t[2] + t[3]) / 2, 95, t[3] - t[2] - 26, false, t[7])
 		if window then
 			marks[key] = strip
+			local page = Book.Pages[Book.WINDOWS[window]]
+			local m = page.deadMark and page.KeyDead and { page = page, strip = strip, buttons = { b } } or nil
+			deadMarks[key] = m
 			b:SetScript("OnClick", function()
-				Book.OpenWindow(window)
+				if not (m and page.KeyDead()) then
+					Book.OpenWindow(window)
+				end
 			end)
 			Book.Secure(b, function(s)
 				s:RegisterForClicks("LeftButtonUp")
 				Book.Fight.Clicker(s, Book.WINDOWS[window], true, { window = window })
 				Book.Tip(s, name)
+				if m then
+					s.dead = page.KeyDead
+					m.buttons[#m.buttons + 1] = s
+					DrawDeadMarks()
+				end
 			end, { fight = true, template = "SecureHandlerClickTemplate" })
 		elseif t[6] and rawget(_G, t[6]) then
 			local door = t[6]
@@ -881,20 +981,35 @@ local function WindowFollow(page)
 	end
 end
 
+-- (2.1.116, the page turn: BookTurn.lua) the painting laid, the one before it kept with the moment it changed, so a
+-- turn this frame starts from the old picture
+function Book.PaintArt(art)
+	if Book.art ~= art then
+		Book.artBefore, Book.artAt, Book.art = Book.art, GetTime(), art
+	end
+	Book.shell:SetPainting(Painting(art))
+end
+
 -- the book turned to a page: the one shown put away (its events, its OnHide), the new one built if need be, its
 -- painting, the ribbons' names, its events and OnShow while the book is open; its secure parts follow (out of a
--- fight; in one the secure cover or key that turned it already did: BookFight.lua)
+-- fight; in one the secure cover or key that turned it already did: BookFight.lua). Open: the leaf turns over it
+-- (BookTurn.lua; the old page's frame held above it while its words fade) -> true when it did, with its sound
 function Book.SetPage(key)
 	local page, f = Book.Pages[key], Book.frame
 	if not (page and f) or (Book.page == page and page.frame) then
-		return
+		return false
 	end
 	local old, open = Book.page, f:IsShown()
+	local Leaf = Book.Leaf
+	if Leaf then
+		Leaf.Land()   -- (a turn under way landed first)
+	end
+	local turn = open and old and old ~= page and Leaf and Leaf.Wanted() or false
 	if old and old ~= page then
 		if open then
 			Listen(old, false)
 		end
-		if old.frame then
+		if old.frame and not (turn and Leaf.Hold(old.frame)) then
 			old.frame:Hide()
 		end
 		if open and old.OnHide then
@@ -903,7 +1018,7 @@ function Book.SetPage(key)
 	end
 	Book.page = page
 	PageFrame(page):Show()
-	Book.shell:SetPainting(Painting(page.art))
+	Book.PaintArt(page.art)
 	PickRibbons()
 	WindowFollow(page)
 	if open then
@@ -914,13 +1029,28 @@ function Book.SetPage(key)
 	if open then
 		Book.LaySecure()
 	end
+	return turn and Leaf.Page(old, page) or false
+end
+
+-- (2.1.116) a ribbon's view or a page of a list turned inside the shown page: the leaf turns the way the views' order
+-- says (a list of keys, or numbers: BookTurn.lua's Leaf.Direction) -> true; TurnView plays the plain click when none
+-- does, TurnLeaf leaves the sound to its caller (the Toy Box keeps the game's own)
+function Book.TurnLeaf(page, was, now, order)
+	local Leaf = Book.Leaf
+	return Leaf and Leaf.View(page, Leaf.Direction(was, now, order)) or false
+end
+
+function Book.TurnView(page, was, now, order)
+	if not Book.TurnLeaf(page, was, now, order) then
+		MelloUI:PlayUISound("page")
+	end
 end
 
 -- (2.1.116) the shown page's painting laid again: a page whose view changes its picture (the Professions window's
 -- Overview and recipes: page.art set first)
 function Book.Repaint()
 	if Book.frame and Book.page then
-		Book.shell:SetPainting(Painting(Book.page.art))
+		Book.PaintArt(Book.page.art)
 	end
 end
 
@@ -940,6 +1070,7 @@ function Book.Build(key)
 	f:EnableMouse(true)
 	f:Hide()
 	Book.frame = f
+	Book.art = Book.page.art
 	Book.shell = Kit:OwnWindow(f, { area = "copy", painting = Painting(Book.page.art), bare = true, escape = true, fit = true,
 		sounds = true, mover = { key = "MelloUIBook", label = Name("CHARACTER_BUTTON", "Character"), plainDrag = "always",
 		locked = function()
@@ -1002,9 +1133,18 @@ local keys = MelloUI.Keys.New({ { "TOGGLECHARACTER0", Book.TOGGLE },
 	{ "TOGGLEPETBOOK", "CLICK " .. Book.TOGGLES["spellbook:pet"] .. ":LeftButton" },
 	{ "TOGGLETALENTS", "CLICK " .. Book.TOGGLES.talents .. ":LeftButton" },
 	{ "TOGGLEPROFESSIONBOOK", "CLICK " .. Book.TOGGLES.professions .. ":LeftButton" },
+	{ "TOGGLEGUILDTAB", "CLICK " .. Book.TOGGLES.guild .. ":LeftButton" },
+	{ "TOGGLEGROUPFINDER", "CLICK " .. Book.TOGGLES["groupfinder:listing"] .. ":LeftButton" },
+	{ "TOGGLEWHOTAB", "CLICK " .. Book.TOGGLES["groupfinder:who"] .. ":LeftButton" },
+	{ "TOGGLECOLLECTIONS", "CLICK " .. Book.TOGGLES.collections .. ":LeftButton" },
+	{ "TOGGLECOLLECTIONSMOUNTJOURNAL", "CLICK " .. Book.TOGGLES["collections:mounts"] .. ":LeftButton" },
+	{ "TOGGLECOLLECTIONSPETJOURNAL", "CLICK " .. Book.TOGGLES["collections:pets"] .. ":LeftButton" },
+	{ "TOGGLECOLLECTIONSTOYBOX", "CLICK " .. Book.TOGGLES["collections:toys"] .. ":LeftButton" },
+	{ "TOGGLECOLLECTIONSWARDROBE", "CLICK " .. Book.TOGGLES["collections:appearances"] .. ":LeftButton" },
 	-- (L: claimed from MelloUI's map, which holds it while it is on, for as long as the book stands in; M stays the
 	-- map's -- decided 2026-12-04, docs/plans/universal-book.md)
-	{ "TOGGLEQUESTLOG", "CLICK " .. Book.TOGGLES.questlog .. ":LeftButton", true } })
+	{ "TOGGLEQUESTLOG", "CLICK " .. Book.TOGGLES.questlog .. ":LeftButton", true },
+	{ "TOGGLELEGACYSYSTEM", "CLICK " .. Book.TOGGLES.legacy .. ":LeftButton" } })
 Book.keys = keys
 local cover
 
@@ -1032,10 +1172,12 @@ function Book.Show(key)
 		return
 	end
 	local f = Book.frame or Book.Build(key)
+	local turned = false
 	if key then
-		Book.SetPage(key)
+		turned = Book.SetPage(key)
 	end
 	f:Show()
+	return turned
 end
 
 function Book.Hide()
@@ -1155,6 +1297,105 @@ local function QuestCoverTip(self)
 end
 local questCover
 
+-- (2.1.116) the Legacy micro button: the book's Legacy window (nothing while Legacy is locked, as the game's disabled
+-- button; its tooltip the game's words why: BookLegacy.lua)
+local function LegacyMicroClick()
+	local page = Book.Pages.legacy
+	if page and page.MicroClick then
+		page.MicroClick()
+	end
+end
+
+local function LegacyCoverTip(self)
+	local page = Book.Pages.legacy
+	if page and page.CoverTip then
+		page.CoverTip(self)
+	end
+end
+local legacyCover
+
+-- (2.1.116) the Guild micro button: the book's Guild window; where the game's button is disabled (Battle.net away, the
+-- clubs restricted, a trial account) or its window would not open, the click does nothing and the tooltip says why
+local function GuildMicroClick()
+	local page = Book.Pages.guild
+	if page and page.KeyDead and page.KeyDead() then
+		-- (the clubs off altogether: the game's own button opens its Guild Finder there; so does this one)
+		local club, toggle = rawget(_G, "C_Club"), rawget(_G, "ToggleGuildFrame")
+		if club and club.IsEnabled and club.IsEnabled() == false and type(toggle) == "function"
+			and not InCombatLockdown() then
+			Book.dooring = true   -- (its window opened by this door: not turned back into the book, BookGuild.lua)
+			pcall(toggle)
+			Book.dooring = nil
+		end
+		return
+	end
+	Book.Toggle("guild")
+end
+
+local function GuildCoverTip(self)
+	local button = rawget(_G, "GuildMicroButton")
+	local page = Book.Pages.guild
+	if button and button.disabledTooltip and page and page.KeyDead and page.KeyDead() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(Name("GUILD_AND_COMMUNITIES", "Guild & Communities"))
+		Book.TipLine(button.disabledTooltip, "RED_FONT_COLOR")
+		GameTooltip:Show()
+		return
+	end
+	MicroTip(self, Name("GUILD_AND_COMMUNITIES", "Guild & Communities"), "TOGGLEGUILDTAB")
+end
+local guildCover
+
+-- (2.1.116) the Group Finder micro button: the book's Group Finder window on the ribbon shown last; where the game's
+-- button is off (another Group Finder style, the premade groups not usable, a Neutral character) nothing, the tooltip
+-- the game's reason
+local function GroupFinderMicroClick()
+	local page = Book.Pages.groupfinder
+	if page and page.KeyDead and page.KeyDead() then
+		return
+	end
+	Book.Toggle("groupfinder")
+end
+
+local function GroupFinderCoverTip(self)
+	local button = rawget(_G, "LFDMicroButton")
+	local page = Book.Pages.groupfinder
+	if button and button.disabledTooltip and page and page.KeyDead and page.KeyDead() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(Name("DUNGEONS_BUTTON", "Group Finder"))
+		Book.TipLine(button.disabledTooltip, "RED_FONT_COLOR")
+		GameTooltip:Show()
+		return
+	end
+	MicroTip(self, Name("DUNGEONS_BUTTON", "Group Finder"), "TOGGLEGROUPFINDER")
+end
+local groupFinderCover
+
+-- (2.1.116) the Collections micro button: the book's Collections window on the ribbon shown last; where the game's
+-- button is off (the game rule, nothing collected with "only show collected items") nothing, the tooltip the game's
+-- reason
+local function CollectionsMicroClick()
+	local page = Book.Pages.collections
+	if page and page.KeyDead and page.KeyDead() then
+		return
+	end
+	Book.Toggle("collections")
+end
+
+local function CollectionsCoverTip(self)
+	local page = Book.Pages.collections
+	if page and page.KeyDead and page.KeyDead() then
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(Name("COLLECTIONS", "Account Collections"))
+		Book.TipLine(Name("COLLECTIONS_JOUNRAL_DISABLED_TOOLTIP", "You have not collected anything yet."),
+			"RED_FONT_COLOR")
+		GameTooltip:Show()
+		return
+	end
+	MicroTip(self, Name("COLLECTIONS", "Account Collections"), "TOGGLECOLLECTIONS")
+end
+local collectionsCover
+
 -- the keys and the micro button's cover follow whether the book stands in now
 function Book.Follow()
 	local on = Book.Active()
@@ -1205,6 +1446,39 @@ function Book.Follow()
 	end
 	if questCover then
 		questCover:SetShown(on)
+	end
+	local legacyButton = rawget(_G, "LegacyMicroButton")
+	if on and legacyButton and Book.Pages.legacy and not legacyCover then
+		legacyCover = MelloUI.Keys.Cover(legacyButton, { onClick = LegacyMicroClick, onEnter = LegacyCoverTip })
+		Book.Fight.Micro(legacyCover, LegacyCoverTip, "legacy")
+	end
+	if legacyCover then
+		legacyCover:SetShown(on)
+	end
+	local guildButton = rawget(_G, "GuildMicroButton")
+	if on and guildButton and Book.Pages.guild and not guildCover then
+		guildCover = MelloUI.Keys.Cover(guildButton, { onClick = GuildMicroClick, onEnter = GuildCoverTip })
+		Book.Fight.Micro(guildCover, GuildCoverTip, "guild")
+	end
+	if guildCover then
+		guildCover:SetShown(on)
+	end
+	local lfdButton = rawget(_G, "LFDMicroButton")
+	if on and lfdButton and Book.Pages.groupfinder and not groupFinderCover then
+		groupFinderCover = MelloUI.Keys.Cover(lfdButton, { onClick = GroupFinderMicroClick, onEnter = GroupFinderCoverTip })
+		Book.Fight.Micro(groupFinderCover, GroupFinderCoverTip, "groupfinder")
+	end
+	if groupFinderCover then
+		groupFinderCover:SetShown(on)
+	end
+	local collectionsButton = rawget(_G, "CollectionsMicroButton")
+	if on and collectionsButton and Book.Pages.collections and not collectionsCover then
+		collectionsCover = MelloUI.Keys.Cover(collectionsButton, { onClick = CollectionsMicroClick,
+			onEnter = CollectionsCoverTip })
+		Book.Fight.Micro(collectionsCover, CollectionsCoverTip, "collections")
+	end
+	if collectionsCover then
+		collectionsCover:SetShown(on)
 	end
 	if not on then
 		Book.Hide()
@@ -1298,14 +1572,30 @@ local SPELL_OPENERS = { "ToggleSpellBookFrame", "OpenToSpellBookTab", "OpenToSpe
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",
 	new = "2.1.116",
-	desc = "MelloUI's own Character window, Spellbook, Talents, Professions and Quest Log in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, your spells in chapters, one for each skill line, and your quests as letters from the people who gave them. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
+	desc = "MelloUI's own Character window, Spellbook, Talents, Professions, Quest Log, Legacy, Guild, Group Finder and Collections in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, your spells in chapters, one for each skill line, your quests as letters from the people who gave them, your Legacy rewards, challenges and trees, your guild's hall and roster, the Group Finder and the Who List, and your mounts, pets, toys and appearances on a stage. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
 	flavour = "Your gear and stats in one book.",
 	enabledByDefault = true,   -- (the user, 2026-12-04: on by default, a switch gives the game's window back)
-	-- (2.1.116) the Quest Log's Show Objectives (its cog): the book's own, never the game's CVar (BookQuestLog.lua)
-	defaults = { questObjectives = true },
-	options = {},
+	-- (2.1.116) the Quest Log's Show Objectives (its cog): the book's own, never the game's CVar (BookQuestLog.lua);
+	-- Collections' ribbon shown last and Show Character, the book's own (the game's CVars fire synchronous events:
+	-- BookCollections.lua)
+	defaults = { questObjectives = true, collView = "mounts", collRider = true, pageTurn = true },
+	-- (2.1.116, the page turn: BookTurn.lua; its row on the Animations page)
+	options = {
+		{ type = "toggle", key = "pageTurn", name = "Page Turn", play = "turn", new = "2.1.116",
+		  search = "book page turn flip leaf riffle character window spellbook animation",
+		  desc = "Turning to another page in the book turns a real page: it lifts at the corner and lays over to the other side, with the sound of a page. Jumping past other bookmarks flips through up to three pages. Off: the page changes at once." },
+	},
 })
 Book.M = M
+-- (the Animations page's Play: the book opened and turned to the next bookmark)
+M.Plays = {
+	turn = function()
+		if not Book.Leaf then
+			return false
+		end
+		return Book.Leaf.Play()   -- (true and its seconds both)
+	end,
+}
 
 function M:OnEnable(db)
 	self.db = db
@@ -1324,6 +1614,9 @@ function M:OnEnable(db)
 		end
 		if type(rawget(_G, "TogglePlayerSpellsFrame")) == "function" then
 			hooksecurefunc("TogglePlayerSpellsFrame", SpellbookOpened)   -- (the global the Trainer calls)
+		end
+		if Book.Pages.legacy and Book.Pages.legacy.Hook then
+			Book.Pages.legacy.Hook()   -- (the game's Legacy window's openers: BookLegacy.lua)
 		end
 	end
 	Book.Follow()
