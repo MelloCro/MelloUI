@@ -810,7 +810,27 @@ function Fight.Start()
 	LayMicro()
 end
 
+-- (2.1.116; the user's blocked-action report, 2026-12-06: "MelloUI_Book/BookReputation.lua:329 Extras < ... Show <
+-- MelloUI_Book/BookFight.lua:477", x38 in combat: a page first built in a fight, SetPropagateMouseClicks the game's to
+-- guard in one) a part that hands its clicks (and its motion) on to what lies under it: now, or as the fight ends
+local passLater = {}   -- [frame] = its motion too
+
+function Book.PassClicks(frame, motion)
+	if InCombatLockdown() then
+		passLater[frame] = motion and true or false
+		return
+	end
+	pcall(frame.SetPropagateMouseClicks, frame, true)
+	if motion then
+		pcall(frame.SetPropagateMouseMotion, frame, true)
+	end
+end
+
 function Fight.End()
+	for frame, motion in pairs(passLater) do
+		passLater[frame] = nil
+		Book.PassClicks(frame, motion)
+	end
 	if not H then
 		Fight.Ready()
 		return

@@ -160,8 +160,13 @@ local L = {
 	PLATE = { 220, 224, 565, 264 },                             -- the name plate over the arch
 	MODEL = { 238, 296, 548, 832 },                             -- the arch and its pedestal (Appearances: you dressed)
 	BIG_MODEL = { 140, 290, 640, 870 },                         -- the big stage's arch and pedestal (a mount, a pet)
+	PET_FEET = 798,                                             -- the pedestal's top, its middle: where a pet stands
+	PEDESTAL_TOP = { 117, 764, 663, 848 },                      -- its painted ellipse (left, back, right, front): seen
+	                                                            -- from asin(84 / 546), 8.8 degrees above
 	TURN = { { 299, 273, 349, 321 }, { 368, 273, 418, 321 }, { 437, 273, 487, 321 } },
 	TURN_STEP = math.pi / 8,
+	NOTURN = { 290, 266, 497, 329 }, NOTURN_AT = { 1488, 16 },  -- the arch's top without the turn buttons (the Toy
+	STAGE_CANVAS = { 2048, 1024 },                              -- Box's), on the stage art's empty part
 	COL_L = { 126, 199 }, COL_R = { 578, 651 },                -- Appearances' slots
 	ROWS_Y = { { 282, 349 }, { 362, 423 }, { 435, 497 }, { 509, 571 }, { 583, 643 }, { 655, 715 }, { 727, 791 },
 		{ 804, 866 } },
@@ -616,7 +621,10 @@ function Stage.Flat()
 end
 
 function Stage.Dress()
-	Stage.dress = Stage.dress or Stage.Plain("DressUpModel", L.MODEL)
+	if not Stage.dress then
+		Stage.dress = Stage.Plain("DressUpModel", L.MODEL)
+		Book.OnDais(Stage.dress, L.MODEL[1], L.MODEL[2], L.MODEL[3], L.MODEL[4])
+	end
 	return Stage.dress
 end
 
@@ -633,6 +641,12 @@ function Stage.Use(mode)
 		Stage.dress:SetShown(mode == "dress")
 	end
 	P.pic:SetShown(mode == "pic")
+	-- (the Toy Box: a toy is a picture, nothing to turn; its arch painted without the buttons, a toy picked or not)
+	local toys = mode == "pic" or D.view == "toys"
+	P.noTurn:SetShown(toys)
+	for _, b in ipairs(P.turns) do
+		b:SetShown(not toys)
+	end
 end
 
 local function Actor(s)
@@ -677,6 +691,7 @@ function Stage.Mount(id, force)
 				actor:SetAnimation(isSelf and 618 or 0)
 				s:AttachPlayerToMount(actor, animID, isSelf, (noRider or not ShowRider()) and true or false, kitID,
 					NativeForm())
+				pcall(Stage.Ground.Watch, s, actor, sceneID)
 			end
 		end)
 		if ok then
@@ -693,6 +708,364 @@ function Stage.Mount(id, force)
 	Stage.Use(display and "flat" or nil)
 end
 
+-- (the user, 2026-12-06: "pets need to be standing on the platform") A pet's scene frames it as the game's card does,
+-- in the card's middle; on the stage it stands on the pedestal. Once its model is loaded and sized (the actor's size
+-- callback, as the game's party pose screen lays its shadows), the camera's target is moved straight up or down (its
+-- turn and zoom kept, so the turn buttons still turn it where it stands) until the pet's feet -- the bottom of its
+-- bounding box under its place -- fall on the pedestal's top (L.PET_FEET), and the camera tilted to see them as the
+-- pedestal is painted, from L.PEDESTAL_TOP's angle. The feet are measured as the game measures them
+-- (Transform3DPointTo2D: the screen's pixels from the scene's bottom left, checked by the camera's target falling in the
+-- scene's middle); the first move worked out from the camera's place and field of view, then corrected by what the
+-- scene answers. A scene that answers nothing usable: the pet stays where its camera put it
+do
+	local Ground = { TRIES = 3, NEAR = 0.004, FAR = 25, TILTS = 3, LEVEL = math.rad(0.25) }
+	Stage.Ground = Ground
+
+	local function N(...)
+		local ok, a, b, c = pcall(...)
+		if not ok then
+			return nil
+		end
+		return Safe.Finite(a), Safe.Finite(b), Safe.Finite(c)
+	end
+
+	-- the bottom of the actor's bounding box (a vector or six numbers, by client)
+	local function Bottom(actor)
+		local ok, a, b, c, _, _, f = pcall(actor.GetActiveBoundingBox, actor)
+		if not ok then
+			return nil
+		end
+		if type(a) == "table" then
+			return Safe.Finite(a.z), type(b) == "table" and Safe.Finite(b.z) or nil
+		end
+		return Safe.Finite(c), Safe.Finite(f)
+	end
+
+	-- the pet's feet in the world: its place as it is, its box by its scale (`top`: the box's top the same way). (The
+	-- user's dump and screenshot, 2026-12-06, the lines on the stage: the Mini Diablo, place z 2.5, scale 2.222, box
+	-- 0.0138 to 3.1151, drawn from z 2.53 to 9.42 -- its ears where 2.5 + 3.1151 x 2.222 falls; the place scaled too, the
+	-- first reckoning here, put its feet 3 units high, so the fit sank it under the stage's foot: "the Pets are too far
+	-- down now")
+	function Ground.Feet(actor, top)
+		local low, high = Bottom(actor)
+		local x, y, z = N(actor.GetPosition, actor)
+		local k = N(actor.GetScale, actor)
+		if not (low and high and x and y and z and k) or high - low <= 0 or k <= 0 then
+			return nil   -- (not loaded yet: an empty box)
+		end
+		return x, y, z + (top and high or low) * k
+	end
+
+	-- the scene's pet ("unwrapped", Actor): its useCenterForOriginZ in the scene's own data, as the game's ModelSceneMixin
+	-- reads it (the actor has a setter for it and no getter), for the dump alone. (Taken as the pet drawn round its box's
+	-- middle for the sunk Sprite Darter Hatchling, 2026-12-06, it lifted every pet half its height: the user's
+	-- screenshots, the pets in the arch's middle -- the flag is set and the game draws them from their box's floor all
+	-- the same, the Mini Diablo's ears where the uncentred box puts them)
+	function Ground.Centred(sceneID)
+		local info = rawget(_G, "C_ModelInfo")
+		local ok, centred = pcall(function()
+			local _, _, actors = info.GetModelSceneInfoByID(sceneID)
+			for _, id in ipairs(actors) do
+				local a = info.GetModelSceneActorInfoByID(id)
+				if type(a) == "table" and a.scriptTag == "unwrapped" then
+					return a.useCenterForOriginZ == true
+				end
+			end
+			return false
+		end)
+		return ok and centred == true
+	end
+
+	-- the angle the camera looks down at a point, from its place (radians; nil: unread)
+	function Ground.Down(s, fx, fy, fz)
+		local px, py, pz = N(s.GetCameraPosition, s)
+		if not px then
+			return nil
+		end
+		return math.atan2(pz - fz, math.sqrt((px - fx) ^ 2 + (py - fy) ^ 2))
+	end
+
+	-- the angle the pedestal is painted from: its top's ellipse, as deep for as wide (a circle seen from above that much)
+	function Ground.View()
+		local p = L.PEDESTAL_TOP
+		return math.asin((p[4] - p[2]) / (p[3] - p[1]))
+	end
+
+	-- where the feet fall, as a part of the stage's height from its top (nil: the scene's answer is not one we can read)
+	function Ground.Where(s, cam, fx, fy, fz)
+		local tx, ty, tz = N(cam.GetDerivedTarget, cam)
+		local h, es = N(s.GetHeight, s), N(s.GetEffectiveScale, s)
+		if not (tx and h and es) or h <= 0 then
+			return nil
+		end
+		local _, cy = N(s.Transform3DPointTo2D, s, tx, ty, tz)
+		local _, uy = N(s.Transform3DPointTo2D, s, tx, ty, tz + 1)
+		local _, y = N(s.Transform3DPointTo2D, s, fx, fy, fz)
+		if not (cy and uy and y) or uy == cy then
+			return nil
+		end
+		-- the measure: the screen's pixels (the party pose's), else the scene's own units (the shop's); the target in
+		-- the middle tells which
+		for _, H in ipairs({ h * es, h }) do
+			if math.abs(cy - H / 2) <= H * 0.05 then
+				local up = uy > cy and 1 or -1
+				return 0.5 - up * (y - cy) / H
+			end
+		end
+		return nil
+	end
+
+	-- the first move: the camera's own place, forward, up and field of view (taken as the height's), the target's
+	-- move upward dz that brings the feet to `want`
+	function Ground.Guess(s, fx, fy, fz, want)
+		local px, py, pz = N(s.GetCameraPosition, s)
+		local ax, ay, az = N(s.GetCameraForward, s)
+		local bx, by, bz = N(s.GetCameraUp, s)
+		local fov = N(s.GetCameraFieldOfView, s)
+		if not (px and ax and bx and fov) or fov <= 0 then
+			return nil
+		end
+		local vx, vy, vz = fx - px, fy - py, fz - pz
+		local depth, high = vx * ax + vy * ay + vz * az, vx * bx + vy * by + vz * bz
+		local slope = (0.5 - want) * 2 * math.tan(fov / 2)
+		local d = bz - slope * az
+		if depth <= 0 or math.abs(d) < 1e-6 then
+			return nil
+		end
+		return (high - slope * depth) / d
+	end
+
+	function Ground.Fit(s, actor)
+		local ok, cam = pcall(s.GetActiveCamera, s)
+		if not (ok and cam and cam.GetTarget and cam.SetTarget) or Stage.scene ~= s then
+			return false
+		end
+		local fx, fy, fz = Ground.Feet(actor)
+		if not (fx and N(cam.GetTarget, cam)) then
+			return false
+		end
+		local want = (L.PET_FEET - L.BIG_MODEL[2]) / (L.BIG_MODEL[4] - L.BIG_MODEL[2])
+		-- (the user, 2026-12-06, after the first fit: "the Pets are too far down now") the camera glides -- its zoom, turn
+		-- and tilt eased over frames from the last pet's (OrbitCameraMixin: UpdateCameraOrientationAndPosition reads the
+		-- interpolated ones) -- so it is settled first and at each step: what is measured is where it comes to rest
+		local function Settle()
+			pcall(cam.SnapAllInterpolatedValues, cam)
+			pcall(s.SynchronizeActiveCamera, s)
+		end
+		local last = { want = want, tilts = 0 }
+		Ground.last = last
+		-- (the user, 2026-12-06, a mount with its rider "left of its middle": a mount's scene aims beside the mount) the
+		-- target set over the feet, so the model stands in the stage's middle and turns where it stands (the target's
+		-- zoom offset, the derived target's, allowed for)
+		local bx, by, bz = N(cam.GetTarget, cam)
+		local dx, dy = N(cam.GetDerivedTarget, cam)
+		if dx and (math.abs(dx - fx) > 1e-3 or math.abs(dy - fy) > 1e-3) then
+			cam:SetTarget(bx + fx - dx, by + fy - dy, bz)
+		end
+		-- the target's height that sets the feet on `want`, from where it stands now
+		local function Height()
+			local tx, ty, tz = N(cam.GetTarget, cam)
+			local function At(dz)
+				dz = max(-Ground.FAR, min(Ground.FAR, dz))
+				cam:SetTarget(tx, ty, tz + dz)
+				Settle()
+				local f = Ground.Where(s, cam, fx, fy, fz)
+				last.dz, last.f, last.steps = dz, f, (last.steps or 0) + 1
+				return dz, f
+			end
+			Settle()
+			local f0 = Ground.Where(s, cam, fx, fy, fz)
+			local guess = Ground.Guess(s, fx, fy, fz, want)
+			last.f0, last.guess = f0, guess
+			if not f0 then
+				last.how = guess and "worked out (the scene's answer unreadable)" or "none"
+				if guess then
+					At(guess)   -- (no answer to check it by: the worked-out move alone)
+				end
+				return guess ~= nil
+			end
+			last.how = "measured"
+			if math.abs(f0 - want) <= Ground.NEAR then
+				return true
+			end
+			-- (the target up: the picture down, the feet lower on the stage)
+			local a, fa = 0, f0
+			local b, fb = At(guess or (want > f0 and 0.5 or -0.5))
+			for _ = 1, Ground.TRIES do
+				if not fb or math.abs(fb - want) <= Ground.NEAR or fb == fa then
+					break
+				end
+				local c = b + (want - fb) * (b - a) / (fb - fa)
+				a, fa = b, fb
+				b, fb = At(c)
+			end
+			if not fb then
+				At(guess or 0)
+			end
+			return true
+		end
+		if not Height() then
+			return false
+		end
+		-- (the user, 2026-12-06, the pets on the pedestal: "almost", "probably because you changed the camera angle") a
+		-- camera lifted to set a pet low on the stage sees it from above, far steeper than the pedestal is painted (the
+		-- Mini Diablo's feet seen from 36 degrees, the pedestal from 9): the camera tilted until it sees the feet from the
+		-- pedestal's angle (the tilt and the feet's lean in the picture add up), the height set again after each tilt
+		local view = Ground.View()
+		for _ = 1, Ground.TILTS do
+			local down, pitch = Ground.Down(s, fx, fy, fz), N(cam.GetPitch, cam)
+			if not (down and pitch and cam.SetPitch) or math.abs(down - view) <= Ground.LEVEL then
+				break
+			end
+			cam:SetPitch(pitch + view - down)
+			last.tilts = last.tilts + 1
+			Height()
+		end
+		last.down, last.view = Ground.Down(s, fx, fy, fz), view
+		return true
+	end
+
+	-- the pet's or the mount's actor (the user, 2026-12-06: "Place ... the Mount model ... onto the pedastal"): fitted
+	-- once it is sized (and now, for a model already there); `sceneID` its scene's (the dump's)
+	function Ground.Watch(s, actor, sceneID)
+		pcall(actor.SetOnSizeChangedCallback, actor, function(a)
+			local shown = Stage.shown
+			if Stage.mode == "scene" and type(shown) == "string" and shown:match("^[pm]") then
+				Ground.Fit(s, a)
+			end
+		end)
+		Ground.actor, Ground.sceneID = actor, sceneID   -- (Book.StageDump's)
+		Ground.Fit(s, actor)
+	end
+
+	-- the stage dump: what the stage's scene answers now, raw (a secret said so), and how the last fit went -- the pet on
+	-- the stage first (the copy window opens)
+	local function Raw(...)
+		local out = {}
+		for i = 1, select("#", ...) do
+			local v = select(i, ...)
+			if Safe.IsSecret and Safe.IsSecret(v) then
+				out[i] = "secret"
+			elseif type(v) == "table" and v.x ~= nil then
+				out[i] = "(" .. Raw(v.x, v.y, v.z) .. ")"   -- (a vector: the bounding box's corners)
+			elseif type(v) == "number" then
+				out[i] = ("%.4f"):format(v)
+			else
+				out[i] = tostring(v)
+			end
+		end
+		return table.concat(out, ", ")
+	end
+	local function Ask(obj, name, ...)
+		local fn = obj and obj[name]
+		if type(fn) ~= "function" then
+			return "(no " .. name .. ")"
+		end
+		return Raw(select(2, pcall(fn, obj, ...)))
+	end
+	function Ground.Report()
+		local s, actor = Stage.scene, Ground.actor
+		local lines = { "stagedump: mode " .. tostring(Stage.mode) .. ", shown " .. tostring(Stage.shown) }
+		if not s then
+			lines[#lines + 1] = "no scene made yet"
+			return lines
+		end
+		local cam = select(2, pcall(s.GetActiveCamera, s))
+		lines[#lines + 1] = "scene: size " .. Ask(s, "GetSize") .. "; effective scale " .. Ask(s, "GetEffectiveScale")
+			.. "; insets " .. Ask(s, "GetViewInsets") .. "; field of view " .. Ask(s, "GetCameraFieldOfView")
+		lines[#lines + 1] = "camera: position " .. Ask(s, "GetCameraPosition") .. "; forward " .. Ask(s, "GetCameraForward")
+			.. "; up " .. Ask(s, "GetCameraUp") .. "; right " .. Ask(s, "GetCameraRight")
+		if type(cam) == "table" then
+			lines[#lines + 1] = "orbit: target " .. Ask(cam, "GetTarget") .. "; derived " .. Ask(cam, "GetDerivedTarget")
+				.. "; yaw " .. Ask(cam, "GetYaw") .. "; pitch " .. Ask(cam, "GetPitch") .. "; zoom " .. Ask(cam, "GetZoomDistance")
+				.. "; panning " .. Raw(cam.panningXOffset, cam.panningYOffset)
+			local tx, ty, tz = N(cam.GetDerivedTarget, cam)
+			if tx then
+				lines[#lines + 1] = "projected: target " .. Ask(s, "Transform3DPointTo2D", tx, ty, tz) .. "; a unit above it "
+					.. Ask(s, "Transform3DPointTo2D", tx, ty, tz + 1)
+			end
+		end
+		if actor then
+			lines[#lines + 1] = "pet: position " .. Ask(actor, "GetPosition") .. "; scale " .. Ask(actor, "GetScale")
+				.. "; box " .. Ask(actor, "GetActiveBoundingBox") .. "; loaded " .. Ask(actor, "IsLoaded")
+				.. "; scene " .. tostring(Ground.sceneID) .. ", its useCenterForOriginZ " .. tostring(Ground.Centred(Ground.sceneID))
+			local fx, fy, fz = Ground.Feet(actor)
+			if fx then
+				lines[#lines + 1] = "feet " .. Raw(fx, fy, fz) .. " projected " .. Ask(s, "Transform3DPointTo2D", fx, fy, fz)
+					.. "; where now " .. Raw(type(cam) == "table" and Ground.Where(s, cam, fx, fy, fz))
+			end
+		end
+		local last = Ground.last
+		if last then
+			lines[#lines + 1] = "last fit: " .. tostring(last.how) .. "; want " .. Raw(last.want) .. "; first " .. Raw(last.f0)
+				.. "; worked out " .. Raw(last.guess) .. "; steps " .. Raw(last.steps) .. "; last move " .. Raw(last.dz)
+				.. "; landed " .. Raw(last.f) .. "; tilts " .. Raw(last.tilts) .. "; the feet seen from "
+				.. Raw(last.down and math.deg(last.down)) .. " degrees (the pedestal from " .. Raw(last.view and math.deg(last.view)) .. ")"
+		end
+		return lines
+	end
+	-- the dump's lines on the stage: where the game's projection puts the pet's feet and its box's top, to hold against
+	-- the pet as it is drawn (the user's screenshot with them, 2026-12-06, found the feet's reckoning: Ground.Feet).
+	-- Made at the first dump, gone after a minute and a half (time to shut the copy window)
+	local marks, marked = nil, 0
+	-- (a line where the scene says the point falls: Ground.Where's part of the height from the top, its units and its
+	-- way up read as the fit reads them)
+	local function Line(i, s, cam, x, y, z)
+		local m = marks[i]
+		m:Hide()
+		local f = x and Ground.Where(s, cam, x, y, z)
+		local w, h = N(s.GetWidth, s), N(s.GetHeight, s)
+		if not (f and w and h) then
+			return "none"
+		end
+		m:ClearAllPoints()
+		m:SetPoint("BOTTOMLEFT", s, "BOTTOMLEFT", 0, (1 - f) * h - 1)
+		m:SetSize(w, 2)
+		m:Show()
+		return Raw(f)
+	end
+	function Ground.Mark()
+		local s, actor = Stage.scene, Ground.actor
+		local ok, cam = pcall(s and s.GetActiveCamera, s)
+		if not (s and actor and ok and type(cam) == "table" and Ground.Feet(actor)) then
+			return "lines: no pet to mark"
+		end
+		if not marks then
+			marks = { f = CreateFrame("Frame", nil, s:GetParent()) }
+			for i, key in ipairs({ "selectedTrim", "text" }) do
+				marks[i] = marks.f:CreateTexture(nil, "OVERLAY")
+				W.Paint(marks[i], key)
+			end
+			Ground.marks = marks   -- (the tests)
+		end
+		marks.f:ClearAllPoints()
+		marks.f:SetAllPoints(s)
+		marks.f:SetFrameLevel(s:GetFrameLevel() + 5)
+		marks.f:Show()
+		local feet = Line(1, s, cam, Ground.Feet(actor))
+		local top = Line(2, s, cam, Ground.Feet(actor, true))
+		marked = marked + 1
+		local mine = marked
+		C_Timer.After(90, function()
+			if marked == mine then
+				marks.f:Hide()
+			end
+		end)
+		return "lines (part of the stage's height from its top): the feet " .. feet .. " (gold); the box's top " .. top
+			.. " (white)"
+	end
+
+	-- /run MelloUI.Book.StageDump() (the book's dumps are calls, as the pad's: no slash command of its own)
+	function Book.StageDump()
+		MelloUI:ClearLog()
+		for _, line in ipairs(Ground.Report()) do
+			MelloUI:Print("%s", line)
+		end
+		MelloUI:Print("%s", Ground.Mark())
+		MelloUI:ShowLog("stagedump")
+	end
+end
+
 -- a pet (PetJournal_UpdatePetCard): its species' scene, the camera kept between pets
 function Stage.Pet(speciesID, displayID, fanfare, force)
 	local sceneID = PJ("GetPetModelSceneInfoBySpeciesID", speciesID)
@@ -707,6 +1080,7 @@ function Stage.Pet(speciesID, displayID, fanfare, force)
 					actor:SetModelByCreatureDisplayID(displayID)
 					Blend(actor, true)
 					actor:SetAnimation(0, -1)
+					pcall(Stage.Ground.Watch, s, actor, sceneID)
 				end
 			end
 			s:PrepareForFanfare(fanfare and true or false)
@@ -2522,6 +2896,11 @@ local function DrawTile(t, a)
 	local src = ShownSource(a.visualID)
 	local m = t.model
 	local weapon = LK.Slots()[D.look.slot] and not LK.Slots()[D.look.slot].cat
+	-- (2.1.116; the user, 2026-12-06, the Items page's tiles empty: "i dont see the items here") as the game's own tiles
+	-- (ItemModelBaseMixin): the model shown before it is set, kept while its page is hidden (SetKeepModelOnHide at its
+	-- making: a model let go on a hide was never set again, the tile's key unchanged), its camera laid again once the
+	-- model has loaded (LK.ModelLoaded)
+	m:SetShown(a.canDisplayOnPlayer)
 	if t.shown ~= a.visualID .. ":" .. tostring(src) then
 		t.shown = a.visualID .. ":" .. tostring(src)
 		if weapon then
@@ -2534,11 +2913,11 @@ local function DrawTile(t, a)
 			end
 		end
 		local cam = Num(TC("GetAppearanceCameraID", a.visualID))
+		m.cameraID = cam
 		if cam then
 			Global("Model_ApplyUICamera", m, cam)
 		end
 	end
-	m:SetShown(a.canDisplayOnPlayer)
 	t.icon:SetShown(not a.canDisplayOnPlayer)
 	t.icon:SetTexture(src and TC("GetSourceIcon", src) or L.QUESTION)
 	IconLook(t.icon, "grey")
@@ -2547,6 +2926,13 @@ local function DrawTile(t, a)
 	t.bad:SetShown(not a.isUsable)
 	local new = Yes(TC("IsNewAppearance", a.visualID))
 	t.new:SetShown(new)
+end
+
+-- a tile's model loaded: its camera laid again (the game's ItemModelBaseMixin:OnModelLoaded; a load resets it)
+function LK.ModelLoaded(m)
+	if m.cameraID then
+		Global("Model_ApplyUICamera", m, m.cameraID)
+	end
 end
 
 local function Look_OnEnter(self)
@@ -3886,10 +4272,13 @@ do
 		Book.Rect(t.model, x + 8, y + 8, x + T.w - 8, y + T.h - 8)
 		t.model:SetFrameLevel(f:GetFrameLevel() + 1)
 		t.model:EnableMouse(false)
+		pcall(t.model.SetKeepModelOnHide, t.model, true)   -- (the game's tiles': DrawTile's note)
+		Perf.SetScript(t.model, "OnModelLoaded", LK.ModelLoaded)
 		local over = CreateFrame("Frame", nil, f)
 		over:SetAllPoints(t)
 		over:SetFrameLevel(t.model:GetFrameLevel() + 1)
-		t.icon = Texture(f, "ARTWORK", 1)
+		-- (over the slot frame: its middle is the painted slot's dark stone, the icon under it was never seen)
+		t.icon = Texture(f, "ARTWORK", 3)
 		Book.Rect(t.icon, x + 24, y + 32, x + T.w - 24, y + T.h - 32)
 		t.band = Texture(over, "OVERLAY", 1)
 		t.band:SetAllPoints()
@@ -4008,8 +4397,10 @@ do
 			{ function() Stage.Turn(L.TURN_STEP) end, TEXT.turnRight },
 			{ Stage.Reset, TEXT.resetView },
 		}
+		P.turns = {}
 		for i, a in ipairs(turns) do
 			local b = CreateFrame("Button", nil, st)
+			P.turns[i] = b
 			local r = L.TURN[i]
 			Book.Rect(b, r[1], r[2], r[3], r[4])
 			b:SetFrameLevel(st:GetFrameLevel() + 10)
@@ -4023,6 +4414,15 @@ do
 			hl:SetTexture("Interface\\Buttons\\UI-Common-MouseHilight")
 			hl:SetBlendMode("ADD")
 		end
+		-- (the user, 2026-12-06: "these buttons are not needed on the Toy Box since its only a icon") the Toy Box's arch:
+		-- its top painted again without the turn buttons (Tools/make_book_collections_stage.py's no_turns) over the
+		-- painted ones, their click areas hidden with it (Stage.Use)
+		local n, at, cv = L.NOTURN, L.NOTURN_AT, L.STAGE_CANVAS
+		P.noTurn = Texture(st, "BACKGROUND")
+		P.noTurn:SetTexture(ART .. "collections_stage.tga")
+		P.noTurn:SetTexCoord(at[1] / cv[1], (at[1] + n[3] - n[1]) / cv[1], at[2] / cv[2], (at[2] + n[4] - n[2]) / cv[2])
+		Book.Rect(P.noTurn, n[1], n[2], n[3], n[4])
+		P.noTurn:Hide()
 		-- a toy's picture on the pedestal, its lines under it
 		local pic = CreateFrame("Frame", nil, st)
 		pic:SetAllPoints(st)
@@ -4033,7 +4433,9 @@ do
 		P.picFrame = Texture(pic, "ARTWORK", 2)
 		SlotFrame(P.picFrame)
 		Book.Rect(P.picFrame, s[1] - 10, s[2] - 10, s[3] + 10, s[4] + 10)
-		P.picIcon = Texture(pic, "ARTWORK", 1)
+		-- (2.1.116; the user, 2026-12-06, the Toy Box's pedestal an empty frame: "i dont see ... icons on the toys") the
+		-- picture over the slot frame: its middle is the painted slot's dark stone, the icon under it was never seen
+		P.picIcon = Texture(pic, "ARTWORK", 3)
 		Book.Rect(P.picIcon, s[1] + 6, s[2] + 6, s[3] - 6, s[4] - 6)
 		P.picCooldown = CreateFrame("Cooldown", nil, pic, "CooldownFrameTemplate")
 		P.picCooldown:SetAllPoints(P.picIcon)

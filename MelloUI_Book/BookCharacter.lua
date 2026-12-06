@@ -504,7 +504,7 @@ end
 
 local function BuildModel(book)
 	model = CreateFrame("PlayerModel", nil, book)
-	Book.Rect(model, MODEL[1], MODEL[2], MODEL[3], MODEL[4])
+	Book.OnDais(model, MODEL[1], MODEL[2], MODEL[3], MODEL[4])
 	model.rotation = 0
 	model:EnableMouse(true)
 	model:EnableMouseWheel(true)

@@ -371,7 +371,7 @@ local function Extras(r)
 	r.account:SetSize(MARK, MARK)
 	r.account:SetPoint("RIGHT", r.count, "LEFT", -U(MARK_GAP), 0)
 	r.account:EnableMouse(true)
-	pcall(r.account.SetPropagateMouseClicks, r.account, true)
+	Book.PassClicks(r.account)   -- (now, or as a fight ends: BookFight.lua)
 	r.account.row = r
 	r.account.mark = r.account:CreateTexture(nil, "OVERLAY")
 	r.account.mark:SetAllPoints()

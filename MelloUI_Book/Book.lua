@@ -147,6 +147,16 @@ function Book.Rect(region, x0, y0, x1, y1, rel)
 	region:SetSize((x1 - x0) * K, (y1 - y0) * K)
 end
 
+-- (2.1.116; the user, 2026-12-06: "Place the Character model ... as well as in Appearences, the character model onto
+-- the pedastal") a character on the Character spread's dais (the Character page, Appearances): its model frame laid
+-- over the arch DAIS_DROP lower, the game's framing putting the feet on the middle of the dais's top face (painted
+-- 736 to 780; the feet were about 30 above its back rim), the mouse kept off the slots under it
+local DAIS_DROP = 52
+function Book.OnDais(model, x0, y0, x1, y1)
+	Book.Rect(model, x0, y0 + DAIS_DROP, x1, y1 + DAIS_DROP)
+	model:SetHitRectInsets(0, 0, 0, DAIS_DROP * K)
+end
+
 function Book.Ink(fs, role)
 	local QI = MelloUI.QuestInk
 	if QI and QI.Ink then

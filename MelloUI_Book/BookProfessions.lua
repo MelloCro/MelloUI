@@ -1919,6 +1919,31 @@ local function Read()
 	end
 end
 
+-- (2.1.116, the user: "switching from Professions to Enchanting and vice versa i get the animation of switching the
+-- pages, going to skinning, first aid, fishing and cooking does not") the leaf turns whenever the ribbon shown changes
+-- -- the Overview and a profession's recipes, and one profession's recipes and another's -- the way the ribbons' order
+-- goes (BookTurn.lua); the first draw of a shown page turns nothing (the page's own turn did)
+local function Shown()
+	if Page.view ~= "craft" then
+		return 1
+	end
+	for i, rb in ipairs(D.ribbons) do
+		if rb.open then
+			return i
+		end
+	end
+	return nil
+end
+
+local function Turned()
+	local now, was = Shown(), P.shown
+	P.shown = now
+	local f = Book.frame
+	if was and now and was ~= now and Book.page == Page and f and f:IsShown() then
+		Book.TurnView(Page, was, now)
+	end
+end
+
 local function Update()
 	if not P.built then
 		return
@@ -1927,6 +1952,7 @@ local function Update()
 		Page.view = "overview"
 	end
 	Read()
+	Turned()
 	Draw()
 	Arm()
 end
@@ -1943,10 +1969,7 @@ function Page.SetView(view)
 	if Book.page == Page and Book.Repaint then
 		Book.Repaint()
 	end
-	if changed and P.built then
-		-- (the leaf turns from the old picture, the Overview before the recipes: BookTurn.lua)
-		Book.TurnView(Page, view == "craft" and 1 or 2, view == "craft" and 2 or 1)
-	end
+	-- (the leaf turns from the old picture as Update draws the new view: Turned)
 	if view == "craft" then
 		D.adopt = D.adopt or changed
 	end
@@ -1970,7 +1993,14 @@ function Page.SpellClick(s)
 	if open and CraftOpen() then
 		Page.SetView("craft")
 	elseif InCombatLockdown() then
-		MelloUI:Announce(Tr("After the fight"))
+		-- (2.1.116, the user: "i cant navigate the professions tab when in combat") the covers are down in a fight; a
+		-- profession with a crafting window opens by the game's own call (C_TradeSkillUI.OpenTradeSkill, plain code's
+		-- as the game's new-recipe alert's), the book turning to it as the game answers; a spell to cast waits
+		local to = rb and rb.prof and rb.prof.skillLine
+			or it and not it.passive and it.spell and TS("CanTradeSkillShowCraftingUI", it.spell) == true and it.skillLine
+		if not (to and TS("OpenTradeSkill", to) == true) then
+			MelloUI:Announce(Tr("After the fight"))
+		end
 	end
 end
 
@@ -2079,16 +2109,24 @@ end
 local veil = {}
 Page.veil = veil
 
+-- (2.1.116; the user's blocked-action report, 2026-12-06: "SetScale < MelloUI_Book/BookProfessions.lua:2123 <
+-- MelloUI_Book/BookProfessions.lua:2175 < Hide < MelloUI_Book/Book.lua:1188 Hide", x41, in combat -- the book closed in a
+-- fight closed the trade skill, and the window's scale was given back as it hid) the game's window guards its scale in a
+-- fight: nothing sets it then. A window still small from before the fight stays veiled; one the game sized again in it
+-- keeps its own alpha too (veiled at its size it would take the mouse unseen)
 local function Lay(game)
 	if not veil.on or veil.laying then
 		return
 	end
 	veil.laying = true
-	if (Num(game:GetAlpha()) or 0) ~= 0 then
-		game:SetAlpha(0)
-	end
-	if (Num(game:GetScale()) or 1) > 0.002 then
+	local small = (Num(game:GetScale()) or 1) <= 0.002
+	if not small and not InCombatLockdown() then
 		game:SetScale(0.001)
+		small = true
+	end
+	local want = small and 0 or (veil.alpha or 1)
+	if (Num(game:GetAlpha()) or 0) ~= want then
+		game:SetAlpha(want)
 	end
 	veil.laying = nil
 end
@@ -2114,8 +2152,14 @@ local function Veil(game)
 	Lay(game)
 end
 
+local AfterFight
+
 local function Unveil(game)
 	if not veil.on then
+		return
+	end
+	if InCombatLockdown() then
+		AfterFight(game)   -- (its scale given back as the fight ends: Lay's note)
 		return
 	end
 	veil.on = nil
@@ -2125,6 +2169,61 @@ local function Unveil(game)
 	veil.laying = nil
 end
 Page.Unveil = Unveil
+
+-- the book's recipes standing in for the game's window now
+local function Holding(game)
+	local f = Book.frame
+	return game:IsShown() and Book.page == Page and f ~= nil and f:IsShown() and Page.view == "craft"
+end
+
+-- the fight's two ends, on one frame made the first time a veil waits for one: as it starts with the book open on
+-- Professions and the game's window shut, the window is veiled (the last moment its scale may be set), so a trade skill
+-- opened in the fight -- a ribbon of the book's (OpenTradeSkill: Page.SpellClick), a profession on a bar -- shows in the
+-- book alone; as it ends a veil kept through it is given back, unless the book stands on its recipes
+do
+	local ends
+	local function OnEvent(_, event)
+		local game = rawget(_G, "ProfessionsFrame")
+		if not game then
+			return
+		end
+		if event == "PLAYER_REGEN_DISABLED" then
+			local f = Book.frame
+			if not veil.on and not game:IsShown() and Book.page == Page and f and f:IsShown()
+				and Book.standing and Book.Active and Book.Active() and not Safe.GamepadUI() then
+				Veil(game)
+				AfterFight(game)
+			end
+			return
+		end
+		ends:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		if not veil.waiting then
+			return
+		end
+		veil.waiting = nil
+		if Holding(game) then
+			Lay(game)
+		else
+			Unveil(game)
+		end
+	end
+	local function Ends()
+		if not ends then
+			ends = CreateFrame("Frame")
+			Perf.SetScript(ends, "OnEvent", OnEvent)
+		end
+		return ends
+	end
+	function AfterFight()
+		veil.waiting = true
+		Ends():RegisterEvent("PLAYER_REGEN_ENABLED")
+	end
+	-- (the game's window loaded: HookGame)
+	function Page.WatchFights()
+		Ends():RegisterEvent("PLAYER_REGEN_DISABLED")
+	end
+	Page.FightEvent = OnEvent
+end
 
 -- the book opened (or turned) to the Professions window on `view`
 local function OpenBook(view)
@@ -2155,7 +2254,17 @@ end
 -- ToggleProfessionsBook): closed, the book's Overview instead. Not in a fight, not while the book does not stand in,
 -- not in the Gamepad UI (BookPad's cover)
 local function GameShown(game)
-	if not (Book.standing and Book.Active and Book.Active()) or InCombatLockdown() or Safe.GamepadUI() then
+	if not (Book.standing and Book.Active and Book.Active()) or Safe.GamepadUI() then
+		return
+	end
+	-- (in a fight only a window still veiled -- from before it, its scale the game's to guard now -- is taken: the book
+	-- stands in on its recipes; any other shows as the game's own, as before)
+	if InCombatLockdown() then
+		if veil.on then
+			Lay(game)
+			D.adopt = true
+			OpenBook("craft")
+		end
 		return
 	end
 	if game.BookPage and game.BookPage:IsShown() and not CraftOpen() then
@@ -2187,6 +2296,7 @@ local function HookGame()
 	veil.gameHooked = true
 	Perf.HookScript(game, "OnShow", GameShown)
 	Perf.HookScript(game, "OnHide", GameHidden)
+	Page.WatchFights()
 	if game:IsShown() then
 		GameShown(game)
 	end
@@ -2680,6 +2790,7 @@ function Page.OnHide()
 	end
 	-- (the view gone first: the game's window hiding as the trade skill closes must not close the book turning away)
 	Page.view = nil
+	P.shown = nil   -- (the next show's first draw turns no leaf: Turned)
 	local pad, f = Book.Pad, Book.frame
 	local covered = pad and pad.game ~= nil and pad.game == rawget(_G, "ProfessionsFrame")
 	if CraftOpen() and not (covered and f and f:IsShown()) then
