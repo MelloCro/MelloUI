@@ -1095,6 +1095,23 @@ do
 		return pts
 	end
 
+	-- (2.1.116; the user, 2026-12-06: "i tried to list my dungeon in the Dungeon FInder, which caused a critical error
+	-- and crashed my game" -- the client's own report: a stack overflow inside EditBox:SetFontObject, called from
+	-- GiveBack with what the box's GetFontObject had answered at the lending, "Font <UnknownFile:0>") The font a text
+	-- goes home to, by NAME. An edit box answers GetFontObject with a nameless font of its own -- the one it draws in,
+	-- not the GameFontHighlightSmall its template names -- and given that one back it is its own parent: the client
+	-- follows the two round until its stack is gone, and no pcall holds that. So nothing a GetFontObject answered is
+	-- ever set again: only a font the game knows by a name (the global of that name is that very object) goes home by
+	-- that name, and any other text by its template's.
+	local function FontHome(text, template)
+		local font = Call(text.GetFontObject, text)
+		local name = type(font) == "table" and font ~= text and Txt(Call(font.GetName, font))
+		if name and name ~= "" and rawget(_G, name) == font then
+			return name
+		end
+		return rawget(_G, template) ~= nil and template or nil
+	end
+
 	function CM.GiveBack(moved)
 		if not CM.hosted or Held(CM.box) then
 			return
@@ -1175,10 +1192,10 @@ do
 		local home = { parent = box:GetParent(), points = Points(box), strata = box:GetFrameStrata(),
 			level = box:GetFrameLevel(), w = box:GetWidth(), h = box:GetHeight(), border = {},
 			bar = box.ScrollBar and box.ScrollBar:GetAlpha(), ew = e:GetWidth(),
-			font = e:GetFontObject() or rawget(_G, "GameFontHighlightSmall") }
+			font = FontHome(e, "GameFontHighlightSmall") }
 		home.r, home.g, home.b, home.a = e:GetTextColor()
 		if hint then
-			home.hw, home.hfont = hint:GetWidth(), hint:GetFontObject() or rawget(_G, "GameFontNormalSmall")
+			home.hw, home.hfont = hint:GetWidth(), FontHome(hint, "GameFontNormalSmall")
 			home.hr, home.hg, home.hb, home.ha = hint:GetTextColor()
 		end
 		CM.box, CM.home, CM.hosted = box, home, true
