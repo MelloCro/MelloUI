@@ -187,7 +187,7 @@ local CHANGELOG = {
 		"New (Oldschool): the Spellbook, Talents, Professions, Quest Log, Legacy, Guild, Group Finder and Collections are books too, with mounts, pets and looks on a stage and pages that really turn.",
 		"New (Oldschool): tooltips match the books: paper with the Parchment background, stone without, in the books' font and ink with room between the lines.",
 		"New (Oldschool): your bags, the map and Dungeon Call match the books, the minimap is square in a chart frame with the Services buttons under it, and chat bubbles name the speaker on top.",
-		"New (Oldschool): MelloUI's buttons, sliders, tick boxes and fields match the books; large text fits the configurator.",
+		"New (Oldschool): MelloUI's buttons, sliders, dropdowns, tick boxes and fields match the books; large text fits its window.",
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
 		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",
 	} },
@@ -3855,8 +3855,9 @@ function CONFIG.LinkGroup(line, i)
 	if paper then
 		CONFIG.InkOn(g.label, "title")
 	end
+	-- (2.1.116: on parchment a link, ink words over a gilt rule -- W.Chips' ink "link"; a boxed chip before)
 	g.chips = W.Chips(g, { select = false, height = CONFIG.LINKS.CHIP_H, onPick = CONFIG.LinkChipPick,
-		ink = paper and "box" or nil })
+		ink = paper and "link" or nil })
 	g.chips.melloLine = line
 	g.items = {}
 	line.groups[i] = g

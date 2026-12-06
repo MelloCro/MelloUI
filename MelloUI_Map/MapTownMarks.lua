@@ -176,11 +176,40 @@ local PICTURE = {
 }
 Town.PICTURE = PICTURE
 
+-- (2.1.116; the user, 2026-12-06: "double flight point icons now show again, one is reskined, other is not" --
+-- HandyNotes: WoW Forever's v6 gives its flight masters the atlas "Taxi_Frame_Gray", "FlightMaster" before, and a name
+-- this table did not have is no kind: the plugin's icon stood beside MelloUI's again) the game's own families of
+-- flight master pictures, by how a name begins: its world map's nodes (FlightMaster..., TaxiNode_...), its flight
+-- map's (Taxi_Frame_...) and the old files (UI-Taxi-Icon-...). The next name of these a plugin takes is known with no
+-- line here
+local FAMILY = {
+	{ "^flightmaster", "flight" }, { "^taxinode_", "flight" }, { "^taxi_frame_", "flight" },
+	{ "^ui%-taxi%-icon", "flight" },
+}
+Town.FAMILY = FAMILY
+local kindOf = {}   -- a name asked before -> its kind, false for none (a pass asks every pin's)
+
 function Town.KindOfPicture(path)
 	path = Text(path)
 	local name = path and path:match("([^\\/]+)$")
 	name = name and name:gsub("%.%w+$", ""):lower()
-	return name and PICTURE[name] or nil
+	if not name then
+		return nil
+	end
+	local kind = kindOf[name]
+	if kind == nil then
+		kind = PICTURE[name] or false
+		if not kind then
+			for _, family in ipairs(FAMILY) do
+				if name:find(family[1]) then
+					kind = family[2]
+					break
+				end
+			end
+		end
+		kindOf[name] = kind
+	end
+	return kind or nil
 end
 
 --------------------------------------------------------------------------------

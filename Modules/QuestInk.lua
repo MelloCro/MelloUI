@@ -91,6 +91,7 @@ QI.INK = {
 	faded = { 0.310, 0.255, 0.200 },   -- #4F4133, a trivial or done quest: 5 : 1, still readable
 	                                   -- (user, 2026-09-23: the first, #7E6C54 at 2.5 : 1, was hard to read)
 	mark  = { 0.500, 0.110, 0.050 },   -- #801C0D, a red ink for what is picked (1.2.4: the configurator's chips in ink)
+	rule  = { 0.588, 0.439, 0.157 },   -- #967028, a gilt rule under a link's words (2.1.116: the configurator's links)
 	lit   = { 1.000, 0.929, 0.761 },   -- #FFEDC2, the paper's lip catching the light under an engraved name (QI.Engrave)
 	-- (2.1.116, the book's backpack; the user's pick, 2026-12-05: "Concept's, ivory") light inks on the book's dark
 	-- painted plates and banner, fixed as the parchment's are: a name, the title on the banner, a count or a hint

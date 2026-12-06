@@ -1628,8 +1628,9 @@ KC.Book = { follow = setmetatable({}, { __mode = "k" }), heard = false,
 	STONE = 0.5, PANEL_K = 0.43,
 	-- how far a piece's solid part stands past its control's rect, in UI units a side (the picked sketch's sizes, at
 	-- the configurator's 1.19 px a unit: a tick box 30 px on its 31, the close 30 on 24, a button 27 on 25 tall, a
-	-- number box 27 on 24, the search line 25 on 19, the slider's frame 26 on 24)
-	GROW = { check = -1, close = 3, button = 0.8, field = 1.3, search = 2.5, slider = 1 } }
+	-- number box 27 on 24, the search line 25 on 19, the slider's frame 26 on 24; a closed dropdown's chip 31 on 29,
+	-- top and bottom only)
+	GROW = { check = -1, close = 3, button = 0.8, field = 1.3, search = 2.5, slider = 1, dropdown = 0.8 } }
 do
 	local BK = KC.Book
 
@@ -2165,9 +2166,6 @@ do   -- (in a block: the main chunk is near Lua's 200 locals)
 			g.arrow:SetPoint("RIGHT", dd, "RIGHT", 1, -3)
 			dd.melloSkinParts = g
 		end
-		for i = 1, 3 do
-			dd.melloSlices[i]:SetShown(not game)
-		end
 		if not g then
 			return
 		end
@@ -2179,15 +2177,63 @@ do   -- (in a block: the main chunk is near Lua's 200 locals)
 		end
 	end
 
+	-- (2.1.116; the user's pick, 2026-12-06: "A: the Book's chip" of the sketch "Dropdowns and Link Chips",
+	-- BuildData/output/controls_sketch2) The closed box as the Book's chip while Oldschool's painted look dresses
+	-- MelloUI's windows (KC.Book): dark stone in the cut-cornered brass frame -- the chip of the Group Finder book's
+	-- Playstyle and Voice chat, so every dropdown of that look is one -- in three slices on the box, a hair past it
+	-- top and bottom (the sketch: 31 px on the 29 px box), MelloUI's arrow icon inside it at its right (the piece's
+	-- own well and caret go with the piece), the list's row light on it under the pointer; a disabled one at
+	-- FLAT_OFF. The choice's text stays where it stood. Made at a box's first lay in that look; laid again when the
+	-- box is sized. In UI units: the arrow's square and how far in from the box's right it ends (the sketch: 14 px
+	-- each at 1.165 px a unit), the light's strength and how far inside the brass it lies.
+	local CHIP = { ARROW = 12, ARROW_IN = 12, LIGHT = 0.32, IN = 4, UP = -2.6 }
+	local function BookChip(dd, book, lit, alpha)
+		local BK = KC.Book
+		local g = dd.melloBookChip
+		if book and not g then
+			g = BK.Three(dd, "BACKGROUND", 2)
+			g.glow = BK.Three(dd, "BACKGROUND", 3)
+			g.arrow = dd:CreateTexture(nil, "ARTWORK", nil, 1)
+			g.arrow:SetSize(CHIP.ARROW, CHIP.ARROW)
+			g.arrow:SetPoint("RIGHT", dd, "RIGHT", -CHIP.ARROW_IN, 0)
+			W.Icon(g.arrow, "ctl_dropdown", CHIP.ARROW)
+			dd.melloBookChip = g
+			Perf.HookScript(dd, "OnSizeChanged", FlatState)
+		end
+		if not g then
+			return
+		end
+		if book then
+			BK.Across(g, "chip", dd, 0, BK.GROW.dropdown)
+			BK.Across(g.glow, "glow", dd, -CHIP.IN, CHIP.UP)
+		end
+		BK.Shown(g, book, alpha)
+		BK.Shown(g.glow, book and lit and true or false, CHIP.LIGHT)
+		g.arrow:SetShown(book)
+		g.arrow:SetAlpha(alpha)
+	end
+
 	DropdownLook = function(dd, whole)
 		local on = dd:IsEnabled() and true or false
 		local alpha = on and 1 or FLAT_OFF
 		local Skin = rawget(MelloUI, "Skin")
 		local game = Skin and Skin.IsDefault() or false
+		local book = not game and KC.Book.On(dd.melloArea)
 		if game or dd.melloSkinParts then
 			DropdownGame(dd, game, on)
 		end
-		if not game then
+		if book or dd.melloBookChip then
+			BookChip(dd, book, on and flatHover[dd], alpha)
+		end
+		-- (the piece of MelloUI's own sheet: in every look but the game's skin and the Book's chip)
+		local plain = not game and not book
+		if dd.melloPlain ~= plain then
+			dd.melloPlain = plain
+			for i = 1, 3 do
+				dd.melloSlices[i]:SetShown(plain)
+			end
+		end
+		if plain then
 			DropdownPiece(dd, (on and flatHover[dd]) and "hover" or "normal", alpha)
 		end
 		if whole then
@@ -2245,6 +2291,7 @@ function W.Dropdown(parent, width, get, set, values, opts)
 	dd.Refresh, dd.SetValues = DropdownRefresh, DropdownSetValues
 	Perf.SetScript(dd, "OnClick", DropdownClick)
 	Perf.SetScript(dd, "OnHide", Flyout.BoxHidden)
+	KC.Book.Follow(dd, FlatState)   -- (2.1.116: the Book's chip comes and goes with the look)
 	FlatHooks(dd, DropdownLook)
 	if rawget(MelloUI, "Skin") then
 		MelloUI.Skin.followers[dd] = DropdownLook   -- (1.2.4: the skin switched, the box in its look)
@@ -8136,7 +8183,8 @@ end
 --   W.Chips(parent, spec) -> chips   spec: height (22), gap (6; a row's tightens to 4), width (the room; nil: one
 --     line; a row's must be given), row (true: one row in `width` -- its padding and gaps tightened, CHIP_PADS and
 --     CHIP_GAPS in turn, then scrolled, the picked one kept in view), select (false: no pick kept), onPick fn(chips,
---     key, item), ink ("box": in ink on parchment, Oldschool's configurator -- InkLook), paper (a row in ink: the
+--     key, item), ink ("box": in ink on parchment, Oldschool's configurator -- InkLook; "link": in ink with a gilt
+--     rule under its words and no box, the configurator's links to another page's settings), paper (a row in ink: the
 --     picture it lies on, its cut edges banded with it -- W.ScrollRow's paper)
 --   chips:SetItems(items)   items { key, label, state (nil, "off" or "locked": dimmed, still clickable), new (its New
 --     tag), tip }; the buttons come from the chips' own pool (a set again makes none after the first); a pick no
@@ -8284,8 +8332,14 @@ do
 	-- oldschool_readable_sketch) a chip in ink on the parchment, spec.ink: its label in QuestInk's inks two sizes up
 	-- and without an outline, in a thin faded-ink box; the picked one's box and label in the mark ink, a faint wash of
 	-- the faded ink under the pointer (the chips sketch's paper)
+	-- (2.1.116; the user, 2026-12-06, of the configurator's "On Look" chips in Oldschool's look: "these buttons need
+	-- changing" -- take C of the sketch "Dropdowns and Link Chips", ink links, the one recommended there after the
+	-- controls' own "Go with your relcomendation") spec.ink "link": a link in ink -- the label as an ink chip's, where
+	-- it stood, no box round it and no wash: a gilt rule under its words (QuestInk's `rule`), a hairline with a softer
+	-- one under it (INK_A.rule), both whole under the pointer, where the label goes to the title's ink
 	local INK_UP = 2
-	local INK_A = { edge = 0.55, picked = 0.9, wash = 0.12 }
+	local INK_A = { edge = 0.55, picked = 0.9, wash = 0.12, rule = 0.4 }
+	local RULE_UP = 1   -- the rule's top this far above its label's foot (under the letters, through a tail)
 	local function InkLook(b, picked, on)
 		local INK = MelloUI.QuestInk.INK
 		local fs, ink = b:GetFontString(), b.melloInk
@@ -8304,6 +8358,13 @@ do
 			end
 			fs:SetShadowOffset(0, 0)   -- (ink casts no shadow: under the glyph, unseen)
 			fs:SetTextColor(c[1], c[2], c[3], 1)
+		end
+		if ink.rule then
+			-- (a link: its rule alone, whole under the pointer)
+			local r = INK.rule
+			ink.rule[1]:SetVertexColor(r[1], r[2], r[3], 1)
+			ink.rule[2]:SetVertexColor(r[1], r[2], r[3], lit and 1 or INK_A.rule)
+			return
 		end
 		local e = picked and INK.mark or INK.faded
 		for i = 1, #ink.box do
@@ -8344,7 +8405,7 @@ do
 
 	-- a chip button made an ink chip once (spec.ink, InkLook): the flat plate hidden, the label off the palette's
 	-- paint, two sizes up without an outline, its box and wash made
-	local function MakeInk(b)
+	local function MakeInk(b, kind)
 		b.melloFill:Hide()
 		for i = 1, #b.melloEdges do
 			b.melloEdges[i]:Hide()
@@ -8352,6 +8413,20 @@ do
 		local fs = b:GetFontString()
 		if fs then
 			MelloUI.Painter.Unpaint(fs, "text")
+		end
+		if kind == "link" and fs then
+			-- (a link: two hairlines under its words, as wide as the label is)
+			local rule = {}
+			for i = 1, 2 do
+				rule[i] = b:CreateTexture(nil, "BORDER")
+				rule[i]:SetTexture(WHITE)
+				rule[i]:SetHeight(1)
+				rule[i]:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, RULE_UP - (i - 1))
+				rule[i]:SetPoint("TOPRIGHT", fs, "BOTTOMRIGHT", 0, RULE_UP - (i - 1))
+			end
+			b.melloInk = { rule = rule }
+			b.melloLook = ChipLook
+			return
 		end
 		local ink = { box = {} }
 		ink.wash = b:CreateTexture(nil, "BACKGROUND", nil, 2)
@@ -8547,7 +8622,7 @@ do
 			if not b then
 				b = W.Button(holder, "", CHIP_MIN, nil, { height = h, plain = true })
 				if chips.spec.ink then
-					MakeInk(b)
+					MakeInk(b, chips.spec.ink)
 				else
 					MakeQuiet(b)
 				end

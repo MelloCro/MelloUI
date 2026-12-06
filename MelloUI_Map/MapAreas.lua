@@ -16,8 +16,8 @@
 -- own (C_Map.GetAreaInfo: in the player's language), in the zone names'
 -- lettering at T.SCALE of the face; one not explored yet stands dimmer.
 --
--- A zone's areas are named from T.FROM of the zoom that fits the zone on (its
--- own view; the big zones' sooner than the small ones'), laid with every view
+-- Every zone's areas are named from one zoom on (T.FROM: the same for all, a
+-- big zone's no sooner than a small one's), laid with every view
 -- after the zone names and among the same boxes (MapLayers' LayName): each at
 -- its own point or the first free place round it, clear of the other names and
 -- of EVERY mark shown (MapPins' pinBoxes: quest objectives, flight masters,
@@ -44,8 +44,14 @@ ns.Areas = Areas
 
 local T = {
 	SCALE = 0.44,      -- the names' size: this share of the 17-unit title face (the sketch's S, 7.5 units)
-	FROM = 0.75,       -- a zone's areas named from this share of the zoom that fits the zone
-	DIM = 0.6,         -- an area not explored yet: its name this strong
+	-- (2.1.116; the user, 2026-12-06, with two pictures: "on some Maps the zone poi names are visible earlier than
+	-- other zones ... that needs to be consistant and only appear at picture 2 zoom level") the areas named from this
+	-- zoom on, in every zone alike. Before: from 0.75 of the zoom that fits the zone, so at the first picture's zoom
+	-- (4.8) Feralas, Tanaris and the Barrens had their names and Silithus, Un'Goro and Dustwallow Marsh had none. The
+	-- second picture's zoom is 11.6, eleven wheel notches in from the world (a notch 1.25); a notch farther out, 9.3,
+	-- names none
+	FROM = 10.5,
+	DIM = 0.6,        -- an area not explored yet: its name this strong
 	GAP = 2, PAD = 1,  -- px kept free beside a name, and above and below it
 	EDGE = 24,         -- a name's point at most this far outside the view is still laid
 	-- a name's places round its point (a share of its room's half width, of its height): the zone names' own
@@ -147,16 +153,6 @@ local function NameOf(a, frame)
 	return fs
 end
 
--- the zoom that fits a zone on this canvas (kept until the canvas is sized again)
-local function FitZoom(c, z)
-	local key = c.cw * 8192 + c.ch
-	if z.fitFor ~= key then
-		z.fitFor = key
-		z.fitZ = select(3, c:FitOf(z))
-	end
-	return z.fitZ
-end
-
 -- the names shown now (the tests and the dump): each { name, wx, wy, w, h, on, fs }
 function Areas.Shown()
 	return shown
@@ -176,10 +172,12 @@ function Areas.Labels(c, pins, boxes, n, k, x0, y0)
 	if not (layer and ns.Layers and ns.Canvas) then
 		return
 	end
-	local on = layer.on and not c.dungeon
+	-- (farther out than T.FROM: no names, so no boxes asked of the marks either)
+	local on = layer.on and not c.dungeon and c.z >= T.FROM
 	if not on then
 		pins.wantBoxes = false
 		HideAll()
+		Areas.count = 0
 		return
 	end
 	if not pins.wantBoxes then
@@ -202,13 +200,12 @@ function Areas.Labels(c, pins, boxes, n, k, x0, y0)
 	local LayName = ns.Layers.LayName
 	local marks, nMarks = pins.pinBoxes, pins.nPins or 0
 	local x1, y1 = x0 + c.cw / k, y0 + c.ch / k
-	local frame, z = layer.frame, c.z
+	local frame = layer.frame
 	stamp = stamp + 1
 	prev, shown = shown, prev
 	local count = 0
 	for _, p in ipairs(c.places) do
-		if p.kind == "zone" and p.artID and p.right > x0 and p.left < x1 and p.bottom > y0 and p.top < y1
-			and z >= T.FROM * (FitZoom(c, p) or z + 1) then
+		if p.kind == "zone" and p.artID and p.right > x0 and p.left < x1 and p.bottom > y0 and p.top < y1 then
 			local st = zones[p] or Build(p)
 			Explored(p, st)
 			for _, a in ipairs(st.list) do

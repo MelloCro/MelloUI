@@ -23,6 +23,12 @@ Two files, each a 32-bit TGA on a power-of-two canvas:
       glow                      the row light (three slices across)
       track, thumb              the scroll bar's wooden track and brass thumb (three slices down)
       close                     the round red close
+      chip                      the Book's chip, a closed dropdown's box (three slices across; the pick "A: the Book's
+                                chip" of the sketch "Dropdowns and Link Chips"): not a map cut but the Book's own
+                                finished art, MelloUI_Book/Media/Oldschool/flyout.tga's chip as BookGuild.lua lays it,
+                                cut clean here (the user, 2026-12-06: "this button texture is not cut cleanly" -- the
+                                Book's sheet keeps bits of its tan ground round the plate, a band under it and a smudge
+                                at each end, which stood out on the configurator's dark stone): chip()
   Controls/stone.tga      the dark stone inside the dropdown's list (REPEAT both ways)
 
 A three-slice piece's right (or lower) end fades in over its middle on the cut sheet: here the middle runs on under it,
@@ -51,9 +57,18 @@ STONE = 512            # the stone tile's file size (px)
 STONE_UNITS = 310      # one copy's size in UI units (the sheet's 369 px at 1.19 screen px a unit, as the sketch drew it)
 # what each piece is stored at (a share of its sheet px): about twice its drawn size at 1.19 screen px a unit
 STORE = {"button": 0.66, "tick": 0.8, "zoom": 0.8, "knob": 0.7, "field": 0.7, "glow": 0.8, "track": 0.6, "thumb": 0.6,
-         "close": 1.0}
+         "close": 1.0, "chip": 1.0}
 # the round close in the frame's top right corner piece: its middle and radius (px of top_right.png)
 CLOSE = (259, 53, 28)
+# the Book's chip in its own finished picture (BookGuild.lua's L.CHIP and L.CHIP_CAP): its box, its cut ends
+BOOK_FLY = os.path.join(ADDON, "MelloUI_Book", "Media", "Oldschool", "flyout.tga")
+CHIP, CHIP_CAP = (182, 98, 345, 142), 28
+# its clean cut: the plate is what is this solid and joined to its middle, with the top rail above its flat top (the
+# Book's own cut fades those rows) down to CHIP_RAIL
+CHIP_SOLID, CHIP_RAIL = 250, 150
+# pieces added after the sheet first shipped, in the order they came: packed after all the others, so every earlier
+# box stays where it was (a client that still holds the old picture until its restart draws the old controls right)
+LATE = ("chip",)
 # the tick's own mark inside its box: this far in from the piece's edges (px), its gold kept by its lightness
 MARK_IN, MARK_LUM = 18, (70, 130)
 # the field as a panel (the dropdown's list): its corners this far in from its solid box (sheet px)
@@ -141,6 +156,61 @@ def mark():
     return a
 
 
+def chip():
+    """the Book's chip cut clean, and its two cut ends (px): only the plate itself, in a one-pixel soft edge of its own
+    colours -- nothing of the sheet's ground round it (a tan band under the plate and a smudge at each end, at part
+    alpha: unseen on the Book's parchment, bright on the configurator's dark stone)"""
+    with Image.open(BOOK_FLY) as im:
+        a = np.asarray(im.convert("RGBA").crop(CHIP)).astype(np.float32)
+    h, w = a.shape[:2]
+    hard = a[..., 3] >= CHIP_SOLID
+    # the plate: the solid part joined to the middle (a smudge beside it is not)
+    plate = np.zeros((h, w), bool)
+    todo = [(h // 2, w // 2)]
+    while todo:
+        y, x = todo.pop()
+        if 0 <= y < h and 0 <= x < w and hard[y, x] and not plate[y, x]:
+            plate[y, x] = True
+            todo += [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)]
+    cols = np.where(plate.any(axis=0))[0]
+    top = np.array([np.argmax(plate[:, x]) for x in cols])
+    # the top rail's rows above its flat top
+    for x in cols[top == top.min()]:
+        y = top.min() - 1
+        while y >= 0 and a[y, x, 3] >= CHIP_RAIL:
+            plate[y, x] = True
+            y -= 1
+    # the plate's colours carried one pixel out, then a soft edge from its shape alone
+    out = a.copy()
+    out[~plate] = 0
+    ring = np.zeros((h, w), bool)
+    total, count = np.zeros((h, w, 3), np.float32), np.zeros((h, w), np.float32)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy or dx:
+                moved = np.zeros((h, w), bool)
+                rgb = np.zeros((h, w, 3), np.float32)
+                ys, xs = slice(max(dy, 0), h + min(dy, 0)), slice(max(dx, 0), w + min(dx, 0))
+                yo, xo = slice(max(-dy, 0), h + min(-dy, 0)), slice(max(-dx, 0), w + min(-dx, 0))
+                moved[ys, xs] = plate[yo, xo]
+                rgb[ys, xs] = a[yo, xo, :3] * plate[yo, xo, None]
+                ring |= moved
+                total += rgb
+                count += moved
+    ring &= ~plate
+    out[ring, :3] = total[ring] / count[ring, None]
+    soft = np.pad(plate.astype(np.float32), 1)
+    soft = sum(soft[1 + dy:1 + dy + h, 1 + dx:1 + dx + w] * k
+               for dy, dx, k in ((0, 0, 4), (0, 1, 2), (0, -1, 2), (1, 0, 2), (-1, 0, 2), (1, 1, 1), (1, -1, 1),
+                                 (-1, 1, 1), (-1, -1, 1))) / 16
+    out[..., 3] = soft * 255
+    ys, xs = np.where(out[..., 3] > 0)
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    out = out[int(ys.min()):int(ys.max()) + 1, x0:x1]
+    # (the Book's own cut ends, less what the clean cut took off each side)
+    return out, CHIP_CAP - x0, CHIP_CAP - (w - x1)
+
+
 def pieces():
     """name -> (array at its stored size, its solid box in it, the caps of a three-slice one, its nine's corners)"""
     out = {}
@@ -171,12 +241,14 @@ def pieces():
         a, t, b = down(name)
         put(name, a, name, (t, b))
     put("close", close(), "close")
+    a, l, r = chip()
+    put("chip", a, "chip", (l, r))
     return out
 
 
 def pack(P):
-    """shelves, tallest first; each piece at its box's top left + PAD"""
-    order = sorted(P, key=lambda n: (-P[n][0].shape[0], n))
+    """shelves, tallest first, the LATE ones after them; each piece at its box's top left + PAD"""
+    order = sorted((n for n in P if n not in LATE), key=lambda n: (-P[n][0].shape[0], n)) + [n for n in LATE if n in P]
     W, H = ATLAS
     x = y = shelf = 0
     boxes = {}

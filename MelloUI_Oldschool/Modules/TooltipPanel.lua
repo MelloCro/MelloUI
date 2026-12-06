@@ -1444,9 +1444,151 @@ function FIT.Name(v, look, plan, leftEnd, rightStart, nameW, emb, hasRight, W)
 	if hasRight and v.nameFit then
 		AtCaps(nameRight, panel, "TOPRIGHT", nameX + nameW - W, base - CAP_TEXT * size, size, CAP_TEXT)
 	elseif hasRight then
-		local w = Width(nameRight) or 0
+		-- (its width as the lay had it: read, or kept from the tooltip's last plain lay -- FIT.Seen)
+		local w = v.rightW or Width(nameRight) or 0
 		AtCaps(nameRight, panel, "TOPLEFT", nameX + nameW - w, base - CAP_TEXT * size, size, CAP_TEXT)
 	end
+end
+
+--------------------------------------------------------------------------------
+-- A tooltip seen before (the user's game, 2026-12-06, Battle Shout with and without its cooldown: "when on global
+-- cooldown and normal cooldown the tooltip changes"). A spell on its cooldown in a fight is handed over with every
+-- text and colour secret, the name too: its width does not read, so the plate took the whole of the game's box (the
+-- panel half as wide again, the name at its left, the rank at its far right, the description white). The same tooltip
+-- a moment before was plain. So what the plate needs of it -- the name's width and its right-hand text's -- is kept
+-- at each plain lay, by where the tooltip's lines came from: the game's own record of the call that filled it (its
+-- getter and arguments: an action slot, a spell, a bag's item), only of the calls that name what they show
+-- (FIT.PINNED: with the slot's picture and action, or the item in the slot, where the call names a slot), and worn
+-- again while the widths do not read. A colour that reads secret is passed on as the game set it (FIT.Ink).
+--------------------------------------------------------------------------------
+FIT.seen, FIT.seenN, FIT.SEEN_MAX = {}, 0, 200
+FIT.NIL, FIT.LEAF = {}, {}   -- keys of the tree: an argument that is nil, the record at a path's end
+-- [a C_TooltipInfo call] = what else names its content: true (its arguments do), or a slot's kind
+FIT.PINNED = {
+	GetAction = "action", GetBagItem = "bag", GetInventoryItem = "worn",
+	GetSpellByID = true, GetSpellBookItem = true, GetHyperlink = true, GetItemByID = true, GetItemKey = true,
+	GetToyByItemID = true, GetMountBySpellID = true, GetCompanionPet = true,
+}
+
+-- one step along the kept tooltips' tree by a plain value (nil: `a` is no plain value, or no such step and none
+-- made). A tree, not a word put together: a refresh makes nothing
+function FIT.Step(node, a, make)
+	if Secret(a) then
+		return nil
+	end
+	local t = type(a)
+	if t == "nil" then
+		a = FIT.NIL
+	elseif t ~= "number" and t ~= "string" and t ~= "boolean" then
+		return nil
+	end
+	local nxt = node[a]
+	if not nxt and make then
+		nxt = {}
+		node[a] = nxt
+	end
+	return nxt
+end
+
+-- the record of where the tooltip's lines came from (nil: not known, a call that does not name what it shows, or
+-- never seen and not `make`). Called through pcall: the game's own table is walked
+function FIT.NodeOf(tip, make)
+	local list = tip.infoList
+	local info = type(list) == "table" and list[1] or nil
+	local getter = type(info) == "table" and info.getterName or nil
+	if Secret(getter) or type(getter) ~= "string" then
+		return nil
+	end
+	local pin = FIT.PINNED[getter]
+	if not pin then
+		return nil
+	end
+	local node = FIT.Step(FIT.seen, getter, make)
+	local args, a1, a2 = info.getterArgs, nil, nil
+	if type(args) == "table" then
+		a1, a2 = args[1], args[2]
+		for i = 1, Number(args.n) or #args do
+			node = node and FIT.Step(node, args[i], make)
+		end
+	end
+	-- (a slot shows whatever stands in it: a macro's spell changes under one slot, a bag's slot takes another item --
+	-- the slot's picture, the item in it)
+	if pin == "action" then
+		node = node and _G.GetActionTexture and FIT.Step(node, _G.GetActionTexture(a1), make)
+	elseif pin == "bag" then
+		local C = _G.C_Container
+		node = node and C and C.GetContainerItemID and FIT.Step(node, C.GetContainerItemID(a1, a2), make)
+	elseif pin == "worn" then
+		node = node and _G.GetInventoryItemID and FIT.Step(node, _G.GetInventoryItemID(a1, a2), make)
+	end
+	if not node then
+		return nil
+	end
+	local leaf = node[FIT.LEAF]
+	if not leaf and make then
+		leaf = {}
+		node[FIT.LEAF] = leaf
+		FIT.seenN = FIT.seenN + 1
+	end
+	return leaf
+end
+
+-- the name's widths kept at a plain lay (with the name's face and size, FIT.of's record: another face, other widths)
+function FIT.Keep(tip, v, nameW, rightW)
+	if FIT.seenN >= FIT.SEEN_MAX then
+		wipe(FIT.seen)
+		FIT.seenN = 0
+	end
+	local ok, s = pcall(FIT.NodeOf, tip, true)
+	if ok and s then
+		s.look, s.face, s.faceR, s.nameW, s.rightW = v.key, FIT.of[v.name], FIT.of[v.nameRight], nameW, rightW or false
+	end
+end
+
+-- ... and asked for while they do not read: the name's width and its right-hand text's (nil: this tooltip not seen
+-- plain in this look and face, or with / without a right-hand text then)
+function FIT.Seen(tip, v, hasRight)
+	local ok, s = pcall(FIT.NodeOf, tip, false)
+	if not (ok and s) or s.look ~= v.key or s.face ~= FIT.of[v.name] or s.faceR ~= FIT.of[v.nameRight]
+		or (s.rightW ~= false) ~= hasRight then
+		return nil
+	end
+	return s.nameW, s.rightW or nil
+end
+
+-- (/ttdump) the call that filled the tooltip, by name
+function FIT.Getter(tip)
+	local list = tip.infoList
+	local info = type(list) == "table" and list[1] or nil
+	local getter = type(info) == "table" and info.getterName or nil
+	return (not Secret(getter) and type(getter) == "string") and getter or nil
+end
+
+-- a line's ink on its row: the game's colour through the look's ink. A colour that reads secret is passed on as the
+-- game set it where the look keeps the game's colours (C: the description's gold stays gold); on the paper (B) the
+-- row's own ink, as before (a colour cannot be deepened unread)
+function FIT.Ink(fs, src, look)
+	local r, g, b = ColourOf(src)
+	if not r and not look.ink then
+		local ok, sr, sg, sb = pcall(src.GetTextColor, src)
+		if ok and (Secret(sr) or Secret(sg) or Secret(sb)) and pcall(fs.SetTextColor, fs, sr, sg, sb) then
+			return
+		end
+	end
+	fs:SetTextColor(TextInk(look, r, g, b))
+end
+
+-- the gem in the name's colour where that reads secret: passed on to both of its textures (false: not secret, or
+-- the client refused it)
+function FIT.Tint(gem, lift, src)
+	if not src then
+		return false
+	end
+	local ok, sr, sg, sb = pcall(src.GetTextColor, src)
+	if not (ok and (Secret(sr) or Secret(sg) or Secret(sb))) then
+		return false
+	end
+	return pcall(gem.SetVertexColor, gem, sr, sg, sb) and pcall(lift.SetVertexColor, lift, sr, sg, sb)
 end
 
 --------------------------------------------------------------------------------
@@ -1514,6 +1656,8 @@ function FIT.Follow(v, look, count)
 		CARD.Uncentre(r)
 		local left = r.left
 		left:SetFontObject(r.fontL)
+		-- (its ink again: a font object brings its own colour)
+		FIT.Ink(left, r.lf, look)
 		FIT.Shadow(left, look)
 		left:SetWidth(0)
 		left:SetWordWrap(true)
@@ -1525,6 +1669,7 @@ function FIT.Follow(v, look, count)
 		left:Show()
 		if r.right:IsShown() then
 			r.right:SetFontObject(r.fontR)
+			FIT.Ink(r.right, r.rf, look)
 			FIT.Shadow(r.right, look)
 			r.right:ClearAllPoints()
 			r.right:SetPoint("TOPRIGHT", r.rf, "TOPRIGHT", 0, 0)
@@ -1588,7 +1733,7 @@ local function Lay(tip)
 	local rText, rSecret = TextOf(n >= 1 and LineOf(tip, "R", 1) or nil)
 	Put(nameRight, rText, rSecret, look)
 	if rText then
-		nameRight:SetTextColor(TextInk(look, ColourOf(LineOf(tip, "R", 1))))
+		FIT.Ink(nameRight, LineOf(tip, "R", 1), look)
 	end
 	local nameW = Width(name)
 	-- a title the game wraps or breaks into lines (the configurator's: a long description as the tooltip's one line)
@@ -1603,17 +1748,32 @@ local function Lay(tip)
 	-- (a width that does not read -- a secret name -- is fitted into the plate's room, the plate as wide as the game's
 	-- box allows: FIT.Name)
 	local nameFit = false
+	local rightW = rText and Width(nameRight) or nil
+	v.seenName = false
 	if titleBody then
 		nameW = 0
-	elseif not nameW then
-		unknown, nameFit = true, true
-		nameW = 0
+	else
+		if nameW and not nameSecret and not (rText and (rSecret or not rightW)) then
+			-- (both read: kept for the lay that cannot read them -- "A tooltip seen before")
+			FIT.Keep(tip, v, nameW, rightW)
+		elseif not nameW or (rText and not rightW) then
+			local keptW, keptR = FIT.Seen(tip, v, rText ~= nil)
+			if keptW then
+				nameW, rightW = keptW, keptR
+				unknown, rSecret = false, false
+				v.seenName = true
+			end
+		end
+		if not nameW then
+			unknown, nameFit = true, true
+			nameW = 0
+		end
 	end
+	v.rightW = rightW
 	if rText then
-		local w = Width(nameRight)
-		unknown = unknown or rSecret or not w
-		nameFit = nameFit or not w
-		nameW = nameW + NAME_GAP + (w or 0)
+		unknown = unknown or rSecret or not rightW
+		nameFit = nameFit or not rightW
+		nameW = nameW + NAME_GAP + (rightW or 0)
 	end
 
 	-- the body: one row a line, its kind for the gaps
@@ -1678,13 +1838,13 @@ local function Lay(tip)
 			r.hasText = lt ~= nil or rt ~= nil
 			r.right:SetShown(rt ~= nil)
 			if lt then
-				r.left:SetTextColor(TextInk(look, ColourOf(lf)))
+				FIT.Ink(r.left, lf, look)
 				if look.ink and not ls and QI and QI.InkCodes then
 					r.left:SetText(QI.InkCodes(lt))
 				end
 			end
 			if rt then
-				r.right:SetTextColor(TextInk(look, ColourOf(rf)))
+				FIT.Ink(r.right, rf, look)
 			end
 			-- on a card: centred (a line with a right-hand text stays left), the rule over the first lower line, a
 			-- creature's level line in its colours; never a picture (a card has none)
@@ -1983,9 +2143,12 @@ local function Lay(tip)
 			v.gem:ClearAllPoints()
 			v.gem:SetAllPoints(v.capL)
 			v.gemLift:SetAllPoints(v.capL)
-			local r, g, b = nr or 1, ng or 1, nb or 1
-			v.gem:SetVertexColor(r, g, b)
-			v.gemLift:SetVertexColor(r, g, b)
+			-- (the name's colour; one that reads secret passed on as the game set it: FIT.Tint)
+			if nr or not FIT.Tint(v.gem, v.gemLift, line1) then
+				local r, g, b = nr or 1, ng or 1, nb or 1
+				v.gem:SetVertexColor(r, g, b)
+				v.gemLift:SetVertexColor(r, g, b)
+			end
 		end
 		FIT.Name(v, look, plan, leftEnd, rightStart, nameW, emb, rText ~= nil, W)
 	end
@@ -2435,7 +2598,13 @@ SlashCmdList.MELLOTTDUMP = function(msg)
 			v.unknown and " (a width unread: the game's room)" or "", okP and tostring(r) or "?", okP and tostring(b) or "?",
 			next(faceOf) ~= nil and ", a face not read yet (a new font file: a full restart)" or "")
 		MelloUI:Print("   laid: %s%s%s", v.mirror and "on the game's lines (a secret text)" or "by the rows' widths",
-			v.titleBody and ", the title on the body" or "", v.nameFit and ", the name's width unknown (fitted)" or "")
+			v.titleBody and ", the title on the body" or "", (v.nameFit and ", the name's width unknown (fitted)")
+				or (v.seenName and ", the name's width as last read plain") or "")
+		local okG, getter = pcall(FIT.Getter, tip)
+		local okS, kept = pcall(FIT.NodeOf, tip, false)
+		getter = okG and getter or nil
+		MelloUI:Print("   filled by: %s%s", getter or "?", (okS and kept) and " (its name's widths kept)"
+			or ((getter and FIT.PINNED[getter]) and " (nothing kept of it yet)" or " (not a call whose name is kept)"))
 		for i = 1, v.count or 0 do
 			local row = v.rows[i]
 			local t = row.left:GetText()
