@@ -6,7 +6,9 @@
 -- holds it). A click opens the call card; a right click puts it away. Its arrival, the user's pick A: the left end
 -- with the picture shut comes first, the picture opens in a flash, the rest unrolls from it; under Reduce Motion or
 -- with Dungeon Call Motion off it fades in. Its sound plays as it comes (each look's own, Call Sound). Made at the
--- first call, laid again in the look in use at each one.
+-- first call, laid again in the look in use at each one. Oldschool's is D's (the Gatehouse, the user's pick of
+-- 2026-12-06): the gate in the bar's niche, the words in the books' inks on its parchment, the head line in the title
+-- ink.
 --
 --   D.ShowNotice(call)   D.HideNotice()   D.HideCall()   D.CallEnded(call)
 --------------------------------------------------------------------------------
@@ -43,10 +45,11 @@ local N = {
 	UNROLL = { 0.42, 1.05 },  -- the rest unrolls
 	WORDS = { 0.85, 1.2 },    -- the words fade in
 	FADE = 0.4,         -- the plain fade (Reduce Motion, motion off), and the leaving
+	GATE_LINES = { 8.5, 9 },   -- D's: the head line's middle above the bar's middle, the second's under it (units)
 	GLOW = "Interface\\AddOns\\MelloUI\\Media\\Textures\\SoftGlowRound.tga",
 }
 
-local B = {}   -- the parts: frame, cap, pic, flash, left, clip, mids, right, head, name, sub
+local B = {}   -- the parts: frame, cap, pic, flash, left, clip, tail (the left piece past its socket), mids, right, head, name, sub
 local shownCall, holdTimer
 
 --------------------------------------------------------------------------------
@@ -184,15 +187,38 @@ local function Lay(c)
 	B.head:SetText(Tr(TEXT.head))
 	B.name:SetText(c.name or "")
 	B.sub:SetText(OpenWords(c) .. "  -  " .. Tr(TEXT.answer))
-	local top = n.mid - 17
 	B.head:ClearAllPoints()
-	B.head:SetPoint("TOPLEFT", f, "TOPLEFT", n.text, -top)
 	B.sub:ClearAllPoints()
-	B.sub:SetPoint("TOPLEFT", B.head, "BOTTOMLEFT", 0, -N.LINE_GAP)
+	if Look.Gatehouse(theme) then
+		-- (D's: both lines round the parchment's middle, as the sketch set them; dark ink, the head in the title's)
+		B.head:SetPoint("LEFT", f, "TOPLEFT", n.text, -(n.mid - N.GATE_LINES[1]))
+		B.sub:SetPoint("LEFT", f, "TOPLEFT", n.text, -(n.mid + N.GATE_LINES[2]))
+		Look.Ink(B.head, theme, "title")
+		Look.Ink(B.name, theme, "title")
+		Look.Ink(B.sub, theme, "text")
+	else
+		B.head:SetPoint("TOPLEFT", f, "TOPLEFT", n.text, -(n.mid - 17))
+		B.sub:SetPoint("TOPLEFT", B.head, "BOTTOMLEFT", 0, -N.LINE_GAP)
+		Look.Ink(B.head, theme, nil, "text")
+		Look.Ink(B.name, theme, nil, "selectedTrim")
+		Look.Ink(B.sub, theme, nil, "text")
+	end
 	local textW = max(B.head:GetStringWidth() + 4 + B.name:GetStringWidth(), B.sub:GetStringWidth())
-	-- the pieces
-	Look.Lay(B.left, theme, "left")
+	-- the pieces: the left end's socket comes first (to n.capAt: D's left piece runs on to the bar's middle, its
+	-- parchment after the gate's curtain unrolled with the rest -- the user, 2026-12-06: "it starts from the middle")
 	local leftW, h = Look.Size(theme, "left")
+	local capW = min(n.capAt or leftW, leftW)
+	Look.Lay(B.left, theme, "left", 0, capW / leftW)
+	local tail = leftW - capW
+	if tail > 0 then
+		B.tail = B.tail or B.rest:CreateTexture(nil, "ARTWORK")
+		Look.Lay(B.tail, theme, "left", capW / leftW, 1)
+		B.tail:ClearAllPoints()
+		B.tail:SetPoint("TOPLEFT", B.rest, "TOPLEFT", 0, 0)
+		B.tail:Show()
+	elseif B.tail then
+		B.tail:Hide()
+	end
 	local midW = Look.Size(theme, "mid")
 	local rightW = Look.Size(theme, "right")
 	local need = max(1, n.text + textW + N.AIR - leftW)
@@ -208,7 +234,7 @@ local function Lay(c)
 		-- (a part of the middle: its end next to the right end, as the sketch cut it)
 		Look.Lay(m, theme, "mid", 1 - take / midW, 1)
 		m:ClearAllPoints()
-		m:SetPoint("TOPLEFT", B.rest, "TOPLEFT", x, 0)
+		m:SetPoint("TOPLEFT", B.rest, "TOPLEFT", tail + x, 0)
 		m:Show()
 		x = x + take
 	end
@@ -217,14 +243,14 @@ local function Lay(c)
 	end
 	Look.Lay(B.right, theme, "right")
 	B.right:ClearAllPoints()
-	B.right:SetPoint("TOPLEFT", B.rest, "TOPLEFT", need, 0)
-	B.restW = need + rightW
+	B.right:SetPoint("TOPLEFT", B.rest, "TOPLEFT", tail + need, 0)
+	B.restW = tail + need + rightW
 	B.rest:SetSize(B.restW, h)
-	B.cap:SetSize(leftW, h)
+	B.cap:SetSize(capW, h)
 	B.clip:ClearAllPoints()
-	B.clip:SetPoint("TOPLEFT", f, "TOPLEFT", leftW, 0)
+	B.clip:SetPoint("TOPLEFT", f, "TOPLEFT", capW, 0)
 	B.clip:SetHeight(h)
-	f:SetSize(leftW + B.restW, h)
+	f:SetSize(capW + B.restW, h)
 	-- the picture in the socket, the flash over it
 	local px, py, side = n.pic[1], n.pic[2], n.pic[3]
 	for _, tex in ipairs({ B.pic, B.shut }) do

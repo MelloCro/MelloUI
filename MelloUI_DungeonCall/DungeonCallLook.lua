@@ -4,21 +4,39 @@
 -- The user's picks of 2026-12-03, drawn with ChatGPT for each look (masters in Workspace\BuildData\masters:
 -- dungeon_call_notice, dungeon_call_card; their game pieces built by dungeon_call_sketch\build_game_art.py, which
 -- printed ART below): the notice "M1 o1 d1" (Modern's slate plaque in a gold rim with the gate in a big gold ring;
--- Oldschool's carved stone in aged gold with acanthus ends and the gate in a square gold frame; the Default skin's
--- dark stone in burnished gold with the group finder's eye in a gold ring), the call card "MB, OB, DB" (the crowned
--- window: the picture's socket in the middle of the top edge, the theme's ornament each side). Drawn as picked, never
--- stretched: the notice is a three-slice (its ends fixed, the plain middle laid side by side as the words need), the
--- card its drawing at 2 picture pixels a unit. The words are the game's, never painted in.
+-- the Default skin's dark stone in burnished gold with the group finder's eye in a gold ring), the call card "MB, DB"
+-- (the crowned window: the picture's socket in the middle of the top edge, the theme's ornament each side). Drawn as
+-- picked, never stretched: the notice is a three-slice (its ends fixed, the plain middle laid side by side as the
+-- words need), the card its drawing at 2 picture pixels a unit. The words are the game's, never painted in.
+--
+-- Oldschool wears D, the Gatehouse (the user's pick of 2026-12-06 for the books' style, "Parchment only":
+-- docs/plans/dungeon-call-oldschool.md; masters in Workspace\BuildData\masters\dungeon_call_d, the game's pieces cut by
+-- Tools/make_dungeon_call_d.py, which printed ART.oldschool): the notice a parchment bar in iron with the gate in its
+-- niche (the gate's pieces wear the niche's shape), the card and the caller's list paintings of their own, every
+-- word in the books' inks (QuestInk: dark on the parchment, ivory on the buttons), the buttons D's own in four states
+-- (cut by the client: their ends kept, their middle stretched), the role medals in D's ring on D's plates.
 --
 --   D.Look.Theme() -> "modern" | "oldschool" | "default"     the look in use (MelloUI.Skin.Current)
 --   D.Look.Art(theme) -> the theme's pieces (ART)
+--   D.Look.Gatehouse(theme) -> true while the theme is D's
 --   D.Look.Lay(tex, theme, piece[, x0, x1])    a piece's file and its part of the canvas on a texture, sized in UI
 --                                              units (x0, x1: a share of its width, for the middle cut short)
+--   D.Look.Ink(fs, theme, role, key[, alpha])  a text in D's inks ("title", "text", "faded"; "plate", "lit",
+--                                              "faint" the light ones), else painted by the palette key
+--   D.Look.Codes(text, theme)                  a text's colour codes (a name in its class colour) in D's inks
+--   D.Look.Button(parent, w, h, font, key, onClick) -> b   a drawn button (b.art, b.text)
+--   D.Look.DressButton(b, theme, piece, kind)  its art in the theme: `piece` (the drawn one) or D's `kind`
+--                                              ("wide", "small", "close") in its states
+--   D.Look.Medal(parent, size) -> m            a role in D's ring (m:SetIcon(path), m:SetOn(on))
 --------------------------------------------------------------------------------
 
 local _, ns = ...
 local D = ns.DungeonCall
 local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
+local Perf = MelloUI.Perf:Scope("MelloUI_DungeonCall (look)")
+local Shared = Perf.Shared
+local W = MelloUI.Widgets
+local floor, rawget = math.floor, rawget
 
 local Look = {}
 D.Look = Look
@@ -41,18 +59,39 @@ local ART = {
 		close = { 52, 53, 0.812500, 0.828125 },
 		cardAt = { w = 398.0, h = 344.5, panel = { 7.0, 56.5, 391.0, 336.5 }, title = 76.5, words = 100.5 },
 	},
+	-- (D: Tools/make_dungeon_call_d.py's table; cardAt and listAt in UI units from the painting's top left: its
+	-- title's middle, the words' panel, the buttons' strip; the list's header plate and the group's places)
 	oldschool = {
-		left = { 336, 227, 0.656250, 0.886719 },
-		mid = { 1262, 227, 0.616211, 0.886719 },
-		right = { 178, 227, 0.695312, 0.886719 },
-		open = { 161, 161, 0.628906, 0.628906 },
-		shut = { 161, 161, 0.628906, 0.628906 },
-		notice = { h = 75.67, text = 112.33, mid = 39.84, pic = { 67.49, 37.23, 53.67 } },
-		card = { 791, 640, 0.772461, 0.625000 },
-		join = { 300, 60, 0.585938, 0.937500 },
-		no = { 220, 60, 0.859375, 0.937500 },
-		close = { 52, 51, 0.812500, 0.796875 },
-		cardAt = { w = 395.5, h = 320.0, panel = { 5.5, 48.0, 389.5, 313.0 }, title = 53.0, words = 77.0 },
+		gatehouse = true,
+		card = { 680, 917, 0.6641, 0.8955 },
+		cardAt = { h = 458.4682, panel = { 21.6397, 196.2244, 317.26, 389.1478 }, strip = { 389.1478, 445.6311 },
+			title = 65.836, titleX = 169.4498, w = 340.0 },
+		close = { 52, 52, 0.8125, 0.8125 },
+		close_down = { 52, 52, 0.8125, 0.8125 },
+		close_lit = { 52, 52, 0.8125, 0.8125 },
+		left = { 691, 207, 0.6748, 0.8086 },
+		list = { 1370, 999, 0.6689, 0.9756 },
+		listAt = { h = 393.7664, k = 0.3942, panel = { 20.4964, 135.9854, 520.292, 337.7956 },
+			places = { 271.9708, 80.0146, 520.292, 127.3139 }, plate = { 117.0657, 80.0146, 270.3942, 127.3139 },
+			strip = { 337.7956, 380.365 }, title = { 270.0, 54.1971 }, w = 540.0 },
+		mid = { 213, 207, 0.832, 0.8086 },
+		-- (capAt: the socket's end, past the gate's right curtain -- 312 px -- where the arrival's unrolling starts)
+		notice = { h = 69.0, mid = 38.6667, pic = { 52.1667, 29.8333, 57.6667 }, text = 104.6667, capAt = 104 },
+		open = { 173, 173, 0.6758, 0.6758 },
+		plate1 = { 118, 36, 0.9219, 0.5625 },
+		plate2 = { 138, 62, 0.5391, 0.9688 },
+		right = { 109, 207, 0.8516, 0.8086 },
+		ring = { 91, 92, 0.7109, 0.7188 },
+		rule = { 894, 5, 0.873, 0.625 },
+		shut = { 173, 173, 0.6758, 0.6758 },
+		small = { 139, 44, 0.543, 0.6875 },
+		small_down = { 139, 44, 0.543, 0.6875 },
+		small_lit = { 139, 44, 0.543, 0.6875 },
+		small_off = { 139, 44, 0.543, 0.6875 },
+		wide = { 203, 60, 0.793, 0.9375 },
+		wide_down = { 201, 60, 0.7852, 0.9375 },
+		wide_lit = { 204, 60, 0.7969, 0.9375 },
+		wide_off = { 201, 60, 0.7852, 0.9375 },
 	},
 	default = {
 		left = { 306, 245, 0.597656, 0.957031 },
@@ -70,8 +109,15 @@ local ART = {
 }
 Look.ART = ART
 
--- picture pixels a UI unit: the notice's pieces 3, the card's 2
-local PX = { left = 3, mid = 3, right = 3, open = 3, shut = 3, card = 2, join = 2, no = 2, close = 2 }
+-- picture pixels a UI unit: the notices' pieces 3, the cards' and D's buttons, rings and plates 2, D's list its
+-- painting's own (listAt.k units a pixel)
+local PX = { left = 3, mid = 3, right = 3, open = 3, shut = 3, card = 2, join = 2, no = 2, close = 2,
+	close_lit = 2, close_down = 2, ring = 2, plate1 = 2, plate2 = 2, rule = 2, list = 1 / ART.oldschool.listAt.k }
+for _, kind in ipairs({ "wide", "small" }) do
+	for _, state in ipairs({ "", "_lit", "_down", "_off" }) do
+		PX[kind .. state] = 2
+	end
+end
 Look.PX = PX
 
 function Look.Theme()
@@ -84,16 +130,256 @@ function Look.Art(theme)
 	return ART[theme] or ART.modern
 end
 
+function Look.Gatehouse(theme)
+	return Look.Art(theme).gatehouse == true
+end
+
 -- a piece's size in UI units
 function Look.Size(theme, piece)
 	local p = Look.Art(theme)[piece]
 	return p[1] / PX[piece], p[2] / PX[piece]
 end
 
+-- (a texture D's button cut: its slicing taken off again for a whole piece)
+local sliced   -- whether this client cuts textures (known at the first try)
+local function Uncut(tex)
+	if tex.melloCut then
+		tex.melloCut = nil
+		tex:SetTextureSliceMargins(0, 0, 0, 0)
+		tex:SetScale(1)
+	end
+end
+
 function Look.Lay(tex, theme, piece, x0, x1)
 	local p = Look.Art(theme)[piece]
 	x0, x1 = x0 or 0, x1 or 1
+	Uncut(tex)
 	tex:SetTexture(MEDIA .. theme .. "\\" .. piece .. ".tga")
 	tex:SetTexCoord(p[3] * x0, p[3] * x1, 0, p[4])
 	tex:SetSize(p[1] * (x1 - x0) / PX[piece], p[2] / PX[piece])
+end
+
+-- D's button on `tex` (laid on its button by the caller): its ends (CAP of its width, the sketch's cut) kept at the
+-- piece's own scale, its middle stretched to the button's width by the client (a client without the calls shows
+-- the piece whole)
+local CAP = 0.14
+local STRETCHED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched) or 0
+local function Cut(tex, theme, piece)
+	local p = Look.Art(theme)[piece]
+	tex:SetTexture(MEDIA .. theme .. "\\" .. piece .. ".tga")
+	tex:SetTexCoord(0, p[3], 0, p[4])
+	if sliced == nil then
+		sliced = (tex.SetTextureSliceMargins and tex.SetTextureSliceMode and tex.SetScale) and true or false
+	end
+	if sliced then
+		local cap = floor(p[1] * CAP + 0.5)
+		tex:SetTextureSliceMargins(cap, 0, cap, 0)
+		tex:SetTextureSliceMode(STRETCHED)
+		tex:SetScale(1 / PX[piece])
+		tex.melloCut = true
+	end
+end
+
+--------------------------------------------------------------------------------
+-- The words: D's inks (QuestInk's, fixed as the books' are), else the palette's
+--------------------------------------------------------------------------------
+
+local LIGHT = { plate = "plate", lit = "plateLit", faint = "plateFaint", cream = "plateTitle" }
+
+function Look.Ink(fs, theme, role, key, alpha)
+	local QI = rawget(MelloUI, "QuestInk")
+	local Kit = MelloUI.Kit
+	if Look.Gatehouse(theme) and QI and QI.Ink and QI.INK then
+		local light = LIGHT[role]
+		if light then
+			local c = QI.INK[light]
+			if Kit then
+				Kit:Unpaint(fs, "text")
+			end
+			fs:SetTextColor(c[1], c[2], c[3])
+		else
+			if Kit then
+				Kit:Unpaint(fs, "text")
+			end
+			QI.Ink(fs, role)
+		end
+		fs:SetAlpha(alpha or 1)
+		return
+	end
+	if QI and QI.Plain then
+		QI.Plain(fs)
+	end
+	fs:SetAlpha(1)
+	W.Paint(fs, key, "text", alpha)
+end
+
+function Look.Codes(text, theme)
+	local QI = rawget(MelloUI, "QuestInk")
+	if Look.Gatehouse(theme) and QI and QI.InkCodes then
+		return QI.InkCodes(text)
+	end
+	return text
+end
+
+--------------------------------------------------------------------------------
+-- The buttons: a drawn piece with the hover light (Modern, Default), D's own in its states (rest, lit, pressed, off)
+--------------------------------------------------------------------------------
+
+local function ButtonLook(b)
+	local kind = b.kind
+	if not kind then
+		return
+	end
+	local on = b:IsEnabled() and true or false
+	local state = (not on and "_off") or (b.down and "_down") or (b.lit and "_lit") or ""
+	if kind == "close" and state == "_off" then
+		state = ""
+	end
+	local piece = kind .. state
+	if b.laid ~= piece then
+		b.laid = piece
+		if kind == "close" then
+			Look.Lay(b.art, b.theme, piece)
+		else
+			Cut(b.art, b.theme, piece)
+		end
+		b.art:ClearAllPoints()
+		b.art:SetAllPoints(b)
+	end
+	local text = b.text
+	if text then
+		Look.Ink(text, b.theme, on and "plate" or "faint")
+		text:ClearAllPoints()
+		text:SetPoint("CENTER", b, "CENTER", 0, (on and b.down) and -1 or 0)
+	end
+end
+
+local ButtonEnter = Shared("OnEnter on a Dungeon Call button", function(b)
+	b.lit = true
+	ButtonLook(b)
+end, "script")
+
+local ButtonLeave = Shared("OnLeave on a Dungeon Call button", function(b)
+	b.lit, b.down = nil, nil
+	ButtonLook(b)
+end, "script")
+
+local ButtonDown = Shared("OnMouseDown on a Dungeon Call button", function(b)
+	b.down = true
+	ButtonLook(b)
+end, "script")
+
+local ButtonUp = Shared("OnMouseUp on a Dungeon Call button", function(b)
+	b.down = nil
+	ButtonLook(b)
+end, "script")
+
+local ButtonState = Shared("OnEnable / OnDisable / OnShow on a Dungeon Call button", function(b)
+	if not b:IsEnabled() then
+		b.lit, b.down = nil, nil
+	end
+	ButtonLook(b)
+end, "script")
+
+-- its states followed (once per button)
+local function Hooked(b)
+	if b.melloStates then
+		return
+	end
+	b.melloStates = true
+	Perf.HookScript(b, "OnEnter", ButtonEnter)
+	Perf.HookScript(b, "OnLeave", ButtonLeave)
+	Perf.HookScript(b, "OnMouseDown", ButtonDown)
+	Perf.HookScript(b, "OnMouseUp", ButtonUp)
+	Perf.HookScript(b, "OnEnable", ButtonState)
+	Perf.HookScript(b, "OnDisable", ButtonState)
+	Perf.HookScript(b, "OnShow", ButtonState)
+end
+
+function Look.Button(parent, w, h, font, key, onClick)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(w, h)
+	b.art = b:CreateTexture(nil, "ARTWORK")
+	b.art:SetAllPoints()
+	if font then
+		b.text = W.Text(b, font, nil, key)
+		b.text:SetPoint("CENTER", 1, 0)
+		b.text:SetJustifyH("CENTER")
+	end
+	b.key = key
+	if onClick then
+		Perf.SetScript(b, "OnClick", onClick)
+	end
+	return b
+end
+
+-- the button's art in `theme`: D's `kind` in its states, else the drawn `piece` with the hover light (the button's
+-- own size kept either way)
+function Look.DressButton(b, theme, piece, kind)
+	local w, h = b:GetSize()
+	b.theme = theme
+	b.laid = nil
+	if Look.Gatehouse(theme) and kind then
+		b.kind = kind
+		Hooked(b)
+		b.art:SetDesaturated(false)
+		local hl = b.GetHighlightTexture and b:GetHighlightTexture()
+		if hl then
+			hl:SetAlpha(0)   -- (D's lit piece is its hover)
+		end
+		ButtonLook(b)
+	else
+		b.kind = nil
+		Look.Lay(b.art, theme, piece)
+		b.art:ClearAllPoints()
+		b.art:SetAllPoints(b)
+		W.HoverLight(b, piece == "close" and "round" or "square")
+		local hl = b:GetHighlightTexture()
+		if hl then
+			hl:SetAlpha(1)
+		end
+		if b.text then
+			Look.Ink(b.text, theme, nil, b.key)
+			b.text:ClearAllPoints()
+			b.text:SetPoint("CENTER", 1, 0)
+		end
+	end
+	b:SetSize(w, h)
+end
+
+--------------------------------------------------------------------------------
+-- D's role medal: the role's icon (its round middle) in D's ring
+--------------------------------------------------------------------------------
+
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local ICON_IN = 0.74          -- the icon's share of the ring (the sketch's)
+local ICON_CROP = 0.172       -- the role icons' own rim cut away (their round middle)
+
+local function MedalIcon(m, path)
+	m.icon:SetTexture(path)
+	m.icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+	m.icon:SetShown(path ~= nil)
+end
+
+local function MedalOn(m, on)
+	m.icon:SetDesaturated(not on)
+end
+
+function Look.Medal(parent, size)
+	local m = CreateFrame("Button", nil, parent)
+	m:SetSize(size, size)
+	m.ring = m:CreateTexture(nil, "ARTWORK", nil, 0)
+	Look.Lay(m.ring, "oldschool", "ring")
+	m.ring:ClearAllPoints()
+	m.ring:SetAllPoints(m)
+	m.icon = m:CreateTexture(nil, "ARTWORK", nil, 1)
+	m.icon:SetPoint("CENTER")
+	m.icon:SetSize(size * ICON_IN, size * ICON_IN)
+	local mask = m:CreateMaskTexture()
+	mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	mask:SetAllPoints(m.icon)
+	m.icon:AddMaskTexture(mask)
+	m.SetIcon, m.SetOn = MedalIcon, MedalOn
+	W.HoverLight(m, "round")
+	return m
 end
