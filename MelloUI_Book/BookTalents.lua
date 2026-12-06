@@ -229,11 +229,45 @@ local function Lay(top)
 			local k = floor((g.minX - base - (i - 1) * L.TREE_GAP) / L.STEP + 0.5)
 			origin = g.minX - max(0, k) * L.STEP
 		end
+		g.origin = g.minX and origin or nil
 		g.cols, g.rows = L.COLS, L.ROWS
 		for _, n in ipairs(D.byGroup[i]) do
 			Grid(n, g, origin, top)
 		end
 	end
+end
+
+-- one talent read onto its tree; the class tree's top with it. `own`: it is in the tree's own group, so the tree's
+-- left counts it
+local function Take(id, n, at, x, y, top, own)
+	local entry = (n.activeEntry and n.activeEntry.entryID) or (n.entryIDs and n.entryIDs[1])
+	local spell, name, icon = Look(entry)
+	local node = { id = id, info = n, group = at, entry = entry, spell = spell, name = name, icon = icon, x = x, y = y }
+	node.canBuy = n.canPurchaseRank == true and not D.locked and D.left > 0
+	node.canRefund = n.canRefundRank == true and not D.locked and (Num(n.ranksPurchased) or 0) > 0
+	D.nodes[id] = node
+	table.insert(D.byGroup[at], node)
+	if own then
+		local g = D.groups[at]
+		g.minX = g.minX and min(g.minX, x) or x
+	end
+	return top and min(top, y) or y
+end
+
+-- the tree a talent in none of the trees' groups stands in (the trees laid): the one whose own columns and rows hold
+-- it; nil for one standing between the trees or above or under them -- that one would grow a tree, so it stays out
+local function TreeAt(x, y, top)
+	local row = floor((y - top) / L.STEP + 0.5)
+	if row < 0 or row >= L.ROWS then
+		return nil
+	end
+	for i, g in ipairs(D.groups) do
+		local col = g.origin and floor((x - g.origin) / L.STEP + 0.5)
+		if col and col >= 0 and col < L.COLS then
+			return i
+		end
+	end
+	return nil
 end
 
 -- the node's look, the game's first match (TalentButtonBase: UpdateVisualState; Camelot's colours)
@@ -333,7 +367,7 @@ local function Read()
 	local cur = (Traits("GetTreeCurrencyInfo", cfg, D.tree, false) or {})[1] or {}
 	D.left, D.max = Num(cur.quantity) or 0, Num(cur.maxQuantity) or 0
 	D.staged = Traits("ConfigHasStagedChanges", cfg) == true
-	local top
+	local top, loose
 	for _, id in ipairs(Traits("GetTreeNodes", D.tree) or {}) do
 		local n = Traits("GetNodeInfo", cfg, id)
 		local kind = n and Num(n.type)
@@ -344,21 +378,31 @@ local function Read()
 		if n and n.isVisible and kind ~= 3 and x <= L.GAME_W * 10 and y <= L.GAME_H * 10 then
 			local at = GroupOf(n)
 			if at then
-				local entry = (n.activeEntry and n.activeEntry.entryID) or (n.entryIDs and n.entryIDs[1])
-				local spell, name, icon = Look(entry)
-				local node = { id = id, info = n, group = at, entry = entry, spell = spell, name = name, icon = icon,
-					x = x, y = y }
-				node.canBuy = n.canPurchaseRank == true and not D.locked and D.left > 0
-				node.canRefund = n.canRefundRank == true and not D.locked and (Num(n.ranksPurchased) or 0) > 0
-				D.nodes[id] = node
-				table.insert(D.byGroup[at], node)
-				local g = D.groups[at]
-				g.minX = g.minX and min(g.minX, node.x) or node.x
-				top = top and min(top, node.y) or node.y
+				top = Take(id, n, at, x, y, top, true)
+			else
+				loose = loose or {}
+				loose[#loose + 1] = { id, n, x, y }
 			end
 		end
 	end
 	Lay(top or 0)
+	-- (2.1.116; the user, 2026-12-06: "Check talent trees for all other classes so that we dont have the problem
+	-- like we had with the Priest Holy Talents" -- every class's tables run through this page: the mage's Arcane
+	-- Wrath of an earlier build stood under Arcane Blast in none of the trees' groups, shown in the game's window
+	-- and missing here) a talent in none of the trees' groups goes to the tree it stands in
+	if loose then
+		local took = false
+		for _, s in ipairs(loose) do
+			local at = TreeAt(s[3], s[4], top or 0)
+			if at then
+				Take(s[1], s[2], at, s[3], s[4], top)
+				took = true
+			end
+		end
+		if took then
+			Lay(top or 0)
+		end
+	end
 	-- the gates: per tree its first row still shut (the game's: its gate left of its top left node)
 	for _, gate in ipairs(tree and tree.gates or {}) do
 		local n = D.nodes[gate.topLeftNodeID]
@@ -667,7 +711,12 @@ local function DrawEdges(group)
 		for _, edge in ipairs(n.info.visibleEdges or {}) do
 			local to = D.nodes[edge.targetNode]
 			local target = to and to.group == group and slotOf[to.id]
-			if target then
+			-- (2.1.116; seen on the druid's Balance tree, 2026-12-06: an arrowhead on top of Nature's Majesty with
+			-- no arrow to it) an arrow never runs back up the tree. The game's tables hold a few links both ways
+			-- (the druid's Nature's Majesty and Nature's Splendor, the hunter's Intimidation and Bestial Wrath: the
+			-- game's window draws a head at each end); the half that runs down says the link, the other put its
+			-- head on the upper talent's top, as if the talent above led to it
+			if target and to.row >= n.row then
 				k = k + 1
 				DrawEdge(EdgeAt(k), n, to, target, edge)
 			end
