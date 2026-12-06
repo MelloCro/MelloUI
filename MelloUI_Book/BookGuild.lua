@@ -3090,6 +3090,11 @@ do
 		Book.Rect(lines, r[1], r[2], r[3], r[4])
 		lines:SetFrameLevel(v:GetFrameLevel() + 3)
 		lines:SetFontObject(W.FontObject("GameFontHighlight"))
+		-- (the user, 2026-12-06: "Guild chat is hard to read as well as the officer chat"; measured in the picture:
+		-- the lines in the text ink, a hard black copy of every letter under them) the lines are ink on the
+		-- parchment, so the font's shadow goes, as QuestInk's Ink takes it off every text of the page -- a message
+		-- frame is no text, its Ink is not for it
+		lines:SetShadowColor(0, 0, 0, 0)
 		lines:SetJustifyH("LEFT")
 		lines:SetFading(false)
 		lines:SetMaxLines(1000)

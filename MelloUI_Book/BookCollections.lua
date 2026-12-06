@@ -711,8 +711,8 @@ end
 -- (the user, 2026-12-06: "pets need to be standing on the platform") A pet's scene frames it as the game's card does,
 -- in the card's middle; on the stage it stands on the pedestal. Once its model is loaded and sized (the actor's size
 -- callback, as the game's party pose screen lays its shadows), the camera's target is moved straight up or down (its
--- turn and zoom kept, so the turn buttons still turn it where it stands) until the pet's feet -- the bottom of its
--- bounding box under its place -- fall on the pedestal's top (L.PET_FEET), and the camera tilted to see them as the
+-- turn and zoom kept, so the turn buttons still turn it where it stands) until the pet's feet -- its place, where the
+-- game stands a model -- fall on the pedestal's top (L.PET_FEET), and the camera tilted to see them as the
 -- pedestal is painted, from L.PEDESTAL_TOP's angle. The feet are measured as the game measures them
 -- (Transform3DPointTo2D: the screen's pixels from the scene's bottom left, checked by the camera's target falling in the
 -- scene's middle); the first move worked out from the camera's place and field of view, then corrected by what the
@@ -741,11 +741,13 @@ do
 		return Safe.Finite(c), Safe.Finite(f)
 	end
 
-	-- the pet's feet in the world: its place as it is, its box by its scale (`top`: the box's top the same way). (The
-	-- user's dump and screenshot, 2026-12-06, the lines on the stage: the Mini Diablo, place z 2.5, scale 2.222, box
-	-- 0.0138 to 3.1151, drawn from z 2.53 to 9.42 -- its ears where 2.5 + 3.1151 x 2.222 falls; the place scaled too, the
-	-- first reckoning here, put its feet 3 units high, so the fit sank it under the stage's foot: "the Pets are too far
-	-- down now")
+	-- the model's feet in the world: its place, where the game stands a model on the ground (`top`: its box's top, its
+	-- place as it is and the box by its scale). (The user's dump and screenshot, 2026-12-06, the lines on the stage: the
+	-- Mini Diablo, place z 2.5, scale 2.222, box 0.0138 to 3.1151, drawn from z 2.53 to 9.42 -- its ears where 2.5 +
+	-- 3.1151 x 2.222 falls; the place scaled too, the first reckoning here, put its feet 3 units high: "the Pets are too
+	-- far down now". Then the box's floor by its scale: right for the Mini Diablo, its floor at its place, but the
+	-- Sprite Darter Hatchling sank into the pedestal and the mounts stood on its front edge, "the mounts are too far
+	-- down": a box floored above the place, the model drawn under its floor)
 	function Ground.Feet(actor, top)
 		local low, high = Bottom(actor)
 		local x, y, z = N(actor.GetPosition, actor)
@@ -753,7 +755,7 @@ do
 		if not (low and high and x and y and z and k) or high - low <= 0 or k <= 0 then
 			return nil   -- (not loaded yet: an empty box)
 		end
-		return x, y, z + (top and high or low) * k
+		return x, y, top and z + high * k or z
 	end
 
 	-- the scene's pet ("unwrapped", Actor): its useCenterForOriginZ in the scene's own data, as the game's ModelSceneMixin
@@ -1006,7 +1008,8 @@ do
 	end
 	-- the dump's lines on the stage: where the game's projection puts the pet's feet and its box's top, to hold against
 	-- the pet as it is drawn (the user's screenshot with them, 2026-12-06, found the feet's reckoning: Ground.Feet).
-	-- Made at the first dump, gone after a minute and a half (time to shut the copy window)
+	-- Made at the first dump, gone after a minute and a half (time to shut the copy window), and with the scene (the
+	-- user's picture: the line still across Appearances' model)
 	local marks, marked = nil, 0
 	-- (a line where the scene says the point falls: Ground.Where's part of the height from the top, its units and its
 	-- way up read as the fit reads them)
@@ -1031,13 +1034,14 @@ do
 			return "lines: no pet to mark"
 		end
 		if not marks then
-			marks = { f = CreateFrame("Frame", nil, s:GetParent()) }
+			marks = { f = CreateFrame("Frame", nil, s) }
 			for i, key in ipairs({ "selectedTrim", "text" }) do
 				marks[i] = marks.f:CreateTexture(nil, "OVERLAY")
 				W.Paint(marks[i], key)
 			end
 			Ground.marks = marks   -- (the tests)
 		end
+		marks.f:SetParent(s)
 		marks.f:ClearAllPoints()
 		marks.f:SetAllPoints(s)
 		marks.f:SetFrameLevel(s:GetFrameLevel() + 5)
@@ -2478,13 +2482,14 @@ function TY.Turn(step)
 	end
 end
 
--- a class's name and colour (the Items' and Sets' class plates, ClassMenu)
+-- a class's name and colour code (the Items' and Sets' class plates, ClassMenu; the colour MelloUI's, a picked one
+-- included: MelloUI.Colours)
 local function ClassName(classID)
 	local info = classID and Call(API("C_CreatureInfo", "GetClassInfo"), classID)
 	local name = type(info) == "table" and Txt(info.className) or nil
 	local file = type(info) == "table" and Txt(info.classFile) or nil
-	local c = file and rawget(_G, "RAID_CLASS_COLORS") and RAID_CLASS_COLORS[file]
-	return name, c
+	local colours = rawget(MelloUI, "Colours")
+	return name, file and colours and colours.ClassHex and colours.ClassHex(file) or nil
 end
 
 local function ClassIDs()
@@ -2519,9 +2524,9 @@ function Page.ClassMenu(from, view)
 	end
 	local rows = {}
 	for _, id in ipairs(ClassIDs()) do
-		local name, c = ClassName(id)
+		local name, hex = ClassName(id)
 		if name then
-			rows[#rows + 1] = { label = c and c.WrapTextInColorCode and c:WrapTextInColorCode(name) or name,
+			rows[#rows + 1] = { label = hex and ("|c" .. hex .. name .. "|r") or name,
 				kind = "check", ticked = cur == id, click = function()
 					Pick(id)
 				end }

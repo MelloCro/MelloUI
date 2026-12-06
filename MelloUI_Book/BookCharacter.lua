@@ -560,8 +560,8 @@ local levelText
 local function UpdateLevel()
 	local level = UnitLevel("player")
 	local className, classFile = UnitClass("player")
-	local colour = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
-	local code = colour and colour.colorStr or "ffffffff"
+	local colours = rawget(MelloUI, "Colours")   -- (MelloUI's class colour, a picked one included)
+	local code = classFile and colours and colours.ClassHex and colours.ClassHex(classFile) or "ffffffff"
 	local spec
 	local si = C_SpecializationInfo
 	if si and si.GetSpecialization and si.GetSpecializationInfo then
