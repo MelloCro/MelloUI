@@ -106,6 +106,7 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		levelUp = true,
 		levelCard = true,
 		xpGain = true,
+		questXP = true,   -- (2.1.116: Quest XP)
 		repGain = true,
 	},
 	options = {
@@ -223,6 +224,9 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		-- (0.22.1; the user, 2026-10-14: "build all 5" to the animation previews)
 		{ type = "toggle", key = "xpGain", name = "XP Gain",
 		  desc = "The part of the experience bar you just gained lights up." },
+		-- (2.1.116; the user, 2026-12-05: the XP of quests ready to turn in, yellow on the XP bar, up to the level's end)
+		{ type = "toggle", key = "questXP", name = "Quest XP", new = "2.1.116",
+		  desc = "The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level." },
 		-- (1.2.0, animations round 4; the user, 2026-10-22: "all of them" to the round 4 previews)
 		{ type = "toggle", key = "repGain", name = "Reputation Gain",
 		  desc = "The part of the reputation bar you just gained lights up; a new standing is announced." },
@@ -1852,6 +1856,252 @@ end
 M.XP = XP   -- (the tests)
 
 --------------------------------------------------------------------------------
+-- Quest XP (2.1.116; the user, 2026-12-05: "highlights in yellow the amount of xp on the xp bar that you would gain
+-- from turning in quests, to a maximum of the current xp bar (dont wrap to the next level)", then "Completed only",
+-- "On by default", "Fixed yellow"): past the fill of each Experience bar (the main row's and the second row's, ours or
+-- the game's) a yellow stretch of ours as long as the XP of the quests in the log that are ready to turn in
+-- (GetQuestLogRewardXP: at your level), never past the bar's end. A texture of ours on the bar's StatusBar, anchored
+-- to its fill's right edge (it rides with the fill); shown and hidden with the bar itself. The game's bar is never
+-- written. Its events, and a size hook on each bar it lays on, only while the option is on.
+--------------------------------------------------------------------------------
+
+local QuestXP = { COLOUR = { 1, 0.82, 0, 0.55 }, KEY = "Tweaks: Quest XP", tex = setmetatable({}, { __mode = "k" }),
+	hooked = setmetatable({}, { __mode = "k" }), tipHooked = setmetatable({}, { __mode = "k" }), queued = false,
+	TIP_MAX = 10,   -- (the quests the tooltip names; the rest "and N more")
+	-- (the user, 2026-12-05, a screenshot: "Finished quests: 1 / Turn them in for +90 XP (1%) / The Magical City of
+	-- Dalaran   90" -- lines on the bar's tooltip)
+	TEXT = { head = "Finished quests: %d", sum = "Turn them in for +%s XP (%d%%)", more = "and %d more" } }
+
+function QuestXP.On()
+	return M.isEnabled and M.db ~= nil and M.db.questXP ~= false and Area.On("actionbars") and true or false
+end
+
+-- the XP of the quests in the log ready to turn in (0: none, or nothing readable); with `list`, each such quest added
+-- to it as { title, xp } in the log's order (the tooltip sorts them by XP)
+function QuestXP.Sum(list)
+	local log, get = C_QuestLog, rawget(_G, "GetQuestLogRewardXP")
+	if not (log and log.GetNumQuestLogEntries and log.GetInfo and log.IsComplete and type(get) == "function") then
+		return 0
+	end
+	local okN, n = pcall(log.GetNumQuestLogEntries)
+	n = okN and Num(n) or 0
+	local sum = 0
+	for i = 1, n do
+		local okI, info = pcall(log.GetInfo, i)
+		local id = okI and type(info) == "table" and not info.isHeader and Num(info.questID)
+		if id then
+			local okC, done = pcall(log.IsComplete, id)
+			if okC and done == true then
+				local okX, xp = pcall(get, id)
+				xp = okX and Num(xp)
+				if xp and xp > 0 then
+					sum = sum + xp
+					if list then
+						local title = info.title
+						list[#list + 1] = { title = type(title) == "string" and title or "?", xp = xp }
+					end
+				end
+			end
+		end
+	end
+	return sum
+end
+
+-- each Experience bar's StatusBar (shown or not: our stretch hides with its bar)
+function QuestXP.Bars()
+	local info = rawget(_G, "StatusTrackingBarInfo")
+	local index = info and info.BarsEnum and info.BarsEnum.Experience or XP.EXPERIENCE
+	local out = {}
+	for _, name in ipairs(XP.ROWS) do
+		local row = OwnRaw(name)
+		local bar = type(row) == "table" and type(row.bars) == "table" and row.bars[index]
+		local sb = type(bar) == "table" and bar.StatusBar
+		if type(sb) == "table" and sb.GetStatusBarTexture then
+			out[#out + 1] = sb
+		end
+	end
+	return out
+end
+
+-- the stretch on one bar: `share` of its width (0: hidden)
+function QuestXP.LayOn(sb, share)
+	local t = QuestXP.tex[sb]
+	local fill = sb:GetStatusBarTexture()
+	local w = Num(sb:GetWidth())
+	if not (share > 0 and fill and w and w > 0) then
+		if t then
+			t:Hide()
+		end
+		return
+	end
+	if not t then
+		t = sb:CreateTexture(nil, "ARTWORK", nil, 3)
+		t:SetColorTexture(unpack(QuestXP.COLOUR))
+		QuestXP.tex[sb] = t
+	end
+	t:ClearAllPoints()
+	t:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
+	t:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 0, 0)
+	t:SetWidth(math.max(1, w * share))
+	t:Show()
+end
+
+function QuestXP.Lay()
+	QuestXP.queued = false
+	local on = QuestXP.On()
+	local share = 0
+	if on then
+		local cur, max = XP.Read()
+		if cur and max and cur < max then
+			share = math.min(QuestXP.Sum(), max - cur) / max
+		end
+	end
+	local now = {}
+	for _, sb in ipairs(QuestXP.Bars()) do
+		now[sb] = true
+		if on and not QuestXP.hooked[sb] then
+			QuestXP.hooked[sb] = true
+			Perf.HookScript(sb, "OnSizeChanged", QuestXP.Soon)
+			QuestXP.HookTip(sb)
+		end
+		QuestXP.LayOn(sb, share)
+	end
+	-- (a bar laid on before, no longer one of the rows': ours given back to the game's, or the other way)
+	for sb, t in pairs(QuestXP.tex) do
+		if not now[sb] then
+			t:Hide()
+		end
+	end
+end
+
+-- the bar's tooltip: the finished quests' lines added under what the game wrote (its rested text), or a tooltip of
+-- ours on the bar when the game wrote none. A fresh tooltip each time the game's rebuilds it (never a line twice).
+local function Fmt(n)
+	local breakUp = rawget(_G, "BreakUpLargeNumbers")
+	return type(breakUp) == "function" and breakUp(n) or tostring(n)
+end
+
+function QuestXP.AddLines(tip)
+	local list = {}
+	local sum = QuestXP.Sum(list)
+	local _, max = XP.Read()
+	if sum <= 0 or not max then
+		return false
+	end
+	-- (the user, 2026-12-05: "order the quests in the tooltip from high to low"; a tie in the log's order)
+	for i, q in ipairs(list) do
+		q.at = i
+	end
+	table.sort(list, function(a, b)
+		if a.xp ~= b.xp then
+			return a.xp > b.xp
+		end
+		return a.at < b.at
+	end)
+	local T = QuestXP.TEXT
+	tip:AddLine(" ")
+	tip:AddLine(W.Tr(T.head):format(#list), 1, 0.82, 0)
+	tip:AddLine(W.Tr(T.sum):format(Fmt(sum), math.floor(sum / max * 100)), 1, 1, 1)
+	for i, q in ipairs(list) do
+		if i > QuestXP.TIP_MAX then
+			tip:AddLine("  " .. W.Tr(T.more):format(#list - QuestXP.TIP_MAX), 0.7, 0.7, 0.7)
+			break
+		end
+		tip:AddDoubleLine("  " .. q.title, Fmt(q.xp), 1, 0.82, 0, 1, 1, 1)
+	end
+	tip:Show()
+	QuestXP.tipLines = tip:NumLines()
+	return true
+end
+
+-- (the game's rested tooltip just built: ours under it)
+function QuestXP.AfterGameTip()
+	if QuestXP.On() and GameTooltip:IsShown() then
+		QuestXP.AddLines(GameTooltip)
+	end
+end
+
+-- (the mouse on the bar, the game's OnEnter done: ours, unless the game's tooltip already carries them)
+function QuestXP.Enter(bar)
+	if not QuestXP.On() then
+		return
+	end
+	local tip = GameTooltip
+	if tip:IsShown() then
+		if tip:NumLines() ~= QuestXP.tipLines then
+			QuestXP.AddLines(tip)
+		end
+		return
+	end
+	tip:SetOwner(bar, "ANCHOR_TOP")
+	if not QuestXP.AddLines(tip) then
+		tip:Hide()
+	end
+end
+
+function QuestXP.Leave(bar)
+	if GameTooltip:GetOwner() == bar then
+		GameTooltip:Hide()
+	end
+	QuestXP.tipLines = nil
+end
+
+-- (once per bar, while the option is on: its mouse and its rested tick's tooltip builder)
+function QuestXP.HookTip(sb)
+	local bar = sb:GetParent()
+	if not bar or QuestXP.tipHooked[bar] then
+		return
+	end
+	QuestXP.tipHooked[bar] = true
+	local mouse = bar.IsMouseEnabled and bar:IsMouseEnabled() and bar or sb
+	Perf.HookScript(mouse, "OnEnter", function()
+		QuestXP.Enter(mouse)
+	end)
+	Perf.HookScript(mouse, "OnLeave", function()
+		QuestXP.Leave(mouse)
+	end)
+	local tick = rawget(bar, "ExhaustionTick")
+	if type(tick) == "table" and type(tick.ExhaustionToolTipText) == "function" then
+		hooksecurefunc(tick, "ExhaustionToolTipText", QuestXP.AfterGameTip)
+	end
+end
+
+-- (laid once on the next frame, however many events came)
+QuestXP.Soon = Perf.Shared("Quest XP: the bar laid again", function()
+	if not QuestXP.queued and (QuestXP.On() or next(QuestXP.tex)) then
+		QuestXP.queued = true
+		C_Timer.After(0, QuestXP.Lay)
+	end
+end)
+
+QuestXP.EVENTS = { "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
+	"PLAYER_ENTERING_WORLD", "UPDATE_EXHAUSTION" }
+
+-- its events while the option is on (and the module, and the Action Bars area)
+function QuestXP.Listen()
+	local on = QuestXP.On()
+	if on and not QuestXP.frame then
+		QuestXP.frame = CreateFrame("Frame")
+		Perf.SetScript(QuestXP.frame, "OnEvent", QuestXP.Soon)
+	end
+	if QuestXP.frame then
+		if on then
+			for _, e in ipairs(QuestXP.EVENTS) do
+				QuestXP.frame:RegisterEvent(e)
+			end
+		else
+			QuestXP.frame:UnregisterAllEvents()
+		end
+	end
+	QuestXP.Soon()
+end
+-- (ours stand in for the game's bars, or go: the stretch on the bars that stand now)
+MelloUI:On("ownbars", function()
+	QuestXP.Soon()
+end, QuestXP.KEY)
+M.QuestXP = QuestXP   -- (the tests, /run MelloUI.Modules...QuestXP.Sum())
+
+--------------------------------------------------------------------------------
 -- Reputation Gain (1.2.0, animations round 4; the user 2026-10-22, "all of them" to BuildData/output/
 -- animation_previews/round4_anims.html): the watched faction's bar answers as the XP bar does. A gain lights the
 -- stretch just gained (XP Gain's light: FrameFX's "xp" landing on its rect); a new standing runs the bar full with a
@@ -2595,6 +2845,7 @@ function M:OnEnable(db)
 	end
 	Level.Listen()
 	XP.Listen()
+	QuestXP.Listen()
 	Rep.Listen()
 	M.Craft.Listen()   -- (2.1.108: Create Several, when the professions window is there)
 	Split.Hook()
@@ -2609,6 +2860,7 @@ function M:OnDisable()
 	RestoreWorldTextScale()
 	Level.Listen()
 	XP.Listen()
+	QuestXP.Listen()
 	Rep.Listen()
 end
 
@@ -2616,12 +2868,14 @@ end
 -- over the login's first frames): that event as it came, to XP Gain's frame
 function M:OnLoginWorld(...)
 	MelloUI:ReplayWorld(XP.frame, ...)
+	QuestXP.Soon()
 end
 
 -- (2.1.6) the Action Bars switch moved (MelloUI.Area): the experience and reputation bars' lights listen, or not
 MelloUI.Area.Listen("actionbars", function()
 	if M.isEnabled then
 		XP.Listen()
+		QuestXP.Listen()
 		Rep.Listen()
 	end
 end, "Tweaks: the Action Bars area")
@@ -2646,6 +2900,8 @@ function M:OnSettingChanged(key, value, db)
 		end
 	elseif key == "xpGain" then
 		XP.Listen()
+	elseif key == "questXP" then
+		QuestXP.Listen()
 	elseif key == "repGain" then
 		Rep.Listen()
 	elseif key == "qualityGems" or key == "greyJunk" then

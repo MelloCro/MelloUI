@@ -644,6 +644,8 @@ Lang:Add("frFR", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "Au gain d’un niveau, une fenêtre récapitulative présente les caractéristiques gagnées et les sorts disponibles auprès de votre maître de classe.",
 	["XP Gain"] = "Gain d'expérience",
 	["The part of the experience bar you just gained lights up."] = "La partie de la barre d'expérience que vous venez de gagner s'illumine.",
+	["Quest XP"] = "XP des quêtes",
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "L'expérience que vous obtiendriez en rendant vos quêtes terminées apparaît en jaune sur la barre d'expérience, jusqu'à votre prochain niveau.", -- draft
 	["Reputation Gain"] = "Gain de réputation",
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "La partie de la barre de réputation que vous venez de gagner s'illumine ; un nouveau rang est annoncé.",
 	-- Stats
@@ -1542,7 +1544,6 @@ Lang:Add("frFR", {
 	["Follows the nearest quest that is ready to hand in, and the next nearest once it is turned in. Needs Route."] = "Suit la quête prête à rendre la plus proche, puis la suivante après sa remise. Nécessite Itinéraire.",
 	["Distances"] = "Distances",
 	["How far each quest is, beside its name. Needs Route."] = "La distance de chaque quête, affichée à côté de son nom. Nécessite Route.",
-	["Quest XP"] = "XP des quêtes",
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "L’XP accordée par chaque quête à votre niveau, affichée à côté de son nom (valeur fournie par le jeu ; aucune au niveau maximum).",
 	["Quest Kind"] = "Type de quête", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Le type d'une quête après son nom, comme l'écrit le journal de quêtes du jeu : (Donjon), (Élite), (Raid) ou (JcJ).", -- draft
@@ -3609,6 +3610,8 @@ Lang:Add("frFR", {
 	["Your Edit Mode layout could not be read."] = "Impossible de lire votre disposition du mode Édition.",
 	["The game has no such setting for this bar."] = "Le jeu ne propose pas ce réglage pour cette barre.",
 	["Your buffs grow away from the minimap column while they are attached to it (Buffs & Debuffs)."] = "Lorsque vos améliorations sont attachées à la colonne de la minicarte, elles s’en éloignent au fur et à mesure qu’elles apparaissent (Améliorations et affaiblissements).",
+	["Finished quests: %d"] = "Quêtes terminées : %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "Rendez-les pour +%s XP (%d%%)", -- draft
 	-- Modules/Stats.lua
 	["MelloUI Stats"] = "Statistiques MelloUI",
 	["FPS"] = "IPS",

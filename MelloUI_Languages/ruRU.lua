@@ -632,6 +632,8 @@ Lang:Add("ruRU", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "При получении уровня появляется небольшое окно с полученными характеристиками и заклинаниями, которые ждут вас у классового наставника.", -- draft
 	["XP Gain"] = "Получение опыта", -- draft
 	["The part of the experience bar you just gained lights up."] = "Только что полученная часть полосы опыта подсвечивается.", -- draft
+	["Quest XP"] = "Опыт за задание", -- draft
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "Опыт, который вы получите за сдачу выполненных заданий, отображается жёлтым на полосе опыта, до следующего уровня.", -- draft
 	["Reputation Gain"] = "Рост репутации", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "Только что полученная часть полосы репутации подсвечивается; новое отношение объявляется.", -- draft
 	-- Stats
@@ -1478,7 +1480,6 @@ Lang:Add("ruRU", {
 	["The nearest quest on top, after the one you follow. Needs Route."] = "Ближайшее задание сверху, после того, за которым вы следуете. Нужен Route.", -- draft
 	["Distances"] = "Расстояния", -- draft
 	["How far each quest is, beside its name. Needs Route."] = "Расстояние до каждого задания рядом с названием. Нужен Route.", -- draft
-	["Quest XP"] = "Опыт за задание", -- draft
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "Опыт, который каждое задание даёт на вашем уровне, рядом с его названием (значение игры; на максимальном уровне нет).", -- draft
 	["Quest Kind"] = "Тип задания", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Тип задания после его названия, как его пишет журнал заданий игры: (Подземелье), (Элита), (Рейд) или (PvP).", -- draft
@@ -3027,6 +3028,7 @@ Lang:Add("ruRU", {
 	["built in"] = "встроенный", -- draft
 	["Save current as"] = "Сохранить текущие как", -- draft
 	["Import as"] = "Импортировать как", -- draft
+	["and %d more"] = "и ещё %d", -- draft
 	["Plays the sound you picked."] = "Проигрывает выбранный звук.", -- draft
 	-- Core/SupportersHall.lua
 	["Champions"] = "Чемпионы", -- draft
@@ -3070,6 +3072,8 @@ Lang:Add("ruRU", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Создаёт по этому рецепту столько раз, сколько указано рядом. Игра не предлагает «Создать все» для рецепта без реагентов.", -- draft
 	["How Many"] = "Сколько", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "От %d до %d. Колесо мыши меняет число.", -- draft
+	["Finished quests: %d"] = "Выполненные задания: %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "Сдайте их за +%s опыта (%d%%)", -- draft
 	-- Modules/Services.lua
 	["On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."] = "Вкл.: к вам приходят сборы других игроков MelloUI в ваши подземелья, и ваша запись зовёт их.", -- draft
 	["Off: no calls reach you, and your listing calls no one."] = "Выкл.: к вам не приходят сборы, и ваша запись никого не зовёт.", -- draft

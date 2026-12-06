@@ -632,6 +632,8 @@ Lang:Add("deDE", {
 	["A level up shows a small window with the stats you gained and the spells now at your class trainer."] = "Ein Stufenaufstieg zeigt ein kleines Fenster mit den gewonnenen Werten und den Zaubern, die jetzt bei deinem Klassenlehrer warten.",
 	["XP Gain"] = "Erfahrungsgewinn",
 	["The part of the experience bar you just gained lights up."] = "Der gerade gewonnene Teil der Erfahrungsleiste leuchtet auf.",
+	["Quest XP"] = "Quest-EP",
+	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "Die Erfahrung, die du für das Abgeben deiner abgeschlossenen Quests bekommen würdest, erscheint gelb auf der Erfahrungsleiste, bis zu deiner nächsten Stufe.", -- draft
 	["Reputation Gain"] = "Rufgewinn",
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "Der gerade gewonnene Teil der Rufleiste leuchtet auf; ein neuer Rang wird verkündet.",
 	-- Stats
@@ -1482,7 +1484,6 @@ Lang:Add("deDE", {
 	["Follows the nearest quest that is ready to hand in, and the next nearest once it is turned in. Needs Route."] = "Folgt der nächsten Quest, die abgabebereit ist, und nach der Abgabe der nächstnächsten. Braucht Route.",
 	["Distances"] = "Entfernungen",
 	["How far each quest is, beside its name. Needs Route."] = "Wie weit jede Quest entfernt ist, neben ihrem Namen. Braucht Route.",
-	["Quest XP"] = "Quest-EP",
 	["The XP each quest gives at your level, beside its name (the game's own figure; none at the top level)."] = "Die EP, die jede Quest auf deiner Stufe gibt, neben ihrem Namen (der Wert des Spiels; auf der Höchststufe keiner).",
 	["Quest Kind"] = "Questart", -- draft
 	["A quest's kind after its name, as the game's quest log writes it: (Dungeon), (Elite), (Raid) or (PvP)."] = "Die Art einer Quest hinter ihrem Namen, wie das Questlog des Spiels sie schreibt: (Dungeon), (Elite), (Schlachtzug) oder (PvP).", -- draft
@@ -3234,6 +3235,8 @@ Lang:Add("deDE", {
 	["Makes this recipe as many times as the number beside it says. The game offers no Create All for a recipe that needs no reagents."] = "Stellt dieses Rezept so oft her, wie die Zahl daneben sagt. Das Spiel bietet für ein Rezept ohne Reagenzien kein Alle herstellen an.", -- draft
 	["How Many"] = "Wie viele", -- draft
 	["From %d to %d. The mouse wheel changes it."] = "Von %d bis %d. Das Mausrad ändert die Zahl.", -- draft
+	["Finished quests: %d"] = "Abgeschlossene Quests: %d", -- draft
+	["Turn them in for +%s XP (%d%%)"] = "Gib sie ab für +%s EP (%d%%)", -- draft
 	-- Modules/Services.lua
 	["%d,%d km"] = "%d,%d km", -- draft
 	["%d yd"] = "%d m", -- draft
@@ -4193,7 +4196,15 @@ Lang:Add("deDE", {
 	["The step before: RestedXP goes back to it while it is not done yet. A done one is only shown here, and RestedXP stays on its own step."] = "Der vorige Schritt: Ist er noch nicht erledigt, geht RestedXP zu ihm zurück. Ein erledigter wird hier nur angezeigt, und RestedXP bleibt auf seinem eigenen Schritt.", -- draft
 	["Shows the next step here, back up to RestedXP's own step."] = "Zeigt hier den nächsten Schritt, bis zurück zu RestedXPs eigenem Schritt.", -- draft
 	-- kept: MelloUI_Chat/ChatView.lua
+	["Speak in say (/s )."] = "Sagen (/s ).",
+	["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
+	["Speak in raid (/ra )."] = "Im Schlachtzug sprechen (/ra ).",
+	["Speak in instance (/i )."] = "In der Instanz sprechen (/i ).",
+	["Speak in guild (/g )."] = "In der Gilde sprechen (/g ).",
+	["Speak in yell (/y )."] = "Schreien (/y ).",
 	["Whisper someone"] = "Jemandem zuflüstern",
+	["Speak in whisper someone (/w )."] = "Jemandem zuflüstern (/w ).",
+	["Speak in emote (/e )."] = "Emote (/e ).",
 	["The chat channels you are in, the ones you made with /join too: join, leave, invite."] = "Die Chatkanäle, in denen du bist, auch die mit /join erstellten: beitreten, verlassen, einladen.",
 	["Friends"] = "Freunde",
 	["Your friends list."] = "Deine Freundesliste.",
@@ -5166,14 +5177,6 @@ Lang:Add("deDE", {
 -- stale: ["Someone offers to resurrect you: the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "Jemand bietet an, dich wiederzubeleben: die Restzeit und Annehmen oder Ablehnen beim Darüberfahren. Das Popup des Spiels ist so lange durchsichtig und klickdurchlässig.", -- draft
 -- stale: ["Someone summons you: where to, the time left, and Accept or Decline on hover. The game's own popup is see-through and click-through meanwhile."] = "Jemand beschwört dich: wohin, die Restzeit und Annehmen oder Ablehnen beim Darüberfahren. Das Popup des Spiels ist so lange durchsichtig und klickdurchlässig.", -- draft
 -- stale: ["Space between the name / debuff row and the crowd-control icon."] = "Abstand zwischen dem Namen / der Schwächungszauberreihe und dem Kontrollverlust-Symbol.", -- draft
--- stale: ["Speak in emote (/e )."] = "Emote (/e ).",
--- stale: ["Speak in guild (/g )."] = "In der Gilde sprechen (/g ).",
--- stale: ["Speak in instance (/i )."] = "In der Instanz sprechen (/i ).",
--- stale: ["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
--- stale: ["Speak in raid (/ra )."] = "Im Schlachtzug sprechen (/ra ).",
--- stale: ["Speak in say (/s )."] = "Sagen (/s ).",
--- stale: ["Speak in whisper someone (/w )."] = "Jemandem zuflüstern (/w ).",
--- stale: ["Speak in yell (/y )."] = "Schreien (/y ).",
 -- stale: ["Spell groups for every class: one layout for all your characters; a spell you switch off is your class's own tweak."] = "Zaubergruppen für jede Klasse: ein Layout für alle deine Charaktere; ein Zauber, den du ausschaltest, gilt nur für deine Klasse.", -- draft
 -- stale: ["Split Stack: the mouse wheel changes the amount (Shift: ten at a time), and a ½ button halves the stack."] = "Stapel teilen: Das Mausrad ändert die Menge (Umschalt: zehn auf einmal), und ein ½-Knopf halbiert den Stapel.", -- draft
 -- stale: ["Spoken: MelloUI works with it. While it reads quests, MelloUI's Voice Over stays quiet."] = "Spoken: MelloUI arbeitet damit zusammen. Solange es Quests vorliest, schweigt MelloUIs Vertonung.", -- draft
