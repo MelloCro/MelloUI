@@ -636,6 +636,50 @@ Lang:Add("ruRU", {
 	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "Опыт, который вы получите за сдачу выполненных заданий, отображается жёлтым на полосе опыта, до следующего уровня.", -- draft
 	["Reputation Gain"] = "Рост репутации", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "Только что полученная часть полосы репутации подсвечивается; новое отношение объявляется.", -- draft
+	["Duels"] = "Дуэли", -- draft
+	["Block Duels"] = "Блокировать дуэли", -- draft
+	["Duel challenges are declined at once, and chat says who sent them."] = "Вызовы на дуэль отклоняются сразу, а чат сообщает, кто их прислал.", -- draft
+	["Allow From Guild"] = "Разрешить от гильдии", -- draft
+	["Challenges from your guild still come through."] = "Вызовы от вашей гильдии по-прежнему приходят.", -- draft
+	["Allow From Communities"] = "Разрешить от сообществ", -- draft
+	["Challenges from members of your communities still come through."] = "Вызовы от участников ваших сообществ по-прежнему приходят.", -- draft
+	["Loot"] = "Добыча", -- draft
+	["Faster Auto Loot"] = "Быстрый автосбор добычи", -- draft
+	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "При автосборе всё забирается сразу, как только открывается добыча, без ожидания окна добычи.", -- draft
+	["Screen Effects"] = "Эффекты экрана", -- draft
+	["Set Weather Density"] = "Задать плотность погоды", -- draft
+	["Sets how much rain, snow and dust falls. Off: your own setting comes back."] = "Задаёт, сколько падает дождя, снега и пыли. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Weather Density"] = "Плотность погоды", -- draft
+	["0 is no weather, 3 the most."] = "0 — без погоды, 3 — максимум.", -- draft
+	["Set Camera Distance"] = "Задать дальность камеры", -- draft
+	["Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back."] = "Позволяет отдалить камеру дальше, чем разрешает настройка игры. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Camera Distance"] = "Дальность камеры", -- draft
+	["How far the camera can zoom out, as a multiple of the game's normal distance."] = "Насколько далеко можно отдалить камеру, кратно обычной дальности игры.", -- draft
+	["Set View Distance"] = "Задать дальность обзора", -- draft
+	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "Как далеко прорисовывается мир, дальше самой высокой ступени меню графики. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["View Distance"] = "Дальность обзора", -- draft
+	["In yards."] = "В метрах.", -- draft
+	["Set Terrain Distance"] = "Задать дальность ландшафта", -- draft
+	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "Как далеко детально прорисовывается дальний ландшафт. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Terrain Distance"] = "Дальность ландшафта", -- draft
+	["Set Grass Distance"] = "Задать дальность травы", -- draft
+	["How far away grass and ground clutter are drawn. Off: your own setting comes back."] = "Как далеко прорисовываются трава и мелкие детали земли. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Grass Distance"] = "Дальность травы", -- draft
+	["Set Grass Density"] = "Задать густоту травы", -- draft
+	["How thick grass and ground clutter grow. Off: your own setting comes back."] = "Насколько густо растут трава и детали земли. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Grass Density"] = "Густота травы", -- draft
+	["Higher is thicker."] = "Выше — гуще.", -- draft
+	["Set Spell Particles"] = "Задать частицы заклинаний", -- draft
+	["How many particles spells and effects show. Off: your own setting comes back."] = "Сколько частиц показывают заклинания и эффекты. Выкл.: возвращается ваша собственная настройка.", -- draft
+	["Spell Particles"] = "Частицы заклинаний", -- draft
+	["In percent of the most."] = "В процентах от максимума.", -- draft
+	["No Drunken Haze"] = "Без пьяной дымки", -- draft
+	["Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too."] = "Убирает дымку, когда ваш персонаж пьян. Игра использует ту же настройку для свечения экрана, поэтому оно тоже пропадает.", -- draft
+	["Game Popups"] = "Подсказки игры", -- draft
+	["Hide Unspent Talents Popup"] = "Скрыть подсказку о нераспределённых талантах", -- draft
+	["The game's yellow popup about unspent talent points no longer shows."] = "Жёлтая подсказка игры о нераспределённых очках талантов больше не появляется.", -- draft
+	["Hide Unopened Items Popup"] = "Скрыть подсказку о неоткрытых предметах", -- draft
+	["The game's yellow popup about items in your bags you can open no longer shows."] = "Жёлтая подсказка игры о предметах в сумках, которые можно открыть, больше не появляется.", -- draft
 	-- Stats
 	["Small coloured FPS and latency readout in the bottom right corner."] = "Небольшой цветной показатель FPS и задержки в правом нижнем углу.", -- draft
 	["Frames per second and latency in the corner. Blame the server with confidence."] = "Кадры в секунду и задержка в углу. Вините сервер уверенно.", -- draft
@@ -1689,8 +1733,6 @@ Lang:Add("ruRU", {
 	["Bar Texture, Dark"] = "«Текстура полос», тёмная", -- draft
 	["Bar Background Opacity"] = "Непрозрачность фона полос", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "Непрозрачность фона полос. Меньше — сквозь него виден мир.", -- draft
-	["Red gems"] = "Красные самоцветы", -- draft
-	["Iron gems"] = "Железные самоцветы", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Набор индикаторов заклинаний", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Индикаторы заклинаний в рисованном наборе в раскладке игры.", -- draft
@@ -1701,6 +1743,8 @@ Lang:Add("ruRU", {
 	["Action Bars Kit"] = "Набор панелей команд", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Панели команд, микроменю, панель сумок и индикаторы опыта в рисованном наборе в раскладке игры.", -- draft
 	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панелей команд: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
+	["Red gems"] = "Красные самоцветы", -- draft
+	["Iron gems"] = "Железные самоцветы", -- draft
 	["Backdrop Background"] = "Фон подложки", -- draft
 	["What shows behind the buttons inside the backdrop."] = "Что видно за кнопками внутри подложки.", -- draft
 	["Button Background"] = "Фон кнопки", -- draft
@@ -1888,6 +1932,8 @@ Lang:Add("ruRU", {
 	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "Минимальный вид чата показывает каждое сообщение в одну строку: время, канал, имя и текст в порядке самого игрового чата. Выкл.: имя над сообщением.", -- draft
 	["Tab Switches Channel"] = "Tab переключает канал", -- draft
 	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "Пока вы печатаете, Tab переходит к следующему чату, в котором можно говорить: Сказать, Группа, Рейд, Подземелье, Гильдия, затем ваши каналы. Shift-Tab возвращает назад, текст остаётся. Подсказки имён, адресаты шёпота и слэш-команды сохраняют свой Tab.", -- draft
+	["Chat History"] = "История чата", -- draft
+	["How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)."] = "Сколько строк каждой вкладки чата возвращается после /reload или повторного входа (минимальный вид чата).", -- draft
 	["Whisper Popup Window"] = "Всплывающее окно шёпота", -- draft
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "Каждый шёпот открывает маленькое окно для этого человека с полем ответа. Шёпот по-прежнему виден в чате.", -- draft
 	-- CombatText
@@ -1944,7 +1990,6 @@ Lang:Add("ruRU", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Каждое подземелье и рейд: боссы, их добыча и ваш список желанных предметов.", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Боссы каждого подземелья и их добыча рядом с картой; отметьте звёздочкой нужные предметы — розыгрыш сообщит, когда выпадет.", -- draft
 	["Open Dungeon Info"] = "Открыть сведения о подземельях", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Открывает сведения о подземельях рядом с картой. /dungeoninfo тоже открывает.", -- draft
 	["At A Dungeon's Door"] = "У входа в подземелье", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "У входа в подземелье — строка в колонке виджетов с боссами, вашей добычей там и заданиями.", -- draft
 	-- HealFlight
@@ -2311,8 +2356,15 @@ Lang:Add("ruRU", {
 	["Oldschool"] = "Олдскул", -- draft
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "Собственные настройки рисованного облика, хранящиеся здесь, пока рисованный облик не станет своей модификацией.", -- draft
 	["Profiles"] = "Профили", -- draft
+	["Declines duel challenges, with your guild and communities let through."] = "Отклоняет вызовы на дуэль, пропуская вашу гильдию и сообщества.", -- draft
+	["Auto loot without waiting for the loot window."] = "Автосбор добычи без ожидания окна добычи.", -- draft
 	["Automation"] = "Автоматизация", -- draft
+	["Hides some of the game's yellow help popups."] = "Скрывает некоторые жёлтые подсказки игры.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "Собственные настройки графики игры, некоторые — дальше, чем позволяют её меню.", -- draft
+	["World"] = "Мир", -- draft
+	["Graphics"] = "Графика", -- draft
 	["Quality of Life"] = "Удобство", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "Небольшие помощники в пяти группах: что MelloUI делает за вас, что выводит на экран, ваши напоминания и виджеты, подсказка и графика игры.", -- draft
 	["Every frame: the debuff glow"] = "Все рамки: свечение при эффектах", -- draft
 	["All frames"] = "Все рамки", -- draft
 	["Unit & Group Frames"] = "Рамки юнитов", -- draft
@@ -2468,6 +2520,7 @@ Lang:Add("ruRU", {
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
 	["Restock List And Shop"] = "Список пополнения и покупки", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Нужно «Всплывающее окно шёпота» чата или «Минимальный» вид чата", -- draft
+	["Only while Block Duels is on"] = "Только при включённой блокировке дуэлей", -- draft
 	["Only with Heal Flight on"] = "Только с включёнными «Эффектами исцеления»", -- draft
 	["XP Bar"] = "Полоса опыта", -- draft
 	["Bag Window"] = "Окно сумок", -- draft
@@ -4065,6 +4118,7 @@ Lang:Add("ruRU", {
 -- stale: ["Opacity of the Dark background."] = "Непрозрачность «Тёмного» фона.", -- draft
 -- stale: ["Open MelloUI"] = "Открыть MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Открывает карту MelloUI: колёсико приближает к курсору, перетаскивание осматривает окрестности, щелчок плавно входит в зону под курсором, правый щелчок выходит обратно. Ваша клавиша карты (M) открывает её, клавиша журнала заданий (L) открывает её с заданиями рядом; /mellomap тоже открывает.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Открывает сведения о подземельях рядом с картой. /dungeoninfo тоже открывает.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Настройки по две в строке, без серых (настройки переключателя за его шестерёнкой); «Вид» хранит каждый шрифт, текстуру полос, фон и кайму.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Параметры по два в строке, без серых (настройки переключателя за его шестерёнкой); «Облик» хранит каждый шрифт, текстуру и рамку; профили точно сохраняют каждую настройку.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Параметры, макросы, раскладка, модификации", -- draft

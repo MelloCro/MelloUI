@@ -636,6 +636,50 @@ Lang:Add("koKR", {
 	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "완료한 퀘스트를 보고하면 얻을 경험치가 경험치 바에 노란색으로 표시됩니다. 다음 레벨까지만 표시됩니다.", -- draft
 	["Reputation Gain"] = "평판 획득", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "방금 얻은 평판 바 구간이 빛나고, 새 평판 단계를 알립니다.", -- draft
+	["Duels"] = "결투", -- draft
+	["Block Duels"] = "결투 차단", -- draft
+	["Duel challenges are declined at once, and chat says who sent them."] = "결투 신청을 즉시 거절하고, 누가 보냈는지 채팅에 알려줍니다.", -- draft
+	["Allow From Guild"] = "길드는 허용", -- draft
+	["Challenges from your guild still come through."] = "길드원의 신청은 계속 받습니다.", -- draft
+	["Allow From Communities"] = "커뮤니티는 허용", -- draft
+	["Challenges from members of your communities still come through."] = "커뮤니티 회원의 신청은 계속 받습니다.", -- draft
+	["Loot"] = "전리품", -- draft
+	["Faster Auto Loot"] = "더 빠른 자동 획득", -- draft
+	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "자동 획득을 켜면 전리품 창을 기다리지 않고 열리는 즉시 모두 가져옵니다.", -- draft
+	["Screen Effects"] = "화면 효과", -- draft
+	["Set Weather Density"] = "날씨 밀도 설정", -- draft
+	["Sets how much rain, snow and dust falls. Off: your own setting comes back."] = "비, 눈, 먼지가 얼마나 내리는지 정합니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Weather Density"] = "날씨 밀도", -- draft
+	["0 is no weather, 3 the most."] = "0은 날씨 없음, 3은 최대입니다.", -- draft
+	["Set Camera Distance"] = "카메라 거리 설정", -- draft
+	["Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back."] = "게임 설정이 허용하는 것보다 카메라를 더 멀리 뺄 수 있습니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Camera Distance"] = "카메라 거리", -- draft
+	["How far the camera can zoom out, as a multiple of the game's normal distance."] = "카메라를 얼마나 멀리 뺄 수 있는지, 게임 기본 거리의 배수로 정합니다.", -- draft
+	["Set View Distance"] = "시야 거리 설정", -- draft
+	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "그래픽 메뉴의 최고 단계보다 더 멀리 세상을 그립니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["View Distance"] = "시야 거리", -- draft
+	["In yards."] = "미터 단위입니다.", -- draft
+	["Set Terrain Distance"] = "지형 거리 설정", -- draft
+	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "먼 지형을 얼마나 멀리까지 자세히 그리는지 정합니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Terrain Distance"] = "지형 거리", -- draft
+	["Set Grass Distance"] = "풀 거리 설정", -- draft
+	["How far away grass and ground clutter are drawn. Off: your own setting comes back."] = "풀과 지면 장식을 얼마나 멀리까지 그리는지 정합니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Grass Distance"] = "풀 거리", -- draft
+	["Set Grass Density"] = "풀 밀도 설정", -- draft
+	["How thick grass and ground clutter grow. Off: your own setting comes back."] = "풀과 지면 장식이 얼마나 빽빽하게 자라는지 정합니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Grass Density"] = "풀 밀도", -- draft
+	["Higher is thicker."] = "높을수록 빽빽합니다.", -- draft
+	["Set Spell Particles"] = "주문 입자 설정", -- draft
+	["How many particles spells and effects show. Off: your own setting comes back."] = "주문과 효과가 보여주는 입자 수를 정합니다. 끄면 원래 설정으로 돌아갑니다.", -- draft
+	["Spell Particles"] = "주문 입자", -- draft
+	["In percent of the most."] = "최대치에 대한 백분율입니다.", -- draft
+	["No Drunken Haze"] = "취기 흐림 끄기", -- draft
+	["Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too."] = "캐릭터가 취했을 때의 흐림을 끕니다. 게임이 화면 광채에도 같은 설정을 쓰므로 광채도 사라집니다.", -- draft
+	["Game Popups"] = "게임 알림", -- draft
+	["Hide Unspent Talents Popup"] = "미사용 특성 알림 숨기기", -- draft
+	["The game's yellow popup about unspent talent points no longer shows."] = "사용하지 않은 특성 점수에 대한 게임의 노란 알림이 더 이상 나오지 않습니다.", -- draft
+	["Hide Unopened Items Popup"] = "열지 않은 아이템 알림 숨기기", -- draft
+	["The game's yellow popup about items in your bags you can open no longer shows."] = "가방 속 열 수 있는 아이템에 대한 게임의 노란 알림이 더 이상 나오지 않습니다.", -- draft
 	-- Stats
 	["Small coloured FPS and latency readout in the bottom right corner."] = "오른쪽 아래 구석의 작은 색상 FPS 및 지연 시간 표시.", -- draft
 	["Frames per second and latency in the corner. Blame the server with confidence."] = "구석의 초당 프레임과 지연 시간. 자신 있게 서버 탓을 하세요.", -- draft
@@ -1689,8 +1733,6 @@ Lang:Add("koKR", {
 	["Bar Texture, Dark"] = "막대 질감, 어두움", -- draft
 	["Bar Background Opacity"] = "막대 배경 불투명도", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "바 배경의 불투명도. 낮을수록 세상이 비쳐 보입니다.", -- draft
-	["Red gems"] = "빨간 보석", -- draft
-	["Iron gems"] = "철 보석", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "시전바 키트", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 시전바.", -- draft
@@ -1701,6 +1743,8 @@ Lang:Add("koKR", {
 	["Action Bars Kit"] = "행동 단축바 키트", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 행동 단축바, 마이크로 메뉴, 가방 바, 경험치 막대.", -- draft
 	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "행동 단축바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
+	["Red gems"] = "빨간 보석", -- draft
+	["Iron gems"] = "철 보석", -- draft
 	["Backdrop Background"] = "배경판 바탕", -- draft
 	["What shows behind the buttons inside the backdrop."] = "배경 안 버튼 뒤에 보이는 것.", -- draft
 	["Button Background"] = "버튼 배경", -- draft
@@ -1888,6 +1932,8 @@ Lang:Add("koKR", {
 	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "최소 채팅 보기에서 각 메시지를 한 줄로 보여줍니다: 시간, 채널, 이름, 내용을 게임 자체 채팅과 같은 순서로. 끄면 이름이 메시지 위에 표시됩니다.", -- draft
 	["Tab Switches Channel"] = "Tab으로 채널 전환", -- draft
 	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "입력하는 동안 Tab을 누르면 말할 수 있는 다음 채팅으로 넘어갑니다: 일반 대화, 파티, 공격대, 인스턴스, 길드, 그다음 내 채널. Shift-Tab은 이전으로 돌아가며, 입력한 내용은 그대로입니다. 이름 추천, 귓속말 대상, 슬래시 명령은 원래의 Tab을 유지합니다.", -- draft
+	["Chat History"] = "채팅 기록", -- draft
+	["How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)."] = "/reload나 다시 접속한 뒤 각 채팅 탭에서 돌아오는 줄 수입니다 (최소 채팅 보기).", -- draft
 	["Whisper Popup Window"] = "귓속말 팝업 창", -- draft
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "귓속말마다 그 사람의 작은 창과 답장 칸이 열립니다. 귓속말은 대화창에도 계속 보입니다.", -- draft
 	-- CombatText
@@ -1944,7 +1990,6 @@ Lang:Add("koKR", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "모든 던전과 공격대: 우두머리, 전리품, 내 관심 아이템 목록.", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "지도 옆에 각 던전 우두머리와 전리품; 원하는 아이템에 별표하면 떨어질 때 주사위가 알려 줍니다.", -- draft
 	["Open Dungeon Info"] = "던전 정보 열기", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "지도 옆에 던전 정보를 엽니다. /dungeoninfo로도 엽니다.", -- draft
 	["At A Dungeon's Door"] = "던전 입구에서", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "던전 입구에서 위젯 열에 우두머리, 그곳의 내 전리품, 퀘스트를 보여 주는 줄.", -- draft
 	-- HealFlight
@@ -2311,8 +2356,15 @@ Lang:Add("koKR", {
 	["Oldschool"] = "올드스쿨", -- draft
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "페인팅 외형이 별도 애드온이 될 때까지 여기에 두는 페인팅 스킨 자체 설정.", -- draft
 	["Profiles"] = "프로필", -- draft
+	["Declines duel challenges, with your guild and communities let through."] = "결투 신청을 거절하고, 길드와 커뮤니티는 통과시킵니다.", -- draft
+	["Auto loot without waiting for the loot window."] = "전리품 창을 기다리지 않는 자동 획득입니다.", -- draft
 	["Automation"] = "자동화", -- draft
+	["Hides some of the game's yellow help popups."] = "게임의 노란 도움말 알림 일부를 숨깁니다.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "게임의 그래픽 설정으로, 일부는 메뉴가 허용하는 범위를 넘습니다.", -- draft
+	["World"] = "월드", -- draft
+	["Graphics"] = "그래픽", -- draft
 	["Quality of Life"] = "편의 기능", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "작은 도우미들을 다섯 그룹으로: MelloUI가 대신 해 주는 일, 화면에 표시하는 것, 알림과 위젯, 툴팁, 그리고 게임 그래픽.", -- draft
 	["Every frame: the debuff glow"] = "모든 창: 약화 효과 빛", -- draft
 	["All frames"] = "모든 창", -- draft
 	["Unit & Group Frames"] = "개체창", -- draft
@@ -2468,6 +2520,7 @@ Lang:Add("koKR", {
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
 	["Restock List And Shop"] = "재보충 목록과 상점", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "대화의 귓속말 팝업 창 또는 최소 대화 보기가 필요합니다", -- draft
+	["Only while Block Duels is on"] = "결투 차단이 켜져 있을 때만", -- draft
 	["Only with Heal Flight on"] = "치유 효과가 켜져 있을 때만", -- draft
 	["XP Bar"] = "경험치 바", -- draft
 	["Bag Window"] = "가방 창", -- draft
@@ -4065,6 +4118,7 @@ Lang:Add("koKR", {
 -- stale: ["Opacity of the Dark background."] = "어두운 배경의 불투명도.", -- draft
 -- stale: ["Open MelloUI"] = "MelloUI 열기", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "MelloUI의 지도를 엽니다: 휠은 커서 쪽으로 확대하고, 끌면 둘러보고, 클릭하면 커서 아래 지역으로 미끄러져 들어가며, 오른쪽 클릭하면 다시 나옵니다. 지도 키(M)로 열고, 퀘스트 목록 키(L)로 열면 퀘스트가 옆에 나옵니다. /mellomap 으로도 엽니다.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "지도 옆에 던전 정보를 엽니다. /dungeoninfo로도 엽니다.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "한 줄에 옵션 둘, 회색 처리 없음(스위치 설정은 톱니바퀴 뒤); 외관에 모든 글꼴, 바 텍스처, 배경, 테두리.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "옵션은 한 줄에 둘씩, 회색 처리 없음(스위치의 설정은 톱니바퀴 뒤에); 외형에 모든 글꼴, 텍스처, 테두리; 프로필은 모든 설정을 정확히 유지.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "설정, 매크로, 편집 모드, 애드온 목록", -- draft

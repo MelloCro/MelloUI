@@ -636,6 +636,50 @@ Lang:Add("deDE", {
 	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "Die Erfahrung, die du für das Abgeben deiner abgeschlossenen Quests bekommen würdest, erscheint gelb auf der Erfahrungsleiste, bis zu deiner nächsten Stufe.", -- draft
 	["Reputation Gain"] = "Rufgewinn",
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "Der gerade gewonnene Teil der Rufleiste leuchtet auf; ein neuer Rang wird verkündet.",
+	["Duels"] = "Duelle", -- draft
+	["Block Duels"] = "Duelle blockieren", -- draft
+	["Duel challenges are declined at once, and chat says who sent them."] = "Duellanfragen werden sofort abgelehnt, und der Chat sagt, wer sie geschickt hat.", -- draft
+	["Allow From Guild"] = "Von der Gilde erlauben", -- draft
+	["Challenges from your guild still come through."] = "Anfragen aus deiner Gilde kommen weiterhin durch.", -- draft
+	["Allow From Communities"] = "Von Communitys erlauben", -- draft
+	["Challenges from members of your communities still come through."] = "Anfragen von Mitgliedern deiner Communitys kommen weiterhin durch.", -- draft
+	["Loot"] = "Beute",
+	["Faster Auto Loot"] = "Schnelleres automatisches Plündern", -- draft
+	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "Mit automatischem Plündern wird alles sofort genommen, sobald die Beute offen ist, ohne auf das Beutefenster zu warten.", -- draft
+	["Screen Effects"] = "Bildschirmeffekte", -- draft
+	["Set Weather Density"] = "Wetterdichte festlegen", -- draft
+	["Sets how much rain, snow and dust falls. Off: your own setting comes back."] = "Legt fest, wie viel Regen, Schnee und Staub fällt. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Weather Density"] = "Wetterdichte", -- draft
+	["0 is no weather, 3 the most."] = "0 ist kein Wetter, 3 das meiste.", -- draft
+	["Set Camera Distance"] = "Kameradistanz festlegen", -- draft
+	["Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back."] = "Die Kamera kann weiter herauszoomen, als die Einstellung des Spiels erlaubt. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Camera Distance"] = "Kameradistanz", -- draft
+	["How far the camera can zoom out, as a multiple of the game's normal distance."] = "Wie weit die Kamera herauszoomen kann, als Vielfaches der normalen Distanz des Spiels.", -- draft
+	["Set View Distance"] = "Sichtweite festlegen", -- draft
+	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "Wie weit die Welt gezeichnet wird, über die höchste Stufe des Grafikmenüs hinaus. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["View Distance"] = "Sichtweite", -- draft
+	["In yards."] = "In Metern.", -- draft
+	["Set Terrain Distance"] = "Geländedistanz festlegen", -- draft
+	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "Wie weit entferntes Gelände detailliert gezeichnet wird. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Terrain Distance"] = "Geländedistanz", -- draft
+	["Set Grass Distance"] = "Grasdistanz festlegen", -- draft
+	["How far away grass and ground clutter are drawn. Off: your own setting comes back."] = "Wie weit Gras und Bodendetails gezeichnet werden. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Grass Distance"] = "Grasdistanz", -- draft
+	["Set Grass Density"] = "Grasdichte festlegen", -- draft
+	["How thick grass and ground clutter grow. Off: your own setting comes back."] = "Wie dicht Gras und Bodendetails wachsen. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Grass Density"] = "Grasdichte", -- draft
+	["Higher is thicker."] = "Höher ist dichter.", -- draft
+	["Set Spell Particles"] = "Zauberpartikel festlegen", -- draft
+	["How many particles spells and effects show. Off: your own setting comes back."] = "Wie viele Partikel Zauber und Effekte zeigen. Aus: deine eigene Einstellung kehrt zurück.", -- draft
+	["Spell Particles"] = "Zauberpartikel", -- draft
+	["In percent of the most."] = "In Prozent des Höchstwerts.", -- draft
+	["No Drunken Haze"] = "Kein Betrunkenheitsschleier", -- draft
+	["Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too."] = "Schaltet den Schleier ab, wenn dein Charakter betrunken ist. Das Spiel nutzt dieselbe Einstellung für sein Bildschirmleuchten, also verschwindet das auch.", -- draft
+	["Game Popups"] = "Spiel-Hinweise", -- draft
+	["Hide Unspent Talents Popup"] = "Hinweis zu unverteilten Talenten ausblenden", -- draft
+	["The game's yellow popup about unspent talent points no longer shows."] = "Der gelbe Hinweis des Spiels zu unverteilten Talentpunkten erscheint nicht mehr.", -- draft
+	["Hide Unopened Items Popup"] = "Hinweis zu ungeöffneten Gegenständen ausblenden", -- draft
+	["The game's yellow popup about items in your bags you can open no longer shows."] = "Der gelbe Hinweis des Spiels zu Gegenständen in deinen Taschen, die du öffnen kannst, erscheint nicht mehr.", -- draft
 	-- Stats
 	["Small coloured FPS and latency readout in the bottom right corner."] = "Kleine farbige Anzeige von FPS und Latenz in der unteren rechten Ecke.",
 	["Frames per second and latency in the corner. Blame the server with confidence."] = "Bilder pro Sekunde und Latenz in der Ecke. Gib dem Server mit gutem Gewissen die Schuld.",
@@ -1695,8 +1739,6 @@ Lang:Add("deDE", {
 	["Bar Texture, Dark"] = "Balkentextur, dunkel",
 	["Bar Background Opacity"] = "Deckkraft des Balkenhintergrunds",
 	["How solid the bars' background is. Lower lets the world show through."] = "Wie deckend der Hintergrund der Leisten ist. Niedriger lässt die Welt durchscheinen.",
-	["Red gems"] = "Rote Edelsteine",
-	["Iron gems"] = "Eiserne Edelsteine",
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Zauberbalken-Kit",
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Die Zauberbalken im gemalten Kit, im Layout des Spiels.",
@@ -1707,6 +1749,8 @@ Lang:Add("deDE", {
 	["Action Bars Kit"] = "Aktionsleisten-Kit",
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Die Aktionsleisten, das Mikromenü, die Taschenleiste und die Erfahrungsleisten im gemalten Kit, im Layout des Spiels.",
 	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds der Aktionsleisten: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
+	["Red gems"] = "Rote Edelsteine",
+	["Iron gems"] = "Eiserne Edelsteine",
 	["Backdrop Background"] = "Hintergrund innen",
 	["What shows behind the buttons inside the backdrop."] = "Was hinter den Knöpfen im Hintergrund erscheint.",
 	["Button Background"] = "Knopfhintergrund",
@@ -1894,6 +1938,8 @@ Lang:Add("deDE", {
 	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "Die minimale Chatansicht zeigt jede Nachricht in einer Zeile: Uhrzeit, Kanal, Name und Text, in der Reihenfolge des Spiel-Chats. Aus: der Name über der Nachricht.", -- draft
 	["Tab Switches Channel"] = "Tab wechselt den Kanal", -- draft
 	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "Beim Tippen wechselt Tab zum nächsten Chat, in dem du sprechen kannst: Sagen, Gruppe, Schlachtzug, Instanz, Gilde, dann deine Kanäle. Umschalt-Tab geht zurück, dein Text bleibt. Namensvorschläge, Flüsterziele und Slash-Befehle behalten ihr eigenes Tab.", -- draft
+	["Chat History"] = "Chatverlauf", -- draft
+	["How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)."] = "Wie viele Zeilen jedes Chat-Tabs nach einem /reload oder erneuten Einloggen zurückkommen (Minimale Chat-Ansicht).", -- draft
 	["Whisper Popup Window"] = "Flüster-Popup-Fenster",
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "Jedes Flüstern öffnet ein kleines Fenster für diese Person, mit einem Feld zum Antworten. Flüstern erscheint weiter im Chat.",
 	-- CombatText
@@ -1950,7 +1996,6 @@ Lang:Add("deDE", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Jeder Dungeon und Schlachtzug: seine Bosse, was sie fallen lassen, und deine eigene Liste gewünschter Gegenstände.",
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Die Bosse jedes Dungeons und ihre Beute neben der Karte; markiere gewünschte Gegenstände mit einem Stern, und ein Beutewurf sagt dir, wenn einer fällt.",
 	["Open Dungeon Info"] = "Dungeon-Info öffnen",
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Öffnet Dungeon-Info neben der Karte. /dungeoninfo öffnet es auch.",
 	["At A Dungeon's Door"] = "An der Tür eines Dungeons",
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "An der Tür eines Dungeons eine Zeile in der Widget-Spalte mit seinen Bossen, deiner Beute dort und seinen Quests.",
 	-- HealFlight
@@ -2318,8 +2363,15 @@ Lang:Add("deDE", {
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "Die eigenen Einstellungen des gemalten Skins, hier aufbewahrt, bis das gemalte Aussehen ein eigenes Addon wird.",
 	["Profiles"] = "Profile",
 	["Mail"] = "Post",
+	["Declines duel challenges, with your guild and communities let through."] = "Lehnt Duellanfragen ab und lässt deine Gilde und Communitys durch.", -- draft
+	["Auto loot without waiting for the loot window."] = "Automatisch plündern, ohne auf das Beutefenster zu warten.", -- draft
 	["Automation"] = "Automatik", -- draft
+	["Hides some of the game's yellow help popups."] = "Blendet einige der gelben Hilfehinweise des Spiels aus.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "Die eigenen Grafikeinstellungen des Spiels, manche über das hinaus, was seine Menüs erlauben.", -- draft
+	["World"] = "Welt", -- draft
+	["Graphics"] = "Grafik", -- draft
 	["Quality of Life"] = "Komfort",
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "Die kleinen Helfer in fünf Gruppen: was MelloUI für dich erledigt, was es auf den Bildschirm bringt, deine Erinnerungen und Widgets, der Tooltip und die Grafik des Spiels.", -- draft
 	["Every frame: the debuff glow"] = "Jeder Rahmen: das Leuchten bei Schwächungen",
 	["All frames"] = "Alle Fenster",
 	["Unit & Group Frames"] = "Einheitenfenster",
@@ -2475,6 +2527,7 @@ Lang:Add("deDE", {
 	["Only with Route on (its minimap drawing)"] = "Nur mit eingeschalteter Route (ihre Minikarten-Zeichnung)",
 	["Restock List And Shop"] = "Auffüllliste und Laden",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Braucht das Flüster-Popup-Fenster des Chats oder die Minimale Chatansicht",
+	["Only while Block Duels is on"] = "Nur solange Duelle blockieren an ist", -- draft
 	["Only with Heal Flight on"] = "Nur mit eingeschaltetem Heilungsflug",
 	["XP Bar"] = "EP-Leiste",
 	["Bag Window"] = "Taschenfenster",
@@ -3801,6 +3854,8 @@ Lang:Add("deDE", {
 	["Thunder Bluff"] = "Donnerfels", -- draft
 	-- MelloUI_Book/Book.lua
 	["Guild"] = "Gilde",
+	-- MelloUI_Book/BookDungeonInfo.lua
+	["My Items"] = "Meine Gegenstände",
 	-- MelloUI_Chat/ChatView.lua
 	["Say"] = "Sagen",
 	["Yell"] = "Schreien",
@@ -3863,7 +3918,6 @@ Lang:Add("deDE", {
 	["No drops seen yet: they are counted as bosses and other creatures fall in front of you in a dungeon or raid."] = "Noch keine Beute gesehen: Sie wird gezählt, wenn Bosse und andere Kreaturen in einem Dungeon oder Schlachtzug vor dir fallen.",
 	["Copy all of this (Ctrl+A, Ctrl+C) and post it in MelloUI's Discord or on its CurseForge page: what you saw goes into the next update, for everyone."] = "Kopier das alles (Strg+A, Strg+C) und poste es in MelloUIs Discord oder auf seiner CurseForge-Seite: Was du gesehen hast, kommt ins nächste Update, für alle.",
 	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
-	["My Items"] = "Meine Gegenstände",
 	["For your level"] = "Für deine Stufe",
 	["Later"] = "Später",
 	["Earlier"] = "Früher",
@@ -3873,7 +3927,6 @@ Lang:Add("deDE", {
 	["levels %d-%d"] = "Stufen %d-%d",
 	["Raid, %d players"] = "Schlachtzug, %d Spieler",
 	["Bosses"] = "Bosse",
-	["Loot"] = "Beute",
 	["Boss %d of %d"] = "Boss %d von %d",
 	["Boss %d of %d, the last"] = "Boss %d von %d, der letzte",
 	["The map goes to its door."] = "Die Karte springt zu seinem Eingang.",
@@ -4192,6 +4245,8 @@ Lang:Add("deDE", {
 	["Shows the next step here, back up to RestedXP's own step."] = "Zeigt hier den nächsten Schritt, bis zurück zu RestedXPs eigenem Schritt.", -- draft
 	-- kept: MelloUI_Book/BookStats.lua
 	["%.1f%%"] = "%.1f%%",
+	-- kept: MelloUI_Book/BookQuestList.lua
+	["Available"] = "Verfügbar",
 	-- kept: MelloUI_Chat/ChatView.lua
 	["Speak in say (/s )."] = "Sagen (/s ).",
 	["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
@@ -4365,7 +4420,6 @@ Lang:Add("deDE", {
 -- stale: ["Attach To The Player Frame"] = "An das Spielerfenster heften", -- draft
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "Angriffe, die dich verfehlen: Verfehlen, Ausweichen, Parieren, Blocken, Absorbieren, Widerstehen und Immunität.", -- draft
 -- stale: ["Attunements"] = "Einstimmungen",
--- stale: ["Available"] = "Verfügbar",
 -- stale: ["BUFFS by spell (yours and your group's)"] = "STÄRKUNGSZAUBER nach Zauber (deine und die deiner Gruppe)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "Taschenfenster: Angelegte Ausrüstung, die du auf ein +-Feld ziehst, kommt in einen freien Platz. Vorher ging sie zurück an den Charakter.", -- draft
 -- stale: ["Bags by Kind"] = "Taschen nach Art",
@@ -4982,6 +5036,7 @@ Lang:Add("deDE", {
 -- stale: ["Opacity of the Dark background."] = "Deckkraft des dunklen Hintergrunds.", -- draft
 -- stale: ["Open MelloUI"] = "MelloUI öffnen", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Öffnet MelloUIs Karte: Das Rad zoomt zum Mauszeiger hin, Ziehen sieht sich um, ein Klick gleitet in die Zone unter dem Mauszeiger und ein Rechtsklick geht wieder hinaus. Deine Kartentaste (M) öffnet sie, deine Questlog-Taste (L) öffnet sie mit deinen Quests daneben; /mellomap öffnet sie auch.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Öffnet Dungeon-Info neben der Karte. /dungeoninfo öffnet es auch.",
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Optionen zu zweit in einer Zeile, keine ausgegraut (die Einstellungen eines Schalters hinter seinem Zahnrad); Aussehen enthält jede Schrift, Leistentextur, jeden Hintergrund und Rand.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Optionen zu zweit pro Zeile, keine ausgegraut (die Einstellungen eines Schalters hinter seinem Zahnrad); Aussehen enthält jede Schrift, Textur und jeden Rand; Profile behalten jede Einstellung genau.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Optionen, Makros, Bearbeitungsmodus, Addon-Liste", -- draft

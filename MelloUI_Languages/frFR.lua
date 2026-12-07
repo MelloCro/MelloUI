@@ -648,6 +648,50 @@ Lang:Add("frFR", {
 	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "L'expérience que vous obtiendriez en rendant vos quêtes terminées apparaît en jaune sur la barre d'expérience, jusqu'à votre prochain niveau.", -- draft
 	["Reputation Gain"] = "Gain de réputation",
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "La partie de la barre de réputation que vous venez de gagner s'illumine ; un nouveau rang est annoncé.",
+	["Duels"] = "Duels", -- draft
+	["Block Duels"] = "Bloquer les duels", -- draft
+	["Duel challenges are declined at once, and chat says who sent them."] = "Les demandes de duel sont refusées aussitôt, et la discussion indique qui les a envoyées.", -- draft
+	["Allow From Guild"] = "Autoriser la guilde", -- draft
+	["Challenges from your guild still come through."] = "Les demandes de votre guilde passent toujours.", -- draft
+	["Allow From Communities"] = "Autoriser les communautés", -- draft
+	["Challenges from members of your communities still come through."] = "Les demandes des membres de vos communautés passent toujours.", -- draft
+	["Loot"] = "Butin",
+	["Faster Auto Loot"] = "Fouille automatique plus rapide", -- draft
+	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "Avec la fouille automatique, tout est pris dès que le butin s'ouvre, sans attendre la fenêtre de butin.", -- draft
+	["Screen Effects"] = "Effets d'écran", -- draft
+	["Set Weather Density"] = "Régler la densité de la météo", -- draft
+	["Sets how much rain, snow and dust falls. Off: your own setting comes back."] = "Règle la quantité de pluie, de neige et de poussière. Désactivé : votre propre réglage revient.", -- draft
+	["Weather Density"] = "Densité de la météo", -- draft
+	["0 is no weather, 3 the most."] = "0 : aucune météo, 3 : le maximum.", -- draft
+	["Set Camera Distance"] = "Régler la distance de la caméra", -- draft
+	["Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back."] = "La caméra peut reculer plus loin que le réglage du jeu ne le permet. Désactivé : votre propre réglage revient.", -- draft
+	["Camera Distance"] = "Distance de la caméra", -- draft
+	["How far the camera can zoom out, as a multiple of the game's normal distance."] = "Jusqu'où la caméra peut reculer, en multiple de la distance normale du jeu.", -- draft
+	["Set View Distance"] = "Régler la distance d'affichage", -- draft
+	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "Jusqu'où le monde est affiché, au-delà du plus haut cran du menu graphique. Désactivé : votre propre réglage revient.", -- draft
+	["View Distance"] = "Distance d'affichage", -- draft
+	["In yards."] = "En mètres.", -- draft
+	["Set Terrain Distance"] = "Régler la distance du terrain", -- draft
+	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "Jusqu'où le terrain lointain est affiché en détail. Désactivé : votre propre réglage revient.", -- draft
+	["Terrain Distance"] = "Distance du terrain", -- draft
+	["Set Grass Distance"] = "Régler la distance de l'herbe", -- draft
+	["How far away grass and ground clutter are drawn. Off: your own setting comes back."] = "Jusqu'où l'herbe et les détails du sol sont affichés. Désactivé : votre propre réglage revient.", -- draft
+	["Grass Distance"] = "Distance de l'herbe", -- draft
+	["Set Grass Density"] = "Régler la densité de l'herbe", -- draft
+	["How thick grass and ground clutter grow. Off: your own setting comes back."] = "L'épaisseur de l'herbe et des détails du sol. Désactivé : votre propre réglage revient.", -- draft
+	["Grass Density"] = "Densité de l'herbe", -- draft
+	["Higher is thicker."] = "Plus haut, plus épais.", -- draft
+	["Set Spell Particles"] = "Régler les particules des sorts", -- draft
+	["How many particles spells and effects show. Off: your own setting comes back."] = "Le nombre de particules des sorts et des effets. Désactivé : votre propre réglage revient.", -- draft
+	["Spell Particles"] = "Particules des sorts", -- draft
+	["In percent of the most."] = "En pourcentage du maximum.", -- draft
+	["No Drunken Haze"] = "Pas de brume d'ivresse", -- draft
+	["Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too."] = "Supprime la brume quand votre personnage est ivre. Le jeu utilise le même réglage pour la lueur de l'écran, qui disparaît aussi.", -- draft
+	["Game Popups"] = "Fenêtres d'aide du jeu", -- draft
+	["Hide Unspent Talents Popup"] = "Masquer l'alerte des talents non dépensés", -- draft
+	["The game's yellow popup about unspent talent points no longer shows."] = "La fenêtre jaune du jeu sur les points de talent non dépensés ne s'affiche plus.", -- draft
+	["Hide Unopened Items Popup"] = "Masquer l'alerte des objets à ouvrir", -- draft
+	["The game's yellow popup about items in your bags you can open no longer shows."] = "La fenêtre jaune du jeu sur les objets de vos sacs que vous pouvez ouvrir ne s'affiche plus.", -- draft
 	-- Stats
 	["Small coloured FPS and latency readout in the bottom right corner."] = "Petit affichage coloré des IPS et de la latence dans le coin inférieur droit.",
 	["Frames per second and latency in the corner. Blame the server with confidence."] = "Images par seconde et latence dans le coin. Accusez le serveur en toute confiance.",
@@ -1776,8 +1820,6 @@ Lang:Add("frFR", {
 	["Bar Texture, Dark"] = "Texture des barres, sombre",
 	["Bar Background Opacity"] = "Opacité du fond des barres",
 	["How solid the bars' background is. Lower lets the world show through."] = "L'opacité du fond des barres. Plus bas laisse voir le monde.",
-	["Red gems"] = "Gemmes rouges",
-	["Iron gems"] = "Gemmes de fer",
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Interface des barres d'incantation",
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Les barres d'incantation dans l'habillage graphique de MelloUI sur la disposition du jeu.",
@@ -1788,6 +1830,8 @@ Lang:Add("frFR", {
 	["Action Bars Kit"] = "Interface des barres d'actions",
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Les barres d'actions, le micro-menu, la barre de sacs et les barres d'expérience dans l'habillage graphique de MelloUI sur la disposition du jeu.",
 	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond des barres d'actions : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
+	["Red gems"] = "Gemmes rouges",
+	["Iron gems"] = "Gemmes de fer",
 	["Backdrop Background"] = "Matière du fond",
 	["What shows behind the buttons inside the backdrop."] = "Ce qui s'affiche derrière les boutons dans le fond.",
 	["Button Background"] = "Fond des boutons",
@@ -1979,6 +2023,8 @@ Lang:Add("frFR", {
 	["A link whose words hide what it really is, like a Community invite written as an item, shows its words in grey with a red FAKE LINK after them, and clicking it opens nothing. Point at it to see what it is."] = "Lorsqu’un lien dissimule sa véritable nature, par exemple une invitation à une communauté présentée comme un objet, son libellé apparaît en gris suivi de LIEN FALSIFIÉ en rouge. Un clic ne l’ouvre pas ; survolez-le pour voir ce qu’il contient.",
 	["Tab Switches Channel"] = "Tab change de canal",
 	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "Pendant la saisie, Tab passe au canal suivant auquel vous pouvez parler : Dire, Groupe, Raid, Instance, Guilde, puis vos canaux. Maj-Tab revient au précédent sans effacer votre texte. Tab garde son rôle habituel pour les suggestions de noms, les destinataires de chuchotement et les commandes slash.",
+	["Chat History"] = "Historique de discussion", -- draft
+	["How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)."] = "Le nombre de lignes de chaque onglet de discussion qui reviennent après un /reload ou une reconnexion (vue de discussion minimale).", -- draft
 	["Whisper Popup Window"] = "Fenêtre de chuchotement",
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "Chaque chuchotement ouvre une petite fenêtre pour cette personne, avec une case pour répondre. Les chuchotements restent dans la discussion.",
 	-- CombatText
@@ -2035,7 +2081,6 @@ Lang:Add("frFR", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Chaque donjon et raid : ses boss, les objets qu'ils laissent tomber, et votre liste d'objets à surveiller.",
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Les boss de chaque donjon et leur butin près de la carte ; marquez d'une étoile les objets voulus et un jet de butin vous prévient quand l'un tombe.",
 	["Open Dungeon Info"] = "Ouvrir les infos des donjons",
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Ouvre les infos des donjons près de la carte. /dungeoninfo les ouvre aussi.",
 	["At A Dungeon's Door"] = "À la porte d'un donjon",
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "À l’entrée d’un donjon, une ligne de la colonne de widgets présente ses boss, le butin que vous y avez obtenu et ses quêtes.",
 	-- HealFlight
@@ -2407,8 +2452,15 @@ Lang:Add("frFR", {
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "Les réglages propres à l'habillage peint, gardés ici jusqu'à ce que l'aspect peint devienne son propre add-on.",
 	["Profiles"] = "Profils",
 	["Mail"] = "Courrier",
+	["Declines duel challenges, with your guild and communities let through."] = "Refuse les demandes de duel, en laissant passer votre guilde et vos communautés.", -- draft
+	["Auto loot without waiting for the loot window."] = "Fouille automatique sans attendre la fenêtre de butin.", -- draft
 	["Automation"] = "Automatisation", -- draft
+	["Hides some of the game's yellow help popups."] = "Masque certaines fenêtres d'aide jaunes du jeu.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "Les réglages graphiques du jeu, certains au-delà de ce que ses menus permettent.", -- draft
+	["World"] = "Monde", -- draft
+	["Graphics"] = "Graphismes", -- draft
 	["Quality of Life"] = "Confort",
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "Les petites aides, en cinq groupes : ce que MelloUI fait pour vous, ce qu'il affiche à l'écran, vos rappels et widgets, l'infobulle et les graphismes du jeu.", -- draft
 	["Every frame: the debuff glow"] = "Tous les cadres : la lueur des affaiblissements",
 	["All frames"] = "Tous les cadres",
 	["Unit & Group Frames"] = "Cadres d'unité",
@@ -2570,6 +2622,7 @@ Lang:Add("frFR", {
 	["Only with Route on (its minimap drawing)"] = "Seulement avec l'Itinéraire activé (son tracé sur la minicarte)",
 	["Restock List And Shop"] = "Liste de réapprovisionnement et achat",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Nécessite la Fenêtre de chuchotement de la discussion ou la Vue Minimale",
+	["Only while Block Duels is on"] = "Seulement si Bloquer les duels est activé", -- draft
 	["Only with Heal Flight on"] = "Seulement avec Effets de soin activés",
 	["XP Bar"] = "Barre d'expérience",
 	["Bag Window"] = "Fenêtre des sacs",
@@ -4286,14 +4339,8 @@ Lang:Add("frFR", {
 	["Search quests"] = "Rechercher des quêtes",
 	["Quest Log"] = "Journal des quêtes",
 	["Quests that start from"] = "Origine des quêtes",
-	["Hide quests 5+ levels above me"] = "Masquer les quêtes dont le niveau dépasse le mien de 5 niveaux ou plus",
-	["Hide completed quests"] = "Masquer les quêtes terminées",
-	["Show hidden quests (%d)"] = "Afficher les quêtes masquées (%d)",
 	["Filter"] = "Filtrer",
 	["%d of %d done"] = "%d sur %d terminées",
-	["No quests match the filter."] = "Aucune quête ne correspond aux filtres.",
-	["No quests known for this zone."] = "Aucune quête connue dans cette zone.",
-	["All completed."] = "Toutes les quêtes sont terminées.",
 	["The Quest List needs Questie"] = "La liste des quêtes nécessite Questie",
 	["It lists every quest of a zone from Questie's quest data."] = "La liste affiche toutes les quêtes d’une zone à partir des données de quête de Questie.",
 	["Get Questie, then type /reload."] = "Installez Questie, puis saisissez /reload.",
@@ -4407,6 +4454,8 @@ Lang:Add("frFR", {
 	["Undercity"] = "Fossoyeuse",
 	-- MelloUI_Book/Book.lua
 	["Guild"] = "Guilde",
+	-- MelloUI_Book/BookDungeonInfo.lua
+	["My Items"] = "Mes objets",
 	-- MelloUI_Chat/Chat.lua
 	["them"] = "cette personne",
 	["%s  (%d lines)"] = "%s  (%d lignes)",
@@ -4518,7 +4567,6 @@ Lang:Add("frFR", {
 	["No drops seen yet: they are counted as bosses and other creatures fall in front of you in a dungeon or raid."] = "Aucun objet observé pour le moment. Les butins sont enregistrés lorsque vous voyez tomber un objet sur un boss ou une autre créature d'un donjon ou d'un raid.",
 	["Copy all of this (Ctrl+A, Ctrl+C) and post it in MelloUI's Discord or on its CurseForge page: what you saw goes into the next update, for everyone."] = "Copiez tout (Ctrl+A, Ctrl+C), puis publiez-le sur le Discord de MelloUI ou sa page CurseForge. Vos observations pourront figurer dans la prochaine mise à jour pour tout le monde.",
 	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
-	["My Items"] = "Mes objets",
 	["For your level"] = "À votre niveau",
 	["Later"] = "Pour plus tard",
 	["Earlier"] = "Pour les niveaux inférieurs",
@@ -4528,7 +4576,6 @@ Lang:Add("frFR", {
 	["levels %d-%d"] = "niveaux %d à %d",
 	["Raid, %d players"] = "Raid à %d joueurs",
 	["Bosses"] = "Boss",
-	["Loot"] = "Butin",
 	["Boss %d of %d"] = "Boss %d sur %d",
 	["Boss %d of %d, the last"] = "Dernier boss : %d sur %d",
 	["The map goes to its door."] = "Centrer la carte sur son entrée.",
@@ -5165,6 +5212,12 @@ Lang:Add("frFR", {
 	["Completed"] = "Terminée",
 	["Click: route to the entrance"] = "Clic : lancer l'itinéraire vers l'entrée",
 	["Alt-click: hide"] = "Alt-clic : masquer",
+	["Hide quests 5+ levels above me"] = "Masquer les quêtes dont le niveau dépasse le mien de 5 niveaux ou plus",
+	["Hide completed quests"] = "Masquer les quêtes terminées",
+	["Show hidden quests (%d)"] = "Afficher les quêtes masquées (%d)",
+	["No quests match the filter."] = "Aucune quête ne correspond aux filtres.",
+	["No quests known for this zone."] = "Aucune quête connue dans cette zone.",
+	["All completed."] = "Toutes les quêtes sont terminées.",
 	-- kept: MelloUI_QuestList/QuestListMap.lua
 	["Quest List: the entrance of %s will be put on the map when you walk out of it."] = "Liste des quêtes : l’entrée de %s sera ajoutée à la carte lorsque vous en sortirez.",
 	["Quest List: learned where the entrance of %s is; %s."] = "Liste des quêtes : l’emplacement de l’entrée de %s a été mémorisé ; %s.",
@@ -5215,6 +5268,8 @@ Lang:Add("frFR", {
 	["Clear city"] = "Effacer la ville",
 	-- kept: MelloUI_Book/BookStats.lua
 	["%.1f%%"] = "%.1f%%",
+	-- kept: MelloUI_Book/BookQuestList.lua
+	["Available"] = "Disponible",
 	-- kept: MelloUI_Chat/Chat.lua
 	["Whisper popups"] = "Fenêtres de chuchotement",
 	["/chatink: no chat window %d."] = "/chatink : aucune fenêtre de discussion n° %d.",
@@ -5499,7 +5554,6 @@ Lang:Add("frFR", {
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "Les attaques qui vous ratent : ratés, esquives, parades, blocages, absorptions, résistances et immunités.", -- draft
 -- stale: ["Attunements"] = "Accès",
 -- stale: ["Aura probe: /melloaura [unit <unit> | spell <id> | ids | report | off]"] = "Sonde d’auras : /melloaura [unit <unité> | spell <id> | ids | report | off]",
--- stale: ["Available"] = "Disponible",
 -- stale: ["BUFFS by spell (yours and your group's)"] = "AMÉLIORATIONS par sort (les vôtres et celles du groupe)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "Fenêtre des sacs : l’équipement porté déposé sur une case + va dans un emplacement libre. Avant, il retournait sur le personnage.",
 -- stale: ["Bags by Kind"] = "Sacs par type",
@@ -6121,6 +6175,7 @@ Lang:Add("frFR", {
 -- stale: ["Opacity of the Dark background."] = "Opacité du fond Sombre.", -- draft
 -- stale: ["Open MelloUI"] = "Ouvrir MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Ouvre la carte de MelloUI : la molette zoome vers le curseur, un glissement regarde autour, un clic glisse dans la zone sous le curseur et un clic droit ressort. Votre touche de carte (M) l'ouvre, votre touche de journal des quêtes (L) l'ouvre avec vos quêtes à côté ; /mellomap l'ouvre aussi.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Ouvre les infos des donjons près de la carte. /dungeoninfo les ouvre aussi.",
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Options deux par ligne, aucune grisée (les réglages d'un interrupteur derrière sa roue) ; Apparence contient chaque police, texture de barre, fond et bordure.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Options deux par ligne, aucune grisée (les réglages d'un interrupteur derrière son engrenage) ; Apparence réunit chaque police, texture et bordure ; les profils gardent chaque réglage exactement.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Options, macros, mode Édition, liste des add-ons", -- draft

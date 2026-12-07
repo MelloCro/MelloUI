@@ -429,25 +429,36 @@ L.pages = {
 	-- what a helper without a switch of its own says of itself
 	QualityOfLife = { title = "Quality of Life", icon = "module:Vendor", set = "page_automation", designer = true,
 		partsLabel = "Jump to:", blockBars = true,
-		flavour = "The small helpers, in four groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, and the tooltip.",
+		flavour = "The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics.",
 		elements = {
 			{ key = "automation", label = "Automation", parts = {
 				{ key = "vendor", label = "Vendor", tab = "Vendor" }, { key = "restock", label = "Restock", tab = "Restock" },
 				{ key = "quests", label = "Quests", tab = "Quests", line = "Accepts and hands in quests for you." },
 				{ key = "rolepicker", label = "Role Picker", tab = "Role Picker" },
-				{ key = "mail", label = "Mail", tab = "Mail" } } },
+				{ key = "mail", label = "Mail", tab = "Mail" },
+				-- (2.1.117; the user's Leatrix Plus list, "Split by kind")
+				{ key = "duels", label = "Duels", tab = "Duels", line = "Declines duel challenges, with your guild and communities let through." },
+				{ key = "loot", label = "Loot", tab = "Loot", line = "Auto loot without waiting for the loot window." } } },
 			{ key = "screen", label = "On screen", parts = {
 				{ key = "notices", label = "Notices", tab = "Notices",
 					line = "MelloUI's own notices: on screen, in chat, and their sound." },
 				{ key = "combattext", label = "Combat Text", tab = "Combat Text" },
 				{ key = "gains", label = "Gains", tab = "Gains" },
 				{ key = "errors", label = "Error Messages", tab = "Error Messages" },
-				{ key = "dungeoncall", label = "Dungeon Call", tab = "Dungeon Call" } } },   -- (2.1.116, MelloUI_DungeonCall)
+				{ key = "dungeoncall", label = "Dungeon Call", tab = "Dungeon Call" },   -- (2.1.116, MelloUI_DungeonCall)
+				-- (2.1.117; the user: the game's yellow popups)
+				{ key = "popups", label = "Game Popups", tab = "Game Popups", line = "Hides some of the game's yellow help popups." } } },
 			{ key = "reminders", label = "Reminders and widgets", parts = {
 				{ key = "reminders", label = "Reminders", tab = "Reminders" },
 				{ key = "widgets", label = "Widgets", tab = "Widgets" },
 				{ key = "stats", label = "FPS / Latency", tab = "FPS / Latency" } } },
-			{ key = "tooltip", label = "Tooltip", parts = { { key = "tooltip", label = "Tooltip", tab = "Tooltip" } } } } },
+			{ key = "tooltip", label = "Tooltip", parts = { { key = "tooltip", label = "Tooltip", tab = "Tooltip" } } },
+			-- (2.1.117; the user, 2026-12-07: weather, the drunken haze and the settings past the game's menus "to their
+			-- own Graphics or similar tab ... they effect in-world rendering", not the On screen group of windows)
+			{ key = "graphics", label = "Graphics", parts = {
+				-- (the user: "Graphics is the tab, World is the header inside the tab")
+				{ key = "screenfx", label = "World", tab = "Screen Effects",
+					line = "The game's own graphics settings, some past what its menus allow." } } } } },
 	VoiceOver = { title = "Voice Over", icon = "module:VoiceOver", set = "page_voice", module = "VoiceOver",
 		tabs = { "Reading", "Voices", "Sound Packs", "Widget" } },
 	CustomSounds = { title = "Custom Sounds", icon = "module:CustomSounds", set = "page_sounds", module = "CustomSounds",
@@ -468,6 +479,16 @@ L.words = {
 	qol = { "QualityOfLife" },
 	dungeoninfo = { "Map", "Dungeon Info" },   -- (Suggestion 1 point 9: a tab of Map)
 	automation = { "QualityOfLife", "automation:element" },   -- (2.1.84: Quality of Life's four group tabs)
+	-- (2.1.117: the Leatrix Plus helpers)
+	duel = { "QualityOfLife", "Duels" },
+	duels = { "QualityOfLife", "Duels" },
+	loot = { "QualityOfLife", "Loot" },
+	weather = { "QualityOfLife", "Screen Effects" },
+	drunk = { "QualityOfLife", "Screen Effects" },
+	screeneffects = { "QualityOfLife", "Screen Effects" },
+	graphics = { "QualityOfLife", "graphics:element" },
+	world = { "QualityOfLife", "Screen Effects" },
+	popups = { "QualityOfLife", "Game Popups" },
 	screentext = { "QualityOfLife", "screen:element" },
 	reminders = { "QualityOfLife", "Reminders" },
 	remindersandwidgets = { "QualityOfLife", "reminders:element" },
@@ -1318,6 +1339,8 @@ function L.Define(R, Link)
 		line = "Only with the Minimal Chat View" } })
 	R("Chat", "Messages", "Behaviour", "Chat.fakeLinks")   -- (2.1.50: Fake Link Warning)
 	R("Chat", "Messages", "Behaviour", "Chat.tabSwitch")   -- (2.1.75: Tab Switches Channel, both views)
+	R("Chat", "Messages", "Behaviour", "Chat.historyLines", { when = { key = "Chat.view", value = "minimal",   -- (2.1.117)
+		line = "Only with the Minimal Chat View" } })
 	-- (free: read by MelloUI:Notice with Tweaks, and UI Modifications, off)
 	-- (0.23.0: the Minimal Chat View's whisper window takes the whispers while it is on)
 	R("Chat", "Whispers", "General", "Chat.whisperPopup", { when = { key = "Chat.view", notValue = "minimal",
@@ -1747,6 +1770,31 @@ function L.Define(R, Link)
 	R("QualityOfLife", "Dungeon Call", "General", "DungeonCall.!enabled", { name = "Dungeon Call" })
 	R("QualityOfLife", "Dungeon Call", "General", "DungeonCall.#Show A Call")
 	R("QualityOfLife", "Dungeon Call", "Sound", "DungeonCall.sound")
+	-- (2.1.117; the user, 2026-12-06: the Leatrix Plus helpers, "Split by kind")
+	local DUELS_ON = { key = "Tweaks.blockDuels", value = true, line = "Only while Block Duels is on" }
+	R("QualityOfLife", "Duels", "General", "Tweaks.blockDuels")
+	R("QualityOfLife", "Duels", "Behaviour", "Tweaks.duelGuild", { when = DUELS_ON })
+	R("QualityOfLife", "Duels", "Behaviour", "Tweaks.duelCommunities", { when = DUELS_ON })
+	R("QualityOfLife", "Loot", "General", "Tweaks.fastLoot")
+	-- (each setting's rows only where this client has its cvar: Tweaks' MelloUI.ScreenEffects.Has)
+	local SE = MelloUI.ScreenEffects
+	for _, e in ipairs(SE and SE.LIST or {}) do
+		local switch = SE.Switch(e)
+		if SE.Has(e.cvar) then
+			R("QualityOfLife", "Screen Effects", "General", "Tweaks." .. switch)
+			if not e.fixed then
+				R("QualityOfLife", "Screen Effects", "General", "Tweaks." .. e.key,
+					{ when = { key = "Tweaks." .. switch, value = true, line = "Only while its switch is on" } })
+			end
+		else
+			L.unplaced["Tweaks." .. switch] = "this client has no " .. e.cvar .. " cvar: the switch would change nothing"
+			if not e.fixed then
+				L.unplaced["Tweaks." .. e.key] = "this client has no " .. e.cvar .. " cvar: the slider would move nothing"
+			end
+		end
+	end
+	R("QualityOfLife", "Game Popups", "General", "Tweaks.hideTalentAlert")
+	R("QualityOfLife", "Game Popups", "General", "Tweaks.hideBagAlert")
 
 	-- (2.1.20, the Animations page) every animation MelloUI plays: Reduce Motion first (it stops them all), then a tab
 	-- for each place they play, a card per part. Each row's Play is its module's (an option's `play`, CONFIG.Play)

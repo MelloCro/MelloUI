@@ -636,6 +636,50 @@ Lang:Add("zhCN", {
 	["The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level."] = "交付已完成任务可获得的经验会以黄色显示在经验条上，最多到下一级为止。", -- draft
 	["Reputation Gain"] = "声望获得", -- draft
 	["The part of the reputation bar you just gained lights up; a new standing is announced."] = "声望条上刚获得的部分会亮起；新的声望等级会被宣布。", -- draft
+	["Duels"] = "决斗", -- draft
+	["Block Duels"] = "屏蔽决斗", -- draft
+	["Duel challenges are declined at once, and chat says who sent them."] = "决斗邀请会被立即拒绝，聊天中会显示是谁发来的。", -- draft
+	["Allow From Guild"] = "允许公会", -- draft
+	["Challenges from your guild still come through."] = "来自你公会的邀请仍会送达。", -- draft
+	["Allow From Communities"] = "允许社区", -- draft
+	["Challenges from members of your communities still come through."] = "来自你社区成员的邀请仍会送达。", -- draft
+	["Loot"] = "拾取", -- draft
+	["Faster Auto Loot"] = "更快自动拾取", -- draft
+	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "开启自动拾取时，拾取一打开就立即拿走全部物品，无需等待拾取窗口。", -- draft
+	["Screen Effects"] = "画面效果", -- draft
+	["Set Weather Density"] = "设置天气密度", -- draft
+	["Sets how much rain, snow and dust falls. Off: your own setting comes back."] = "设置雨、雪和沙尘的多少。关闭：恢复你自己的设置。", -- draft
+	["Weather Density"] = "天气密度", -- draft
+	["0 is no weather, 3 the most."] = "0 为无天气，3 为最多。", -- draft
+	["Set Camera Distance"] = "设置镜头距离", -- draft
+	["Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back."] = "让镜头能拉得比游戏设置允许的更远。关闭：恢复你自己的设置。", -- draft
+	["Camera Distance"] = "镜头距离", -- draft
+	["How far the camera can zoom out, as a multiple of the game's normal distance."] = "镜头能拉多远，以游戏正常距离的倍数计。", -- draft
+	["Set View Distance"] = "设置视野距离", -- draft
+	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "世界绘制的距离，超过图形菜单的最高档。关闭：恢复你自己的设置。", -- draft
+	["View Distance"] = "视野距离", -- draft
+	["In yards."] = "单位为码。", -- draft
+	["Set Terrain Distance"] = "设置地形距离", -- draft
+	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "远处地形详细绘制的距离。关闭：恢复你自己的设置。", -- draft
+	["Terrain Distance"] = "地形距离", -- draft
+	["Set Grass Distance"] = "设置草地距离", -- draft
+	["How far away grass and ground clutter are drawn. Off: your own setting comes back."] = "草和地面细节绘制的距离。关闭：恢复你自己的设置。", -- draft
+	["Grass Distance"] = "草地距离", -- draft
+	["Set Grass Density"] = "设置草地密度", -- draft
+	["How thick grass and ground clutter grow. Off: your own setting comes back."] = "草和地面细节的茂密程度。关闭：恢复你自己的设置。", -- draft
+	["Grass Density"] = "草地密度", -- draft
+	["Higher is thicker."] = "越高越茂密。", -- draft
+	["Set Spell Particles"] = "设置法术粒子", -- draft
+	["How many particles spells and effects show. Off: your own setting comes back."] = "法术和效果显示的粒子数量。关闭：恢复你自己的设置。", -- draft
+	["Spell Particles"] = "法术粒子", -- draft
+	["In percent of the most."] = "占最大值的百分比。", -- draft
+	["No Drunken Haze"] = "无醉酒模糊", -- draft
+	["Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too."] = "关闭角色醉酒时的模糊效果。游戏的屏幕辉光也使用同一设置，因此辉光也会消失。", -- draft
+	["Game Popups"] = "游戏提示", -- draft
+	["Hide Unspent Talents Popup"] = "隐藏未分配天赋提示", -- draft
+	["The game's yellow popup about unspent talent points no longer shows."] = "游戏关于未分配天赋点的黄色提示不再显示。", -- draft
+	["Hide Unopened Items Popup"] = "隐藏未打开物品提示", -- draft
+	["The game's yellow popup about items in your bags you can open no longer shows."] = "游戏关于背包中可打开物品的黄色提示不再显示。", -- draft
 	-- Stats
 	["Small coloured FPS and latency readout in the bottom right corner."] = "右下角小巧的彩色FPS和延迟读数。", -- draft
 	["Frames per second and latency in the corner. Blame the server with confidence."] = "角落里的帧数和延迟。理直气壮地怪服务器吧。", -- draft
@@ -1689,8 +1733,6 @@ Lang:Add("zhCN", {
 	["Bar Texture, Dark"] = "条材质，深色", -- draft
 	["Bar Background Opacity"] = "条背景不透明度", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "条背景的不透明度。越低越能透出世界。", -- draft
-	["Red gems"] = "红宝石", -- draft
-	["Iron gems"] = "铁宝石", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "施法条套件", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "施法条在游戏自己的布局上穿上手绘套件。", -- draft
@@ -1701,6 +1743,8 @@ Lang:Add("zhCN", {
 	["Action Bars Kit"] = "动作条套件", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "动作条、微型菜单、背包栏和经验条在游戏自己的布局上穿上手绘套件。", -- draft
 	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "动作条底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
+	["Red gems"] = "红宝石", -- draft
+	["Iron gems"] = "铁宝石", -- draft
 	["Backdrop Background"] = "底板背景", -- draft
 	["What shows behind the buttons inside the backdrop."] = "底板内按钮后面显示的内容。", -- draft
 	["Button Background"] = "按钮背景", -- draft
@@ -1888,6 +1932,8 @@ Lang:Add("zhCN", {
 	["The Minimal Chat View shows each message on one line: the time, the channel, the name and the words, in the order the game's own chat uses. Off: the name over the message."] = "极简聊天视图将每条消息显示在一行：时间、频道、名字和内容，顺序与游戏自带聊天相同。关闭：名字显示在消息上方。", -- draft
 	["Tab Switches Channel"] = "Tab 切换频道", -- draft
 	["While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab."] = "输入时按 Tab 会切换到下一个可以发言的聊天：说、小队、团队、副本、公会，然后是你的频道。Shift-Tab 返回上一个，已输入的文字保留。名字提示、密语对象和斜杠命令仍使用它们自己的 Tab。", -- draft
+	["Chat History"] = "聊天记录", -- draft
+	["How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)."] = "/reload 或重新登录后，每个聊天标签恢复的行数（极简聊天视图）。", -- draft
 	["Whisper Popup Window"] = "悄悄话弹窗", -- draft
 	["Each whisper opens a small window for that person, with a box to answer in. Whispers still show in the chat."] = "每条悄悄话为对方打开一个小窗口，带回复框。悄悄话仍会显示在聊天中。", -- draft
 	-- CombatText
@@ -1944,7 +1990,6 @@ Lang:Add("zhCN", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "每个地下城和团队副本：首领、掉落以及你自己的心愿物品清单。", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "地图旁显示每个地下城的首领及其掉落；为想要的物品加星，掉落掷骰时会提醒你。", -- draft
 	["Open Dungeon Info"] = "打开地下城信息", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "在地图旁打开地下城信息。/dungeoninfo 也能打开。", -- draft
 	["At A Dungeon's Door"] = "在地下城门口", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "在地下城门口，小部件栏中出现一行：其首领、你在那里的掉落和相关任务。", -- draft
 	-- HealFlight
@@ -2311,8 +2356,15 @@ Lang:Add("zhCN", {
 	["Oldschool"] = "怀旧", -- draft
 	["The painted reskin's own settings, kept here until the painted look becomes its own addon."] = "手绘换肤自己的设置，在手绘外观成为独立插件之前保留在这里。", -- draft
 	["Profiles"] = "配置", -- draft
+	["Declines duel challenges, with your guild and communities let through."] = "拒绝决斗邀请，放行你的公会和社区。", -- draft
+	["Auto loot without waiting for the loot window."] = "无需等待拾取窗口的自动拾取。", -- draft
 	["Automation"] = "自动化", -- draft
+	["Hides some of the game's yellow help popups."] = "隐藏游戏的部分黄色帮助提示。", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "游戏自身的图形设置，有些超出其菜单允许的范围。", -- draft
+	["World"] = "世界", -- draft
+	["Graphics"] = "图形", -- draft
 	["Quality of Life"] = "便捷功能", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "小助手分为五组：MelloUI 为你做的事、它显示在屏幕上的内容、你的提醒和小部件、鼠标提示，以及游戏图形。", -- draft
 	["Every frame: the debuff glow"] = "所有框体：减益效果光晕", -- draft
 	["All frames"] = "所有框体", -- draft
 	["Unit & Group Frames"] = "单位和小队框体", -- draft
@@ -2468,6 +2520,7 @@ Lang:Add("zhCN", {
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
 	["Restock List And Shop"] = "补货列表和购物", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "需要聊天的悄悄话弹窗或极简聊天视图", -- draft
+	["Only while Block Duels is on"] = "仅在屏蔽决斗开启时", -- draft
 	["Only with Heal Flight on"] = "仅在开启治疗效果时", -- draft
 	["XP Bar"] = "经验条", -- draft
 	["Bag Window"] = "背包窗口", -- draft
@@ -4065,6 +4118,7 @@ Lang:Add("zhCN", {
 -- stale: ["Opacity of the Dark background."] = "深色背景的不透明度。", -- draft
 -- stale: ["Open MelloUI"] = "打开MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "打开MelloUI的地图：滚轮朝光标缩放，拖动查看四周，点击滑入光标下的区域，右键再退出。你的地图键（M）打开它，任务日志键（L）打开它并在旁边显示你的任务；/mellomap也可以打开。", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "在地图旁打开地下城信息。/dungeoninfo 也能打开。", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "选项每行两个，不再变灰（开关自己的设置在齿轮后）；“外观”包含所有字体、条材质、背景和边框。", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "选项每行两个，不再变灰（开关的设置在其齿轮后面）；外观包含所有字体、材质和边框；配置精确保留每项设置。", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "设置、宏命令、编辑模式、插件列表", -- draft
