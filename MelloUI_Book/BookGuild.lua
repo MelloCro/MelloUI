@@ -1272,7 +1272,7 @@ do
 			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 			GameTooltip:SetText(self.e.title)
 			Book.TipLine(self.e.when, "NORMAL_FONT_COLOR")
-			Book.TipLine(Tr(TEXT.eventTip))
+			Book.TipHint(Tr(TEXT.eventTip))
 			GameTooltip:Show()
 		end
 	end
@@ -1955,7 +1955,7 @@ do
 				GameTooltip:AddLine(left, 0.8, 0.8, 0.8)
 			end
 			if type(rawget(_G, "ShowAchievementFrameForAchievement")) == "function" then
-				Book.TipLine(Tr(TEXT.achievementTip), "NORMAL_FONT_COLOR")
+				Book.TipHint(Tr(TEXT.achievementTip), "NORMAL_FONT_COLOR")
 			end
 		elseif n.zone and n.what then
 			GameTooltip:SetText(n.what)
@@ -1967,10 +1967,10 @@ do
 			GameTooltip:SetText(n.text, 1, 1, 1, 1, true)
 		end
 		if n.link then
-			Book.TipLine(Tr(TEXT.linkTip), "NORMAL_FONT_COLOR")
+			Book.TipHint(Tr(TEXT.linkTip), "NORMAL_FONT_COLOR")
 		end
 		if Yes(Global("CanEditMOTD")) then
-			Book.TipLine(Tr(TEXT.stickyTip):format(Tr(n.sticky and TEXT.unsticky or TEXT.sticky)), "NORMAL_FONT_COLOR")
+			Book.TipHint(Tr(TEXT.stickyTip):format(Tr(n.sticky and TEXT.unsticky or TEXT.sticky)), "NORMAL_FONT_COLOR")
 		end
 		GameTooltip:Show()
 	end

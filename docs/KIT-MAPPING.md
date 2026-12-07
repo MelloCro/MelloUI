@@ -649,39 +649,44 @@ the party's on top of each party frame, the game's Show Party Pets giving them r
 area). None of them writes a game region (CLAUDE.md hard rule 1, the cover rule). The header's small diamonds for the
 game's windows (meter-and-gains.md section 3) are not done yet (low priority).
 
-## The tooltips (MelloUI_Oldschool/Modules/TooltipPanel.lua; MelloUI's own tooltip, 2.1.116)
+## The tooltips (MelloUI_Oldschool/Modules/TooltipPanel.lua; MelloUI's own tooltip, 2.1.116; redone 2.1.117)
 
-Every GameTooltip that is not forbidden or embedded, by the user's picks (2026-12-05, docs/plans/book-tooltip.md,
-step 12, sketch 6): **B** (paper in a carved iron frame, the name on a plate) with the Parchment background, **C**
-(dark stone, the crimson banner, the gem in the name's colour) without. **Not a reskin and no `Kit:Replace`:** a panel of
-MelloUI's own (a child frame of the tooltip, 20 levels over it, opaque) laid from the concept's measured sizes, the
-game's lines copied onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip
-way). The game's tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding.
-ChatGPT's pieces, cut by `Tools/make_book_tooltip.py` into ONE texture each: the fill cut by the client
-(`SetTextureSliceMargins`, Tiled, `SetScale`); every strip (frame and shade edges, the plate's middle, the rule, the
-trough) laid as crops of its art side by side at sizes given (this client's slicing measures a tile otherwise than
-its box: the banner's cloth repeated in its depth, 2026-12-05); the fonts Alegreya (lining figures, OFL) in `Media/Tooltip/`, numbers in
-`Media/TooltipBook.lua`. Covers `tooltip`.
+Every GameTooltip that is not forbidden or embedded. Since 2.1.117 the redo (the user, 2026-12-07: the plate, banner
+and iron frame "still too busy", their example a plain panel; docs/plans/book-tooltip.md, "The redo"): **B** plain
+paper (the Character Book's page colour) with the Parchment background, **C** dark stone without, each with a thin
+worn edge and no header plate, no banner, no gem. **Not a reskin and no `Kit:Replace`:** a panel of MelloUI's own (a
+child frame of the tooltip, 20 levels over it, opaque) laid from the concepts' measured sizes, the game's lines copied
+onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip way). The game's
+tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding. ChatGPT's
+concepts (`ai_art/book_tooltip_redo`), cut by `tooltip_redo_sketch/tt_redo.py` and written by
+`Tools/make_book_tooltip.py` into ONE texture each: the fill cut by the client (`SetTextureSliceMargins`, Tiled,
+`SetScale`); the corners whole; the worn edges laid as whole repeats between the corners (`LayEdge`); every other
+strip (the rule, the plain rule, the trough) laid as crops of its art side by side at sizes given (this client's
+slicing measures a tile otherwise than its box, 2026-12-05). The faces are MelloUI's Noto Sans (SemiBold, the names
+Bold); numbers in `Media/TooltipBook.lua`. Covers `tooltip`.
 
 | game part | while the panel shows | the panel's |
 |---|---|---|
-| `NineSlice` (the box) | alpha 0 | fill (BACKGROUND -8: one density on the screen), shade (MOD, -6 / -5), iron frame (BORDER 0 / 1) |
-| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the name on the plate / banner, a row per line by its capitals' tops, wraps, the rule before the first Use / Equip line, the sell price's coins, each picture on its line's row |
-| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own StatusBar in the trough, the game bar's values passed on (secrets as they are), an enemy's red, a player's in the class colour (Tooltip's Class / Reaction Health Colour); the unit's health written on it (UnitHealth in AbbreviateNumbers) |
-| `CompareHeader` ("Equipped") | alpha 0 | a tab of the plate's pieces over the frame's top |
+| `NineSlice` (the box) | alpha 0 | fill (BACKGROUND -8: one density on the screen), worn edge (BORDER 0 / 1: corners and edges) |
+| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the header (the icon in its frame, the name in capitals beside it, a right-hand text muted at the right, the gold rule with its diamond), a row per line by its capitals' tops, wraps, the plain rule before the first Use / Equip line, the sell price's coins at the right, each picture on its line's row |
+| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own slim StatusBar in the trough, the game bar's values passed on (secrets as they are), an enemy's red, a player's in the class colour (Tooltip's Class / Reaction Health Colour); no number on it |
+| `CompareHeader` ("Equipped") | alpha 0 | a small tab of the panel's own paper / stone over its top |
 | `CloseButton`, other addons' frames on the tooltip | raised over the panel | -- |
 | `ItemTooltip`, `BottomFontString`, `widgetContainer`, status / progress bar pools, a picture on no body line | -- | none: the game's own tooltip shows (nothing lost) |
 | `Tooltip-NineSlice-CornerTopLeft` (TT1, `frame`) | the tabard window's box only now | the single rail and stone |
 
-A unit's tooltip is a card (the plan's step 13, the user's pick C; `CARD` in TooltipPanel.lua): the game's own
-lines (the tooltip data's `lineIndex`) centred under the name, a player's guild, level, class and faction lines composed
-into three, the class emblem on C's gem (`gemBox`) or beside B's name, the unit frame's frame-settings hint left out,
-other addons' and quest lines left-aligned under the rule. Any of its lines read secret: the game's lines as they come.
+The header's icon (`FIT.Icon`): the tooltip data's item, toy, spell, aura, currency or mount picture; a player's class
+square (`UI-CharacterCreate-Classes`, `CLASS_ICON_TCOORDS`) in its place; none for a creature or a text. One that
+does not read (a fight) is the one kept at the tooltip's last plain lay, as the name's widths are. A unit's lines
+(`CARD`): left-aligned; the level line under the name (a player's "Level 15 Paladin", the level and class in their
+colours; a creature's as the game wrote it, its number in the difficulty colour), the rule under it; a player's guild,
+then "Race [crest] Faction" composed; the unit frame's frame-settings hint left out; other addons' and quest lines
+under the plain rule. Any of its lines read secret: the game's lines as they come.
 
 Past what a string reads of itself (`FIT`, the user's game 2026-12-06): a width that reads secret on a plain text (a tooltip placed on a
 minimap icon) is measured on an unseen twin of the same face and size (`FIT.Twin`, on a frame of our own on UIParent); a text with
 line breaks takes that many lines (word wrap on at no width); a title the game wraps (or one with line breaks, or a wrappable one
-over `FIT.NAME_LONG`) is the body's first line with no plate; a secret name is centred in a room from the game's box (`FIT.NameEst`).
+over `FIT.NAME_LONG`) is the body's first line with no header; a secret name is given a room from the game's box (`FIT.NameEst`).
 A secret text on the body (a fight) and nothing the panel lays itself (bar, card, pictures, money): each row stands on its game line
 in the line's own font (TOPLEFT, and TOPRIGHT + 1 where it may wrap), the game's box padded left / top / bottom so its lines sit where
 the rows go (`FIT.Follow`, `FIT.MirrorPads`); a game line without a font object: the game's own tooltip.

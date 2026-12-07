@@ -1516,11 +1516,10 @@ local HeadingEnter = Shared("OnEnter on a bag window heading", function(self)
 		W.ShowTooltip(self, self.name, F(TEXT.free, self.free or 0))
 		return
 	end
-	local body = Folded(self.key) and TEXT.unfold or TEXT.fold
-	if self.key == "junk" and S.junkWorth and S.junkWorth > 0 then
-		body = F(TEXT.worth, GetMoneyString(S.junkWorth, true)) .. "\n" .. body
-	end
-	W.ShowTooltip(self, self.name, body)
+	-- (2.1.117: the junk's worth the body, the fold's click under it, leaning: W.ShowTooltip's hint)
+	local hint = Folded(self.key) and TEXT.unfold or TEXT.fold
+	local worth = self.key == "junk" and S.junkWorth and S.junkWorth > 0 and F(TEXT.worth, GetMoneyString(S.junkWorth, true))
+	W.ShowTooltip(self, self.name, worth or nil, nil, nil, hint)
 end, "script")
 
 -- a kind's heading, made the first time that kind shows (a trade good's type
@@ -5749,7 +5748,7 @@ end, "script")
 
 Bulk.Enter = Shared("OnEnter on Deposit / Take Out", function(b)
 	local T = Bulk.TEXT
-	W.ShowTooltip(b, b:GetText(), W.Tr(b.bulkWhich == "take" and T.takeTip or T.depositTip) .. "\n" .. W.Tr(T.pick))
+	W.ShowTooltip(b, b:GetText(), b.bulkWhich == "take" and T.takeTip or T.depositTip, nil, nil, T.pick)
 end, "script")
 
 -- a button's arrow: its list, with either mouse button; a click with its list open shuts it (the game shut it as the
@@ -5772,7 +5771,7 @@ Bulk.ArrowClick = Shared("OnClick on the arrow of Deposit / Take Out", function(
 end, "script")
 Bulk.ArrowEnter = Shared("OnEnter on the arrow of Deposit / Take Out", function(a)
 	local T = Bulk.TEXT
-	W.ShowTooltip(a, W.Tr(a.bulkKinds == "take" and T.takeTitle or T.depositTitle), W.Tr(T.arrowTip))
+	W.ShowTooltip(a, a.bulkKinds == "take" and T.takeTitle or T.depositTitle, nil, nil, nil, T.arrowTip)
 end, "script")
 
 -- the buttons off while a move runs

@@ -2165,11 +2165,12 @@ do
 						lines[#lines + 1] = "From " .. who .. ((lo and hi and lo ~= hi) and (" (level " .. lo .. "-" .. hi .. ")")
 							or (lo and (" (level " .. lo .. ")") or ""))
 					end
-					lines[#lines + 1] = W.Tr("Click: the way there")
 					local si, gi = i, g
+					-- (2.1.117) `hint`, its click, in English: the map's tooltip leans it on a line of its own
+					-- (MapObjectives' GuideTip, W.ShowTooltip translates it)
 					out[#out + 1] = { key = "polestar:" .. tostring(guide.id) .. ":" .. i .. ":" .. g, kind = KIND[gv.t] or 4,
 						text = n and (text .. " (" .. n .. ")") or text, quest = tonumber(Plain(gv.quest)), verb = VERB[gv.t],
-						cont = cont, places = places, lines = lines,
+						cont = cont, places = places, lines = lines, hint = "Click: the way there",
 						Aim = function() pcall(e.AimGoal, si, gi) end }
 				end
 			end

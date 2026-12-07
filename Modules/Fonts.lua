@@ -485,6 +485,19 @@ local function Italic(path)
 end
 MelloUI.FontItalic = Italic
 
+-- (2.1.117) a text on the italic cut of the face it wears now, at its size (MelloUI:SetFace: its other alphabets from
+-- `object`, nil: its own font object's) -> true; false where its face has none or reads secret (left upright).
+-- MelloUI's tooltip hints (Core/Widgets.lua, W.TipHint) lean so
+function MelloUI.LeanFace(fs, object)
+	local ok, path, size, flags = pcall(fs.GetFont, fs)
+	path, size = ok and SafeText(path), ok and SafeNumber(size)
+	local italic = path and size and size > 0 and Italic(path)
+	if not italic then
+		return false
+	end
+	return MelloUI:SetFace(fs, italic, size, ok and SafeText(flags) or "", object) and true or false
+end
+
 --------------------------------------------------------------------------------
 -- Font object discovery
 --------------------------------------------------------------------------------

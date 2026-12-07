@@ -348,7 +348,7 @@ function V.Tip(row)
 	QL.Panel.Tip(row, d.entry, "ANCHOR_RIGHT", false)
 	local e = d.entry
 	local line = e.hidden and TEXT.clickShow or (not (e.completed or e.onQuest) and TEXT.clickHide) or TEXT.clickTip
-	Book.TipLine(Tr(line), "GREEN_FONT_COLOR")
+	Book.TipHint(Tr(line), "GREEN_FONT_COLOR")
 	GameTooltip:Show()
 end
 

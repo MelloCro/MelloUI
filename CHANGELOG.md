@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.117
+
+- Oldschool tooltips are calmer and easier to read: no more banner, plate or iron frame. They're plain paper (with the Parchment background) or dark stone with a thin worn edge. The item's or spell's icon sits at the top left with the name in capitals beside it, in its quality colour, over a thin gold line. Creatures show their level under the name, players their class icon, and the health bar is slim with no number on it.
+- Tooltips: the lines that tell you what a click, drag or key does ("Click: ...", "Right-click: not now", "Shift-click: ...") are in italics now, so the actual information stands out. That's every MelloUI tooltip: reminders, the map's pins, the Quest List, the Quest Tracker, the bags, the Book's pages and the rest. Fonts without an italic style keep them upright.
+
 ## 2.1.116
 
 - New: Dungeon Call (on by default). List yourself in the Group Finder for a dungeon and other MelloUI players who fit it get a small call near the top of their screen: their level is in the dungeon's range, they are not in a group, and their class can take a role you still need. A click shows the call; they pick a role and join.

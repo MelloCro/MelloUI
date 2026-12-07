@@ -665,14 +665,15 @@ local function Tip(self)
 	if c then
 		-- (2.1.50) the right-click: in the game's green of a use line; (2.1.51; Nixxen: "The tooltip for the discard
 		-- should probably say left click to discard as well") the left-click's first, what it does here
-		GameTooltip:AddLine(Tr(selling and "Left-click: sell it" or "Left-click: throw it away"), gr, gg, gb)
-		GameTooltip:AddLine(Tr("Right-click: always keep %s"):format(NameOf(c)), gr, gg, gb)
+		-- (2.1.117: what a click does leans -- W.TipHint)
+		MelloUI.Widgets.TipHint(GameTooltip, Tr(selling and "Left-click: sell it" or "Left-click: throw it away"), gr, gg, gb)
+		MelloUI.Widgets.TipHint(GameTooltip, Tr("Right-click: always keep %s"):format(NameOf(c)), gr, gg, gb)
 	end
 	if selling and not all and held then
 		-- (2.1.89) the key that sells what is held back, and the stack it would sell: the cheapest of everything
 		local s = M.Cheapest(true, Ordinary(self.source, true), true)
 		if s and not (c and s.bag == c.bag and s.slot == c.slot) then
-			GameTooltip:AddLine(Tr("Shift-click: sell the cheapest of everything, %s"):format(NameOf(s)
+			MelloUI.Widgets.TipHint(GameTooltip, Tr("Shift-click: sell the cheapest of everything, %s"):format(NameOf(s)
 				.. (s.count > 1 and (" x" .. s.count) or "") .. " (" .. Money(s.vendor) .. ")"), gr, gg, gb, true)
 		end
 	end

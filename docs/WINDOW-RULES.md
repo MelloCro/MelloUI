@@ -705,7 +705,16 @@ Lint workflow) fails when a copy is added and names the system to use.
   inner panel over the stone: Restock's shop list), the palette parts
   `W.PaletteSwatch`, `W.PaletteValues` and `W.PaletteName` (Look's Palette
   row, Home's Your setup and the installer's cards: a picture of one
-  palette, or the one in use painted by key) and `W.ShowTooltip`. Each builder takes `skin` (the window's shell, or nil for
+  palette, or the one in use painted by key) and `W.ShowTooltip`; a tooltip's hint (a line that says what a
+  click or a key does: "Click: ...", "Right-click: not now") goes on with `W.TipHint(tip, text, r, g, b, wrap)` in place
+  of AddLine and leans (2.1.117, the user: "in italic to separate it from the actual important information"): the
+  game's line on the italic cut of its face (`MelloUI.LeanFace`; none for a face without one), Oldschool's panel row in
+  Noto Sans SemiBold Italic (`W.IsTipHint`). Every tooltip's click lines lean ("Yes, all of them"): `W.ShowTooltip`'s
+  6th argument `hint` goes under the body, `W.TipLine(tip, english, ...)` leans a line whose English words say a click
+  (`W.IsHintText`, told before the translation, so pass the English key), `W.TipLeanLast(tip)` leans the line just
+  added (the game's own instruction lines), `Book.TipHint` the Book's, `QL.TipLine`'s "pinHint" the Quest List's, and
+  a map pin's tip hands its click back as a third value. Never join a click's words into a body: nothing can lean
+  them there (f124/tiphints S2). Each builder takes `skin` (the window's shell, or nil for
   the plain look) and asks it for the kit (`skin:Kit`, `skin.replace`,
   `skin:Anchor`); it never reaches for `MelloUI.Kit` itself. Kit and Fonts
   load after Widgets.lua and Config.lua: nothing of theirs is bound at file

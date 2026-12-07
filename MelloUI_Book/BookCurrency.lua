@@ -309,8 +309,13 @@ local function Tip(row, d)
 			d.loss))
 	end
 	Call(rawget(_G, "GameTooltip_AddBlankLineToTooltip"), GameTooltip)
+	local before = tonumber(Call(GameTooltip.NumLines, GameTooltip))
 	Call(rawget(_G, "GameTooltip_AddInstructionLine"), GameTooltip, G("CURRENCY_BUTTON_TOOLTIP_CLICK_INSTRUCTION",
 		"<Click to view options>"))
+	-- (2.1.117: the click's line leans, as every tooltip's hint -- W.TipLeanLast -- when the game's call added it)
+	if before and (tonumber(Call(GameTooltip.NumLines, GameTooltip)) or 0) > before then
+		MelloUI.Widgets.TipLeanLast(GameTooltip)
+	end
 	GameTooltip:Show()
 end
 

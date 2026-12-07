@@ -3624,7 +3624,12 @@ end
 
 local function TipLine(tip, line)
 	local c = MelloUI.Look.TipPalette().text
-	tip:AddLine(M.Tr(line), c[1], c[2], c[3], true)
+	-- (2.1.117: a line that says what to press leans -- W.TipHint)
+	if MelloUI.Widgets.IsHintText(line) then
+		MelloUI.Widgets.TipHint(tip, M.Tr(line), c[1], c[2], c[3], true)
+	else
+		tip:AddLine(M.Tr(line), c[1], c[2], c[3], true)
+	end
 end
 
 local WEAPON = {

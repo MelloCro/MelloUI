@@ -405,12 +405,13 @@ local function PinTip(pin)
 		return
 	end
 	local tip = pin.spec.tip
-	local title, body = tip, nil
+	local title, body, hint = tip, nil, nil
 	if type(tip) == "function" then
-		title, body = tip(pin)
+		-- (2.1.117: `hint`, what its click does, on a line of its own under the body, leaning)
+		title, body, hint = tip(pin)
 	end
 	if title then
-		W.ShowTooltip(win.canvas.frame, title, body, nil, "ANCHOR_CURSOR")
+		W.ShowTooltip(win.canvas.frame, title, body, nil, "ANCHOR_CURSOR", hint)
 	else
 		GameTooltip:Hide()
 	end

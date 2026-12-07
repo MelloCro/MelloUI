@@ -17,7 +17,7 @@
 --                                      edge, in both looks
 --   W.Header(parent, y, text, opts)    a section's heading: a gold title and
 --                                      a hairline (0.15.0)
---   W.ShowTooltip(owner, title, body, line, anchor)   W.TipLeave (a shared OnLeave)
+--   W.ShowTooltip(owner, title, body, line, anchor, hint)   W.TipLeave (a shared OnLeave)
 --   W.Switch(parent, get, set, opts)   a flat check box (0.15.0)
 --   W.Dropdown(parent, width, get, set, values, opts)   dd:SetValues(values)
 --                                      a flat box and MelloUI's own list
@@ -1253,18 +1253,124 @@ end
 -- window's top bar wants "ANCHOR_BOTTOM").
 --------------------------------------------------------------------------------
 
-function W.ShowTooltip(owner, title, body, line, anchor)
+-- (2.1.117) `hint`, when given, goes under the body: what a click does there, leaning (W.TipHint)
+function W.ShowTooltip(owner, title, body, line, anchor, hint)
 	local P = MelloUI.Look.TipPalette()   -- (the palette's gold and text colour)
 	local gold, text = P.selectedTrim, P.text
 	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
 	GameTooltip:SetText(W.Tr(title), gold[1], gold[2], gold[3])
+	-- (a body or line that says what to press leans: W.TipLine)
 	if line and line ~= "" then
-		GameTooltip:AddLine(W.Tr(line), text[1], text[2], text[3], true)
+		W.TipLine(GameTooltip, line, text[1], text[2], text[3], true)
 	end
 	if body and body ~= "" then
-		GameTooltip:AddLine(W.Tr(body), text[1], text[2], text[3], true)
+		W.TipLine(GameTooltip, body, text[1], text[2], text[3], true)
+	end
+	if hint and hint ~= "" then
+		W.TipHint(GameTooltip, W.Tr(hint), text[1], text[2], text[3], true)
 	end
 	GameTooltip:Show()
+end
+
+-- (2.1.117; the user, 2026-12-07, of the Restock reminder's "Click: ..." and "Right-click: not now": "this description
+-- text should be written in "italic" to separate it from the actual important information") a tooltip's hint -- a
+-- line that says what a click or a key does -- leans:
+--   W.TipHint(tip, text, r, g, b, wrap)   adds it as tip:AddLine would and marks it a hint
+--   W.TipLeanLast(tip)                    the line added last made a hint (one the game's own code added: the Book's
+--                                         talents' "Click to learn")
+--   W.IsTipHint(tip, line) -> true        for a line added so (Oldschool's tooltip panel: its row in its italic face)
+--   W.IsHintText(english) -> true         an English text that starts with what to press ("Click: ...", "Right-click
+--                                         ...", "Shift-click: ...", "Drag to ...", "Wheel ..."): told before it is
+--                                         translated, so in every language
+--   W.TipLine(tip, english, r, g, b, wrap)   the line translated, added as a hint when it reads as one (W.ShowTooltip's
+--                                         body and line, so every tooltip built there)
+-- The game's line takes the italic cut of the face it wears (MelloUI.LeanFace: none for the game's own face, which
+-- stays upright) and stands on its own font object again when the tooltip is cleared, as the game's own code gives a
+-- tooltip line its font back (the auction house's buy dialog)
+do
+	local marks = setmetatable({}, weakKeys)    -- [tooltip] = { [line] = true }
+	local leaned = setmetatable({}, weakKeys)   -- [tooltip] = { [line's string] = its own font object's name }
+	local Cleared = Shared("OnTooltipCleared on tooltips with hints", function(tip)
+		local m, lines = marks[tip], leaned[tip]
+		if m then
+			wipe(m)
+		end
+		if lines then
+			for fs, name in pairs(lines) do
+				local obj = rawget(_G, name)
+				if type(obj) == "table" then
+					pcall(fs.SetFontObject, fs, obj)
+				end
+				lines[fs] = nil
+			end
+		end
+	end, "script")
+
+	function W.TipHint(tip, text, r, g, b, wrap)
+		tip:AddLine(text, r, g, b, wrap)
+		W.TipLeanLast(tip)
+	end
+
+	function W.TipLeanLast(tip)
+		local okN, n = pcall(tip.NumLines, tip)
+		n = okN and Num(n) or nil
+		local okL, fs = false, nil
+		if n and tip.GetLeftLine then
+			okL, fs = pcall(tip.GetLeftLine, tip, n)
+		end
+		if not (okL and type(fs) == "table") then
+			return
+		end
+		local m = marks[tip]
+		if not m then
+			m = {}
+			marks[tip], leaned[tip] = m, {}
+			Perf.HookScript(tip, "OnTooltipCleared", Cleared)
+		end
+		m[n] = true
+		local okO, obj = pcall(fs.GetFontObject, fs)
+		obj = okO and not Secret(obj) and type(obj) == "table" and obj or nil
+		local okG, name = false, nil
+		if obj and obj.GetName then
+			okG, name = pcall(obj.GetName, obj)
+		end
+		-- (a family of ours has no name: the line's own is then the tooltips' text font)
+		name = okG and type(name) == "string" and not Secret(name) and name or "GameTooltipText"
+		if leaned[tip][fs] == nil then
+			leaned[tip][fs] = name
+		end
+		local Lean = rawget(MelloUI, "LeanFace")
+		if Lean then
+			Lean(fs, obj)
+		end
+	end
+
+	function W.IsTipHint(tip, line)
+		local m = marks[tip]
+		return m and m[line] or false
+	end
+
+	local STARTS = { "^Click[%s:]", "^%a+%-click[%s:]", "^%a+%-right%-click[%s:]", "^%a+%-drag[%s:]", "^Ctrl%+",
+		"^Drag[%s:]", "^Wheel[%s:]", "^Scroll[%s:]", "^Press " }
+	function W.IsHintText(text)
+		if Secret(text) or type(text) ~= "string" then
+			return false
+		end
+		for i = 1, #STARTS do
+			if text:find(STARTS[i]) then
+				return true
+			end
+		end
+		return false
+	end
+
+	function W.TipLine(tip, english, r, g, b, wrap)
+		if W.IsHintText(english) then
+			W.TipHint(tip, W.Tr(english), r, g, b, wrap)
+		else
+			tip:AddLine(W.Tr(english), r, g, b, wrap)
+		end
+	end
 end
 
 -- (2.1.114; the user: Which Enchants' list "should show its tooltip for people to know what they are") the game's own

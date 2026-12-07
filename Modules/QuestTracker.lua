@@ -2382,7 +2382,8 @@ local function OnBlockEnter(block, onMark)
 		elseif hi then
 			hi:Hide()
 		end
-		GameTooltip:AddLine(hint or Tr("Click: mark this step on the map again  -  Right-click: remove its mark"),
+		-- (2.1.117: what a click does leans -- W.TipHint)
+		MelloUI.Widgets.TipHint(GameTooltip, hint or Tr("Click: mark this step on the map again  -  Right-click: remove its mark"),
 			c[1], c[2], c[3], true)
 		GameTooltip:Show()
 		Act.Lit(block, true)
@@ -2399,7 +2400,7 @@ local function OnBlockEnter(block, onMark)
 			GameTooltip:SetText(block.title:GetText() or "")
 		end
 		local c = MelloUI.Look.TipPalette().text   -- (a hint: small text is never mutedText)
-		GameTooltip:AddLine(Tr("Click: open the recipe  -  Shift-click: stop tracking"), c[1], c[2], c[3], true)
+		MelloUI.Widgets.TipHint(GameTooltip, Tr("Click: open the recipe  -  Shift-click: stop tracking"), c[1], c[2], c[3], true)
 		GameTooltip:Show()
 		Act.Lit(block, true)
 		return
@@ -2421,7 +2422,7 @@ local function OnBlockEnter(block, onMark)
 	end
 	local pad = MelloUI.Safe.GamepadUI()
 	local hint = onMark and (pad and Act.HINT.markPad or Act.HINT.mark) or (pad and Act.HINT.blockPad or Act.HINT.block)
-	GameTooltip:AddLine(Tr(hint), c[1], c[2], c[3], true)
+	MelloUI.Widgets.TipHint(GameTooltip, Tr(hint), c[1], c[2], c[3], true)
 	GameTooltip:Show()
 	Act.Lit(block, true)
 end
@@ -2554,7 +2555,7 @@ local function NewBlock()
 			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 			pcall(GameTooltip.SetHyperlink, GameTooltip, self.itemLink)
 			local c = MelloUI.Look.TipPalette().text
-			GameTooltip:AddLine(Tr("Out of combat, a click uses it."), c[1], c[2], c[3], true)
+			MelloUI.Widgets.TipHint(GameTooltip, Tr("Out of combat, a click uses it."), c[1], c[2], c[3], true)
 			GameTooltip:Show()
 		end
 	end)
@@ -4193,7 +4194,7 @@ local function SectionCog(row, spec)
 			GameTooltip:SetText(sp and sp.tip or "Settings")
 			if sp and sp.hint then
 				local c = MelloUI.Look.TipPalette().text   -- (a hint: small text is never mutedText)
-				GameTooltip:AddLine(sp.hint, c[1], c[2], c[3], true)
+				MelloUI.Widgets.TipHint(GameTooltip, sp.hint, c[1], c[2], c[3], true)
 			end
 			GameTooltip:Show()
 		end)
@@ -4239,7 +4240,12 @@ do
 		local hint = nav and (self.back and (self.off and "No earlier step to show here." or nav.backHint) or nav.skipHint)
 		if hint then
 			local c = MelloUI.Look.TipPalette().text
-			GameTooltip:AddLine(W.Tr(hint), c[1], c[2], c[3], true)
+			-- (what the arrow does leans; that there is no earlier step does not)
+			if self.back and self.off then
+				GameTooltip:AddLine(W.Tr(hint), c[1], c[2], c[3], true)
+			else
+				W.TipHint(GameTooltip, W.Tr(hint), c[1], c[2], c[3], true)
+			end
 		end
 		GameTooltip:Show()
 	end

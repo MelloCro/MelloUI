@@ -1528,19 +1528,20 @@ Tip = function(self)
 		end
 	end
 	local name = self.isMain and TargetName(key)
+	-- (what a click does: the hints, leaning -- W.TipHint)
 	if spec.secure ~= nil and (S.combat or InCombatLockdown()) then
-		GameTooltip:AddLine(W.Tr(TEXT.secureFight), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.secureFight), text[1], text[2], text[3], true)
 	elseif name and ui.overlay and ui.overlay:IsShown() then
-		GameTooltip:AddLine(W.Tr(TEXT.target):format(name), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.target):format(name), text[1], text[2], text[3], true)
 		local bind = _G.GetBindingKey and _G.GetBindingKey("INTERACTTARGET")
 		if type(bind) == "string" and not Secret(bind) then
-			GameTooltip:AddLine(W.Tr(TEXT.interact):format(bind), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.interact):format(bind), text[1], text[2], text[3], true)
 		end
 	else
 		local hint = Value(spec.hint, key)
-		GameTooltip:AddLine(W.Tr(type(hint) == "string" and hint or TEXT.go), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(type(hint) == "string" and hint or TEXT.go), text[1], text[2], text[3], true)
 	end
-	GameTooltip:AddLine(W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
+	W.TipHint(GameTooltip, W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
 	GameTooltip:Show()
 end
 
@@ -4330,13 +4331,13 @@ local function Column()
 		end
 		local hint = Value(spec.hint, key)
 		if type(hint) == "string" then
-			GameTooltip:AddLine(W.Tr(hint), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(hint), text[1], text[2], text[3], true)
 		end
 		if spec.secure ~= nil and InCombatLockdown() then
-			GameTooltip:AddLine(W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
 		end
 		if not spec.rightClick then
-			GameTooltip:AddLine(W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
 		end
 		GameTooltip:Show()
 	end
@@ -4352,10 +4353,10 @@ local function Column()
 		GameTooltip:SetText(W.Tr(Value(a.tip, b.row.key) or ""), gold[1], gold[2], gold[3])
 		local desc = Value(a.desc, b.row.key)
 		if type(desc) == "string" and desc ~= "" then
-			GameTooltip:AddLine(W.Tr(desc), text[1], text[2], text[3], true)
+			W.TipLine(GameTooltip, desc, text[1], text[2], text[3], true)   -- (one that says what to press leans)
 		end
 		if a.secure and InCombatLockdown() then
-			GameTooltip:AddLine(W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
 		end
 		GameTooltip:Show()
 	end
@@ -4543,7 +4544,7 @@ local function Column()
 		if sitting then
 			GameTooltip:AddLine(W.Tr(TEXT.foldCombat), text[1], text[2], text[3], true)
 		end
-		GameTooltip:AddLine(W.Tr(TEXT.foldHint), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.foldHint), text[1], text[2], text[3], true)
 		GameTooltip:Show()
 	end, "script")
 

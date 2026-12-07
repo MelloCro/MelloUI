@@ -8,18 +8,25 @@
 -- step 12: the user on the reskins, "are you trying to reskin the default
 -- tooltip or did you create it from scratch?" -> "Yes, from scratch" ->
 -- "Build sketch 6"):
---   B, the Parchment background: paper in a carved iron frame, the name on a
---   pale plate standing on the frame's top edge, brown ink;
---   C, without it: dark stone, the name on the crimson banner across the
---   frame with a gem in the name's colour, cream text.
--- Every size is sketch 6's, measured on the concepts (Media/TooltipBook.lua,
--- made with its art by Tools/make_book_tooltip.py from the sketch's pieces):
--- the frame sized to its lines, a fixed pitch between them, the gold rule in a
--- wider gap before the first Equip / Use / Chance on hit line, more room
--- before Sell Price (its coins drawn), the foot, a unit's health bar in its
--- trough. The face: Alegreya (Regular, SemiBold names) with its lining figures
--- as the plain digits, taken through MelloUI:SetFace (other alphabets in the
--- game's faces).
+-- 2.1.117, the redo (the user, 2026-12-07, on the plate and banner of sketch 6:
+-- players found them too busy -> "move away from it having the header and the
+-- borders ... a stone version and a parchment version" -> "Yes, build it"):
+--   B, the Parchment background: the Character Book's paper, dark brown ink;
+--   C, without it: dark stone, cream text;
+--   both a plain panel with the concepts' thin worn edge. The header: an
+--   item's or spell's icon in its thin gold frame at the top left (a player's
+--   class in its place, nothing for a creature), the name beside it in
+--   capitals in its own colour (deepened on the paper), a right-hand text
+--   (a spell's rank) quiet at the right, a unit's level line quiet under the
+--   name, and a gold rule with a diamond under it all.
+-- Every size is the concepts', measured on them (Media/TooltipBook.lua, made
+-- with their own art by Tools/make_book_tooltip.py): the panel sized to its
+-- lines, a fixed pitch between them, a plain rule in a wider gap before the
+-- first Equip / Use / Chance on hit line, more room before Sell Price (its
+-- coins at the right), the foot, a unit's health bar in its slim trough. The
+-- faces: Noto Sans (SemiBold, the names Bold) from MelloUI's own fonts, at the
+-- concepts' letters' widths, taken through MelloUI:SetFace (other alphabets in
+-- the game's faces).
 --
 -- How (the PrettyTooltip way): the game's tooltip stays the game's. It is
 -- filled, shown, faded and hidden as always, and every addon keeps hooking and
@@ -29,8 +36,9 @@
 -- given padding so its box is exactly the panel's (SetPadding: the screen's
 -- clamp, the comparison tooltips beside it and other addons' frames hung on its
 -- edges go by the panel's size). The game's own frame (NineSlice), its health
--- bar and its comparison label are faded while the panel shows; nothing of the
--- game's is ever hidden.
+-- bar and its comparison label are faded while the panel shows (the panel's
+-- own label on a small tab of the panel's paper or stone over it); nothing of
+-- the game's is ever hidden.
 -- Falls back to the game's own tooltip (the panel put away) while the tooltip
 -- shows a part laid among its lines that the panel does not copy: an embedded
 -- item, a widget set, a progress or quest bar, the bottom text. Frames other
@@ -67,7 +75,7 @@ end
 
 local M = MelloUI:RegisterModule("TooltipPanel", {
 	title = "Tooltip Kit",
-	desc = "Tooltips in the book's look: paper or stone in an iron frame, the name on its plate, the health bar in its trough.",
+	desc = "Tooltips in the book's look: paper or stone with a worn edge, the item's or spell's icon beside its name, the health bar in its trough.",
 	window = { label = "Tooltips", desc = "Tooltips in the book's look: paper with the parchment, stone without.", tab = "HUD" },
 	enabledByDefault = true,
 	defaults = {},
@@ -76,31 +84,34 @@ local M = MelloUI:RegisterModule("TooltipPanel", {
 
 local BOOK = ns.TooltipBookData   -- (Media/TooltipBook.lua)
 local MEDIA = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Tooltip\\"
-local FACE_TEXT = MEDIA .. "Alegreya-Regular-LF.ttf"
-local FACE_NAME = MEDIA .. "Alegreya-SemiBold-LF.ttf"
+-- the faces: Noto Sans from MelloUI's own fonts, at the concepts' letters' widths (SemiBold; the names Bold)
+local FONTS = "Interface\\AddOns\\MelloUI\\Media\\Fonts\\NotoSans\\"
+local FACE_TEXT = FONTS .. "NotoSans-SemiBold.ttf"
+local FACE_NAME = FONTS .. "NotoSans-Bold.ttf"
+-- (2.1.117; the user, 2026-12-07: a tooltip's "Click: ..." lines "in italic to separate it from the actual important
+-- information") a hint's row (MelloUI.Widgets.TipHint): the text's face leaning
+local FACE_HINT = FONTS .. "NotoSans-SemiBoldItalic.ttf"
 local TILED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Tiled) or 1
 local COINS = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
--- where the client sets a line in its box: the face's ascent over its ascent and descent (Alegreya: 1016 / 1361; the
--- game's FRIZQT measured so, 965 / 1215 = 97 / 122 of its line), its capitals' height as the sketch drew them
-local ASCENT = 1016 / 1361
-local CAP_TEXT, CAP_NAME = 0.67, 0.66
--- (measured in the user's game, 2026-12-05, 1440p: both looks' names on their plates and the rows round the rule) the
--- client draws this face's capitals about this share of the size higher than the model above puts them (2 px there):
--- every string is set that much lower so its capitals land where the layout means them (the simulator draws them lower
--- still: its line box is taller)
-local GAME_LIFT = 0.12
-local NAME_GAP = 12        -- units between the name and a right-hand text on its line (the sketch's)
-local TAB_BODY, TAB_LIFT, TAB_IN, TAB_PAD = 14, 6, 20, 40   -- the comparison tab: body units, its lift, its place, its padding (px)
--- a unit's card: its numbers here, its functions with the reading of the game's tooltip ("A unit's card")
+-- where the client sets a line in its box: the face's ascent over its ascent and descent (Noto Sans: 1069 / 1362; the
+-- game's FRIZQT measured so, 965 / 1215 = 97 / 122 of its line), its capitals' share of the size (714 / 1000)
+local ASCENT = 1069 / 1362
+local CAP_TEXT, CAP_NAME = 0.714, 0.714
+-- (measured in the user's game, 2026-12-05, 1440p, on the book's Alegreya: the client draws a face's capitals about this
+-- share of the size higher than the model above puts them; taken for Noto Sans too until it is measured on it) every
+-- string is set that much lower so its capitals land where the layout means them (the simulator draws them lower still:
+-- its line box is taller)
+local GAME_LIFT = 0.11
+local NAME_GAP = 12        -- units at least between the name and a right-hand text on its line
+local TAB_PAD, TAB_LIFT, TAB_IN = 14, 2, 20   -- the comparison tab: its label's room each side, its lift, its place (units)
+-- a unit's lines: their numbers here, their functions with the reading of the game's tooltip ("A unit's lines")
 local CARD = {
-	EMBLEM_B = 25, EMBLEM_GAP = 5,   -- units: the emblem beside the name on B's plate, its gap (the sketch's 30 / 6 px)
-	EMBLEM_C = 4,                    -- px of the art round the gem the emblem covers on C (the sketch's)
 	CREST = 2.1,                     -- the crest's height in the text's capitals (the sketch's)
 	CREST_GAP = 3,                   -- units each side of the crest
 	SPACE = 4,                       -- units between the race and the faction without a crest
-	BAR_TEXT = 0.8,                  -- the health on the bar: its size, of the text's (the sketch's)
 	SOFT = { 200 / 255, 196 / 255, 186 / 255 },   -- the race: a quieter white (the sketch's)
-	EMBLEMS = "Interface\\TargetingFrame\\UI-Classes-Circles",
+	-- a player's class in the icon's place: its square picture (the game's own CLASS_ICON_TCOORDS)
+	EMBLEMS = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes",
 	-- the faction crests: the file and its drawn part (the rest of the 64 px file is clear)
 	CRESTS = {
 		Horde = { "Interface\\TargetingFrame\\UI-PVP-Horde", 2 / 64, 38 / 64, 2 / 64, 38 / 64 },
@@ -197,9 +208,9 @@ local function LayBox(rep, panel, x, y, w, h, s)
 	rep.box:SetSize(math.max(w, 0) + 2 * m, math.max(h, 0) + 2 * m)
 end
 
--- A strip: a piece repeated along its length, its depth the art's own (the frame's and the shade's edges, the plate's
--- middle, the rule, the trough). Laid as crops of the art side by side, each a texture of its own at a size given here:
--- its ends (the margins) whole at the ends, its middle repeated between them. (The client's own slicing measured its
+-- A strip: a piece repeated along its length, its depth the art's own (the rules, the trough). Laid as crops of the
+-- art side by side, each a texture of its own at a size given here: its ends (the margins) whole at the ends, its
+-- middle repeated between them. (The client's own slicing measured its
 -- tiles otherwise than their box in the user's game, 2026-12-05: the banner's cloth repeated in its depth, a band of
 -- stone across it; a crop at a size is what the caps and corners are, and they draw true.) The parts are made as a strip
 -- first needs them and kept.
@@ -275,6 +286,30 @@ local function HideStrip(st)
 	st.used = 0
 end
 
+-- the worn edge between two corners: laid as whole repeats of its art (each one a little longer or shorter to fit), so
+-- the outline drawn on its ends runs on into the corners and from one repeat into the next; across it, its art's whole
+-- depth, the box grown by its px of wrap as LayStrip's
+local function LayEdge(st, panel, x, y, w, h)
+	local p, s = st.piece, st.s
+	local horiz = st.horiz
+	local px, pu = horiz and p.w or p.h, horiz and p.u or p.v
+	local len = horiz and w or h
+	local n = math.max(1, math.floor(len / ((px - 2) * s) + 0.5))
+	local part = len / n
+	local a0, a1 = pu / px, pu * (px - 1) / px
+	for i = 1, n do
+		if horiz then
+			StripPart(st, i, panel, x + (i - 1) * part, y - s, part, h + 2 * s, a0, a1, 0, p.v)
+		else
+			StripPart(st, i, panel, x - s, y + (i - 1) * part, w + 2 * s, part, 0, p.u, a0, a1)
+		end
+	end
+	for i = n + 1, st.used do
+		st.segs[i]:Hide()
+	end
+	st.used = n
+end
+
 -- the fill is a background: one density on the screen whatever the tooltip's scale (the background rule, as
 -- Kit:BackgroundScale reckons it), so a tooltip scaled up shows more paper or stone, never a bigger grain
 local function FillScale(v, P)
@@ -287,14 +322,16 @@ local function FillScale(v, P)
 	end
 	if v.fillScale ~= scale and sliced then
 		v.fillScale = scale
-		v.fill.tex:SetScale(scale)
+		v.frame.fill.tex:SetScale(scale)
+		v.tab.fill.tex:SetScale(scale)
 	end
 end
 
 --------------------------------------------------------------------------------
 -- The ink: B brown ink (QuestInk's parchment rule, the concept's ink for light
--- text), names in their own colour deepened for the pale plate; C cream text,
--- the soft green, cream names (the gem carries the name's colour)
+-- text), names in their own colour deepened for the paper; C cream text, the
+-- concept's green and gold, names in their own colour (a white one cream); both
+-- a quiet ink for a unit's level line and a spell's rank
 --------------------------------------------------------------------------------
 local function Lin(c)
 	return c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
@@ -338,6 +375,10 @@ local function TextInk(look, r, g, b)
 	if r < 0.3 and g > 0.9 and b < 0.3 then
 		return look.green[1] / 255, look.green[2] / 255, look.green[3] / 255
 	end
+	-- the game's gold (a spell's description, a quest's text): the concept's warmer gold
+	if r > 0.95 and g > 0.75 and g < 0.9 and b < 0.1 then
+		return look.gold[1] / 255, look.gold[2] / 255, look.gold[3] / 255
+	end
 	return r, g, b
 end
 
@@ -349,9 +390,16 @@ local function NameInk(look, r, g, b)
 		if r > 0.95 and g > 0.95 and b > 0.95 then
 			return 42 / 255, 29 / 255, 18 / 255
 		end
-		return Deepen(r, g, b, 0.025)
+		-- (the rarity's hue kept: no gem carries it since the 2.1.117 redo -- the book's ink of the colour, as the body's)
+		if QI and QI.InkOf then
+			return QI.InkOf(r, g, b)
+		end
+		return Deepen(r, g, b, 0.055)
 	end
-	return look.cream[1] / 255, look.cream[2] / 255, look.cream[3] / 255
+	if r > 0.95 and g > 0.95 and b > 0.95 then
+		return look.cream[1] / 255, look.cream[2] / 255, look.cream[3] / 255
+	end
+	return r, g, b
 end
 
 -- a line's colour as the game set it: nil while it reads secret
@@ -379,53 +427,47 @@ local function NewText(panel, layer)
 	return fs
 end
 
+-- the paper / stone and its worn edge: the fill, four corners, four edges (the panel's; the comparison tab's the same)
+function FIT.FrameSet(panel)
+	local set = { fill = Repeat(panel, "BACKGROUND", -8), corner = {}, edge = {} }
+	for _, n in ipairs({ "tl", "tr", "bl", "br" }) do
+		set.corner[n] = panel:CreateTexture(nil, "BORDER", nil, 1)
+	end
+	for _, n in ipairs({ "top", "bottom", "left", "right" }) do
+		set.edge[n] = Strip(panel, "BORDER", 0, nil, n == "top" or n == "bottom")
+	end
+	return set
+end
+
 local function MakeView(tip)
 	local panel = CreateFrame("Frame", nil, tip)
 	panel:Hide()
 	local v = { tip = tip, panel = panel, rows = {}, coins = {}, amounts = {}, coinUsed = {}, lineAt = {}, money = {} }
-	v.fill = Repeat(panel, "BACKGROUND", -8)
-	v.shade, v.frame = {}, {}
-	for _, n in ipairs({ "tl", "tr", "bl", "br" }) do
-		v.shade[n] = panel:CreateTexture(nil, "BACKGROUND", nil, -5)
-		v.shade[n]:SetBlendMode("MOD")
-		v.frame[n] = panel:CreateTexture(nil, "BORDER", nil, 1)
-	end
-	for _, n in ipairs({ "top", "bottom", "left", "right" }) do
-		local horiz = n == "top" or n == "bottom"
-		v.shade[n] = Strip(panel, "BACKGROUND", -6, "MOD", horiz)
-		v.frame[n] = Strip(panel, "BORDER", 0, nil, horiz)
-	end
-	-- the plate / banner, the rule, the trough
-	v.plateMid = Strip(panel, "BORDER", 2, nil, true)
-	v.capL = panel:CreateTexture(nil, "BORDER", nil, 3)
-	v.capR = panel:CreateTexture(nil, "BORDER", nil, 3)
-	v.gem = panel:CreateTexture(nil, "BORDER", nil, 4)
-	v.gemLift = panel:CreateTexture(nil, "BORDER", nil, 5)
-	v.gemLift:SetBlendMode("ADD")
-	v.rule = Strip(panel, "BORDER", -2, nil, true)
-	v.trough = Strip(panel, "BORDER", -2, nil, true)
-	-- the comparison tab
-	v.tabMid = Strip(panel, "BORDER", 2, nil, true)
-	v.tabL = panel:CreateTexture(nil, "BORDER", nil, 3)
-	v.tabR = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.frame = FIT.FrameSet(panel)
+	-- the header: the icon in its frame, the rule's two halves and the diamond between them; the plain rule before an
+	-- Equip line; the health bar's trough
+	v.icon = panel:CreateTexture(nil, "ARTWORK", nil, 1)
+	v.ring = panel:CreateTexture(nil, "ARTWORK", nil, 2)
+	v.ruleL = Strip(panel, "BORDER", 2, nil, true)
+	v.ruleR = Strip(panel, "BORDER", 2, nil, true)
+	v.diamond = panel:CreateTexture(nil, "BORDER", nil, 3)
+	v.sep = Strip(panel, "BORDER", 2, nil, true)
+	v.trough = Strip(panel, "BORDER", 2, nil, true)
+	-- the comparison tab: a small piece of the panel's paper / stone over it, the label on it
+	v.tab = FIT.FrameSet(panel)
 	v.tabLabel = NewText(panel, "OVERLAY")
-	-- the name
+	-- the name, a right-hand text on its line, a unit's level line under it
 	v.name = NewText(panel, "OVERLAY")
 	v.nameRight = NewText(panel, "OVERLAY")
+	v.sub = NewText(panel, "OVERLAY")
 	-- the health bar: MelloUI's own, its value the game's bar's (SetValue takes a secret)
 	local bar = CreateFrame("StatusBar", nil, panel)
 	bar:SetMinMaxValues(0, 1)
 	bar:SetValue(0)
 	v.bar = bar
-	-- a unit's card (CARD): the class emblem, the faction crest, the health on the bar, the lines' places
-	v.emblem = panel:CreateTexture(nil, "BORDER", nil, 6)
+	-- a unit's lines (CARD): the faction crest, the lines' places
 	v.crest = panel:CreateTexture(nil, "ARTWORK")
-	v.barText = bar:CreateFontString(nil, "OVERLAY")
-	if _G.GameTooltipText then
-		v.barText:SetFontObject(_G.GameTooltipText)
-	end
-	v.barText:SetWordWrap(false)
-	v.plan = { place = {}, text = {}, own = {}, rows = {}, made = 0, on = false }
+	v.plan = { place = {}, own = {}, rows = {}, made = 0, on = false }
 	v.info = {}
 	views[tip] = v
 	return v
@@ -479,11 +521,22 @@ local function Row(v, i, plain)
 	end
 	if r.key ~= v.key or (plain and r.followed) then
 		local look = BOOK[v.key]
-		r.key, r.followed = v.key, nil
+		r.key, r.followed, r.leaned = v.key, nil, false
 		Face(v, r.left, FACE_TEXT, look.layout.text, look)
 		Face(v, r.right, FACE_TEXT, look.layout.text, look)
 	end
 	return r
+end
+
+-- a row given game line `i`: its left text in the hint's face where the line is a hint of MelloUI's (W.TipHint), in
+-- the text's again where it is not (a row stays faced: only a change is put on)
+function FIT.Lean(v, r, tip, i, look)
+	local W = MelloUI.Widgets
+	local hint = W and W.IsTipHint and W.IsTipHint(tip, i) and true or false
+	if (r.leaned or false) ~= hint then
+		r.leaned = hint
+		Face(v, r.left, hint and FACE_HINT or FACE_TEXT, look.layout.text, look)
+	end
 end
 
 local function Coin(v, i)
@@ -503,56 +556,38 @@ local function Coin(v, i)
 	return c, a
 end
 
+-- a frame set's art (FIT.FrameSet)
+function FIT.WearFrame(set, look)
+	local P = look.P
+	Cut(set.fill.tex, look.fill, P)
+	for n, t in pairs(set.corner) do
+		FromAtlas(t, look.corners, n, P)
+	end
+	for n, st in pairs(set.edge) do
+		StripArt(st, look[n], P)
+	end
+end
+
 -- the look worn on one panel: every piece's art and density (once a look)
 local function Wear(v, key)
 	v.key = key
 	v.fillScale = nil
 	local look = BOOK[key]
 	local P = look.P
-	Cut(v.fill.tex, look.fill, P)
-	for _, n in ipairs({ "tl", "tr", "bl", "br" }) do
-		FromAtlas(v.frame[n], look.frame.corners, n, P)
-		FromAtlas(v.shade[n], look.shade.corners, n, P)
-	end
-	for _, n in ipairs({ "top", "bottom", "left", "right" }) do
-		StripArt(v.frame[n], look.frame[n], P)
-		StripArt(v.shade[n], look.shade[n], P)
-	end
-	local plate = look.plate
-	StripArt(v.plateMid, plate.mid, P)
-	Whole(v.capL, plate.left, P)
-	Whole(v.capR, plate.right, P)
-	if plate.gem then
-		Whole(v.gem, plate.gem, P)
-		Whole(v.gemLift, plate.gemLift, P)
-	end
-	v.gem:SetShown(plate.gem ~= nil)
-	v.gemLift:SetShown(plate.gem ~= nil)
-	v.plateOff = nil   -- (FIT.Plate: the plate's parts shown or hidden again on the next lay)
-	StripArt(v.rule, look.rule, P)
+	FIT.WearFrame(v.frame, look)
+	FIT.WearFrame(v.tab, look)
+	StripArt(v.ruleL, look.rule, P)
+	StripArt(v.ruleR, look.rule, P)
+	Whole(v.diamond, look.diamond, P)
+	Whole(v.ring, look.ring, P)
+	StripArt(v.sep, look.sep, P)
 	StripArt(v.trough, look.trough, P)
 	v.bar:SetStatusBarTexture(MEDIA .. look.red.file)
 	v.barArt = "red"
-	-- the comparison tab: the plate's pieces at the tab's size (C: its right cap turned for the left)
-	local s = TAB_BODY / (plate.body[2] - plate.body[1])
-	v.tabScale = s
-	StripArt(v.tabMid, plate.mid, s)
-	if look.ink then
-		Whole(v.tabL, plate.left, s)
-	else
-		Whole(v.tabL, plate.right, s)
-		v.tabL:SetTexCoord(plate.right.u, 0, 0, plate.right.v)
-	end
-	Whole(v.tabR, plate.right, s)
 	Face(v, v.tabLabel, FACE_TEXT, look.layout.text, look)
 	Face(v, v.name, FACE_NAME, look.layout.name, look)
 	Face(v, v.nameRight, FACE_TEXT, look.layout.text, look)
-	-- the health on the bar: the stone's cream with a dark edge on both looks (it stands on the bar's fill)
-	Face(v, v.barText, FACE_NAME, look.layout.text * CARD.BAR_TEXT, look)
-	v.barText:SetShadowOffset(1, -1)
-	v.barText:SetShadowColor(0, 0, 0, 1)
-	local cream = BOOK.c.cream
-	v.barText:SetTextColor(cream[1] / 255, cream[2] / 255, cream[3] / 255)
+	Face(v, v.sub, FACE_TEXT, look.layout.text, look)
 end
 
 --------------------------------------------------------------------------------
@@ -938,15 +973,180 @@ local CORNERS = { TOPLEFT = "TOPLEFT", TOPRIGHT = "TOPRIGHT", BOTTOMLEFT = "BOTT
 local FRAME_CORNERS = { { "tl", "TOPLEFT" }, { "tr", "TOPRIGHT" }, { "bl", "BOTTOMLEFT" }, { "br", "BOTTOMRIGHT" } }
 
 --------------------------------------------------------------------------------
--- A unit's card (docs/plans/book-tooltip.md step 13; the user, 2026-12-05, over their character's tooltip: "looks
--- very bland, what can we do to improve the tooltip here?" -> "C", then drawn for creatures and on the paper before
--- it was built). The unit's own lines centred under the name: a player's as "<Guild>", "Level 52 Warrior" (the level
--- in its difficulty colour, the class in its colour) and "Race [crest] Faction", the unit frame's "<Right click for
--- Frame Settings>" left out; a creature's as the game wrote them, its level's number in the difficulty colour. The
--- class emblem in C's gem / beside the name on B's plate, the health written on the bar, a player's bar in the class
--- colour (Tooltip > Class / Reaction Health Colour). Other addons' lines and the game's quest lines stay left-aligned
--- under the rule. A player's lines are composed only while every value and every line of the game's reads plain;
--- else the game's lines as they come, centred. A picture on any line: no card (the lines laid as before).
+-- The panel's paper / stone and its worn edge, and the header: the icon in its
+-- frame, the name, the rule with its diamond (the concepts' header; Lay places
+-- them, these lay them)
+--------------------------------------------------------------------------------
+-- a frame set laid on (x, y) W by H units from the panel's TOPLEFT: the fill inside the outline, the corners whole at
+-- the corners, the edges as whole repeats between them (`sides` false: no left and right edge -- the tab, as tall as
+-- its two corners)
+function FIT.LayFrame(set, panel, look, x, y, W, H, sides)
+	local P = look.P
+	local ins, cs, d = look.inset * P, look.cs * P, look.d * P
+	LayBox(set.fill, panel, x + ins, y + ins, W - 2 * ins, H - 2 * ins, P)
+	set.fill.tex:Show()
+	for _, c in ipairs(FRAME_CORNERS) do
+		local t = set.corner[c[1]]
+		local right, bottom = c[2]:find("RIGHT") ~= nil, c[2]:find("BOTTOM") ~= nil
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", panel, "TOPLEFT", x + (right and W - cs or 0), -(y + (bottom and H - cs or 0)))
+		t:Show()
+	end
+	LayEdge(set.edge.top, panel, x + cs, y, W - 2 * cs, d)
+	LayEdge(set.edge.bottom, panel, x + cs, y + H - d, W - 2 * cs, d)
+	if sides then
+		LayEdge(set.edge.left, panel, x, y + cs, d, H - 2 * cs)
+		LayEdge(set.edge.right, panel, x + W - d, y + cs, d, H - 2 * cs)
+	else
+		HideStrip(set.edge.left)
+		HideStrip(set.edge.right)
+	end
+end
+
+function FIT.HideFrame(set)
+	set.fill.tex:Hide()
+	for _, t in pairs(set.corner) do
+		t:Hide()
+	end
+	for _, st in pairs(set.edge) do
+		HideStrip(st)
+	end
+end
+
+-- a name in capitals (the concepts'): a plain text without escape sequences only (a colour code's or a picture's
+-- letters stay as they are; letters past ASCII as they come); a secret is never read
+function FIT.Caps(t, secret)
+	if secret or type(t) ~= "string" or t:find("|", 1, true) then
+		return t
+	end
+	return t:upper()
+end
+
+-- the header's picture by the tooltip data's kind: how its id names one
+FIT.ICON_OF = {}
+do
+	local T = Enum and Enum.TooltipDataType
+	local function ItemIcon(id)
+		local C = _G.C_Item
+		return C and C.GetItemIconByID and C.GetItemIconByID(id)
+	end
+	local function SpellIcon(id)
+		local C = _G.C_Spell
+		return C and C.GetSpellTexture and C.GetSpellTexture(id)
+	end
+	FIT.ICON_OF[(T and T.Item) or 0] = ItemIcon
+	FIT.ICON_OF[(T and T.Toy) or 19] = ItemIcon
+	FIT.ICON_OF[(T and T.Spell) or 1] = SpellIcon
+	FIT.ICON_OF[(T and T.UnitAura) or 7] = SpellIcon
+	FIT.ICON_OF[(T and T.Currency) or 5] = function(id)
+		local C = _G.C_CurrencyInfo
+		local info = C and C.GetCurrencyInfo and C.GetCurrencyInfo(id)
+		return type(info) == "table" and info.iconFileID or nil
+	end
+	FIT.ICON_OF[(T and T.Mount) or 10] = function(id)
+		local C = _G.C_MountJournal
+		if C and C.GetMountInfoByID then
+			local _, _, icon = C.GetMountInfoByID(id)
+			return icon
+		end
+	end
+end
+
+-- the header's picture: a player's class (its square and its part of it), else an item's or a spell's icon from the
+-- tooltip's data. One that does not read (a fight's secret data) is the one kept at the tooltip's last plain lay ("A
+-- tooltip seen before"), so the header does not change under a cooldown. nil: none (a creature, an object, a text)
+function FIT.Icon(tip, plan)
+	if plan.on then
+		return plan.emblem and CARD.EMBLEMS or nil, plan.emblem
+	end
+	local fn = tip.GetPrimaryTooltipData or tip.GetTooltipData
+	local file, read = nil, false
+	if fn then
+		local ok, data = pcall(fn, tip)
+		if ok and not Secret(data) and type(data) == "table" and not Secret(data.type) and not Secret(data.id) then
+			read = true
+			local of, id = FIT.ICON_OF[data.type], Number(data.id)
+			if of and id then
+				local okI, f = pcall(of, id)
+				if okI and Secret(f) then
+					read = false   -- (a picture handed over secret: the one seen before)
+				elseif okI and (type(f) == "number" or type(f) == "string") and f ~= 0 and f ~= "" then
+					file = f
+				end
+			end
+		end
+	end
+	if read and FIT.seenN >= FIT.SEEN_MAX then
+		wipe(FIT.seen)
+		FIT.seenN = 0
+	end
+	local okS, s = pcall(FIT.NodeOf, tip, read)
+	if okS and s then
+		if read then
+			s.icon = file or false
+		elseif s.icon ~= nil then
+			file = s.icon or nil
+		end
+	end
+	return file, nil
+end
+
+-- the icon in its frame at the header's top left (nil: none)
+function FIT.HeadIcon(v, look, file, coords)
+	local icon, ring = v.icon, v.ring
+	if not file then
+		icon:Hide()
+		ring:Hide()
+		return
+	end
+	local P, L = look.P, look.layout
+	local x, y, s = L.icon_x * P, L.icon_y * P, L.icon * P
+	local inset = (L.icon_ring - 1) * P
+	icon:SetTexture(file)
+	if coords then
+		icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+	else
+		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- (the game's icons' own border left out: the frame is ours)
+	end
+	icon:ClearAllPoints()
+	icon:SetPoint("TOPLEFT", v.panel, "TOPLEFT", x + inset, -(y + inset))
+	icon:SetSize(s - 2 * inset, s - 2 * inset)
+	icon:Show()
+	local pad = look.ring.pad * P
+	ring:ClearAllPoints()
+	ring:SetPoint("TOPLEFT", v.panel, "TOPLEFT", x - pad, -(y - pad))
+	ring:Show()
+end
+
+-- the header's rule: its two halves, the diamond between them, across x0 .. x1 at y (units; nil: none)
+function FIT.Rule(v, look, x0, x1, y)
+	if not y then
+		HideStrip(v.ruleL)
+		HideStrip(v.ruleR)
+		v.diamond:Hide()
+		return
+	end
+	local P, L = look.P, look.layout
+	local rh = (look.rule.h - 2) * P
+	local cx = (x0 + x1) / 2
+	local g = L.diamond_gap * P + look.diamond.w * P / 2
+	LayStrip(v.ruleL, v.panel, x0, y - rh / 2, cx - g - x0, rh)
+	LayStrip(v.ruleR, v.panel, cx + g, y - rh / 2, x1 - cx - g, rh)
+	v.diamond:ClearAllPoints()
+	v.diamond:SetPoint("CENTER", v.panel, "TOPLEFT", cx, -y)
+	v.diamond:Show()
+end
+
+--------------------------------------------------------------------------------
+-- A unit's lines (docs/plans/book-tooltip.md step 13; the user, 2026-12-05, over their character's tooltip: "looks
+-- very bland" -> "C"; laid left since the 2.1.117 redo, the concepts' creature). The level line under the name, in
+-- the quiet ink: a player's as "Level 52 Warrior" (the level in its difficulty colour, the class in its colour), a
+-- creature's as the game wrote it, its level's number in the difficulty colour. Under the rule, left-aligned: a
+-- player's "<Guild>" and "Race [crest] Faction", the unit frame's "<Right click for Frame Settings>" left out; a
+-- creature's other lines as the game wrote them. A player's class in the icon's place, a player's bar in the class
+-- colour (Tooltip > Class / Reaction Health Colour). Other addons' lines and the game's quest lines under a plain rule.
+-- A player's lines are composed only while every value and every line of the game's reads plain; else the game's
+-- lines as they come. A picture on any line: none of this (the lines laid as any tooltip's).
 -- (One table, CARD, declared with the constants at the top: Lay is near Lua's 60 upvalues.)
 --------------------------------------------------------------------------------
 
@@ -1029,7 +1229,7 @@ function CARD.Add(plan, text, r, g, b)
 	return c
 end
 
--- a player's three lines in place of the game's guild, level, class and faction lines
+-- a player's level line (plan.sub) and two lines in place of the game's guild, level, class and faction lines
 function CARD.Player(tip, n, plan, look, info, word)
 	local guild = Text(info.guild)
 	guild = guild ~= "" and guild or nil
@@ -1063,8 +1263,7 @@ function CARD.Player(tip, n, plan, look, info, word)
 	end
 	local cr, cg, cb = MelloUI.Colours.Class(info.class)
 	local class = cr and (CARD.Code(TextInk(look, cr, cg, cb)) .. info.className .. "|r") or info.className
-	CARD.Add(plan, word .. " " .. CARD.Difficulty(look, info.level) .. (info.level > 0 and info.level or "??")
-		.. "|r " .. class, TextInk(look, 1, 1, 1))
+	plan.sub = word .. " " .. CARD.Difficulty(look, info.level) .. (info.level > 0 and info.level or "??") .. "|r " .. class
 	local race = CARD.Add(plan, info.race, TextInk(look, CARD.SOFT[1], CARD.SOFT[2], CARD.SOFT[3]))
 	local faction = Text(info.factionName)
 	if faction and faction ~= "" then
@@ -1074,14 +1273,15 @@ function CARD.Player(tip, n, plan, look, info, word)
 	end
 end
 
--- every line's place on the card (2..n): "card" (centred), "lower" (left-aligned, the rule over the first), "drop",
--- "used" (shown in a composed line); plan.on false: no card (`off`: never one -- the title laid on the body)
+-- every line's place (2..n): "card" (the unit's own), "lower" (the plain rule over the first), "drop", "used" (shown
+-- in a composed line or as the level line, plan.sub); plan.on false: not a unit's (`off`: never -- the title laid on
+-- the body)
 function CARD.Plan(v, tip, n, look, off)
 	local plan = v.plan
 	wipe(plan.place)
-	wipe(plan.text)
 	wipe(plan.own)
 	plan.on, plan.made, plan.ruleAt, plan.emblem, plan.class, plan.guid = false, 0, nil, nil, nil, nil
+	plan.sub = nil
 	if off then
 		return plan
 	end
@@ -1161,7 +1361,7 @@ function CARD.Plan(v, tip, n, look, off)
 		plan.emblem = type(coords) == "table" and info.class and coords[info.class] or nil
 		plan.class = info.class
 	elseif info.level then
-		-- a creature's level line: its number in the difficulty colour, the rest in the text's ink
+		-- a creature's level line under its name: its number in the difficulty colour, the rest in the quiet ink
 		for i = 2, n do
 			if place[i] == "card" then
 				local t, ts = TextOf(LineOf(tip, "L", i))
@@ -1171,7 +1371,8 @@ function CARD.Plan(v, tip, n, look, off)
 					gap, num, rest = CARD.Level(b, word)
 				end
 				if num and (num == tostring(info.level) or num == "??") then
-					plan.text[i] = word .. gap .. CARD.Difficulty(look, info.level) .. num .. "|r" .. rest
+					plan.sub = word .. gap .. CARD.Difficulty(look, info.level) .. num .. "|r" .. rest
+					place[i] = "used"
 					break
 				end
 			end
@@ -1180,10 +1381,10 @@ function CARD.Plan(v, tip, n, look, off)
 	return plan
 end
 
--- a composed line on its row; its width
+-- a composed line on its row (left-aligned; one with a right-hand part laid by CARD.Place); its width
 function CARD.Row(r, c, look)
 	r.kind, r.money, r.lines, r.cand, r.wrap, r.indent, r.hasIcon = "text", nil, 1, false, false, 0, false
-	r.centred, r.ruleBefore, r.crest, r.hasText = true, false, c.crest, true
+	r.ruleBefore, r.crest, r.hasText, r.joined = false, c.crest, true, c.right ~= nil
 	Put(r.left, c.text, false, look)
 	r.left:SetTextColor(c.r, c.g, c.b)
 	local w = Width(r.left) or 0
@@ -1199,68 +1400,26 @@ function CARD.Row(r, c, look)
 	return w
 end
 
--- a centred row placed (the race's row: the race, the crest, the faction, measured; any other: centred in the room)
-function CARD.Place(v, r, room, x0, size, look)
+-- a composed row with a right-hand part laid left to right from x0: the race, the crest, the faction, measured
+function CARD.Place(v, r, x0, size, look)
 	local panel = v.panel
-	if r.crest or (r.centred and r.right:IsShown()) then
-		CARD.Uncentre(r)
-		local x = x0 + (room - r.w) / 2
-		AtCaps(r.left, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
-		x = x + (Width(r.left) or 0)
-		if r.crest then
-			local cw, ch = CARD.CrestW(r.crest, look)
-			local crest = v.crest
-			crest:SetTexture(r.crest[1])
-			crest:SetTexCoord(r.crest[2], r.crest[3], r.crest[4], r.crest[5])
-			crest:SetSize(cw, ch)
-			crest:ClearAllPoints()
-			crest:SetPoint("TOPLEFT", panel, "TOPLEFT", x + CARD.CREST_GAP, -(r.y + CAP_TEXT * size / 2 - ch / 2))
-			crest:Show()
-			x = x + 2 * CARD.CREST_GAP + cw
-		else
-			x = x + CARD.SPACE
-		end
-		AtCaps(r.right, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
-		return true
-	end
-	r.left:SetJustifyH("CENTER")
-	r.left:SetWidth(room)
-	r.isCentred = true
-	AtCaps(r.left, panel, "TOPLEFT", x0, r.y, size, CAP_TEXT)
-	return true
-end
-
--- a row centred before laid left again (its own width: a wrapped line's, else none)
-function CARD.Uncentre(r)
-	if r.isCentred then
-		r.isCentred = nil
-		r.left:SetJustifyH("LEFT")
-		r.left:SetWidth(r.wrapAt or 0)
-	end
-end
-
--- the class emblem: in C's gem (over it), beside the name on B's plate (x: its left, units)
-function CARD.Emblem(v, look, plan, x, y)
-	local e = v.emblem
-	local c = plan.on and plan.emblem
-	if not c then
-		e:Hide()
-		return
-	end
-	e:SetTexture(CARD.EMBLEMS)
-	e:SetTexCoord(c[1], c[2], c[3], c[4])
-	e:ClearAllPoints()
-	local P, plate = look.P, look.plate
-	if look.ink then
-		e:SetSize(CARD.EMBLEM_B, CARD.EMBLEM_B)
-		e:SetPoint("TOPLEFT", v.panel, "TOPLEFT", x, -(y - CARD.EMBLEM_B / 2))
+	local x = x0
+	AtCaps(r.left, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
+	x = x + (Width(r.left) or 0)
+	if r.crest then
+		local cw, ch = CARD.CrestW(r.crest, look)
+		local crest = v.crest
+		crest:SetTexture(r.crest[1])
+		crest:SetTexCoord(r.crest[2], r.crest[3], r.crest[4], r.crest[5])
+		crest:SetSize(cw, ch)
+		crest:ClearAllPoints()
+		crest:SetPoint("TOPLEFT", panel, "TOPLEFT", x + CARD.CREST_GAP, -(r.y + CAP_TEXT * size / 2 - ch / 2))
+		crest:Show()
+		x = x + 2 * CARD.CREST_GAP + cw
 	else
-		local g = plate.gemBox
-		local s = (g[3] - g[1] + CARD.EMBLEM_C) * P
-		e:SetSize(s, s)
-		e:SetPoint("CENTER", v.capL, "TOPLEFT", (g[1] + g[3]) / 2 * P, -(g[2] + g[4]) / 2 * P)
+		x = x + CARD.SPACE
 	end
-	e:Show()
+	AtCaps(r.right, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
 end
 
 -- a player's bar colour: the class's, while Tooltip > Class / Reaction Health Colour is on; else nothing
@@ -1270,48 +1429,6 @@ function CARD.ClassBar(plan)
 		return nil
 	end
 	return MelloUI.Colours.Class(plan.class)
-end
-
--- the health written on the bar, its capitals in the bar's middle: the unit's own (UnitHealth in the game's short
--- form; a secret is abbreviated as it is, which the client allows: Modules/BarText.lua). Never the bar's value: the
--- game's bar is a fraction, 0 to 1 (UnitPercentHealthFromGUID; the user's game, 2026-12-05: "1" on a full bar). Read
--- while the unit is there, kept for the card's unit while it is not (the fade)
-function CARD.BarText(v)
-	local fs, tip, guid = v.barText, v.tip, v.plan.guid
-	local token
-	if tip.GetUnit then
-		local okU, _, t = pcall(tip.GetUnit, tip)
-		token = (okU and not Secret(t)) and t or nil
-	end
-	if not token and guid then
-		token = CARD.Ask(rawget(_G, "UnitTokenFromGUID"), guid)
-	end
-	local got, s = false, nil
-	if token and Yes(CARD.Ask(UnitExists, token)) then
-		local short = rawget(_G, "AbbreviateNumbers")
-		local okH, h = pcall(UnitHealth, token)
-		if okH and (Secret(h) or type(h) == "number") and type(short) == "function" then
-			local okS, text = pcall(short, h)
-			got = okS and (Secret(text) or (type(text) == "string" and text ~= "")) or false
-			s = text
-		end
-	elseif guid and v.barFor == guid and Yes(fs:IsShown()) then
-		return
-	end
-	if not got then
-		v.barFor = nil
-		fs:Hide()
-		return
-	end
-	v.barFor = guid
-	local look = BOOK[v.key]
-	Put(fs, s, Secret(s), look)
-	local size = look.layout.text * CARD.BAR_TEXT
-	local okH, h = pcall(v.bar.GetHeight, v.bar)
-	h = okH and Number(h) or 0
-	fs:ClearAllPoints()
-	fs:SetPoint("TOP", v.bar, "TOP", 0, -((h - CAP_NAME * size) / 2 - (ASCENT - CAP_NAME - GAME_LIFT) * size))
-	fs:Show()
 end
 
 local function Off(v)
@@ -1351,9 +1468,9 @@ end
 
 --------------------------------------------------------------------------------
 -- A title on the body (the user's game, 2026-12-06: the configurator's tooltips "insanely huge" -- a long description
--- given as the tooltip's one line, wrappable, laid on the plate as one line). A title with line breaks, or one the
--- game wraps onto several lines of its own string, is the body's first line, the plate left out; so is a wrappable
--- one far wider than any plate where the game's line count does not read (FIT.NAME_LONG units).
+-- given as the tooltip's one line, wrappable, laid on the old plate as one line). A title with line breaks, or one the
+-- game wraps onto several lines of its own string, is the body's first line, no header; so is a wrappable one far
+-- wider than any name where the game's line count does not read (FIT.NAME_LONG units).
 --------------------------------------------------------------------------------
 -- (true where it is; the second answer: whether the game may wrap it at all)
 function FIT.TitleBody(lf, t)
@@ -1370,29 +1487,6 @@ function FIT.TitleBody(lf, t)
 		lines = okN and Number(got) or nil
 	end
 	return (lines ~= nil and lines >= 2), true
-end
-
--- the plate's parts shown or left out (only as that changes)
-function FIT.Plate(v, on)
-	local off = not on
-	if v.plateOff == off then
-		return
-	end
-	v.plateOff = off
-	if off then
-		HideStrip(v.plateMid)
-		v.capL:Hide()
-		v.capR:Hide()
-		v.gem:Hide()
-		v.gemLift:Hide()
-		v.emblem:Hide()
-	else
-		local gem = BOOK[v.key].plate.gem ~= nil
-		v.capL:Show()
-		v.capR:Show()
-		v.gem:SetShown(gem)
-		v.gemLift:SetShown(gem)
-	end
 end
 
 -- a font object's size (the game's header and text faces), else `default`
@@ -1414,48 +1508,26 @@ function FIT.NameEst(look, gameW)
 	return math.max(gameW - 20, 0) * look.layout.name / FIT.Size(_G.GameTooltipHeaderText, 14)
 end
 
--- the name (and a right-hand text) on the plate. Its width read: centred as one with the right-hand text. Unknown
--- (FIT.NameEst gave the plate its room): centred in the room by the client (no right-hand text), else the name at the
--- room's left and the right-hand text ending at its right, never over each other
-function FIT.Name(v, look, plan, leftEnd, rightStart, nameW, emb, hasRight, W)
+-- the name at the header's left (beside the icon, or at the text's margin), its capitals' top at nameTop; a right-hand
+-- text ending at the text's right margin (another addon's room past it), its capitals centred on the name's. A name
+-- of unknown width (FIT.NameEst gave the panel its room) is laid the same: the room holds it
+function FIT.Name(v, look, headX, nameTop, roomR)
 	local P, L = look.P, look.layout
-	local name, nameRight, panel = v.name, v.nameRight, v.panel
-	local pad = L.name_pad * P
-	local room = rightStart - leftEnd - 2 * pad
-	local nameX = leftEnd + pad + (room - nameW - emb) / 2
-	CARD.Emblem(v, look, plan, nameX, L.name_mid * P)
-	nameX = nameX + emb
 	local nsize, size = L.name, L.text
-	local base = L.name_mid * P + CAP_NAME * nsize / 2
-	local centre = v.nameFit and not hasRight
-	if centre then
-		name:SetJustifyH("CENTER")
-		name:SetWidth(math.max(room - emb, 1))
-		v.nameCentred = true
-		AtCaps(name, panel, "TOPLEFT", leftEnd + pad + emb, base - CAP_NAME * nsize, nsize, CAP_NAME)
-		return
-	end
-	if v.nameCentred then
-		v.nameCentred = nil
-		name:SetJustifyH("LEFT")
-		name:SetWidth(0)
-	end
-	AtCaps(name, panel, "TOPLEFT", nameX, base - CAP_NAME * nsize, nsize, CAP_NAME)
-	if hasRight and v.nameFit then
-		AtCaps(nameRight, panel, "TOPRIGHT", nameX + nameW - W, base - CAP_TEXT * size, size, CAP_TEXT)
-	elseif hasRight then
-		-- (its width as the lay had it: read, or kept from the tooltip's last plain lay -- FIT.Seen)
-		local w = v.rightW or Width(nameRight) or 0
-		AtCaps(nameRight, panel, "TOPLEFT", nameX + nameW - w, base - CAP_TEXT * size, size, CAP_TEXT)
+	AtCaps(v.name, v.panel, "TOPLEFT", headX, nameTop, nsize, CAP_NAME)
+	if v.nameRight:IsShown() then
+		AtCaps(v.nameRight, v.panel, "TOPRIGHT", -(L.text_r * P + roomR),
+			nameTop + (CAP_NAME * nsize - CAP_TEXT * size) / 2, size, CAP_TEXT)
 	end
 end
 
 --------------------------------------------------------------------------------
 -- A tooltip seen before (the user's game, 2026-12-06, Battle Shout with and without its cooldown: "when on global
 -- cooldown and normal cooldown the tooltip changes"). A spell on its cooldown in a fight is handed over with every
--- text and colour secret, the name too: its width does not read, so the plate took the whole of the game's box (the
--- panel half as wide again, the name at its left, the rank at its far right, the description white). The same tooltip
--- a moment before was plain. So what the plate needs of it -- the name's width and its right-hand text's -- is kept
+-- text and colour secret, the name too: its width does not read, so the plate (2.1.116's) took the whole of the
+-- game's box (the panel half as wide again, the name at its left, the rank at its far right, the description white).
+-- The same tooltip a moment before was plain. So what the header needs of it -- the name's width and its right-hand
+-- text's, and the icon (FIT.Icon) -- is kept
 -- at each plain lay, by where the tooltip's lines came from: the game's own record of the call that filled it (its
 -- getter and arguments: an action slot, a spell, a bag's item), only of the calls that name what they show
 -- (FIT.PINNED: with the slot's picture and action, or the item in the slot, where the call names a slot), and worn
@@ -1578,17 +1650,42 @@ function FIT.Ink(fs, src, look)
 	fs:SetTextColor(TextInk(look, r, g, b))
 end
 
--- the gem in the name's colour where that reads secret: passed on to both of its textures (false: not secret, or
--- the client refused it)
-function FIT.Tint(gem, lift, src)
-	if not src then
-		return false
+-- the name's ink: its game colour through the look's name ink (FIT.Ink's way: one that reads secret passed on as the
+-- game set it on the stone, which keeps the names' colours; on the paper the ink of a white name)
+function FIT.NameInk(fs, src, look)
+	local r, g, b = nil, nil, nil
+	if src then
+		r, g, b = ColourOf(src)
+		if not r and not look.ink then
+			local ok, sr, sg, sb = pcall(src.GetTextColor, src)
+			if ok and (Secret(sr) or Secret(sg) or Secret(sb)) and pcall(fs.SetTextColor, fs, sr, sg, sb) then
+				return
+			end
+		end
 	end
-	local ok, sr, sg, sb = pcall(src.GetTextColor, src)
-	if not (ok and (Secret(sr) or Secret(sg) or Secret(sb))) then
-		return false
+	fs:SetTextColor(NameInk(look, r, g, b))
+end
+
+-- the quiet ink (a unit's level line, a spell's rank beside its name): the look's muted colour; a text the game
+-- coloured (saturated: an addon's green "Collected") keeps its ink, a secret colour passed on as FIT.Ink passes it
+function FIT.QuietInk(fs, src, look)
+	if src then
+		local r, g, b = ColourOf(src)
+		if r then
+			local mx, mn = math.max(r, g, b), math.min(r, g, b)
+			if mx > 0 and (mx - mn) / mx >= 0.25 then
+				fs:SetTextColor(TextInk(look, r, g, b))
+				return
+			end
+		elseif not look.ink then
+			local ok, sr, sg, sb = pcall(src.GetTextColor, src)
+			if ok and (Secret(sr) or Secret(sg) or Secret(sb)) and pcall(fs.SetTextColor, fs, sr, sg, sb) then
+				return
+			end
+		end
 	end
-	return pcall(gem.SetVertexColor, gem, sr, sg, sb) and pcall(lift.SetVertexColor, lift, sr, sg, sb)
+	local m = look.muted
+	fs:SetTextColor(m[1] / 255, m[2] / 255, m[3] / 255)
 end
 
 --------------------------------------------------------------------------------
@@ -1597,7 +1694,7 @@ end
 -- can be measured, so the rows cannot be laid by their widths. Then each row stands on its game line instead -- the
 -- line's own font, its top-left (and its top-right where the game may wrap it: the same width, the same wrap, a pixel
 -- to spare), the right-hand text on the game's -- and the game's box is padded to the panel: its lines start at the
--- text's margin, under the plate, the foot under them. The rows' faces and places come back with the next lay that can
+-- text's margin, under the header, the foot under them. The rows' faces and places come back with the next lay that can
 -- measure (Row faces them again, the wrap is set anew).
 --------------------------------------------------------------------------------
 local INSET = 10   -- the game's box round its lines
@@ -1627,15 +1724,15 @@ function FIT.Fonts(v, count)
 end
 
 -- the room before and under the game's lines that sets them where the rows go (kept on the view for the padding),
--- and the panel's height: the game's box with it
-function FIT.MirrorPads(v, look, line1, gameH)
+-- and the panel's height: the game's box with it. bodyTop: the first row's capitals' top under the header (units)
+function FIT.MirrorPads(v, look, line1, gameH, bodyTop)
 	local P, L = look.P, look.layout
 	local okF, f1 = pcall(line1.GetFontObject, line1)
 	local hs = FIT.Size(okF and f1 or nil, 14)
 	local bs = FIT.Size(v.rows[1] and v.rows[1].fontL, 12)
 	-- (the game's line 2 under its line 1 and a 2-unit gap; our first row's top just over its capitals)
 	v.mirL = math.max(L.text_l * P - INSET, 0)
-	v.mirT = math.max(L.first * P - 1 - INSET - hs - 2, 0)
+	v.mirT = math.max(bodyTop - 1 - INSET - hs - 2, 0)
 	v.mirB = math.max(L.foot * P - bs - 1 - INSET, 0)
 	return gameH + v.mirT + v.mirB
 end
@@ -1653,7 +1750,6 @@ function FIT.Follow(v, look, count)
 	for i = 1, count do
 		local r = v.rows[i]
 		r.followed, r.wrapAt = true, false   -- (faced and wrapped anew by the next lay of the panel's own: Row)
-		CARD.Uncentre(r)
 		local left = r.left
 		left:SetFontObject(r.fontL)
 		-- (its ink again: a font object brings its own colour)
@@ -1717,27 +1813,25 @@ local function Lay(tip)
 	wipe(lineAt)
 	local line1 = n >= 1 and LineOf(tip, "L", 1) or nil
 	local nameText, nameSecret = TextOf(line1)
-	local nr, ng, nb = nil, nil, nil
 	if line1 then
 		lineAt[line1] = 1
 		Quiet(v, line1)
 		Quiet(v, LineOf(tip, "R", 1))
-		nr, ng, nb = ColourOf(line1)
 	end
 	local unknown = nameSecret
 
-	-- the name and a right-hand text on its line
+	-- the name (in capitals) and a right-hand text on its line
 	local name, nameRight = v.name, v.nameRight
-	Put(name, nameText, nameSecret, look)
-	name:SetTextColor(NameInk(look, nr, ng, nb))
+	Put(name, FIT.Caps(nameText, nameSecret), nameSecret, look)
+	FIT.NameInk(name, line1, look)
 	local rText, rSecret = TextOf(n >= 1 and LineOf(tip, "R", 1) or nil)
 	Put(nameRight, rText, rSecret, look)
 	if rText then
-		FIT.Ink(nameRight, LineOf(tip, "R", 1), look)
+		FIT.QuietInk(nameRight, LineOf(tip, "R", 1), look)
 	end
 	local nameW = Width(name)
 	-- a title the game wraps or breaks into lines (the configurator's: a long description as the tooltip's one line)
-	-- is never laid on the plate: it is the body's first line, the plate left out ("A title on the body")
+	-- is never laid as the header: it is the body's first line, no header ("A title on the body")
 	local titleBody = false
 	if nameText and not nameSecret and not rText then
 		local tb, canWrap = FIT.TitleBody(line1, nameText)
@@ -1745,8 +1839,7 @@ local function Lay(tip)
 	end
 	name:SetShown(not titleBody)
 	nameRight:SetShown(rText ~= nil and not titleBody)
-	-- (a width that does not read -- a secret name -- is fitted into the plate's room, the plate as wide as the game's
-	-- box allows: FIT.Name)
+	-- (a width that does not read -- a secret name -- is given the room the game's box allows: FIT.NameEst)
 	local nameFit = false
 	local rightW = rText and Width(nameRight) or nil
 	v.seenName = false
@@ -1811,11 +1904,13 @@ local function Lay(tip)
 		Off(v)
 		return
 	end
-	-- a unit's card: its composed lines first, then the game's lines in their places (CARD)
+	-- a unit's lines: its composed lines first, then the game's lines in their places (CARD)
 	local plan = CARD.Plan(v, tip, n, look, titleBody)
 	for k = 1, plan.on and plan.made or 0 do
 		count = count + 1
-		content = math.max(content, CARD.Row(Row(v, count, true), plan.rows[k], look))
+		local r = Row(v, count, true)
+		FIT.Lean(v, r, nil, 0, look)
+		content = math.max(content, CARD.Row(r, plan.rows[k], look))
 	end
 	-- what decides how the body is laid ("Following the game's lines"): a text the client keeps secret, a picture, money
 	local secretBody, pictured = false, false
@@ -1829,6 +1924,7 @@ local function Lay(tip)
 			local lt, ls = TextOf(lf)
 			local rt, rs = TextOf(rf)
 			local r = Row(v, count, not (ls or rs))
+			FIT.Lean(v, r, tip, i, look)
 			r.kind, r.money, r.lines = "text", nil, 1
 			r.lf, r.rf = lf, rf
 			secretBody = secretBody or ls or rs or false
@@ -1846,16 +1942,11 @@ local function Lay(tip)
 			if rt then
 				FIT.Ink(r.right, rf, look)
 			end
-			-- on a card: centred (a line with a right-hand text stays left), the rule over the first lower line, a
-			-- creature's level line in its colours; never a picture (a card has none)
-			r.centred, r.crest = place == "card" and not rt, nil
+			-- a unit's: the plain rule over the first lower line; never a picture (a unit's lines have none)
+			r.crest, r.joined = nil, nil
 			r.ruleBefore = plan.on and plan.ruleAt == i or false
 			if plan.on then
 				r.hasIcon = false
-				if plan.text[i] then
-					Put(r.left, plan.text[i], false, look)
-					r.left:SetTextColor(TextInk(look, 1, 1, 1))
-				end
 			end
 			local plain = lt and not ls and lt or nil
 			if plain and IsTrigger(plain) then
@@ -1879,7 +1970,7 @@ local function Lay(tip)
 			-- a line the game may wrap (AddLine's wrap): wrapped here only where it would widen the tooltip past the
 			-- other lines (the sketch's: those wrap at the lines' width, never under minWrap)
 			local cand = false
-			if lf and r.kind ~= "money" and r.kind ~= "sell" and not rt and not r.centred then
+			if lf and r.kind ~= "money" and r.kind ~= "sell" and not rt then
 				local okW, ww = pcall(lf.CanWordWrap, lf)
 				cand = okW and Yes(ww) or false
 			end
@@ -1888,25 +1979,25 @@ local function Lay(tip)
 			r.cand, r.wrap, r.w = cand, false, nil
 			r.indent = r.hasIcon and (r.iconW + ICON_GAP) or 0
 			-- (a plain text with line breaks: on that many lines, as the game draws it, never one line cut with "...")
-			r.breaks = (lt and not ls and not (plan.on and plan.text[i])) and FIT.Breaks(lt) or 0
+			r.breaks = (lt and not ls) and FIT.Breaks(lt) or 0
 			pictured = pictured or r.money ~= nil
 			if r.money then
+				-- (the prefix at the left, the coins at the right: their room the gap of a right-hand text)
 				r.left:SetText(r.prefix or "")
 				r.left:SetTextColor(TextInk(look, ColourOf(lf)))
-				local w = r.indent + (Width(r.left) or 0)
+				local w = r.indent + (Width(r.left) or 0) + BOOK.shared.rightGap
 				local g, s, c = Split(r.money)
 				local parts = 0
-				w = w + 18 * P
 				for k = 1, 3 do
 					local amount = select(k, g, s, c)
 					if amount > 0 or (parts == 0 and r.money == 0 and k == 3) then
 						parts = parts + 1
-						local _, a = Coin(v, (count - 1) * 3 + parts)
+						local _, a = Coin(v, (count - 1) * 3 + k)
 						a:SetText(tostring(amount))
-						w = w + (Width(a) or 0) + (4 + BOOK.shared.coin) * P
+						w = w + (Width(a) or 0) + (L.coin_gap + L.coin) * P
 					end
 				end
-				w = w + 22 * P * math.max(parts - 1, 0)
+				w = w + L.coin_next * P * math.max(parts - 1, 0)
 				r.parts = parts
 				content = math.max(content, w)
 			else
@@ -2011,36 +2102,50 @@ local function Lay(tip)
 		content = math.max(content, BOOK.shared.minWrap)
 	end
 
-	-- the width: the lines' or the name's plate / banner
-	local plate = look.plate
-	local Lp, Rp = plate.left.w, plate.right.w
-	local head, plateW
-	-- (a player's class emblem stands beside the name on B's plate: the plate wider by it)
-	local emb = (look.ink and plan.on and plan.emblem) and (CARD.EMBLEM_B + CARD.EMBLEM_GAP) or 0
-	if look.ink then
-		plateW = (Lp + Rp + 2 * L.name_pad) * P + nameW + emb
-		head = plateW + 2 * L.plate_clear * P
+	-- the header: the icon (an item's, a spell's, a player's class), the name beside it, a unit's level line under the
+	-- name, the rule with its diamond under them all (the concepts' numbers)
+	local iconFile, iconCoords = nil, nil
+	if not titleBody then
+		iconFile, iconCoords = FIT.Icon(tip, plan)
+	end
+	local subText = (not titleBody and plan.on) and plan.sub or nil
+	local headX = iconFile and (L.icon_x + L.icon + L.icon_gap) * P or tl
+	local nameTop = (iconFile and L.name_top or L.name_top_plain) * P
+	-- (a level line beside a player's class square: the rule under them both, across the text's room, as a creature's)
+	local subTop, ruleY
+	if subText then
+		subTop = nameTop + L.sub * P
+		ruleY = subTop + L.rule_sub * P
+	elseif iconFile then
+		ruleY = L.rule_icon * P
 	else
-		head = (L.inset_l + Lp + 2 * L.name_pad + Rp + L.inset_r) * P + nameW
+		ruleY = nameTop + L.rule_name * P
 	end
-	if titleBody then
-		head = 0
+	local sub = v.sub
+	local subW = 0
+	if subText then
+		Put(sub, subText, false, look)
+		FIT.QuietInk(sub, nil, look)
+		subW = Width(sub) or 0
 	end
+	sub:SetShown(subText ~= nil)
+
+	-- the width: the lines' or the header's
+	local head = titleBody and 0 or math.max(headX + nameW + tr, headX + subW + tr)
 	local Wi = math.max(tl + content + tr, head)   -- the panel's own room; the whole panel adds another's room
 	local W = Wi + roomR
 	local wrapW = Wi - tl - tr
 
-	-- the rows, by their capitals' tops
+	-- the rows, by their capitals' tops: under the rule; the title on the body where the name stands without an icon
 	local size = L.text
-	-- (the title on the body: the first row as far under the frame's top as the foot is over its bottom, no plate)
-	local y, prev, seen, ruleY = titleBody and (L.foot * P - CAP_TEXT * size) or L.first * P, nil, false, nil
+	local y, prev, seen, sepY = titleBody and nameTop or (ruleY + L.first * P), nil, false, nil
 	for i = 1, mirror and 0 or count do
 		local r = rows[i]
 		if prev then
 			local step = L.pitch
 			if (r.kind == "trigger" or r.ruleBefore) and not seen then
 				step = L.sep
-				ruleY = prev + L.sep_at * P
+				sepY = prev + L.sep_at * P
 			elseif r.kind == "sell" then
 				step = L.sell
 			end
@@ -2072,12 +2177,16 @@ local function Lay(tip)
 	local unit = tip.StatusBar and Shown(tip.StatusBar)
 	local trough = look.trough
 	if mirror then
-		H = FIT.MirrorPads(v, look, line1, gameH)
-	elseif count == 0 then
-		H = L.foot_one * P
+		H = FIT.MirrorPads(v, look, line1, gameH, titleBody and nameTop or (ruleY + L.first * P))
 	elseif unit then
-		barTop = prev + L.bar.gap * P
-		H = barTop + (trough.h - 2) * P + L.bar.foot * P
+		barTop = (count > 0 and prev) and (prev + L.bar_gap * P) or (ruleY + L.bar_rule * P)
+		H = barTop + (trough.h - 2) * P + L.bar_foot * P
+	elseif count == 0 then
+		-- (the name alone: as far over its foot as under its top; an icon's square whole in it)
+		H = (subTop and (subTop + CAP_TEXT * size) or (nameTop + CAP_NAME * L.name)) + L.foot_one * P
+		if iconFile then
+			H = math.max(H, (2 * L.icon_y + L.icon) * P)
+		end
 	else
 		H = prev + L.foot * P
 	end
@@ -2098,71 +2207,32 @@ local function Lay(tip)
 	panel:SetPoint(CORNERS[point], tip, CORNERS[point], 0, 0)
 	panel:SetSize(W, H)
 	v.W, v.H, v.count, v.unknown, v.mirror, v.titleBody = W, H, count, unknown, mirror, titleBody
-	-- the frame, its shade, the fill
-	local ins = look.inset * P
-	LayBox(v.fill, panel, ins, ins, W - 2 * ins, H - 2 * ins, P)
-	local fr, sh = look.frame, look.shade
-	local cs, d, m, sd = fr.cs * P, fr.d * P, sh.m * P, sh.d * P
-	for _, c in ipairs(FRAME_CORNERS) do
-		v.frame[c[1]]:ClearAllPoints()
-		v.frame[c[1]]:SetPoint(c[2], panel, c[2])
-		v.shade[c[1]]:ClearAllPoints()
-		v.shade[c[1]]:SetPoint(c[2], panel, c[2])
-	end
-	LayStrip(v.frame.top, panel, cs, 0, W - 2 * cs, d)
-	LayStrip(v.frame.bottom, panel, cs, H - d, W - 2 * cs, d)
-	LayStrip(v.frame.left, panel, 0, cs, d, H - 2 * cs)
-	LayStrip(v.frame.right, panel, W - d, cs, d, H - 2 * cs)
-	LayStrip(v.shade.top, panel, m, 0, W - 2 * m, sd)
-	LayStrip(v.shade.bottom, panel, m, H - sd, W - 2 * m, sd)
-	LayStrip(v.shade.left, panel, 0, m, sd, H - 2 * m)
-	LayStrip(v.shade.right, panel, W - sd, m, sd, H - 2 * m)
+	v.iconFile, v.nameTop, v.ruleY = iconFile, nameTop, ruleY
+	-- the paper / stone and its worn edge
+	FIT.LayFrame(v.frame, panel, look, 0, 0, W, H, true)
 
-	-- the plate (B: centred, standing on the frame's top edge) / banner (C: across the frame), the name on it
-	local rowsP = plate.rows
-	local plateTop = L.plate_body * P - (plate.body[1] - rowsP[1]) * P
-	local plateH = (rowsP[2] - rowsP[1]) * P
-	local leftEnd, rightStart
-	if look.ink then
-		local px0 = (Wi - plateW) / 2
-		leftEnd = px0 + Lp * P
-		rightStart = px0 + plateW - Rp * P
-	else
-		leftEnd = (L.inset_l + Lp) * P
-		rightStart = Wi - (L.inset_r + Rp) * P
-	end
-	FIT.Plate(v, not titleBody)
+	-- the header: the icon in its frame, the name beside it, the level line under it, the rule with its diamond (beside
+	-- the icon; under the level line where there is one, across the text's room)
 	if not titleBody then
-		local F = plate.feather * P
-		LayStrip(v.plateMid, panel, leftEnd - F, plateTop, rightStart - leftEnd + 2 * F, plateH)
-		v.capL:ClearAllPoints()
-		v.capL:SetPoint("TOPRIGHT", panel, "TOPLEFT", leftEnd, -plateTop)
-		v.capR:ClearAllPoints()
-		v.capR:SetPoint("TOPLEFT", panel, "TOPLEFT", rightStart, -plateTop)
-		if plate.gem then
-			v.gem:ClearAllPoints()
-			v.gem:SetAllPoints(v.capL)
-			v.gemLift:SetAllPoints(v.capL)
-			-- (the name's colour; one that reads secret passed on as the game set it: FIT.Tint)
-			if nr or not FIT.Tint(v.gem, v.gemLift, line1) then
-				local r, g, b = nr or 1, ng or 1, nb or 1
-				v.gem:SetVertexColor(r, g, b)
-				v.gemLift:SetVertexColor(r, g, b)
-			end
+		FIT.Name(v, look, headX, nameTop, roomR)
+		if subText then
+			AtCaps(sub, panel, "TOPLEFT", headX, subTop, size, CAP_TEXT)
 		end
-		FIT.Name(v, look, plan, leftEnd, rightStart, nameW, emb, rText ~= nil, W)
 	end
+	FIT.HeadIcon(v, look, iconFile, iconCoords)
+	local ruleX = (iconFile and not subText) and headX or tl
+	FIT.Rule(v, look, ruleX, Wi - tr, (not titleBody and (count > 0 or unit)) and ruleY or nil)
 
-	-- the rule
-	if ruleY then
-		local rule = look.rule
-		local rh = (rule.h - 2) * P
-		LayStrip(v.rule, panel, tl, ruleY - rh / 2, Wi - tl - tr, rh)
+	-- the plain rule before the first Equip / Use line (a unit's: before the first of the game's lower lines)
+	if sepY then
+		local rh = (look.sep.h - 2) * P
+		LayStrip(v.sep, panel, tl, sepY - rh / 2, Wi - tl - tr, rh)
 	else
-		HideStrip(v.rule)
+		HideStrip(v.sep)
 	end
 
-	-- the body (a card's lines centred in the text's room: CARD.Place; following the game's lines: FIT.Follow)
+	-- the body, left-aligned (a unit's race and faction with the crest between: CARD.Place; following the game's
+	-- lines: FIT.Follow)
 	v.crest:Hide()
 	if mirror then
 		FIT.Follow(v, look, count)
@@ -2170,10 +2240,9 @@ local function Lay(tip)
 	for i = 1, mirror and 0 or count do
 		local r = rows[i]
 		r.left:Show()
-		if r.centred then
-			CARD.Place(v, r, Wi - tl - tr, tl, size, look)
+		if r.joined then
+			CARD.Place(v, r, tl, size, look)
 		else
-			CARD.Uncentre(r)
 			AtCaps(r.left, panel, "TOPLEFT", tl + r.indent, r.y, size, CAP_TEXT)
 			if r.right:IsShown() then
 				AtCaps(r.right, panel, "TOPRIGHT", -(tr + roomR), r.y, size, CAP_TEXT)
@@ -2188,28 +2257,33 @@ local function Lay(tip)
 			r.icon:Hide()
 		end
 		if r.money then
-			local x = tl + r.indent + (Width(r.left) or 0) + 18 * P
+			-- the coins at the right, copper outermost: each amount, then its coin
+			local x = Wi - tr
 			local g, s, c = Split(r.money)
-			local parts = 0
 			local cr, cg, cb = TextInk(look, 1, 1, 1)
-			for k = 1, 3 do
+			local cz = L.coin * P
+			local placed = 0
+			for k = 3, 1, -1 do
 				local amount = select(k, g, s, c)
-				if amount > 0 or (parts == 0 and r.money == 0 and k == 3) then
-					parts = parts + 1
-					local coin, a = Coin(v, (i - 1) * 3 + parts)
+				if amount > 0 or (r.money == 0 and k == 3) then
+					local slot = (i - 1) * 3 + k
+					local coin, a = Coin(v, slot)
+					if placed > 0 then
+						x = x - L.coin_next * P
+					end
+					placed = placed + 1
 					coin:SetTexture(COINS[k])
-					a:SetText(tostring(amount))
-					a:SetTextColor(cr, cg, cb)
-					AtCaps(a, panel, "TOPLEFT", x, r.y, size, CAP_TEXT)
-					a:Show()
-					x = x + (Width(a) or 0) + 4 * P
-					local cz = BOOK.shared.coin * P
 					coin:SetSize(cz, cz)
 					coin:ClearAllPoints()
-					coin:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -(r.y + CAP_TEXT * size / 2 - cz / 2))
+					coin:SetPoint("TOPLEFT", panel, "TOPLEFT", x - cz, -(r.y + CAP_TEXT * size / 2 - cz / 2))
 					coin:Show()
-					x = x + cz + 22 * P
-					v.coinUsed[(i - 1) * 3 + parts] = true
+					x = x - cz - L.coin_gap * P
+					a:SetText(tostring(amount))
+					a:SetTextColor(cr, cg, cb)
+					AtCaps(a, panel, "TOPRIGHT", x - W, r.y, size, CAP_TEXT)
+					a:Show()
+					x = x - (Width(a) or 0)
+					v.coinUsed[slot] = true
 				end
 			end
 		end
@@ -2229,14 +2303,13 @@ local function Lay(tip)
 
 	-- the health bar in its trough
 	if unit then
-		local ins2 = L.bar.inset * P
-		local bx0, bx1 = ins2, Wi - ins2
-		local caps, chan = trough.caps, trough.chan
+		local bx0, bx1 = L.bar_l * P, Wi - L.bar_r * P
+		local ins2, chan = trough.inset * P, trough.chan
 		LayStrip(v.trough, panel, bx0, barTop, bx1 - bx0, (trough.h - 2) * P)
 		local bar = v.bar
 		bar:ClearAllPoints()
-		bar:SetPoint("TOPLEFT", panel, "TOPLEFT", bx0 + caps[1] * P, -(barTop + chan[1] * P))
-		bar:SetSize(bx1 - bx0 - (caps[1] + caps[2]) * P, (chan[2] - chan[1]) * P)
+		bar:SetPoint("TOPLEFT", panel, "TOPLEFT", bx0 + ins2, -(barTop + chan[1] * P))
+		bar:SetSize(bx1 - bx0 - 2 * ins2, (chan[2] - chan[1]) * P)
 		bar:SetFrameLevel(panel:GetFrameLevel() + 1)
 		-- an enemy's in the concept's red, anyone else's in the game's bar colour; read while its unit is there, kept
 		-- while it is not (the mouse off a unit: the game fades its tooltip, "mouseover" gone, the lines still its)
@@ -2277,9 +2350,6 @@ local function Lay(tip)
 		local okV, value = pcall(tip.StatusBar.GetValue, tip.StatusBar)
 		if okV then
 			pcall(bar.SetValue, bar, value)
-			CARD.BarText(v)
-		else
-			v.barText:Hide()
 		end
 		barOf[tip.StatusBar] = v
 		bar:Show()
@@ -2288,7 +2358,7 @@ local function Lay(tip)
 		v.bar:Hide()
 	end
 
-	-- the comparison tab ("Equipped"), over the frame's top
+	-- the comparison tab ("Equipped"): a small piece of the panel's own paper / stone over its top, the label on it
 	local header = tip.CompareHeader
 	local label, labelSecret = nil, false
 	if header and Shown(header) and header.Label then
@@ -2297,33 +2367,20 @@ local function Lay(tip)
 	if label then
 		local lab = v.tabLabel
 		Put(lab, label, labelSecret, look)
-		local tw = (Width(lab) or 0) + 2 * TAB_PAD * P
-		local s = v.tabScale
-		local capw = plate.right.w * s
-		local ttop = -(TAB_BODY + TAB_LIFT)
-		local tTop = ttop - (plate.body[1] - rowsP[1]) * s
-		local tH = (rowsP[2] - rowsP[1]) * s
-		local le, rs = TAB_IN + capw, TAB_IN + tw - capw
-		local tF = plate.feather * s
-		LayStrip(v.tabMid, panel, le - tF, tTop, rs - le + 2 * tF, tH)
-		v.tabL:ClearAllPoints()
-		v.tabL:SetPoint("TOPRIGHT", panel, "TOPLEFT", le, -tTop)
-		v.tabR:ClearAllPoints()
-		v.tabR:SetPoint("TOPLEFT", panel, "TOPLEFT", rs, -tTop)
+		local lw = Width(lab) or 0
+		local tH = 2 * look.cs * P
+		local tW = math.max(lw + 2 * TAB_PAD, tH + 4)
+		local tTop = -(tH + TAB_LIFT)
+		FIT.LayFrame(v.tab, panel, look, TAB_IN, tTop, tW, tH, false)
 		if look.ink then
 			lab:SetTextColor(42 / 255, 29 / 255, 18 / 255)
 		else
 			lab:SetTextColor(1, 209 / 255, 0)
 		end
-		local lw = Width(lab) or 0
-		AtCaps(lab, panel, "TOPLEFT", TAB_IN + (tw - lw) / 2, ttop + TAB_BODY / 2 - CAP_TEXT * size / 2, size, CAP_TEXT)
-		v.tabL:Show()
-		v.tabR:Show()
+		AtCaps(lab, panel, "TOPLEFT", TAB_IN + (tW - lw) / 2, tTop + tH / 2 - CAP_TEXT * size / 2, size, CAP_TEXT)
 		lab:Show()
 	else
-		HideStrip(v.tabMid)
-		v.tabL:Hide()
-		v.tabR:Hide()
+		FIT.HideFrame(v.tab)
 		v.tabLabel:Hide()
 	end
 
@@ -2436,7 +2493,6 @@ local OnBarValue = Shared("OnValueChanged on the tooltips' health bars", functio
 	local v = barOf[bar]
 	if v and v.bar:IsShown() then
 		pcall(v.bar.SetValue, v.bar, value)
-		CARD.BarText(v)
 	end
 end)
 -- a tooltip's lines cleared (a new tooltip on it): the card's data let go
@@ -2603,6 +2659,8 @@ SlashCmdList.MELLOTTDUMP = function(msg)
 		local okG, getter = pcall(FIT.Getter, tip)
 		local okS, kept = pcall(FIT.NodeOf, tip, false)
 		getter = okG and getter or nil
+		MelloUI:Print("   header: %s, name at %s, rule at %s", v.iconFile and ("icon " .. tostring(v.iconFile)) or "no icon",
+			v.nameTop and string.format("%.1f", v.nameTop) or "-", v.ruleY and string.format("%.1f", v.ruleY) or "-")
 		MelloUI:Print("   filled by: %s%s", getter or "?", (okS and kept) and " (its name's widths kept)"
 			or ((getter and FIT.PINNED[getter]) and " (nothing kept of it yet)" or " (not a call whose name is kept)"))
 		for i = 1, v.count or 0 do
@@ -2610,7 +2668,7 @@ SlashCmdList.MELLOTTDUMP = function(msg)
 			local t = row.left:GetText()
 			MelloUI:Print("   %2d  y %.1f  %s%s%s%s%s  w %s  %s", i, row.y or 0, row.kind or "?",
 				row.wrap and (" wrap " .. tostring(row.lines) .. " at " .. tostring(row.wrapAt)) or "",
-				(row.breaks or 0) > 0 and (" breaks " .. row.breaks) or "", row.isCentred and " centred" or "",
+				(row.breaks or 0) > 0 and (" breaks " .. row.breaks) or "", row.joined and " joined" or "",
 				row.followed and " on its game line" or "", row.w and string.format("%.1f", row.w) or "-",
 				Secret(t) and "[secret]" or tostring(t):gsub("\n", "\\n"):sub(1, 60))
 		end

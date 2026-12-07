@@ -778,7 +778,11 @@ local MarkEnter = Perf.Shared("OnEnter on a Questie quest line's MelloUI mark", 
 	end
 	local c = MelloUI.Look.TipPalette().text   -- (a hint: small text is never mutedText)
 	local W = MelloUI.Widgets
-	GameTooltip:AddLine(W and W.Tr and W.Tr(QL.MARK_HINT) or QL.MARK_HINT, c[1], c[2], c[3], true)
+	if W and W.TipHint then
+		W.TipHint(GameTooltip, W.Tr(QL.MARK_HINT), c[1], c[2], c[3], true)   -- (a hint leans)
+	else
+		GameTooltip:AddLine(QL.MARK_HINT, c[1], c[2], c[3], true)
+	end
 	GameTooltip:Show()
 end, "script")
 

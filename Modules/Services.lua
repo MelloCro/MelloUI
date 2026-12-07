@@ -2847,11 +2847,12 @@ local function BarTooltip(self)
 		local sub = CleanSub(c.sub)
 		GameTooltip:AddLine(F("Nearest: %s%s, %s", c.name, sub ~= "" and (" (" .. sub .. ")") or "", Yards(c.distance)),
 			gold[1], gold[2], gold[3])
+		-- (2.1.117: what a click does leans -- W.TipHint)
 		if self.kind.trainer == "profession" then
-			GameTooltip:AddLine(Tr("Click to pick a profession and route to its nearest trainer. Right-click stops the route."),
+			MelloUI.Widgets.TipHint(GameTooltip, Tr("Click to pick a profession and route to its nearest trainer. Right-click stops the route."),
 				text[1], text[2], text[3], true)
 		else
-			GameTooltip:AddLine(Tr("Click to route there by road. Right-click stops the route."), text[1], text[2], text[3], true)
+			MelloUI.Widgets.TipHint(GameTooltip, Tr("Click to route there by road. Right-click stops the route."), text[1], text[2], text[3], true)
 		end
 	elseif Route() then
 		GameTooltip:AddLine(Tr("None known on this continent yet; it is remembered the first time you use one."),
@@ -2874,7 +2875,7 @@ local function GroupTooltip(self)
 		local on = Call.On()
 		GameTooltip:AddLine(Tr(on and "On: calls for your dungeons from other MelloUI players reach you, and your own listing calls them."
 			or "Off: no calls reach you, and your listing calls no one."), text[1], text[2], text[3], true)
-		GameTooltip:AddLine(Tr(on and "Click to switch Dungeon Call off." or "Click to switch Dungeon Call on."),
+		MelloUI.Widgets.TipHint(GameTooltip, Tr(on and "Click to switch Dungeon Call off." or "Click to switch Dungeon Call on."),
 			text[1], text[2], text[3], true)
 		GameTooltip:Show()
 		return
@@ -2883,7 +2884,7 @@ local function GroupTooltip(self)
 		for _, e in ipairs(group.kinds) do
 			GameTooltip:AddLine(Tr(e.label), text[1], text[2], text[3])
 		end
-		GameTooltip:AddLine(Tr("Click for your addons' minimap buttons. A click on one there is the addon's own."),
+		MelloUI.Widgets.TipHint(GameTooltip, Tr("Click for your addons' minimap buttons. A click on one there is the addon's own."),
 			text[1], text[2], text[3], true)
 		GameTooltip:Show()
 		return
@@ -2919,7 +2920,7 @@ local function GroupTooltip(self)
 	else
 		hint = "Click for the list with distances. Right-click stops the route."
 	end
-	GameTooltip:AddLine(Tr(hint), text[1], text[2], text[3], true)
+	MelloUI.Widgets.TipHint(GameTooltip, Tr(hint), text[1], text[2], text[3], true)
 	GameTooltip:Show()
 end
 
@@ -3834,8 +3835,8 @@ local function CreateButton()
 		local gold, text = P.selectedTrim, P.text
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText(Tr("Services"), gold[1], gold[2], gold[3])
-		GameTooltip:AddLine(Tr("Click: the list of the nearest services."), text[1], text[2], text[3], true)
-		GameTooltip:AddLine(Tr("Right-click: stop the route.  Drag: move the button."), text[1], text[2], text[3], true)
+		MelloUI.Widgets.TipHint(GameTooltip, Tr("Click: the list of the nearest services."), text[1], text[2], text[3], true)
+		MelloUI.Widgets.TipHint(GameTooltip, Tr("Right-click: stop the route.  Drag: move the button."), text[1], text[2], text[3], true)
 		GameTooltip:Show()
 	end)
 	Perf.SetScript(button, "OnLeave", function() GameTooltip:Hide() end)

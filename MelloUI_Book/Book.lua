@@ -298,6 +298,13 @@ function Book.TipLine(line, colour)
 	end
 end
 
+-- (2.1.117; the user, 2026-12-07: what a click does "in italic to separate it from the actual important information")
+-- a tooltip line that says what to press: as Book.TipLine, leaning (MelloUI.Widgets.TipHint)
+function Book.TipHint(line, colour)
+	Book.TipLine(line, colour)
+	MelloUI.Widgets.TipLeanLast(GameTooltip)
+end
+
 local function Tip_OnEnter(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(self.tipTitle or "")

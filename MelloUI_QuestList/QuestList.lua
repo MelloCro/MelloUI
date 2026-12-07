@@ -1979,6 +1979,11 @@ end
 function QL.TipLine(tip, text, name, wrap)
 	local c = QL.MEANING[name] or MelloUI.Look.Palette(nil, true)[name]
 	tip:AddLine(text, c[1], c[2], c[3], wrap)
+	-- (2.1.117) a click's line (the map's blue: every pinHint line says what a click or a key does) leans, as every
+	-- tooltip's hint does (W.TipLeanLast)
+	if name == "pinHint" then
+		MelloUI.Widgets.TipLeanLast(tip)
+	end
 end
 
 function QL.TipTitle(tip, text, name)

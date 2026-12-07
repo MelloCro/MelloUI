@@ -1239,6 +1239,11 @@ local function Tooltip(s)
 		else
 			Coloured(G("TALENT_BUTTON_TOOLTIP_REFUND_INSTRUCTIONS", "Right click to unlearn"), "DISABLED_FONT_COLOR")
 		end
+		-- (2.1.117: what a click does leans -- the line just added, MelloUI.Widgets.TipLeanLast)
+		local Lean = MelloUI.Widgets and MelloUI.Widgets.TipLeanLast
+		if Lean then
+			Lean(GameTooltip)
+		end
 	end
 	if s.state == "invalid" then
 		Blank()
