@@ -180,7 +180,7 @@ local CHANGELOG = {
 	{ version = "2.1.117", lines = {
 		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
 		"New: Faster Auto Loot takes everything the moment the loot opens.",
-		"New: Screen Effects sets weather, camera distance, view and terrain distance, grass and spell particles, several past the game's own menus.",
+		"New: Screen Effects (Quality of Life > Graphics > World) sets weather, camera distance, view and terrain distance, grass and spell particles, several past the game's own menus.",
 		"New: No Drunken Haze turns off the haze when you are drunk.",
 		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
 		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",

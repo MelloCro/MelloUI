@@ -2359,9 +2359,12 @@ Lang:Add("zhCN", {
 	["Declines duel challenges, with your guild and communities let through."] = "拒绝决斗邀请，放行你的公会和社区。", -- draft
 	["Auto loot without waiting for the loot window."] = "无需等待拾取窗口的自动拾取。", -- draft
 	["Automation"] = "自动化", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "游戏自身的图形设置，有些超出其菜单允许的范围。", -- draft
 	["Hides some of the game's yellow help popups."] = "隐藏游戏的部分黄色帮助提示。", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "游戏自身的图形设置，有些超出其菜单允许的范围。", -- draft
+	["World"] = "世界", -- draft
+	["Graphics"] = "图形", -- draft
 	["Quality of Life"] = "便捷功能", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "小助手分为五组：MelloUI 为你做的事、它显示在屏幕上的内容、你的提醒和小部件、鼠标提示，以及游戏图形。", -- draft
 	["Every frame: the debuff glow"] = "所有框体：减益效果光晕", -- draft
 	["All frames"] = "所有框体", -- draft
 	["Unit & Group Frames"] = "单位和小队框体", -- draft

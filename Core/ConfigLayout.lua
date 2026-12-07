@@ -429,7 +429,7 @@ L.pages = {
 	-- what a helper without a switch of its own says of itself
 	QualityOfLife = { title = "Quality of Life", icon = "module:Vendor", set = "page_automation", designer = true,
 		partsLabel = "Jump to:", blockBars = true,
-		flavour = "The small helpers, in four groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, and the tooltip.",
+		flavour = "The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics.",
 		elements = {
 			{ key = "automation", label = "Automation", parts = {
 				{ key = "vendor", label = "Vendor", tab = "Vendor" }, { key = "restock", label = "Restock", tab = "Restock" },
@@ -446,15 +446,19 @@ L.pages = {
 				{ key = "gains", label = "Gains", tab = "Gains" },
 				{ key = "errors", label = "Error Messages", tab = "Error Messages" },
 				{ key = "dungeoncall", label = "Dungeon Call", tab = "Dungeon Call" },   -- (2.1.116, MelloUI_DungeonCall)
-				-- (2.1.117; the user: weather, the drunken haze and the settings past the game's menus; its popups)
-				{ key = "screenfx", label = "Screen Effects", tab = "Screen Effects",
-					line = "The game's own graphics settings, some past what its menus allow." },
+				-- (2.1.117; the user: the game's yellow popups)
 				{ key = "popups", label = "Game Popups", tab = "Game Popups", line = "Hides some of the game's yellow help popups." } } },
 			{ key = "reminders", label = "Reminders and widgets", parts = {
 				{ key = "reminders", label = "Reminders", tab = "Reminders" },
 				{ key = "widgets", label = "Widgets", tab = "Widgets" },
 				{ key = "stats", label = "FPS / Latency", tab = "FPS / Latency" } } },
-			{ key = "tooltip", label = "Tooltip", parts = { { key = "tooltip", label = "Tooltip", tab = "Tooltip" } } } } },
+			{ key = "tooltip", label = "Tooltip", parts = { { key = "tooltip", label = "Tooltip", tab = "Tooltip" } } },
+			-- (2.1.117; the user, 2026-12-07: weather, the drunken haze and the settings past the game's menus "to their
+			-- own Graphics or similar tab ... they effect in-world rendering", not the On screen group of windows)
+			{ key = "graphics", label = "Graphics", parts = {
+				-- (the user: "Graphics is the tab, World is the header inside the tab")
+				{ key = "screenfx", label = "World", tab = "Screen Effects",
+					line = "The game's own graphics settings, some past what its menus allow." } } } } },
 	VoiceOver = { title = "Voice Over", icon = "module:VoiceOver", set = "page_voice", module = "VoiceOver",
 		tabs = { "Reading", "Voices", "Sound Packs", "Widget" } },
 	CustomSounds = { title = "Custom Sounds", icon = "module:CustomSounds", set = "page_sounds", module = "CustomSounds",
@@ -482,6 +486,8 @@ L.words = {
 	weather = { "QualityOfLife", "Screen Effects" },
 	drunk = { "QualityOfLife", "Screen Effects" },
 	screeneffects = { "QualityOfLife", "Screen Effects" },
+	graphics = { "QualityOfLife", "graphics:element" },
+	world = { "QualityOfLife", "Screen Effects" },
 	popups = { "QualityOfLife", "Game Popups" },
 	screentext = { "QualityOfLife", "screen:element" },
 	reminders = { "QualityOfLife", "Reminders" },

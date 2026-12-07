@@ -4,7 +4,7 @@
 
 - New: Block Duels (Quality of Life > Automation > Duels, off). Duel challenges are declined at once and chat says who sent them. Allow From Guild and Allow From Communities let those through.
 - New: Faster Auto Loot (Quality of Life > Automation > Loot, on). With auto loot, everything is taken the moment the loot opens.
-- New: Screen Effects (Quality of Life > On screen, all off). Set the weather density, how far the camera zooms out, the view and terrain distance, grass distance and density, and spell particles, several past what the game's own menus allow. Turning one off puts your own setting back.
+- New: Screen Effects (Quality of Life > Graphics > World, a new tab; all off). Set the weather density, how far the camera zooms out, the view and terrain distance, grass distance and density, and spell particles, several past what the game's own menus allow. Turning one off puts your own setting back.
 - New: No Drunken Haze (Screen Effects). Turns off the haze when you are drunk, and with it the game's screen glow.
 - New: Game Popups (Quality of Life > On screen). Hide the game's yellow popups about unspent talent points and about items in your bags you can open.
 - Chat: new slider Chat History (Minimal Chat View). Up to 1000 lines of each tab come back after a /reload or logging in again, instead of 150.

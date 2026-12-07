@@ -2359,9 +2359,12 @@ Lang:Add("koKR", {
 	["Declines duel challenges, with your guild and communities let through."] = "결투 신청을 거절하고, 길드와 커뮤니티는 통과시킵니다.", -- draft
 	["Auto loot without waiting for the loot window."] = "전리품 창을 기다리지 않는 자동 획득입니다.", -- draft
 	["Automation"] = "자동화", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "게임의 그래픽 설정으로, 일부는 메뉴가 허용하는 범위를 넘습니다.", -- draft
 	["Hides some of the game's yellow help popups."] = "게임의 노란 도움말 알림 일부를 숨깁니다.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "게임의 그래픽 설정으로, 일부는 메뉴가 허용하는 범위를 넘습니다.", -- draft
+	["World"] = "월드", -- draft
+	["Graphics"] = "그래픽", -- draft
 	["Quality of Life"] = "편의 기능", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "작은 도우미들을 다섯 그룹으로: MelloUI가 대신 해 주는 일, 화면에 표시하는 것, 알림과 위젯, 툴팁, 그리고 게임 그래픽.", -- draft
 	["Every frame: the debuff glow"] = "모든 창: 약화 효과 빛", -- draft
 	["All frames"] = "모든 창", -- draft
 	["Unit & Group Frames"] = "개체창", -- draft

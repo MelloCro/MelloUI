@@ -2359,9 +2359,12 @@ Lang:Add("ruRU", {
 	["Declines duel challenges, with your guild and communities let through."] = "Отклоняет вызовы на дуэль, пропуская вашу гильдию и сообщества.", -- draft
 	["Auto loot without waiting for the loot window."] = "Автосбор добычи без ожидания окна добычи.", -- draft
 	["Automation"] = "Автоматизация", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "Собственные настройки графики игры, некоторые — дальше, чем позволяют её меню.", -- draft
 	["Hides some of the game's yellow help popups."] = "Скрывает некоторые жёлтые подсказки игры.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "Собственные настройки графики игры, некоторые — дальше, чем позволяют её меню.", -- draft
+	["World"] = "Мир", -- draft
+	["Graphics"] = "Графика", -- draft
 	["Quality of Life"] = "Удобство", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "Небольшие помощники в пяти группах: что MelloUI делает за вас, что выводит на экран, ваши напоминания и виджеты, подсказка и графика игры.", -- draft
 	["Every frame: the debuff glow"] = "Все рамки: свечение при эффектах", -- draft
 	["All frames"] = "Все рамки", -- draft
 	["Unit & Group Frames"] = "Рамки юнитов", -- draft

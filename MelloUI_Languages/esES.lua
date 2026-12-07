@@ -2359,9 +2359,12 @@ Lang:Add("esES", {
 	["Declines duel challenges, with your guild and communities let through."] = "Rechaza desafíos a duelo, dejando pasar a tu hermandad y comunidades.", -- draft
 	["Auto loot without waiting for the loot window."] = "Despojo automático sin esperar a la ventana de botín.", -- draft
 	["Automation"] = "Automatización", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "Los ajustes gráficos propios del juego, algunos más allá de lo que permiten sus menús.", -- draft
 	["Hides some of the game's yellow help popups."] = "Oculta algunos de los avisos de ayuda amarillos del juego.", -- draft
+	["The game's own graphics settings, some past what its menus allow."] = "Los ajustes gráficos propios del juego, algunos más allá de lo que permiten sus menús.", -- draft
+	["World"] = "Mundo", -- draft
+	["Graphics"] = "Gráficos", -- draft
 	["Quality of Life"] = "Comodidad", -- draft
+	["The small helpers, in five groups: what MelloUI does for you, what it puts on screen, your reminders and widgets, the tooltip, and the game's graphics."] = "Las pequeñas ayudas, en cinco grupos: lo que MelloUI hace por ti, lo que pone en pantalla, tus recordatorios y widgets, el tooltip y los gráficos del juego.", -- draft
 	["Every frame: the debuff glow"] = "Todos los marcos: el brillo de perjuicios", -- draft
 	["All frames"] = "Todos los marcos", -- draft
 	["Unit & Group Frames"] = "Marcos de unidad", -- draft
