@@ -3224,6 +3224,7 @@ Lang:Add("koKR", {
 	["You gain %s experience."] = "경험치를 %s 획득했습니다.", -- draft
 	["Your skill in %s has increased to %s."] = "%s 숙련도가 %s(으)로 올랐습니다.", -- draft
 	["Your skill in %s has increased."] = "%s 숙련도가 올랐습니다.", -- draft
+	["Guild members come from the addon GuildMap or OneForAll."] = "길드원 표시는 GuildMap 또는 OneForAll 애드온에서 옵니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
 	["Inside %s"] = "%s 안", -- draft

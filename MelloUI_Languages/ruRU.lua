@@ -3224,6 +3224,7 @@ Lang:Add("ruRU", {
 	["You gain %s experience."] = "Вы получаете %s опыта.", -- draft
 	["Your skill in %s has increased to %s."] = "Ваш навык «%s» повысился до %s.", -- draft
 	["Your skill in %s has increased."] = "Ваш навык «%s» повысился.", -- draft
+	["Guild members come from the addon GuildMap or OneForAll."] = "Члены гильдии берутся из аддона GuildMap или OneForAll.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
 	["Inside %s"] = "В подземелье %s", -- draft

@@ -79,7 +79,7 @@ local T = {
 		-- (2.1.117; the user, 2026-12-07: "I have an addon "GuildMap" that I'd like to add compatibility for so that
 		-- guildie locations show on the MelloUI map") GuildMap's renamed copy: its guild members' pins, with its own
 		-- tooltip and right-click menu; read while its switch on the Addons page is on (key: Core/Integrations.lua)
-		{ pins = "HereBeDragons-Pins-2.0-gm", hbd = "HereBeDragons-2.0-gm", key = "GuildMap" },
+		{ pins = "HereBeDragons-Pins-2.0-gm", hbd = "HereBeDragons-2.0-gm", key = "GuildMap", guild = true },
 	},
 	SHOW_CONTINENT = 2,      -- HBD_PINS_WORLDMAP_SHOW_CONTINENT
 	SHOW_WORLD = 3,          -- HBD_PINS_WORLDMAP_SHOW_WORLD
@@ -102,6 +102,9 @@ LAYER.questObjectives = "objectives_questie"
 -- (2.1.53) the town marks (MapTownMarks: the plugin's places in MelloUI's icons): a layer of their own, each kind
 -- under its own switch of the layers' page -- never the other addons' pins' one
 LAYER.town = "addons_town"
+-- (2.1.117) the guild members of GuildMap and OneForAll: a layer of their own under the layers page's Guild members
+-- switch, at every zoom (GuildMap's own flag; OneForAll's dots on its continent's map as on its zone's)
+LAYER.guild = "addons_guild"
 AddonPins.LAYER = LAYER
 
 local S = {
@@ -561,7 +564,7 @@ local function Place(entry, icon, t, cover)
 	local kind = flag >= T.SHOW_WORLD and "world"
 		-- (a pin on a continent's own map: there; one set by world yards placed through its continent: a zone's)
 		or ((flag >= T.SHOW_CONTINENT or (t.uiMapID and c.byID[target].kind == "continent")) and "continent") or "zone"
-	local layer = LAYER[kind]
+	local layer = entry.guild and LAYER.guild or LAYER[kind]   -- (2.1.117: GuildMap's, the guild members' layer)
 	-- (2.1.51) Questie's givers, the givers: on the Quest givers switch's layer, from a zone's zoom on as MelloUI's own
 	-- (Questie lays them with the world's flag, SHOW_WORLD: on every zoom else)
 	if look and (look.cover == "giver" or look.cover == "ender") then
@@ -662,7 +665,7 @@ local function FindLibs()
 		if type(lib) == "table" and type(hbd) == "table" and not S.byLib[lib]
 			and type(lib.worldmapPins) == "table" and type(hbd.GetZoneCoordinatesFromWorldInstance) == "function" then
 			local entry = { pins = lib, hbd = hbd, maps = {}, conts = {}, full = true, hooked = {},
-				questie = names.questie == true }
+				questie = names.questie == true, guild = names.guild == true }
 			entry.onOne = function(_, _, icon)
 				Changed(entry, icon)
 			end
@@ -1616,7 +1619,7 @@ end
 -- The API: other addons' own pins (MelloUI.Map)
 --------------------------------------------------------------------------------
 
-local SHOW = { zone = "zone", continent = "continent", world = "world" }
+local SHOW = { zone = "zone", continent = "continent", world = "world", guild = "guild" }   -- (guild: 2.1.117, ours)
 
 local function ApiTip(pin)
 	local d = pin.spec.data
@@ -1732,6 +1735,21 @@ end
 -- marks. Its switch on the Addons page off: none.
 --------------------------------------------------------------------------------
 
+-- (2.1.117) GuildMap or OneForAll loaded: the layers page's Guild members row has something to switch
+function AddonPins.GuildThere()
+	local fn = C_AddOns and C_AddOns.IsAddOnLoaded
+	if not fn then
+		return false
+	end
+	for _, folder in ipairs({ "GuildMap", "OneForAll" }) do
+		local ok, on = pcall(fn, folder)
+		if ok and on == true then
+			return true
+		end
+	end
+	return false
+end
+
 local OFA = {
 	OWNER = "MelloUI:OneForAll", EVERY = 1, FORGET = 180, FORGET_OPENMAP = 150, SIZE = 14,
 	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",   -- (its own pictures)
@@ -1794,7 +1812,7 @@ local function OfaPin(name, m)
 	local atlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(OFA.ATLAS) and OFA.ATLAS or nil
 	return API:AddPin(OFA.OWNER, name, m.map, m.x, m.y, {
 		atlas = atlas, icon = not atlas and OFA.ICON or nil, size = OFA.SIZE,
-		rgb = c and { c.r, c.g, c.b } or nil, show = "continent", tip = OFA.Tip,
+		rgb = c and { c.r, c.g, c.b } or nil, show = "guild", tip = OFA.Tip,
 	})
 end
 
@@ -1850,6 +1868,7 @@ function AddonPins.Init(canvas, pins)
 	local objectives = pins:Layer(LAYER.questObjectives, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.52: too)
 	S.ours[zone.frame], S.ours[cont.frame], S.ours[world.frame], S.ours[givers.frame] = true, true, true, true
 	S.ours[objectives.frame] = true
+	S.ours[pins:Layer(LAYER.guild, T.ORDER.world).frame] = true   -- (2.1.117: the guild members, at every zoom)
 	-- (2.1.53: the town marks, as the zone's; 2.1.98, pick 4 of worldmap_sketch/density: close in only, giving way to
 	-- a more important mark and to a zone's name, a town's gathered into one hub until zoomed right in)
 	local Town = ns.TownMarks
@@ -1879,6 +1898,11 @@ function AddonPins.Wanted()
 		return false
 	end
 	if S.pins.layers[LAYER.zone].on then
+		return true
+	end
+	-- (2.1.117) the guild members: their own layer, whatever the other addons' pins' switch says
+	local guild = S.pins.layers[LAYER.guild]
+	if guild and guild.on and AddonPins.GuildThere() then
 		return true
 	end
 	-- (2.1.53) the town marks: their own layer, whatever the other addons' pins' switch says

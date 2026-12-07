@@ -140,6 +140,9 @@ local SWITCHES = {
 	-- (2.1.107; the user: "the map needs to have certain area names that are required for exploration achievement,
 	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
 	{ key = "areas", label = "Area names", layers = { "areas" }, group = 4, icon = "obj_explore" },
+	-- (2.1.117; the user, 2026-12-07: "a single toggle for both addons", on the layers page) GuildMap's and OneForAll's
+	-- guild members (MapAddonPins' LAYER.guild): their own switch, apart from the other addons' pins
+	{ key = "guild", label = "Guild members", layers = { "addons_guild" }, group = 4, icon = "svc_guild", guild = true },
 	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
 	  icon = "svc_addons" },
 	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
@@ -714,7 +717,7 @@ local function SetLayer(key, on)
 		Objectives.Lay()
 	end
 	local town = Town.Starts(key) ~= nil
-	if (key == "addons" or key == "quests" or key == "objectives") and shown then
+	if (key == "addons" or key == "guild" or key == "quests" or key == "objectives") and shown then
 		-- (2.1.51) borrowing while any is wanted: other addons' icons, or Questie's givers, the givers then, (2.1.52) or
 		-- its objectives in its own look (MapAddonPins' Wanted); each on its own layer, which its switch shows or hides
 		if AddonPins.Wanted() then

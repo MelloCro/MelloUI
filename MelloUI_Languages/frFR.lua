@@ -4256,6 +4256,7 @@ Lang:Add("frFR", {
 	["Quests on the map come from Questie."] = "Les quêtes affichées sur la carte proviennent de Questie.",
 	["These places come from the addon HandyNotes: NPCs (Forever)."] = "Ces lieux proviennent de l’extension HandyNotes: NPCs (Forever).",
 	["HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off."] = "HandyNotes: NPCs (Forever) affiche ses propres icônes. Le style de MelloUI est désactivé.",
+	["Guild members come from the addon GuildMap or OneForAll."] = "Les membres de la guilde viennent de l'addon GuildMap ou OneForAll.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quête : %s",
 	["Search the map"] = "Rechercher sur la carte",

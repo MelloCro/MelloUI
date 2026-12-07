@@ -3224,6 +3224,7 @@ Lang:Add("zhCN", {
 	["You gain %s experience."] = "你获得了%s点经验。", -- draft
 	["Your skill in %s has increased to %s."] = "你的%s技能提高到了%s。", -- draft
 	["Your skill in %s has increased."] = "你的%s技能提高了。", -- draft
+	["Guild members come from the addon GuildMap or OneForAll."] = "公会成员来自插件 GuildMap 或 OneForAll。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
 	["Inside %s"] = "位于 %s", -- draft

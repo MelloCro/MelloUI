@@ -3700,6 +3700,7 @@ Lang:Add("deDE", {
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Alle Quests dieser Zone in der Questverfolgung: Klicken, um sie alle dort zu zeigen oder alle herauszunehmen", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Alle deine Quests in der Questverfolgung: Klicken, um sie alle dort zu zeigen oder alle herauszunehmen", -- draft
 	["Quests on the map come from Questie."] = "Die Quests auf der Karte kommen von Questie.", -- draft
+	["Guild members come from the addon GuildMap or OneForAll."] = "Gildenmitglieder kommen aus dem Addon GuildMap oder OneForAll.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quest: %s",
 	["Search the map"] = "Karte durchsuchen",

@@ -3224,6 +3224,7 @@ Lang:Add("esES", {
 	["You gain %s experience."] = "Ganas %s de experiencia.", -- draft
 	["Your skill in %s has increased to %s."] = "Tu habilidad en %s ha aumentado a %s.", -- draft
 	["Your skill in %s has increased."] = "Tu habilidad en %s ha aumentado.", -- draft
+	["Guild members come from the addon GuildMap or OneForAll."] = "Los miembros de la hermandad vienen del addon GuildMap u OneForAll.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Mantén Mayús para ver detalles.", -- draft
 	["Inside %s"] = "Dentro de %s", -- draft
