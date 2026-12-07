@@ -5500,10 +5500,10 @@ function Bulk.Kinds()
 			name = W.Tr(Bulk.TEXT.otherTrade)
 		end
 		rows[#rows + 1] = { key = "trade:7:" .. sub,
-			name = (type(name) == "string" and name ~= "") and name or W.Tr(Bulk.TRADE_NAME[sub]) }
+			name = (type(name) == "string" and name ~= "") and W.Tr(name) or W.Tr(Bulk.TRADE_NAME[sub]) }
 	end
 	local gems = C and C.GetItemClassInfo and C.GetItemClassInfo(3)
-	rows[#rows + 1] = { key = "trade:3", name = (type(gems) == "string" and gems ~= "") and gems or W.Tr("Gem") }
+	rows[#rows + 1] = { key = "trade:3", name = (type(gems) == "string" and gems ~= "") and W.Tr(gems) or W.Tr("Gem") }
 	rows[#rows + 1] = { key = "recipe", name = W.Tr(KindName("recipe")) }
 	rows[#rows + 1] = { line = true }
 	for _, k in ipairs(KINDS) do
