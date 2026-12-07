@@ -1866,7 +1866,7 @@ M.XP = XP   -- (the tests)
 --------------------------------------------------------------------------------
 
 local QuestXP = { COLOUR = { 1, 0.82, 0, 0.55 }, KEY = "Tweaks: Quest XP", tex = setmetatable({}, { __mode = "k" }),
-	hooked = setmetatable({}, { __mode = "k" }), tipHooked = setmetatable({}, { __mode = "k" }), queued = false,
+	over = setmetatable({}, { __mode = "k" }), hooked = setmetatable({}, { __mode = "k" }), tipHooked = setmetatable({}, { __mode = "k" }), queued = false,
 	TIP_MAX = 10,   -- (the quests the tooltip names; the rest "and N more")
 	-- (the user, 2026-12-05, a screenshot: "Finished quests: 1 / Turn them in for +90 XP (1%) / The Magical City of
 	-- Dalaran   90" -- lines on the bar's tooltip)
@@ -1923,14 +1923,58 @@ function QuestXP.Bars()
 	return out
 end
 
--- the stretch on one bar: `share` of its width (0: hidden)
-function QuestXP.LayOn(sb, share)
+-- the game's rested fill on a bar (its texture), or nil
+function QuestXP.Rested(sb)
+	local bar = sb:GetParent()
+	local t = rawget(sb, "ExhaustionLevelFillBar") or (type(bar) == "table" and rawget(bar, "ExhaustionLevelFillBar"))
+	return type(t) == "table" and t.GetVertexColor and t or nil
+end
+
+-- (the user, 2026-12-06: "the rested xp bar is showing BEHIND the yellow quest bar right now, lets put it in front";
+-- drawing the yellow under the game's rested fill hid it whole -- under the bar's track too)
+-- The yellow stays over the bar; where it and the rested stretch overlap (both start at the fill: the first
+-- min(quest XP, rested XP) past it), a second texture of ours over the yellow wears the rested fill's own look -- its
+-- texture or atlas, colour, alpha and blend, read each lay -- so the rested shows in front of the yellow. The game's
+-- fill is never written.
+QuestXP.RESTED_FALLBACK = { 0.0, 0.39, 0.88, 0.6 }   -- (Bar Textures' rested blue: the fill unreadable)
+
+local function Dress(o, rested)
+	local ok = rested and pcall(function()
+		local atlas = rested.GetAtlas and rested:GetAtlas()
+		if type(atlas) == "string" and atlas ~= "" then
+			o:SetAtlas(atlas)
+		else
+			local file = rested:GetTexture()
+			if file == nil then
+				error("none")
+			end
+			o:SetTexture(file)
+			o:SetTexCoord(rested:GetTexCoord())
+		end
+		o:SetVertexColor(rested:GetVertexColor())
+		o:SetAlpha(rested:GetAlpha())
+		o:SetBlendMode(rested:GetBlendMode())
+	end)
+	if not ok then
+		local c = QuestXP.RESTED_FALLBACK
+		o:SetColorTexture(c[1], c[2], c[3], c[4])
+		o:SetAlpha(1)
+		o:SetBlendMode("BLEND")
+	end
+end
+
+-- the stretch on one bar: `share` of its width (0: hidden), the rested look over its first `over` of the width
+function QuestXP.LayOn(sb, share, over)
 	local t = QuestXP.tex[sb]
+	local o = QuestXP.over[sb]
 	local fill = sb:GetStatusBarTexture()
 	local w = Num(sb:GetWidth())
 	if not (share > 0 and fill and w and w > 0) then
 		if t then
 			t:Hide()
+		end
+		if o then
+			o:Hide()
 		end
 		return
 	end
@@ -1944,16 +1988,39 @@ function QuestXP.LayOn(sb, share)
 	t:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 0, 0)
 	t:SetWidth(math.max(1, w * share))
 	t:Show()
+	local rested = QuestXP.Rested(sb)
+	if over > 0 and rested and rested:IsShown() then
+		if not o then
+			o = sb:CreateTexture(nil, "ARTWORK", nil, 4)
+			QuestXP.over[sb] = o
+		end
+		Dress(o, rested)
+		o:ClearAllPoints()
+		o:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
+		o:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT", 0, 0)
+		o:SetWidth(math.max(1, w * over))
+		o:Show()
+	elseif o then
+		o:Hide()
+	end
 end
 
 function QuestXP.Lay()
 	QuestXP.queued = false
 	local on = QuestXP.On()
-	local share = 0
+	local share, over = 0, 0
 	if on then
 		local cur, max = XP.Read()
 		if cur and max and cur < max then
-			share = math.min(QuestXP.Sum(), max - cur) / max
+			local quest = math.min(QuestXP.Sum(), max - cur)
+			share = quest / max
+			local get = rawget(_G, "GetXPExhaustion")
+			local ok, rested = false, nil
+			if type(get) == "function" then
+				ok, rested = pcall(get)
+			end
+			rested = ok and Num(rested) or 0
+			over = math.min(quest, rested) / max
 		end
 	end
 	local now = {}
@@ -1964,12 +2031,15 @@ function QuestXP.Lay()
 			Perf.HookScript(sb, "OnSizeChanged", QuestXP.Soon)
 			QuestXP.HookTip(sb)
 		end
-		QuestXP.LayOn(sb, share)
+		QuestXP.LayOn(sb, share, over)
 	end
 	-- (a bar laid on before, no longer one of the rows': ours given back to the game's, or the other way)
 	for sb, t in pairs(QuestXP.tex) do
 		if not now[sb] then
 			t:Hide()
+			if QuestXP.over[sb] then
+				QuestXP.over[sb]:Hide()
+			end
 		end
 	end
 end
