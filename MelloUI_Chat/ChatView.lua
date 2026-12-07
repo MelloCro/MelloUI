@@ -74,9 +74,11 @@ local RAIL_ICONS_W = 44
 -- height of a tab's art that shows (its foot's 21 of the 32)
 View.TOP = { inset = 12, gap = 1, least = 56, pad = 12, countX = -6, countY = -13, art = 21 }
 View.FOOT = 4          -- the newest line over the area's foot (the lay's and the glide's)
-local CAP, LAY = 300, 40          -- lines kept per tab; rows laid at most (the holder clips what does not fit)
+local CAP, LAY = 1000, 40         -- lines kept per tab (2.1.117: 300 until then; Chat History saves up to all of
+                                  -- them); rows laid at most (the holder clips what does not fit)
 local SEED = 60                   -- the game's own lines a tab starts with when the view comes on
-local SAVE_LINES = 150            -- lines kept over a logout per tab (MelloUIChatHistory)
+local SAVE_LINES = 150            -- lines kept over a logout per tab (MelloUIChatHistory) with no Chat History set
+local SAVE_MIN, SAVE_MAX = 50, 1000   -- (2.1.117: Chat History's range; the user: "up to maybe 1000")
 local BOX_LIFT = 28               -- the line you type in, when its height cannot be read
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"   -- (the widgets' round mask)
 
@@ -599,6 +601,13 @@ local function Kept(rec)
 		cb = rec.cb, ct = rec.ct, cn = rec.cn, ci = rec.ci }
 end
 
+-- (2.1.117; the user, 2026-12-06: "lets add an option for restoring mroe messages - up to maybe 1000") the lines
+-- each tab keeps over a logout: Chat's historyLines, else SAVE_LINES
+local function SaveLines()
+	local n = M.db and Num(M.db.historyLines) or SAVE_LINES
+	return math.max(SAVE_MIN, math.min(SAVE_MAX, math.floor(n)))
+end
+
 -- every tab's newest lines (and the whisper window's conversations) into the history: at logout
 function View.SaveHistory()
 	if not View.frame then
@@ -611,7 +620,7 @@ function View.SaveHistory()
 		local buf = View.bufs[bufKey]
 		if buf and t.key and bufKey ~= log then
 			local list = {}
-			for j = math.min(buf.count, SAVE_LINES) - 1, 0, -1 do
+			for j = math.min(buf.count, SaveLines()) - 1, 0, -1 do
 				local kept = Kept(Nth(buf, j))
 				if kept then
 					list[#list + 1] = kept

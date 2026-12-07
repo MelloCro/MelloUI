@@ -178,6 +178,12 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.117", lines = {
+		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
+		"New: Faster Auto Loot takes everything the moment the loot opens.",
+		"New: Screen Effects sets weather, camera distance, view and terrain distance, grass and spell particles, several past the game's own menus.",
+		"New: No Drunken Haze turns off the haze when you are drunk.",
+		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
+		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",
 		"Quest XP: the rested part of the experience bar shows on top of the yellow, so you can see both where they overlap.",
 	} },
 	{ version = "2.1.116", lines = {
@@ -223,7 +229,8 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.117"] = { "Tweaks.questXP" },
+	["2.1.117"] = { "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects", "Tweaks.noDrunkHaze", "Tweaks.hideTalentAlert",
+		"Chat.historyLines", "Tweaks.questXP" },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
