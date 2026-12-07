@@ -48,6 +48,9 @@ local slotStoneOf = MelloUI.Kept.slotStoneOf
 -- since 0.18.5: each element's backdrop has its own switch (the core's
 -- ELEMENTS, Modules/ActionBars.lua).
 local BACKDROP_VALUES = {
+	-- (2.1.117; the user's pick "HUD A" of docs/plans/hud-trade-oldschool.md) the Character Book's iron rail and
+	-- brass caps, on its own stone (KitBackdrop.lua's DrawBook)
+	{ value = "book", label = "Book" },
 	{ value = "red", label = "Red gems" },
 	{ value = "iron", label = "Iron gems" },
 }
@@ -75,7 +78,7 @@ local GROUPS = {
 local defaults = {}
 local options = {}
 for _, g in ipairs(GROUPS) do
-	defaults[g.keys.backdrop] = "red"
+	defaults[g.keys.backdrop] = "book"
 	defaults[g.keys.background], defaults[g.keys.buttonBackground] = "stone", "stone"
 	if g.id ~= "bars" then
 		options[#options + 1] = { type = "subheader", name = g.title }
@@ -83,7 +86,7 @@ for _, g in ipairs(GROUPS) do
 	local what = g.id == "bars" and "the action bars'" or (g.id == "micro" and "the micro menu's" or "the bag bar's")
 	-- (the buttons' rim: UI Modifications' Button Border, every window's)
 	options[#options + 1] = { type = "dropdown", key = g.keys.backdrop, name = "Backdrop", values = BACKDROP_VALUES,
-		desc = "The border of " .. what .. " backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars." }
+		desc = "The border of " .. what .. " backdrop: the Book's iron rail with brass caps (on the Book's stone when the background is Stone), red or iron gems, or a border style. Turn the backdrop on in Bars." }
 	options[#options + 1] = { type = "dropdown", key = g.keys.background, name = "Backdrop Background", values = BACKGROUND_VALUES,
 		desc = "What shows behind the buttons inside the backdrop." }
 	options[#options + 1] = { type = "dropdown", key = g.keys.buttonBackground, name = "Button Background", values = BACKGROUND_VALUES,
@@ -550,6 +553,7 @@ local FRAME_PIECE = FRAME_PIECES.red
 -- (label, and the piece a preview is drawn with)
 M.choices = {
 	barBackdrop = {
+		{ value = "book", label = "Book", file = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Hud\\bar_preview" },
 		{ value = "red", label = "Red gems", piece = FRAME_PIECES.red },
 		{ value = "iron", label = "Iron gems", piece = FRAME_PIECES.iron },
 	},
@@ -578,7 +582,7 @@ local function LookOf(id)
 	-- all the same, DrawLibrary)
 	local value = Setting(g, "backdrop")
 	look.piece = FRAME_PIECES[value] or FRAME_PIECE
-	look.styleId = not FRAME_PIECES[value] and value or nil
+	look.styleId = not FRAME_PIECES[value] and value or nil   -- (2.1.117: "book" too, KitBackdrop.lua's DrawBook)
 	look.background = Setting(g, "background") or "stone"
 	return look
 end

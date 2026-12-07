@@ -18,6 +18,7 @@
 --       them (top, then left) carries it, the gap between them filled as the window (the Personal Display's joint)
 --   MelloUI.Rims:Lay()    laid again on the next frame (a window moved, slid out, its look switched)
 --   MelloUI.Rims:OwnEdge(frame)   (lk-12) no rim round `frame` under the Default skin: it wears its own edge there
+--   MelloUI.Rims:Yield(frame, fn) (2.1.117) no rim round `frame` while fn(frame) is true: a skin's own frame round it
 --   MelloUI.Rims.T        the rail and the room it takes
 -- Laid again on a rimmed window's show, hide and size change, Edit Layout's open and close, the bus's 'mover' and its
 -- look areas' switches; nothing at login but the windows' own; nothing each frame.
@@ -58,7 +59,14 @@ local function Shown(e)
 	end
 	if e.shown then
 		local ok, on = pcall(e.shown, f)
-		return ok and on ~= false
+		if not (ok and on ~= false) then
+			return false
+		end
+	end
+	-- (2.1.117) a skin's own frame round it (Rims:Yield)
+	if e.yield then
+		local ok, yields = pcall(e.yield, f)
+		return not (ok and yields)
 	end
 	return true
 end
@@ -293,6 +301,18 @@ function Rims:Add(frame, opts)
 	Perf.SetScript(watch, "OnSizeChanged", OnWindow)
 	e.watch = watch
 	Rims:Lay()
+	return e
+end
+
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md) a skin's own frame round a rimmed window --
+-- Oldschool's Book frame round the Quest Tracker (Kit:BookTracker): no rim while fn(frame) answers true. The skin
+-- asks Rims:Lay when its frame comes or goes
+function Rims:Yield(frame, fn)
+	local e = Rims.byFrame[frame]
+	if e then
+		e.yield = fn
+		Rims:Lay()
+	end
 	return e
 end
 

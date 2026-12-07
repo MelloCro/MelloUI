@@ -20,6 +20,9 @@ Media\IconSizes.lua
 # (2.1.116) the controls in the Book's look: their art's numbers (Tools/make_book_controls.py), handed to MelloUI's
 # widget set (MelloUI.Widgets.BookControls), which draws them on MelloUI's own controls while this look dresses
 Media\ControlsBook.lua
+# (2.1.117) the chat's and the quest tracker's frames, the action bars' backdrop and the trade window in the Book's
+# look: their art's numbers (Tools/make_book_hud.py; ns.HudBookData, read by Modules/KitBookHud.lua)
+Media\HudBook.lua
 
 # the painted engine, the painted parts of UI Modifications, Dark Mode and the quest ink, then the painted skins
 # of the game's windows and HUD (MelloUI.toc's order before stage I's step 2b)
@@ -29,6 +32,8 @@ Modules\KitWindowPainted.lua
 Modules\KitShadePainted.lua
 Modules\KitMarks.lua
 Modules\KitBordersPainted.lua
+# (2.1.117) the Book's HUD art as one system: the chat's and the tracker's frame, the bars' backdrop, the trade window
+Modules\KitBookHud.lua
 Modules\KitBackdrop.lua
 # (2.1.58) the three frame sets: their numbers (Tools/make_oldschool_sets.py), then what lays them
 Media\FrameSets.lua

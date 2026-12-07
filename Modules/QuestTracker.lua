@@ -984,9 +984,9 @@ function Art.GameLook(k, isDefault)
 		holder.panelFill:SetShown(not game)
 	end
 	for _, edge in ipairs(holder.panelEdges or {}) do
-		edge:SetShown(not game)
+		edge:SetShown(not game and not k.booked)
 	end
-	k.hair:SetShown(not game)
+	k.hair:SetShown(not game and not k.booked)
 	if game and not k.headArt and header and Skin and Skin.ART then
 		local art = header:CreateTexture(nil, "BACKGROUND")
 		art:SetAtlas(Skin.ART.trackerHead, true)
@@ -1010,6 +1010,12 @@ function Art.GameLook(k, isDefault)
 	end
 	for _, row in ipairs(Art.sectionRows) do
 		Art.SectionLook(row)
+	end
+	-- (2.1.117) Oldschool's Book frame follows the switch: laid in the painted look, put away in the game's (Art.Book),
+	-- the title's ink with it, as ApplyLook lays them
+	local booked = Art.Book(k)
+	if header and header.text then
+		Art.Heading(header.text, Art.Paper() and not booked)
 	end
 	Art.Opacity(k)
 end
@@ -1709,6 +1715,41 @@ end
 -- (0.24.0) a heading of the chat's look -- the title, a section's name -- on the paper in the title ink (QuestInk;
 -- its colour watched, so the paint registry's gold of a palette switch is inked over at once), else the palette's
 -- gold through the paint registry, as before
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md: "no chrimson Cloth on chat and Quest
+-- Tracker") the panel in Oldschool's Book frame while the painted look dresses the Quest Tracker and its art is there
+-- (Kit:BookTracker, MelloUI_Oldschool's KitBookHud.lua): the title row in the frame's stone band on its heading plate,
+-- the title out of the ink (it lies on the stone); the panel's edge and the title's hairline stand down. Laid with the
+-- look -> true while the panel wears it
+function Art.Book(k)
+	local Kit = MelloUI.Kit
+	-- (not in the game's look, k.game: the Default skin's switch lays this again through Art.GameLook; Kit.BookTracker
+	-- is there while MelloUI_Oldschool is loaded, its files read before the modules start at the login)
+	local on = (k and header and not k.game and Kit and Kit.BookTracker) and true or false
+	if on and not k.book then
+		k.book = Kit:BookTracker(k.holder)
+	end
+	local laid = false
+	if k and k.book then
+		if on then
+			laid = k.book:Lay(HEADER_H, Plain(header.text:GetStringHeight()), header.text, header.text)
+		else
+			k.book:Hide()
+		end
+	end
+	if k then
+		k.booked = laid
+		for _, edge in ipairs(k.holder.panelEdges or {}) do
+			edge:SetShown(not k.game and not laid)
+		end
+		k.hair:SetShown(not k.game and not laid)
+	end
+	local QI = MelloUI.QuestInk
+	if QI and QI.noInk and header then
+		QI.noInk[header.text] = laid or nil
+	end
+	return laid
+end
+
 function Art.Heading(fs, paper)
 	local QI = MelloUI.QuestInk
 	if paper and QI then
@@ -1746,7 +1787,9 @@ local function ApplyLook()
 		header.text:ClearAllPoints()
 		header.text:SetPoint("LEFT", header, "LEFT", INSET, 0)
 		header.text:SetText(rawget(_G, "OBJECTIVES_TRACKER_LABEL") or "Objectives")
-		Art.Heading(header.text, Art.Paper())
+		-- (2.1.117) in the Book's frame the title lies on its plate: the palette's gold, not the ink
+		local booked = kitOn and Art.Book(kitOn)
+		Art.Heading(header.text, Art.Paper() and not booked)
 	end
 	-- the fold at the right, Nearest First's arrow beside it
 	if header and header.toggle then

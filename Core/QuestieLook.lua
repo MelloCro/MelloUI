@@ -960,6 +960,51 @@ local function DressHeader(base, panel)
 	end
 end
 
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md: "no chrimson Cloth on chat and Quest
+-- Tracker") Questie's tracker in Oldschool's Book frame, as MelloUI's own (Modules/QuestTracker.lua's Art.Book): the
+-- title row in the frame's stone band on its heading plate (the row's foot: Questie's header's, under the panel's top),
+-- our heading out of the ink (it lies on the stone); the panel's edge and the title's hairline stand down. The title at
+-- the foot (Questie's header under its lines) keeps the panel's own look. Laid at every dressing (after DressHeader)
+function QL.Book(base, panel)
+	local Kit = MelloUI.Kit
+	local header = rawget(_G, "Questie_HeaderFrame")
+	local tracked = header and rawget(header, "trackedQuests")
+	local label = tracked and rawget(tracked, "label")
+	local fs = label and heads[label]
+	local head
+	if fs and fs:IsShown() and not panel.game and Kit and Kit.BookTracker then
+		local top, bottom = Number(base:GetTop()), Number(base:GetBottom())
+		local pTop, hTop, hBottom = Number(panel:GetTop()), Number(header:GetTop()), Number(header:GetBottom())
+		if top and bottom and pTop and hTop and hBottom and (hTop + hBottom) / 2 >= (top + bottom) / 2 then
+			head = pTop - hBottom
+		end
+	end
+	local laid = false
+	if head then
+		-- (the plate round Questie's icon and the title: the user in the game, 2026-12-07)
+		local icon = rawget(header, "questieIcon")
+		panel.book = panel.book or Kit:BookTracker(panel)
+		laid = panel.book:Lay(head, Number(fs:GetStringHeight()), (icon and icon:IsShown()) and icon or fs, fs)
+	elseif panel.book then
+		panel.book:Hide()
+	end
+	panel.booked = laid
+	for _, edge in ipairs(panel.panelEdges or {}) do
+		edge:SetShown(not panel.game and not laid)
+	end
+	if laid then
+		panel.hair:Hide()
+	end
+	local QI = rawget(MelloUI, "QuestInk")
+	if fs and type(QI) == "table" and QI.noInk then
+		QI.noInk[fs] = laid or nil
+		if laid and QI.Plain then
+			QI.Plain(fs)
+			MelloUI.Look.Paint(fs, "selectedTrim", "text")
+		end
+	end
+end
+
 local function DressLine(line)
 	local label = rawget(line, "label")
 	if not label then
@@ -1239,6 +1284,7 @@ function QL.Dress()
 	end
 	DressHeader(base, panel)
 	QL.Bar(true)
+	QL.Book(base, panel)   -- (2.1.117: Oldschool's Book frame)
 	Lines(DressLine)
 	for i = 1, 25 do
 		local btn = rawget(_G, "Questie_ItemButton" .. i)

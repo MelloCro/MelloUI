@@ -523,9 +523,114 @@ function SetFrame.Own(name)
 	return frame
 end
 
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md, 2026-12-07: "I like the A Version of Chat,
+-- HUD, and Objective Tracker, however ... no chrimson Cloth on chat and Quest Tracker"; of its sketch: "dont place the
+-- channel names on top, we have them on the left side of the chat") MelloUI's Chat View in the Book's frame
+-- (Kit:BookFrame, KitBookHud.lua) in the frame set's place: its stone under the rail of tabs (the paper's edge on the
+-- rail's divider) and under the button row, slim over the top and the right, the paper between. On the view's own
+-- frame, in its BORDER layer: under every part of the view, over its fill and its parchment. At Border Opacity. Laid
+-- with the rails, at the view's size change (a watcher of our own, as the rims') and after its LayFrame (the rail
+-- folded, the skin followed). The view's own lines stand down meanwhile (View.SetFramed).
+local BookChat = { IN = 3 }   -- (units: the slim sides' paper edge in from the view's edge)
+
+-- the Chat View (MelloUI_Chat) while it is loaded
+function BookChat.View()
+	local View = MelloUI.ChatView
+	return type(View) == "table" and View or nil
+end
+
+function BookChat.On()
+	local BH = Kit.BookHud
+	local View = BookChat.View()
+	return active and type(BH) == "table" and BH.On() and View ~= nil and not View.topLaid
+end
+
+-- (the user in the game, 2026-12-07: "And the buttons on the chat need a new look") the view's round buttons on the
+-- pick's coin while it wears the Book's frame (Kit:BookCoin, KitBookHud.lua): the button row's, the rail's tabs' and
+-- the Whispers tab's. Walked when the frame comes or goes, and when the view's skin is laid again (View.Rims: a rim
+-- made by the switch); a tab made later takes it as it gets its rim (View.KitRim)
+function BookChat.Coins(on, again)
+	local View = BookChat.View()
+	if not (View and Kit.BookCoin) or (BookChat.coinsOn == on and not again) then
+		return
+	end
+	BookChat.coinsOn = on
+	for _, b in ipairs(View.buttons or {}) do
+		Kit:BookCoin(b, on)
+	end
+	for _, t in pairs(View.tabs or {}) do
+		Kit:BookCoin(t.button, on)
+	end
+	if View.whisperTab then
+		Kit:BookCoin(View.whisperTab.button, on)
+	end
+end
+
+-- the Book's frame round the view (or put away); true while it wears it
+function BookChat.Lay()
+	local View = BookChat.View()
+	local frame = View and View.frame
+	if not frame then
+		return false
+	end
+	if not BookChat.On() then
+		if BookChat.frame then
+			BookChat.frame:Hide()
+		end
+		if View.SetFramed then
+			View.SetFramed(false)
+		end
+		BookChat.Coins(false)
+		return false
+	end
+	if not BookChat.frame then
+		BookChat.frame = Kit:BookFrame(frame, "BORDER", 1, "chat")
+		-- (the view is MelloUI's own frame: its size change hooked, no frame or script of ours)
+		Perf.HookScript(frame, "OnSizeChanged", Perf.Shared("OnSizeChanged of the chat view (its Book frame laid again)",
+			BookChat.Lay, "script"))
+		hooksecurefunc(View, "LayFrame", BookChat.Lay)
+		-- (the view's own functions: a new tab's rim, the skin's rims laid again)
+		Perf.hooksecurefunc(View, "KitRim", function(b)
+			if BookChat.coinsOn then
+				Kit:BookCoin(b, true)
+			end
+		end)
+		Perf.hooksecurefunc(View, "Rims", function()
+			if BookChat.coinsOn then
+				BookChat.Coins(true, true)
+			end
+		end)
+	end
+	if View.SetFramed then
+		View.SetFramed(true)
+	end
+	BookChat.Coins(true)
+	-- each side's stone from the frame's edge `out` past the view's: the paper's edge at the rail's divider, over the
+	-- button row (2 over its line, where the line you type in stands), IN in from the view's top and right (a slim
+	-- side's one rail, the bands' outer rail and inner line: Kit:BookFrame)
+	local F = Kit.BookHud.FRAME
+	local band, slim = F.O + F.L - BookChat.IN, F.O - BookChat.IN
+	local s = BookChat.sides or {}
+	BookChat.sides = s
+	s.left = View.RailW() - BookChat.IN
+	s.bottom = (View.ROW_H or 34) + 2 - BookChat.IN
+	s.top, s.right = 0, 0
+	local out = BookChat.out or {}
+	BookChat.out = out
+	out.left, out.bottom, out.top, out.right = band, band, slim, slim
+	BookChat.frame:Lay(frame, s, out)
+	BookChat.frame:SetAlpha(Border.Alpha())
+	return true
+end
+
 function SetFrame.Lay(frame)
 	local e = SetFrame.list[frame]
 	if not e then
+		return false
+	end
+	local View = BookChat.View()
+	if View and frame == View.frame and BookChat.On() then
+		e.window:Hide()   -- (2.1.117: the Book's frame in its place, BookChat)
 		return false
 	end
 	if SetFrame.On() then
@@ -572,6 +677,7 @@ function Border.LayAll()
 			SetFrame.list[frame].window.t:SetAlpha(a)
 		end
 	end
+	BookChat.Lay()   -- (2.1.117: the Chat View in the Book's frame)
 end
 
 -- A bordered frame: the single rail (CH1) on the background's rect in place
@@ -1071,6 +1177,7 @@ local function Deactivate()
 	for _, e in pairs(SetFrame.list) do
 		e.window:Hide()
 	end
+	BookChat.Lay()   -- (2.1.117: inactive -- the Book's frame put away, the view's own lines back)
 	-- the tabs back on their window's strata, the dock's tab strip on the
 	-- dock's (TabInFront stays off while inactive)
 	for tab, cf in pairs(tabsInFront) do

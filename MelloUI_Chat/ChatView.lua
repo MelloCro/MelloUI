@@ -58,6 +58,7 @@ local RAIL_W, ROW_H, ICON, LETTER, PAD = 112, 34, 24, 24, 6
 local GAP_RUN, GAP_LINE, GAP_PLAIN, INDENT, RUN_SECONDS = 10, 2, 3, 10, 120
 local GAP_ONE = 5   -- (2.1.75, One Line Per Message: between two speakers' lines, the sketch's)
 View.RAIL_W = RAIL_W   -- (the whisper window's people list as wide: its divider under the rail's, ChatWhispers.lua)
+View.ROW_H = ROW_H     -- (2.1.117: the button row's height, the Book frame's foot round it -- ChatPanel.lua)
 -- (2.1.37; NiceGuyBadGamer in feature-requests, "Move chat tabs": the rail takes room the messages need on a small
 -- screen; the user offered "the option to colapse the channel names into icons only" -- "Sure would!") the rail
 -- folded to its round icons (Chat's railIcons: the Chat page's switch, or the fold handle on the rail's edge), the
@@ -249,9 +250,9 @@ function View.Gem(r, g, b, fs)
 	return QI.GemCode(r, g, b, ok and Num(size) or nil) or ""
 end
 
--- a soft shadow on the dark panel, none on the paper
-function View.Shadow(fs)
-	if View.paper then
+-- a soft shadow on the dark panel, none on the paper (`off`: the string does not lie on the paper)
+function View.Shadow(fs, off)
+	if View.paper and not off then
 		fs:SetShadowOffset(0, 0)
 	else
 		fs:SetShadowOffset(1, -1)
@@ -2049,9 +2050,15 @@ function View.RailSoon()
 end
 
 local function Lit(t, on)
-	View.Colour(t.label, on and "selectedTrim" or "text")
-	View.Shadow(t.label)
-	W.Paint(t.button.icon, on and "selectedTrim" or "text", "vertex")
+	local key = on and "selectedTrim" or "text"
+	if View.framed then
+		-- (2.1.117) the rail on the skin's frame's stone (View.SetFramed): its names in their own colours, not the ink
+		t.label:SetTextColor(Pal(key))
+	else
+		View.Colour(t.label, key)
+	end
+	View.Shadow(t.label, View.framed)
+	W.Paint(t.button.icon, key, "vertex")
 	if View.topLaid then
 		-- (lk-12: a game tab along the top: its selected art, no mark on a divider)
 		if t.topArt then
@@ -2429,13 +2436,32 @@ function View.LayFrame()
 		View.fold:SetShown(not top)
 		View.FoldLook()
 	end
-	View.divider:SetShown(not top)
+	-- (2.1.117) in a skin's frame (View.SetFramed) its lines stand for these: no edge, divider or row line of the view's
+	local own = not top and not View.framed
+	View.divider:SetShown(own)
 	if top then
 		View.mark:Hide()
 	end
 	for _, edge in ipairs(frame.panelEdges or {}) do
-		edge:SetShown(not top)
+		edge:SetShown(own)
 	end
+	if View.hair then
+		View.hair:SetShown(not View.framed)
+	end
+end
+
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md) a frame of the skin's own round the view --
+-- Oldschool's Book frame, laid by MelloUI_Oldschool's ChatPanel.lua on the view's own frame: its stone under the rail
+-- and the button row, the paper between -- the view's own edge, divider and row line stand down, the rail's names keep
+-- their colours (they lie on the frame's stone, not on the paper)
+function View.SetFramed(on)
+	on = on and true or false
+	if (View.framed or false) == on then
+		return
+	end
+	View.framed = on
+	View.LayFrame()
+	View.Lit()
 end
 
 --------------------------------------------------------------------------------
@@ -2811,6 +2837,8 @@ local function Build()
 	hair:SetHeight(1)
 	hair:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 8, ROW_H)
 	hair:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, ROW_H)
+	hair:SetShown(not View.framed)
+	View.hair = hair
 	-- the lines' holder: clips, takes the wheel and the links
 	local area = CreateFrame("Frame", nil, frame)
 	area:SetPoint("TOPLEFT", frame, "TOPLEFT", RailW() + 16, -12)

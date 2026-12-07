@@ -21,6 +21,8 @@
 --       Media/Textures/Masks/mitre), at ks screen px per piece px of the gems'
 --       frame (an action button 97 piece px). False when the root cannot be
 --       read on the screen.
+--       (2.1.117) styleId "book": the Book's look (DrawBook: Kit.BookHud's
+--       iron rail, brass caps and stone)
 --   Kit:BackdropPad(r, ks, gap, into)   a rect grown by the gems' frame's rails
 --   MelloUI.Backdrop.Drawer("gems")     the same as a drawer (unit = an action
 --       button's side in screen px: ks = unit / 97)
@@ -111,7 +113,8 @@ end
 -- the pools' layers: the background under the rails, the gems and joints
 -- over their ends
 local POOLS = { stone = { "BACKGROUND", 0 }, rail = { "ARTWORK", 0 }, gem = { "ARTWORK", 1 }, joint = { "ARTWORK", 1 },
-	mitre = { "ARTWORK", 0 }, stud = { "ARTWORK", 2 } }   -- (a library look's mitred joints and studs, DrawLibrary)
+	mitre = { "ARTWORK", 0 }, stud = { "ARTWORK", 2 },   -- (a library look's mitred joints and studs, DrawLibrary)
+	brail = { "ARTWORK", 0 }, bcorner = { "ARTWORK", 1 }, binner = { "ARTWORK", 1 } }   -- (the Book's, DrawBook)
 
 -- the background tiled at one on-screen size and from the screen's origin
 -- (user, 2026-09-23: with the micro menu scaled up in Edit Mode its stone
@@ -528,6 +531,106 @@ local function DrawLibrary(f, shape, look)
 	end
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.117; the user's pick "HUD A" of docs/plans/hud-trade-oldschool.md, 2026-12-07) The Book's look: the
+-- Character Book's iron rail (its outer double line on the outline, its single line inside), a brass cap on each
+-- outer corner with the band's round fillet inside it, the rail turned round each inner corner, and the Book's own
+-- stone inside when the background is Stone (Kit.BookHud, Media/Hud: Tools/make_book_hud.py). The band as deep as
+-- the gems' frame's side rails (every pad is grown by them), so a look never splits or joins a group; the rails
+-- repeat from the screen's origin, as the stone does.
+--------------------------------------------------------------------------------
+local BOOK = "book"           -- the look's value (Action Bars Kit's Backdrop)
+local BOOK_BAND = 29          -- the band, in the gems' frame's px (its side rails' depth)
+local BH = Kit.BookHud
+local bookStone = setmetatable({}, { __mode = "k" })   -- [texture] = true: wears the Book's stone now
+
+-- the Book's stone on a piece of the background, from the screen's origin (r: l, b, r, t in screen px)
+local function BookStone(tex, r)
+	if not bookStone[tex] then
+		Kit:Unpaint(tex)
+		pieceOf[tex], pieceNameOf[tex], tex.darkFill = true, nil, nil   -- (ours, no kit piece: Kit:Retile passes it by)
+		tex:SetVertexColor(1, 1, 1)
+		bookStone[tex] = true
+	end
+	local size = BH.data.stone * (MelloUI.Safe.Finite(MelloUI.Safe.Call(UIParent, "GetEffectiveScale")) or 1)
+	BH.Stone(tex, r[1], -r[4], r[3], -r[2], size)
+end
+
+local function DrawBook(f, shape, ks)
+	local B = BOOK_BAND * ks                       -- the band (screen px)
+	local band = BH.data.bar.band                  -- (its px in the strips and the corners)
+	local Q = B * BH.Px("bar_corner") / band       -- the capped corner's square
+	local along = BH.SW * B / band                 -- one copy of the rail across; down
+	local down = BH.RH * B / band
+	for _, loop in ipairs(shape.loops) do
+		local m = #loop
+		-- the rails: each side from corner to corner, short of an outer corner's square; at an inner one up to the
+		-- corner itself (the bands' crossing lies past it, on the shape's side)
+		for i = 1, m do
+			local a, b = loop[i], loop[i % m + 1]
+			local side = Outline.SideOf(a.dout)
+			local ta, tb = a.convex and Q or 0, b.convex and Q or 0
+			local x0, y0, x1, y1
+			if side == "top" or side == "bottom" then
+				if a.x < b.x then
+					x0, x1 = a.x + ta, b.x - tb
+				else
+					x0, x1 = b.x + tb, a.x - ta
+				end
+				if side == "top" then
+					y0, y1 = a.y - B, a.y
+				else
+					y0, y1 = a.y, a.y + B
+				end
+			else
+				if a.y < b.y then
+					y0, y1 = a.y + ta, b.y - tb
+				else
+					y0, y1 = b.y + tb, a.y - ta
+				end
+				if side == "right" then
+					x0, x1 = a.x - B, a.x
+				else
+					x0, x1 = a.x, a.x + B
+				end
+			end
+			if x1 > x0 and y1 > y0 then
+				local tex = Take(f, "brail")
+				if side == "top" or side == "bottom" then
+					BH.Across(tex, "bar_" .. side, x0, x1, along)
+				else
+					BH.Down(tex, "bar_" .. side, -y1, -y0, down)
+				end
+				Lay(f, tex, x0, y0, x1, y1)
+			end
+		end
+		-- the corners: the capped one on each outer corner (painted as the top left: turned for the others), the
+		-- rail's turn in each inner one (painted with the notch at its top right)
+		for i = 1, m do
+			local c = loop[i]
+			if c.convex then
+				local which = GEM[c.din] and GEM[c.din][c.dout]
+				if which then
+					local at = GEM_AT[which]
+					local tex = Take(f, "bcorner")
+					BH.Whole(tex, "bar_corner", which == "tr" or which == "br", which == "bl" or which == "br")
+					local x, y = c.x + at[1] * Q, c.y + at[2] * Q
+					Lay(f, tex, x, y, x + Q, y + Q)
+				end
+			else
+				local across = (c.din == "left" or c.din == "right") and c.din or c.dout
+				local hs = Outline.SideOf(across)
+				local vs = Outline.SideOf(across == c.din and c.dout or c.din)
+				local x0 = vs == "left" and c.x or c.x - B
+				local y0 = hs == "top" and c.y - B or c.y
+				local tex = Take(f, "binner")
+				BH.Whole(tex, "bar_inner", vs == "left", hs == "bottom")
+				Lay(f, tex, x0, y0, x0 + B, y0 + B)
+			end
+		end
+	end
+end
+
 -- One backdrop on holder f: the outline round `pads` (screen px), with the
 -- rails and gems of `piece` or the library style `styleId`, the background
 -- `choice`, at ks screen px per piece px. False when its leader cannot be
@@ -538,7 +641,8 @@ function Kit:DrawBackdrop(f, pads, piece, choice, ks, styleId)
 	local s, baseL, baseB = Backdrop.Origin(f)
 	local p, tc = Kit:Piece(piece), Kit:NineCoords(piece, FRAME_CORNER)
 	local jp = Kit:Piece(JOIN_PIECE)
-	local look = styleId and LibraryLook(styleId, ks) or nil
+	local book = styleId == BOOK and BH and BH.On() or false
+	local look = styleId and not book and LibraryLook(styleId, ks) or nil
 	if not (s and p and tc and jp) then
 		return false
 	end
@@ -559,7 +663,10 @@ function Kit:DrawBackdrop(f, pads, piece, choice, ks, styleId)
 	Backdrop.Begin(f)
 	-- the background, just under the rails' inner edges
 	if BACKGROUND_PIECES[choice] or choice == "dark" then
-		if look then
+		if book then
+			local inset = (BOOK_BAND - 3) * ks
+			STONE_INSET[1], STONE_INSET[2], STONE_INSET[3], STONE_INSET[4] = inset, inset, inset, inset
+		elseif look then
 			STONE_INSET[1], STONE_INSET[2], STONE_INSET[3], STONE_INSET[4] = look.inset[1], look.inset[2], look.inset[3], look.inset[4]
 		else
 			local open = p.open or FRAME_OPEN
@@ -578,13 +685,20 @@ function Kit:DrawBackdrop(f, pads, piece, choice, ks, styleId)
 		end
 		for _, r in ipairs(f.fill) do
 			local tex = Take(f, "stone")
-			PaintStone(tex, choice)
+			if book and choice == "stone" then
+				BookStone(tex, r)
+			else
+				bookStone[tex] = nil
+				PaintStone(tex, choice)
+			end
 			Lay(f, tex, r[1], r[2], r[3], r[4])
 			tex.kitAlign = "screen"
 			Kit:Retile(tex)
 		end
 	end
-	if look then
+	if book then
+		DrawBook(f, shape, ks)
+	elseif look then
 		DrawLibrary(f, shape, look)
 	else
 		DrawGems(f, shape, piece, p, tc, jp, C, ks)

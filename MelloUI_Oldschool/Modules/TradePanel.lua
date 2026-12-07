@@ -61,6 +61,17 @@
 -- puts the portraits, the names and their font back: the window is the
 -- game's again.
 --
+-- The Book's look (2.1.117, the user's pick "Trade A"): with the Character
+-- Book's HUD look on (Kit.BookHud), the window wears the Book's art instead
+-- of the kit (Book, below): the Book's iron frame on cracked stone, the red
+-- banner with Trade, a brass ring with a name plate for each player, money
+-- plates, a parchment panel per side with the Book's item slots and ink
+-- rules, the brass rule over "will not be traded", the red Trade / Cancel
+-- plates and a gold glow round a side that has accepted (shown from the
+-- game's own TradeHighlight frames, TradeFrame_SetAcceptState). Its art is
+-- Media/Hud (Tools/make_book_hud.py); the same post-hooks, no keys written
+-- onto the game's frames.
+--
 -- /tradedump [frames | reps | regions]: what the window is made of on this
 -- client and what the skin dressed, in the copy window.
 --------------------------------------------------------------------------------
@@ -819,6 +830,473 @@ local function PlaceTitle()
 end
 
 --------------------------------------------------------------------------------
+-- (2.1.117; the user's pick "Trade A" of docs/plans/hud-trade-oldschool.md, 2026-12-07, its sketch approved) The
+-- Book's look (Kit.BookHud: Media/Hud's pieces, Tools/make_book_hud.py) on the game's own layout, in the place of the
+-- kit's (Build below: that look stays for a client without the Book's art):
+--   the frame      trade.tga's nine round the window, its rail a little outside it, its stone between
+--   the banner     the crimson cloth over the top rail, Trade on it (a string of our own, the title face)
+--   the rings      the Book's ring in the top band for each side, its portrait in it (the game's place kept in
+--                  Kit.portraitSavedOf, put back by Kit:UnfitPortrait), the name plate right of it with the game's
+--                  name string on it (the title face; its place, width and font put back)
+--   the money      a money plate under each side's coins (the player's boxes keep their own art: the game forbids
+--                  them to addons)
+--   the panels     each side's parchment over its two insets, an ink line under the first five rows, the brass rule
+--                  over the seventh; the names inked by their game colours (QuestInk), "Will not be traded" faint
+--   the slots      the Book's slot frame round each item button, its lit ring while the slot holds an item
+--   the divider    the iron rail between the sides
+--   the glow       the gold light round a side's panel while it has accepted (the game's highlight faded)
+--   the buttons    Trade / Cancel on the Book's crimson plates (rest, under the mouse, pressed, off), the close the
+--                  Book's painted one
+-- The game's art under them faded. Nothing of the game's re-scripted: HookScript on its buttons, post-hooks of the
+-- game's trade functions; every texture ours, on two frames of our own (`back` one level under the window: under its
+-- rows and strings; `front` over the other player's portrait overlay).
+--------------------------------------------------------------------------------
+local Book = { faded = {}, inked = {}, slots = {}, buttons = {}, glows = {}, rings = {} }
+-- the sketch's numbers, in UI units from the window's top left (the game's layout, 344 x 446)
+local BK = {
+	GROW = { 5, 5, 5, 3.3 },                    -- the frame's rail past the window (left, top, right, bottom)
+	PANEL_CORNER = 8.9,                         -- a panel's corner
+	GLOW_CORNER = 16.7, GLOW_OUT = 2.7,         -- the glow's corner, and how far it stands round its panel
+	DIV_X = 170.5, DIV_W = 8.6, DIV_Y = 8.3,    -- the divider's middle, its width, its ends in from the top and foot
+	RING = 38.3, RING_Y = 8.3, FACE = 30.5,     -- a ring (its top under the window's), the portrait in it
+	RING_X = { player = 6, recipient = 177 },
+	PLATE_X = 36.7, PLATE_Y = 9.2, PLATE_W = 108, PLATE_H = 20,   -- the name plate, from its ring's top left
+	BANNER_W = 190, BANNER_Y = 2.5, TITLE_Y = 1.7,   -- the banner's width and its middle over the window's top; the title
+	LINE_W = 136, LINE_H = 2.5, LINE_DX = 1.7, LINE_DY = 3.5,   -- the ink line, its middle under a row's foot
+	-- the brass rule, its middle over the seventh row: on the line between the two insets, over the game's "Will not
+	-- be traded" (the sketch's lay of it, under that line, ran through the game's label)
+	RULE_W = 150, RULE_H = 6.7, RULE_DX = -6, RULE_DY = 21,
+	SLOT = { 2.96, 3.26, 2.96, 2.2 },           -- the slot frame round an item button (its well on the button)
+	LIT = { 1, 0.75 },                          -- the lit ring round the slot frame
+	MONEY_H = 20,
+	BUTTON_H = 24,
+	CLOSE = 26,
+	NAME_PAD = 6,
+}
+
+function Book.On()
+	local BH = Kit.BookHud
+	return type(BH) == "table" and BH.On() and true or false
+end
+
+-- three regions for a piece cut in three (Kit.BookHud's)
+local function Three(host, layer, sub)
+	return Kit.BookHud.NewThree(host, layer, sub)
+end
+
+-- the game's art faded while the look is on
+function Book.Fade(obj)
+	if obj and not Book.faded[obj] then
+		Book.faded[obj] = true
+		Book.faded[#Book.faded + 1] = obj
+		if Book.active then
+			Kit:Fade(obj)
+		end
+	end
+end
+
+local function FadeAll(list)
+	for _, obj in ipairs(list) do
+		Book.Fade(obj)
+	end
+end
+
+-- the textures among a frame's regions (all of them, or one draw layer's) added to list; none of ours
+local function TexturesOf(list, layer, ...)
+	for i = 1, select("#", ...) do
+		local region = select(i, ...)
+		if IsTexture(region) and not pieceOf[region] and (layer == nil or region:GetDrawLayer() == layer) then
+			list[#list + 1] = region
+		end
+	end
+	return list
+end
+
+local function Textures(frame)
+	if frame and frame.GetRegions then
+		return TexturesOf({}, nil, frame:GetRegions())
+	end
+	return {}
+end
+
+-- a place of our own to lay a three-slice on (anchored by, never drawn)
+local function Slot(host)
+	local t = host:CreateTexture(nil, "BACKGROUND", nil, -8)
+	t:Hide()
+	return t
+end
+
+-- a button of the game's on the Book's crimson plate: its own art faded, our plate under its label
+local TB_REST = "tbtn_rest"
+function Book.Plate(entry)
+	local BH = Kit.BookHud
+	local b = entry.button
+	local okE, enabled = pcall(b.IsEnabled, b)
+	local piece = (okE and not Secret(enabled) and not enabled) and "tbtn_off"
+		or entry.down and "tbtn_pressed" or entry.over and "tbtn_lit" or TB_REST
+	if piece == entry.piece then
+		return
+	end
+	entry.piece = piece
+	local rw, rh = BH.Px(TB_REST)
+	local pw, ph = BH.Px(piece)
+	local k = BK.BUTTON_H / rh
+	BH.LayThree(entry.plate, piece, b, ph * k, (pw - rw) / 2 * k)
+end
+
+function Book.Button(b)
+	if not b or Book.buttons[b] then
+		return
+	end
+	local entry = { button = b, plate = Three(Book.back, "ARTWORK", 5) }
+	Book.buttons[b] = entry
+	Book.buttons[#Book.buttons + 1] = entry
+	local fade = List(b.Left, b.Middle, b.Right)
+	FadeAll(TexturesOf(fade, "HIGHLIGHT", b:GetRegions()))
+	local QI = MelloUI.QuestInk
+	if QI then
+		QI.noInk[b] = true
+	end
+	local function On(key, value)
+		return function()
+			entry[key] = value
+			if Book.active then
+				Book.Plate(entry)
+			end
+		end
+	end
+	Perf.HookScript(b, "OnEnter", On("over", true))
+	Perf.HookScript(b, "OnLeave", On("over", false))
+	Perf.HookScript(b, "OnMouseDown", On("down", true))
+	Perf.HookScript(b, "OnMouseUp", On("down", false))
+end
+
+-- the game's portrait in our ring (its place kept where Kit:FitPortrait keeps it: Kit:UnfitPortrait puts it back)
+function Book.Face(portrait, ring)
+	if not (portrait and ring) then
+		return
+	end
+	if not Kit.portraitSavedOf[portrait] then
+		local points = {}
+		local okN, n = pcall(portrait.GetNumPoints, portrait)
+		if not okN or Secret(n) then
+			return
+		end
+		for i = 1, n do
+			points[i] = { portrait:GetPoint(i) }
+		end
+		local okS, w, h = pcall(portrait.GetSize, portrait)
+		if not okS or Secret(w) or Secret(h) then
+			return
+		end
+		Kit.portraitSavedOf[portrait] = { points = points, w = w, h = h }
+	end
+	portrait:ClearAllPoints()
+	portrait:SetPoint("CENTER", ring, "CENTER")
+	portrait:SetSize(BK.FACE, BK.FACE)
+end
+
+function Book.Faces()
+	local f = Window()
+	local _, rp = RecipientParts(f)
+	Book.Face(Portrait(f), Book.rings.player)
+	Book.Face(rp, Book.rings.recipient)
+end
+
+-- each side's slots: the lit ring while it holds an item (the game's own answer, read safe)
+local ITEM_INFO = { player = "GetTradePlayerItemInfo", recipient = "GetTradeTargetItemInfo" }
+function Book.Slots()
+	for _, s in ipairs(Book.slots) do
+		local fn = rawget(_G, ITEM_INFO[s.side])
+		local held = false
+		if fn then
+			local ok, _, texture = pcall(fn, s.id)
+			held = ok and texture ~= nil and not Secret(texture)
+		end
+		s.lit:SetShown(held)
+	end
+end
+
+-- each side's glow while it has accepted (the game's highlights, shown and hidden by the game)
+function Book.Glows()
+	for key, g in pairs(Book.glows) do
+		local h = _G[key == "player" and "TradeHighlightPlayer" or "TradeHighlightRecipient"]
+		g.t:SetShown(h ~= nil and IsOpen(h))
+	end
+end
+
+function Book.Levels()
+	local f = Window()
+	local ok, fl = pcall(f.GetFrameLevel, f)
+	if not ok or Secret(fl) then
+		return
+	end
+	Book.back:SetFrameLevel(math.max(0, fl - 1))
+	local overlay = f.RecipientOverlay
+	local okO, ol = false, nil
+	if overlay then
+		okO, ol = pcall(overlay.GetFrameLevel, overlay)
+	end
+	Book.front:SetFrameLevel(math.max(fl, (okO and not Secret(ol)) and ol or 0) + 2)
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	local BH = Kit.BookHud
+	local back = CreateFrame("Frame", nil, f)
+	back:SetAllPoints(f)
+	back:EnableMouse(false)
+	Book.back = back
+	local front = CreateFrame("Frame", nil, f)
+	front:SetAllPoints(f)
+	front:EnableMouse(false)
+	Book.front = front
+	-- the frame
+	local frame = BH.NewNine(back, "BACKGROUND", 0)
+	frame.box:SetPoint("TOPLEFT", f, "TOPLEFT", -BK.GROW[1], BK.GROW[2])
+	frame.box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", BK.GROW[3], -BK.GROW[4])
+	Book.frame = frame
+	-- the divider
+	local div = Slot(back)
+	div:SetPoint("TOP", f, "TOPLEFT", BK.DIV_X, -BK.DIV_Y)
+	div:SetPoint("BOTTOM", f, "BOTTOMLEFT", BK.DIV_X, BK.DIV_Y)
+	div:SetWidth(BK.DIV_W)
+	BH.LayThreeDown(Three(back, "ARTWORK", 3), "divider", div, BK.DIV_W)
+	-- the banner and its title
+	local banner = front:CreateTexture(nil, "ARTWORK", nil, 3)
+	BH.Whole(banner, "banner")
+	local pw, ph = BH.Px("banner")
+	banner:SetSize(BK.BANNER_W, BK.BANNER_W * ph / pw)
+	banner:SetPoint("CENTER", f, "TOP", 0, BK.BANNER_Y)
+	local title = front:CreateFontString(nil, "OVERLAY")
+	title:SetFontObject("GameFontNormalLarge")
+	title:SetPoint("CENTER", banner, "CENTER", 0, BK.TITLE_Y)
+	title:SetText(type(_G.TRADE) == "string" and _G.TRADE or "Trade")
+	Kit:TitleFont(title, true)
+	Book.title = title
+	-- the close: the Book's painted one over the game's (its art faded)
+	local close = f.CloseButton or _G.TradeFrameCloseButton
+	if close then
+		local disc = front:CreateTexture(nil, "ARTWORK", nil, 4)
+		BH.Whole(disc, "close")
+		disc:SetSize(BK.CLOSE, BK.CLOSE)
+		disc:SetPoint("CENTER", close, "CENTER")
+		local lit = front:CreateTexture(nil, "ARTWORK", nil, 5)
+		lit:SetTexture("Interface\\Buttons\\UI-Common-MouseHilight")   -- (the Book's own close's light)
+		lit:SetBlendMode("ADD")
+		lit:SetAllPoints(disc)
+		lit:Hide()
+		FadeAll(List(close.GetNormalTexture and close:GetNormalTexture(), close.GetPushedTexture and close:GetPushedTexture(),
+			close.GetHighlightTexture and close:GetHighlightTexture(), close.GetDisabledTexture and close:GetDisabledTexture()))
+		Perf.HookScript(close, "OnEnter", function() lit:SetShown(Book.active) end)
+		Perf.HookScript(close, "OnLeave", function() lit:Hide() end)
+	end
+	-- the game's own frame, its insets, the other side's wash and rail, its portrait corner
+	FadeAll(List(f.Bg, f.TopTileStreaks, _G.TradeRecipientBG, _G.TradeRecipientLeftBorder, _G.TradeRecipientBotLeftCorner))
+	FadeAll(Textures(f.NineSlice))
+	FadeAll(InsetArt(f.Inset or _G.TradeFrameInset))
+	local _, _, corner = RecipientParts(f)
+	Book.Fade(corner)
+	for _, name in ipairs({ "TradePlayerInputMoneyInset", "TradeRecipientMoneyInset" }) do
+		FadeAll(InsetArt(_G[name]))
+	end
+	local bar = _G.TradeRecipientMoneyBg
+	FadeAll(List(Part(bar, "Left", "Left"), Part(bar, "Middle", "Middle"), Part(bar, "Right", "Right")))
+	for _, hname in ipairs({ "TradeHighlightPlayer", "TradeHighlightRecipient", "TradeHighlightPlayerEnchant",
+		"TradeHighlightRecipientEnchant" }) do
+		FadeAll(Textures(_G[hname]))
+	end
+	-- each side
+	for _, side in ipairs(SIDES) do
+		local key = side.key
+		-- the ring, the plate, the money
+		local ring = front:CreateTexture(nil, "ARTWORK", nil, 1)
+		BH.Whole(ring, "ring")
+		ring:SetSize(BK.RING, BK.RING)
+		ring:SetPoint("TOPLEFT", f, "TOPLEFT", BK.RING_X[key], -BK.RING_Y)
+		Book.rings[key] = ring
+		local plate = Slot(front)
+		plate:SetPoint("TOPLEFT", ring, "TOPLEFT", BK.PLATE_X, -BK.PLATE_Y)
+		plate:SetSize(BK.PLATE_W, BK.PLATE_H)
+		BH.LayThree(Three(front, "ARTWORK", 2), "name", plate, BK.PLATE_H)
+		Book.plates = Book.plates or {}
+		Book.plates[key] = plate
+		local money = key == "player" and _G.TradePlayerInputMoneyInset or bar
+		if money then
+			BH.LayThree(Three(back, "ARTWORK", 0), "money", money, BK.MONEY_H)
+		end
+		-- the panel over the two insets, its glow
+		local top, foot = _G[side.list], _G[side.enchant]
+		FadeAll(InsetArt(top))
+		FadeAll(InsetArt(foot))
+		if top and foot then
+			local p = BH.NewNine(back, "BORDER", 0)
+			p.box:SetPoint("TOPLEFT", top, "TOPLEFT")
+			p.box:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT")
+			BH.LayNine(p, "panel", BH.NineScale("panel", BK.PANEL_CORNER))
+			local g = BH.NewNine(back, "BORDER", 1)   -- (under the slots and lines: its middle is a faint light)
+			g.box:SetPoint("TOPLEFT", top, "TOPLEFT", -BK.GLOW_OUT, BK.GLOW_OUT)
+			g.box:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT", BK.GLOW_OUT, -BK.GLOW_OUT)
+			BH.LayNine(g, "glow", BH.NineScale("glow", BK.GLOW_CORNER))
+			g.t:Hide()
+			Book.glows[key] = g
+		end
+		-- the rows: the slot frames, the lines, the rule, the names
+		for i = 1, ITEMS do
+			local item = _G[side.items .. i]
+			local button = Part(item, "ItemButton", "ItemButton")
+			if item and button then
+				FadeAll(List(Part(item, "SlotTexture", "SlotTexture"), Part(item, "NameFrame", "NameFrame"),
+					button.GetNormalTexture and button:GetNormalTexture()))
+				local frameTex = back:CreateTexture(nil, "ARTWORK", nil, 1)
+				BH.Whole(frameTex, "slot")
+				frameTex:SetPoint("TOPLEFT", button, "TOPLEFT", -BK.SLOT[1], BK.SLOT[2])
+				frameTex:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", BK.SLOT[3], -BK.SLOT[4])
+				local lit = back:CreateTexture(nil, "ARTWORK", nil, 2)
+				BH.Whole(lit, "slot_lit")
+				lit:SetPoint("TOPLEFT", frameTex, "TOPLEFT", -BK.LIT[1], BK.LIT[2])
+				lit:SetPoint("BOTTOMRIGHT", frameTex, "BOTTOMRIGHT", BK.LIT[1], -BK.LIT[2])
+				lit:Hide()
+				Book.slots[#Book.slots + 1] = { side = key, id = i, lit = lit }
+				if i <= 5 then
+					local line = Slot(back)
+					line:SetPoint("LEFT", item, "BOTTOMLEFT", BK.LINE_DX, -BK.LINE_DY)
+					line:SetSize(BK.LINE_W, BK.LINE_H)
+					BH.LayThree(Three(back, "ARTWORK", 0), "line", line, BK.LINE_H)
+				elseif i == ITEMS then
+					local rule = Slot(back)
+					rule:SetPoint("LEFT", item, "TOPLEFT", BK.RULE_DX, BK.RULE_DY)
+					rule:SetSize(BK.RULE_W, BK.RULE_H)
+					BH.LayThree(Three(back, "ARTWORK", 0), "brass", rule, BK.RULE_H)
+				end
+				local fs = _G[side.items .. i .. "Name"]
+				if fs then
+					Book.inked[#Book.inked + 1] = { fs = fs, role = "auto" }
+				end
+			end
+		end
+		local label = _G[side.label]
+		if label then
+			Book.inked[#Book.inked + 1] = { fs = label, role = "faded" }
+		end
+	end
+	Book.Button(_G.TradeFrameTradeButton)
+	Book.Button(_G.TradeFrameCancelButton)
+	-- the game's own changes: an item in or out, a side's acceptance (with Trade's enabled state)
+	local function Items()
+		if Book.active then
+			Book.Slots()
+		end
+	end
+	for _, fname in ipairs({ "TradeFrame_UpdatePlayerItem", "TradeFrame_UpdateTargetItem" }) do
+		if type(rawget(_G, fname)) == "function" then
+			hooksecurefunc(fname, Items)
+		end
+	end
+	if type(rawget(_G, "TradeFrame_SetAcceptState")) == "function" then
+		hooksecurefunc("TradeFrame_SetAcceptState", function()
+			if Book.active then
+				Book.Glows()
+				for _, entry in ipairs(Book.buttons) do
+					Book.Plate(entry)
+				end
+			end
+		end)
+	end
+end
+
+-- the names on their plates (the game's strings: their places kept by CollectNames, put back by RestoreNames)
+function Book.Names()
+	for _, entry in ipairs(names) do
+		local plate = Book.plates and Book.plates[entry.side]
+		if plate then
+			local fs = entry.fs
+			fs:ClearAllPoints()
+			fs:SetPoint("CENTER", plate, "CENTER")
+			fs:SetWidth(BK.PLATE_W - 2 * BK.NAME_PAD)
+			if not fontSavedOf[fs] then
+				Kit:TitleFont(fs, true)
+			end
+		end
+	end
+end
+
+function Book.Ink(on)
+	local QI = MelloUI.QuestInk
+	if not QI then
+		return
+	end
+	for _, e in ipairs(Book.inked) do
+		local fs = e.fs
+		if on then
+			QI.WatchColour(fs)
+			QI.Ink(fs, e.role)
+		else
+			QI.Plain(fs)
+			local r, g, b = QI.GameColour(fs)
+			fs:SetTextColor(r, g, b)
+		end
+	end
+end
+
+function Book.Refresh()
+	if not Book.active then
+		return
+	end
+	Book.Levels()
+	Book.Slots()
+	Book.Glows()
+	for _, entry in ipairs(Book.buttons) do
+		Book.Plate(entry)
+	end
+	Book.Faces()
+	Book.Names()
+end
+
+function Book.Activate(f)
+	Book.Build(f)
+	Book.active = true
+	local BH = Kit.BookHud
+	local ok, w = pcall(f.GetWidth, f)
+	local d = BH.data.trade.frame
+	if ok and not Secret(w) and w and w > 0 then
+		BH.LayNine(Book.frame, "frame", (w + BK.GROW[1] + BK.GROW[3]) / d.w)
+	end
+	for _, obj in ipairs(Book.faded) do
+		Kit:Fade(obj)
+	end
+	CollectNames()
+	Book.Ink(true)
+	Book.back:Show()
+	Book.front:Show()
+	for _, entry in ipairs(Book.buttons) do
+		entry.piece = nil
+	end
+	Book.Refresh()
+end
+
+function Book.Deactivate()
+	Book.active = false
+	if not Book.built then
+		return
+	end
+	Book.back:Hide()
+	Book.front:Hide()
+	for _, obj in ipairs(Book.faded) do
+		Kit:Unfade(obj)
+	end
+	local f = Window()
+	local _, rp = RecipientParts(f)
+	Kit:UnfitPortrait(Portrait(f))
+	Kit:UnfitPortrait(rp)
+	Book.Ink(false)
+	RestoreNames()
+end
+
+--------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
 local function Build()
@@ -879,6 +1357,10 @@ end, "timer")
 -- the rims' states, the boxes' levels).
 local function Refresh()
 	local f = Window()
+	if Book.active then
+		Book.Refresh()   -- (2.1.117: the Book's look)
+		return
+	end
 	if not (active and skin and f) then
 		return
 	end
@@ -904,6 +1386,12 @@ end
 
 local function Activate()
 	if active or not Window() then
+		return
+	end
+	if Book.On() then
+		-- (2.1.117) the Book's look in the kit's place
+		active = true
+		Book.Activate(Window())
 		return
 	end
 	Build()
@@ -933,6 +1421,10 @@ local function Deactivate()
 		return
 	end
 	active = false
+	if Book.active then
+		Book.Deactivate()
+		return
+	end
 	if skin then
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
@@ -960,7 +1452,7 @@ end
 -- the module comes on (a reload with it open) at once. Once made, the skin
 -- stays for the session and is only switched on and off.
 local function Built()
-	return skin ~= nil and skin.built == true
+	return (skin ~= nil and skin.built == true) or Book.built == true
 end
 
 local function Sync()
