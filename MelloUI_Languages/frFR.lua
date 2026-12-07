@@ -3078,6 +3078,11 @@ Lang:Add("frFR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Ses points de récolte apparaissent sur la carte de MelloUI et ses repères de minicarte avec les icônes de MelloUI : une icône par minerai ou plante (cuivre, fer, pacifique…), ainsi que des icônes pour les bancs de poissons et les trésors.",
 	["Its gathering nodes in MelloUI's icons"] = "Ses gisements avec les icônes de MelloUI",
 	["its nodes"] = "ses points",
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "La position des membres de ta guilde sur la carte de MelloUI, à tous les zooms, avec sa propre infobulle et son menu clic droit (inviter, chuchoter).", -- draft
+	["Your guild members on MelloUI's map"] = "Les membres de ta guilde sur la carte de MelloUI", -- draft
+	["its map pins"] = "ses repères sur la carte", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Les membres de ta guilde qui utilisent OneForAll (ou OpenMap) sur la carte de MelloUI, en points de la couleur de leur classe, avec leur niveau, leur classe et leur zone au survol. Avec sa propre option de carte de guilde activée.", -- draft
+	["its guild members' places"] = "la position des membres de sa guilde", -- draft
 	["Its notes on MelloUI's map."] = "Ses notes sur la carte de MelloUI.",
 	["A plugin's rares wear MelloUI's rare seal, on the map and the minimap. While RareScanner shows its rares, they step aside."] = "Les ennemis rares d’un module complémentaire utilisent l’emblème de MelloUI sur la carte et la minicarte. Lorsque RareScanner affiche ses rares, ces repères sont masqués.",
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Les entrées de donjons et de raids d'un plugin (celles de HandyNotes: WoW Forever) prennent les marques de MelloUI, et un clic ouvre Infos des donjons. Là où il marque une entrée, la marque de MelloUI s'efface ; les entrées que seul MelloUI marque restent.", -- draft
@@ -4204,6 +4209,7 @@ Lang:Add("frFR", {
 	-- MelloUI_Map/MapAddonPins.lua
 	["Tracking %s %s for %s, {dist} away"] = "Suivi : %s (%s), pour la quête « %s » ; à {dist}",
 	["quest giver"] = "donneur de quête",
+	["Guild member (OneForAll)"] = "Membre de la guilde (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Services de la ville", -- draft
 	-- MelloUI_Map/MapLevels.lua

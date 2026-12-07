@@ -2948,6 +2948,11 @@ Lang:Add("ptBR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Seus pontos de coleta no mapa do MelloUI e nos seus próprios marcadores do minimapa com os ícones do MelloUI: cada minério e cada erva com o seu (cobre, ferro, botão-da-paz...), e um para os cardumes e outro para os tesouros.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Os pontos de coleta dele com os ícones do MelloUI", -- draft
 	["its nodes"] = "os pontos dele", -- draft
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Onde estão os membros da sua guilda no mapa do MelloUI, em qualquer zoom, com a própria dica e o menu de clique direito dele (convidar, sussurrar).", -- draft
+	["Your guild members on MelloUI's map"] = "Os membros da sua guilda no mapa do MelloUI", -- draft
+	["its map pins"] = "seus marcadores no mapa", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Os membros da sua guilda que usam OneForAll (ou OpenMap) no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Com a opção de mapa da guilda dele ativada.", -- draft
+	["its guild members' places"] = "onde estão os membros da guilda dele", -- draft
 	["Its notes on MelloUI's map."] = "As notas dele no mapa do MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "As entradas de masmorras e raides de um plugin (as do HandyNotes: WoW Forever) usam as marcas do MelloUI, e um clique abre o Info de masmorras. Onde ele marca uma entrada, a marca do próprio MelloUI sai de cena; as entradas que só o MelloUI marca ficam.", -- draft
 	["Its notes on MelloUI's map"] = "As notas dele no mapa do MelloUI", -- draft
@@ -3198,6 +3203,7 @@ Lang:Add("ptBR", {
 	["a moment"] = "um instante", -- draft
 	["%d min"] = "%d min", -- draft
 	["%d h"] = "%d h", -- draft
+	["Guild member (OneForAll)"] = "Membro da guilda (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Serviços da cidade", -- draft
 	-- MelloUI_Map/MapQuestLog.lua

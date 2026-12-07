@@ -2948,6 +2948,11 @@ Lang:Add("zhCN", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "它在MelloUI地图上的采集点和它自己的小地图标记使用MelloUI的图标：每种矿石和每种草药各有其图标（铜、铁、宁神花……），鱼群和宝藏各一个。", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "它的采集点使用 MelloUI 的图标", -- draft
 	["its nodes"] = "它的采集点", -- draft
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "在 MelloUI 地图上显示公会成员的位置，任何缩放级别都可见，使用插件自己的鼠标提示和右键菜单（邀请、密语）。", -- draft
+	["Your guild members on MelloUI's map"] = "在 MelloUI 地图上显示公会成员", -- draft
+	["its map pins"] = "它的地图标记", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "在 MelloUI 地图上以职业颜色圆点显示使用 OneForAll（或 OpenMap）的公会成员，指向时显示等级、职业和区域。需开启其自身的公会地图选项。", -- draft
+	["its guild members' places"] = "公会成员的位置", -- draft
 	["Its notes on MelloUI's map."] = "它的标注显示在 MelloUI 的地图上。", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "插件的地下城和团队副本入口（HandyNotes: WoW Forever 的）使用 MelloUI 的标记，点击打开地下城信息。插件标记了的入口，MelloUI 自己的标记会隐藏；只有 MelloUI 标记的入口保留。", -- draft
 	["Its notes on MelloUI's map"] = "它的标注显示在 MelloUI 地图上", -- draft
@@ -3198,6 +3203,7 @@ Lang:Add("zhCN", {
 	["a moment"] = "片刻", -- draft
 	["%d min"] = "%d 分钟", -- draft
 	["%d h"] = "%d 小时", -- draft
+	["Guild member (OneForAll)"] = "公会成员（OneForAll）", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "城镇服务", -- draft
 	-- MelloUI_Map/MapQuestLog.lua

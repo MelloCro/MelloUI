@@ -2948,6 +2948,11 @@ Lang:Add("ruRU", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Его точки сбора на карте MelloUI и на его собственных метках миникарты со значками MelloUI: у каждой руды и каждой травы свой (медь, железо, мироцвет...), и по одному для косяков рыбы и сокровищ.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Его точки сбора в значках MelloUI", -- draft
 	["its nodes"] = "его точки", -- draft
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Где находятся члены вашей гильдии на карте MelloUI, при любом масштабе, с его собственной подсказкой и меню правого клика (пригласить, шепнуть).", -- draft
+	["Your guild members on MelloUI's map"] = "Члены вашей гильдии на карте MelloUI", -- draft
+	["its map pins"] = "его метки на карте", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точками цвета их класса, с уровнем, классом и зоной при наведении. При включённой собственной опции карты гильдии.", -- draft
+	["its guild members' places"] = "где находятся члены его гильдии", -- draft
 	["Its notes on MelloUI's map."] = "Его заметки на карте MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Входы в подземелья и рейды из плагина (HandyNotes: WoW Forever) получают значки MelloUI, а щелчок открывает сведения о подземельях. Там, где плагин отмечает вход, собственный значок MelloUI скрывается; входы, которые отмечает только MelloUI, остаются.", -- draft
 	["Its notes on MelloUI's map"] = "Его заметки на карте MelloUI", -- draft
@@ -3198,6 +3203,7 @@ Lang:Add("ruRU", {
 	["a moment"] = "мгновение", -- draft
 	["%d min"] = "%d мин", -- draft
 	["%d h"] = "%d ч", -- draft
+	["Guild member (OneForAll)"] = "Член гильдии (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua

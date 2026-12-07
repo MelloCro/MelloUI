@@ -2948,6 +2948,11 @@ Lang:Add("koKR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "MelloUI 지도와 자체 미니맵 표시의 채집 지점을 MelloUI 아이콘으로: 광석과 약초마다 각자의 아이콘(구리, 철, 평온초 ...)이 있고, 물고기 떼와 보물은 하나씩입니다.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "MelloUI 아이콘으로 표시되는 채집 지점", -- draft
 	["its nodes"] = "지점", -- draft
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "MelloUI 지도에 길드원의 위치를 모든 확대 단계에서 표시하며, 애드온 자체의 툴팁과 우클릭 메뉴(초대, 귓속말)를 그대로 사용합니다.", -- draft
+	["Your guild members on MelloUI's map"] = "MelloUI 지도에 길드원 표시", -- draft
+	["its map pins"] = "지도 핀", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원을 MelloUI 지도에 직업 색 점으로 표시하며, 가리키면 레벨, 직업, 지역을 보여줍니다. 애드온 자체의 길드 지도 옵션이 켜져 있어야 합니다.", -- draft
+	["its guild members' places"] = "길드원 위치", -- draft
 	["Its notes on MelloUI's map."] = "메모가 MelloUI 지도에 표시됩니다.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "플러그인의 던전 및 공격대 입구(HandyNotes: WoW Forever)는 MelloUI 표시로 나타나고, 클릭하면 던전 정보가 열립니다. 플러그인이 표시한 입구에서는 MelloUI 자체 표시가 숨겨지고, MelloUI만 표시하는 입구는 그대로 남습니다.", -- draft
 	["Its notes on MelloUI's map"] = "메모를 MelloUI 지도에 표시", -- draft
@@ -3198,6 +3203,7 @@ Lang:Add("koKR", {
 	["a moment"] = "잠시", -- draft
 	["%d min"] = "%d분", -- draft
 	["%d h"] = "%d시간", -- draft
+	["Guild member (OneForAll)"] = "길드원 (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua

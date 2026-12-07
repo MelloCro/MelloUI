@@ -2948,6 +2948,11 @@ Lang:Add("esES", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Sus puntos de recolección en el mapa de MelloUI y en sus propios marcadores del minimapa con los iconos de MelloUI: cada mineral y cada hierba con el suyo (cobre, hierro, flor de paz...), y uno para los bancos de peces y otro para los tesoros.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Sus nodos de recolección con los iconos de MelloUI", -- draft
 	["its nodes"] = "sus puntos", -- draft
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Dónde están los miembros de tu hermandad en el mapa de MelloUI, a cualquier zoom, con su propia descripción emergente y menú de clic derecho (invitar, susurrar).", -- draft
+	["Your guild members on MelloUI's map"] = "Los miembros de tu hermandad en el mapa de MelloUI", -- draft
+	["its map pins"] = "sus marcadores del mapa", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Los miembros de tu hermandad que usan OneForAll (u OpenMap) en el mapa de MelloUI, como puntos del color de su clase, con su nivel, clase y zona al señalarlos. Con su propia opción de mapa de hermandad activada.", -- draft
+	["its guild members' places"] = "dónde están los miembros de su hermandad", -- draft
 	["Its notes on MelloUI's map."] = "Sus notas en el mapa de MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Las entradas de mazmorras y bandas de un plugin (las de HandyNotes: WoW Forever) llevan las marcas de MelloUI, y un clic abre Info de mazmorras. Donde marca una entrada, la marca propia de MelloUI se aparta; las entradas que solo marca MelloUI se quedan.", -- draft
 	["Its notes on MelloUI's map"] = "Sus notas en el mapa de MelloUI", -- draft
@@ -3198,6 +3203,7 @@ Lang:Add("esES", {
 	["a moment"] = "un momento", -- draft
 	["%d min"] = "%d min", -- draft
 	["%d h"] = "%d h", -- draft
+	["Guild member (OneForAll)"] = "Miembro de la hermandad (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Servicios de la ciudad", -- draft
 	-- MelloUI_Map/MapQuestLog.lua

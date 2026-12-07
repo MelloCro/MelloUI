@@ -2956,6 +2956,11 @@ Lang:Add("deDE", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Seine Sammelpunkte auf MelloUIs Karte und auf seinen eigenen Minikarten-Markierungen in MelloUIs Symbolen: jedes Erz und jedes Kraut mit eigenem Symbol (Kupfer, Eisen, Friedensblume ...) und je eines für Fischschwärme und Schätze.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Seine Sammelpunkte in MelloUIs Symbolen", -- draft
 	["its nodes"] = "seine Sammelpunkte",
+	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Die Orte deiner Gildenmitglieder auf MelloUIs Karte, in jeder Zoomstufe, mit seinem eigenen Tooltip und Rechtsklickmenü (einladen, flüstern).", -- draft
+	["Your guild members on MelloUI's map"] = "Deine Gildenmitglieder auf MelloUIs Karte", -- draft
+	["its map pins"] = "seine Kartennadeln", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Deine Gildenmitglieder, die OneForAll (oder OpenMap) nutzen, auf MelloUIs Karte, als Punkte in ihrer Klassenfarbe, mit Stufe, Klasse und Zone, wenn du auf sie zeigst. Mit seiner eigenen Gildenkarten-Option an.", -- draft
+	["its guild members' places"] = "die Orte seiner Gildenmitglieder", -- draft
 	["Its notes on MelloUI's map."] = "Seine Notizen auf MelloUIs Karte.",
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Die Dungeon- und Schlachtzugseingänge eines Plugins (die von HandyNotes: WoW Forever) tragen MelloUIs Markierungen, und ein Klick öffnet die Dungeon-Info. Wo es einen Eingang markiert, tritt MelloUIs eigene Markierung davon zurück; die Eingänge, die nur MelloUI markiert, bleiben.", -- draft
 	["Its notes on MelloUI's map"] = "Seine Notizen auf MelloUIs Karte",
@@ -3650,6 +3655,7 @@ Lang:Add("deDE", {
 	-- MelloUI_Map/MapAddonPins.lua
 	["Tracking %s %s for %s, {dist} away"] = "Verfolge %s %s für %s, {dist} entfernt", -- draft
 	["quest giver"] = "Questgeber", -- draft
+	["Guild member (OneForAll)"] = "Gildenmitglied (OneForAll)", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Dienste der Stadt", -- draft
 	-- MelloUI_Map/MapLevels.lua
