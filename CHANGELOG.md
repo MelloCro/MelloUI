@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.117
+
+- Quest XP: the rested part of the experience bar now shows on top of the yellow, so you can see both where they overlap.
+
 ## 2.1.116
 
 - New: Dungeon Call (on by default). List yourself in the Group Finder for a dungeon and other MelloUI players who fit it get a small call near the top of their screen: their level is in the dungeon's range, they are not in a group, and their class can take a role you still need. A click shows the call; they pick a role and join.
