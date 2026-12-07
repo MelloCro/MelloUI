@@ -154,6 +154,7 @@ local TEXT = {
 	-- (2.1.53) the layers' page's HandyNotes group without its plugin, and with MelloUI's look of it off
 	needsTown = "These places come from the addon HandyNotes: NPCs (Forever).",
 	townOff = "HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off.",
+	needsGuild = "Guild members come from the addon GuildMap or OneForAll.",   -- (2.1.117)
 	addons = "Addons",
 }
 
@@ -1576,6 +1577,11 @@ local function Missing(s)
 		local QS = MelloUI.QuestSource
 		if QS ~= nil and not QS.Questie() then
 			return TEXT.needsQuestie, GetLabel("Questie"), "Questie"
+		end
+	elseif s.guild then
+		-- (2.1.117) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
+		if not ns.AddonPins.GuildThere() then
+			return TEXT.needsGuild, GetLabel("GuildMap"), "GuildMap"
 		end
 	elseif s.town then
 		local Town = ns.TownMarks
