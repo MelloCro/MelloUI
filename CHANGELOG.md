@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.117
+
+- Fixed: with the AddOns Group off, other addons' minimap buttons (Questie's, and every button an addon puts on the minimap's edge, LibDBIcon's or its own) stood inside MelloUI's minimap, often on top of one another, and stayed there when you changed the minimap's Width, Height or shape. Their addons place them for the game's round minimap at login, before MelloUI gives it its size. They now stand on the edge of the minimap as it is, at the place round it their addon gives them, and follow it when it changes, also when you switch MelloUI's minimap off. On a minimap whose Width and Height differ they stand on the edge you see. The game's own buttons are left as they are. /mmdump buttons lists every addon's button and where it stands.
+
 ## 2.1.116
 
 - New: Dungeon Call (on by default). List yourself in the Group Finder for a dungeon and other MelloUI players who fit it get a small call near the top of their screen: their level is in the dungeon's range, they are not in a group, and their class can take a role you still need. A click shows the call; they pick a role and join.

@@ -1406,6 +1406,7 @@ function Addon.Give(button)
 	local parent, level, strata = Addon.parent[button], Addon.level[button], Addon.strata[button]
 	Addon.parent[button], Addon.level[button], Addon.strata[button] = nil, nil, nil
 	if Safe.Call(button, "GetParent") == Addon.holder then
+		Addon.gaveBack = true   -- (2.1.117: onto the map's edge as it is now, Addon.Settle)
 		pcall(button.SetParent, button, parent)
 		if strata then
 			pcall(button.SetFrameStrata, button, strata)
@@ -1436,6 +1437,8 @@ function Addon.Soon()
 		if Addon.Changed then
 			Addon.Changed()
 		end
+		-- (2.1.117) a button made on a cropped map: onto the shown part's edge (the library and its addon read the canvas)
+		Addon.Settle(Addon.Cropped())
 	end)
 end
 
@@ -1645,6 +1648,7 @@ function Addon.Collect()
 	end
 	if not Addon.Wanted() then
 		Addon.GiveAll()
+		Addon.Settle()
 		return 0
 	end
 	local keep, libs = Addon.keep, Addon.libs
@@ -1696,6 +1700,7 @@ function Addon.Collect()
 			Addon.Give(button)
 		end
 	end
+	Addon.Settle()
 	table.sort(list, ByLabel)
 	return #list
 end
@@ -1822,6 +1827,308 @@ function Addon.Leave(e, row)
 		return
 	end
 	Run(e.obj.OnLeave, row)
+end
+
+--------------------------------------------------------------------------------
+-- AddOns on the map's edge (2.1.117; a player: MelloUI's minimap made the addons' minimap buttons "gone", and with the
+-- AddOns Group off they stood inside the map, on one another). An addon lays its button for the map as it reads it
+-- then: LibDBIcon-1.0 at the login, on the game's 198 wide round map, before MinimapPanel gives the map its Width,
+-- Height and square shape -- so the buttons stood where the old edge was, 26 inside a 250 wide map, and nothing laid
+-- them again. Now, while a button is on the map (the AddOns group not wanted, Services off, or one the group does not
+-- take), it stays on the shown part's edge whenever MelloUI changes the map under it (MinimapPanel's size, crop and
+-- shape, this file's giving back, a button made on a cropped map: M:AddonButtonsOnMap, Addon.Settle). Each button
+-- keeps its angle round the map and its distance from the edge:
+--  * LibDBIcon-1.0's at the angle its addon keeps (db.minimapPos) by the library's own rule (Addon.EdgePoint, its
+--    updatePosition), round the shown part -- the library reads the square canvas, taller or wider than a map
+--    cropped to Width x Height.
+--  * an addon's own (Addon.Own's rule): its angle and its distance outside (or inside) the edge of the map it was
+--    laid for, on the shown part's edge (Addon.Fit). The map it was laid for: the one we laid it on; for a place its
+--    addon wrote (at the login, a drag, its own refresh, by a fixed radius or the map's size), of the map it reads
+--    now and the game's own 198 wide round one, the edge it stands nearer (Addon.SeeOne). A button near the middle
+--    is no edge button and stays.
+-- Only a button whose one point is CENTER on the Minimap is moved (another addon's button bag, holding one
+-- elsewhere, is left alone). Positions only, out of combat (MinimapPanel's size waits for the fight's end), written
+-- only when they move; never an addon's settings, its parent, its show, nor the game's own buttons. /mmdump buttons
+-- lists every one and where it stands.
+--------------------------------------------------------------------------------
+
+Addon.at = setmetatable({}, { __mode = "k" })   -- [own button] = { x, y, w, h, round }: its place and the map it fits
+Addon.SLACK = 0.5                               -- UI units: a place read back as the one written
+Addon.HOME = 198                                -- the game's own map, round: what a fixed radius is laid for
+Addon.MIDDLE = 0.5                              -- nearer the middle than this share of the edge: no edge button
+
+function Addon.Near(a, b)
+	return a ~= nil and b ~= nil and math.abs(a - b) <= Addon.SLACK
+end
+
+-- the map's shape answer (GetMinimapShape, another addon's perhaps: guarded), "ROUND" without one
+function Addon.Shape()
+	local fn = rawget(_G, "GetMinimapShape")
+	if type(fn) ~= "function" then
+		return "ROUND"
+	end
+	local ok, shape = pcall(fn)
+	return ok and Safe.Text(shape) or "ROUND"
+end
+
+-- the map as an addon reads it (the Minimap's own size: the square canvas) and its shown part (MinimapPanel's
+-- Width x Height, the canvas cropped; the canvas itself without MinimapPanel)
+function Addon.Maps()
+	local cw, ch = Num(Safe.Call(Minimap, "GetWidth")), Num(Safe.Call(Minimap, "GetHeight"))
+	local shown = MapFrame()
+	local sw, sh = Num(Safe.Call(shown, "GetWidth")), Num(Safe.Call(shown, "GetHeight"))
+	if not (sw and sh and sw > 0 and sh > 0) then
+		sw, sh = cw, ch
+	end
+	return cw, ch, sw, sh
+end
+
+-- true while the shown part is not the whole canvas (MinimapPanel's Width and Height differ)
+function Addon.Cropped()
+	local cw, ch, sw, sh = Addon.Maps()
+	return not (Addon.Near(cw, sw) and Addon.Near(ch, sh))
+end
+
+-- a button's one CENTER point on the Minimap's centre: its offsets, else nil (placed otherwise: left as it is)
+function Addon.OnCentre(button)
+	if Safe.Call(button, "GetNumPoints") ~= 1 then
+		return nil
+	end
+	local p, rel, rp, x, y = Safe.Call(button, "GetPoint", 1)
+	x, y = Num(x), Num(y)
+	if p == "CENTER" and rp == "CENTER" and rel == Minimap and x and y then
+		return x, y
+	end
+	return nil
+end
+
+-- (a frame's children, the addons' own buttons among them handed to fn; no table made)
+function Addon.EachOwn(fn, pins, f, ...)
+	if f == nil then
+		return
+	end
+	if Addon.Own(f, pins) then
+		fn(f)
+	end
+	return Addon.EachOwn(fn, pins, ...)
+end
+
+-- every addon's own minimap button on the minimap's frames or held by us (the AddOns group's rule, Addon.Own), and
+-- the library's buttons marked so the rule passes them over; the library watched (a button it makes, shows or hides
+-- looked at: Addon.Soon), the AddOns group wanted or not
+function Addon.ForOwn(fn)
+	local lib = Addon.Lib()
+	if lib and type(lib.objects) == "table" then
+		Addon.Watch(lib)
+		for _, button in pairs(lib.objects) do
+			if type(button) == "table" then
+				Addon.libs[button] = true
+			end
+		end
+	end
+	local pins = Addon.Lib("HereBeDragons-Pins-2.0")
+	pins = pins and type(pins.minimapPins) == "table" and pins.minimapPins or nil
+	for _, key in ipairs(Addon.ON) do
+		local f = rawget(_G, key)
+		if type(f) == "table" and f.GetChildren then
+			Addon.EachOwn(fn, pins, f:GetChildren())
+		end
+	end
+	if Addon.holder then
+		Addon.EachOwn(fn, pins, Addon.holder:GetChildren())
+	end
+end
+
+-- how far the edge of a map w x h stands from its middle toward angle `a` (radians): its ellipse when round, its box
+function Addon.EdgeAt(a, w, h, round)
+	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
+	local hw, hh = w / 2, h / 2
+	if round then
+		return 1 / math.sqrt((c / hw) ^ 2 + (s / hh) ^ 2)
+	end
+	return math.min(c > 1e-6 and hw / c or math.huge, s > 1e-6 and hh / s or math.huge)
+end
+
+-- an own button's place as its addon wrote it (new, or not the one we laid): laid for the map it reads now (the
+-- canvas, its shape answer) or for the game's own round one -- whichever edge it stands nearer; near the middle, no
+-- edge button (`free`: never moved)
+function Addon.SeeOne(button)
+	local x, y = Addon.OnCentre(button)
+	if not x then
+		Addon.at[button] = nil
+		return
+	end
+	local at = Addon.at[button]
+	if at and Addon.Near(at.x, x) and Addon.Near(at.y, y) then
+		return
+	end
+	at = at or {}
+	local a, r = math.atan2(y, x), math.sqrt(x * x + y * y)
+	local cw, ch, round = Addon.seeW, Addon.seeH, Addon.seeRound
+	local now = r - Addon.EdgeAt(a, cw, ch, round)
+	local home = r - Addon.EdgeAt(a, Addon.HOME, Addon.HOME, true)
+	if math.abs(home) < math.abs(now) then
+		cw, ch, round = Addon.HOME, Addon.HOME, true
+	end
+	at.x, at.y, at.w, at.h, at.round = x, y, cw, ch, round
+	at.free = r < Addon.MIDDLE * Addon.EdgeAt(a, cw, ch, round)
+	Addon.at[button] = at
+end
+
+function Addon.See()
+	local cw, ch = Addon.Maps()
+	if not (cw and ch and cw > 0 and ch > 0) then
+		return
+	end
+	Addon.seeW, Addon.seeH, Addon.seeRound = cw, ch, Addon.Shape() == "ROUND"
+	Addon.ForOwn(Addon.SeeOne)
+end
+
+-- (x, y) laid for a map w x h (round or not) moved to the same angle and the same distance from the edge of a map
+-- w2 x h2 (round2)
+function Addon.Fit(x, y, w, h, round, w2, h2, round2)
+	local a, r = math.atan2(y, x), math.sqrt(x * x + y * y)
+	local d = Addon.EdgeAt(a, w2, h2, round2) + (r - Addon.EdgeAt(a, w, h, round))
+	return math.cos(a) * d, math.sin(a) * d
+end
+
+-- LibDBIcon-1.0's place for `angle` (degrees) round a map w x h (its updatePosition: round quadrants on the ellipse,
+-- square ones clamped to the box, GetMinimapShape's quadrants)
+Addon.QUADRANTS = {
+	ROUND = { true, true, true, true }, SQUARE = { false, false, false, false },
+	["CORNER-TOPLEFT"] = { false, false, false, true }, ["CORNER-TOPRIGHT"] = { false, false, true, false },
+	["CORNER-BOTTOMLEFT"] = { false, true, false, false }, ["CORNER-BOTTOMRIGHT"] = { true, false, false, false },
+	["SIDE-LEFT"] = { false, true, false, true }, ["SIDE-RIGHT"] = { true, false, true, false },
+	["SIDE-TOP"] = { false, false, true, true }, ["SIDE-BOTTOM"] = { true, true, false, false },
+	["TRICORNER-TOPLEFT"] = { false, true, true, true }, ["TRICORNER-TOPRIGHT"] = { true, false, true, true },
+	["TRICORNER-BOTTOMLEFT"] = { true, true, false, true }, ["TRICORNER-BOTTOMRIGHT"] = { true, true, true, false },
+}
+function Addon.EdgePoint(angle, w, h, radius, shape)
+	local a = math.rad(angle or 225)
+	local x, y, q = math.cos(a), math.sin(a), 1
+	if x < 0 then
+		q = q + 1
+	end
+	if y > 0 then
+		q = q + 2
+	end
+	local round = (Addon.QUADRANTS[shape] or Addon.QUADRANTS.ROUND)[q]
+	local hw, hh = w / 2 + radius, h / 2 + radius
+	if round then
+		return x * hw, y * hh
+	end
+	local dw, dh = math.sqrt(2 * hw ^ 2) - 10, math.sqrt(2 * hh ^ 2) - 10
+	return math.max(-hw, math.min(x * dw, hw)), math.max(-hh, math.min(y * dh, hh))
+end
+
+-- a button moved to (x, y) on the Minimap's centre, only when it is not there already
+function Addon.PlaceAt(button, x, y)
+	local ox, oy = Addon.OnCentre(button)
+	if Addon.Near(ox, x) and Addon.Near(oy, y) then
+		return false
+	end
+	button:ClearAllPoints()
+	button:SetPoint("CENTER", Minimap, "CENTER", x, y)
+	return true
+end
+
+-- the library's buttons that stand on the map (one CENTER point on it), each at its angle round the shown part
+function Addon.LayLibrary(sw, sh, shape)
+	local lib = Addon.Lib()
+	if not (lib and type(lib.objects) == "table") then
+		return
+	end
+	local radius = Num(lib.radius) or 5
+	for _, button in pairs(lib.objects) do
+		if type(button) == "table" and Addon.OnCentre(button) then
+			local db = type(button.db) == "table" and button.db or nil
+			local x, y = Addon.EdgePoint(Num(db and db.minimapPos) or Num(button.minimapPos), sw, sh, radius, shape)
+			pcall(Addon.PlaceAt, button, x, y)
+		end
+	end
+end
+
+-- an own button from the map it was laid for onto the shown part's edge
+function Addon.LayOne(button)
+	local at = Addon.at[button]
+	local x, y = Addon.OnCentre(button)
+	if not (at and x and Addon.Near(at.x, x) and Addon.Near(at.y, y)) or at.free then
+		return   -- (not seen yet, placed otherwise or near the middle: left as it is)
+	end
+	local w, h, round = Addon.layW, Addon.layH, Addon.layRound
+	if Addon.Near(at.w, w) and Addon.Near(at.h, h) and at.round == round then
+		return
+	end
+	local nx, ny = Addon.Fit(at.x, at.y, at.w, at.h, at.round, w, h, round)
+	if pcall(Addon.PlaceAt, button, nx, ny) then
+		at.x, at.y, at.w, at.h, at.round = nx, ny, w, h, round
+	end
+end
+
+function Addon.Lay()
+	if InCombatLockdown() then
+		MelloUI.Schedule:WhenOutOfCombat(Addon.Lay, "Services: the addons' minimap buttons on the map's edge")
+		return
+	end
+	local cw, ch, sw, sh = Addon.Maps()
+	if not (cw and ch and sw and sh and cw > 0 and ch > 0) then
+		return
+	end
+	local shape = Addon.Shape()
+	Addon.LayLibrary(sw, sh, shape)
+	Addon.layW, Addon.layH, Addon.layRound = sw, sh, shape == "ROUND"
+	Addon.ForOwn(Addon.LayOne)
+end
+
+-- buttons given back (Addon.Give) or `force`: each on the shown part's edge (seen first: one made since is laid for
+-- the map as it is)
+function Addon.Settle(force)
+	if not (force or Addon.gaveBack) then
+		return
+	end
+	Addon.gaveBack = false
+	Addon.See()
+	Addon.Lay()
+end
+
+-- The minimap's frame about to change ("see": each own button's place kept with the map it was laid for) or
+-- changed ("lay": every button on the shown part's edge); MinimapPanel asks, Services on or off. Makes nothing.
+function M:AddonButtonsOnMap(step)
+	Addon.See()   -- ("lay": a button made since, laid for the map as it is)
+	if step ~= "see" then
+		Addon.Lay()
+	end
+end
+
+-- /mmdump buttons: every addon's minimap button, where it stands and what it fits (MinimapPanel's dump)
+function M:DumpAddonButtons(print)
+	local cw, ch, sw, sh = Addon.Maps()
+	print("== addon buttons  map %s x %s, shows %s x %s; AddOns group wanted %s", tostring(cw), tostring(ch),
+		tostring(sw), tostring(sh), tostring(Addon.Wanted()))
+	local function Where(button)
+		if Addon.holder and Safe.Call(button, "GetParent") == Addon.holder then
+			return "in the AddOns group"
+		end
+		if not Safe.Call(button, "IsShown") then
+			return "hidden by its addon"
+		end
+		return Addon.OnCentre(button) and "on the map" or "placed by its addon (not on the map's centre)"
+	end
+	local lib = Addon.Lib()
+	if lib and type(lib.objects) == "table" then
+		for name, button in pairs(lib.objects) do
+			local x, y = Addon.OnCentre(button)
+			print("  LibDBIcon %s: %s at %s, %s", tostring(name), Where(button), tostring(x and math.floor(x + 0.5)),
+				tostring(y and math.floor(y + 0.5)))
+		end
+	end
+	Addon.ForOwn(function(button)
+		local at, x, y = Addon.at[button], Addon.OnCentre(button)
+		print("  own %s (%s): %s at %s, %s; fits %s", tostring(button:GetName()),
+			tostring(Addon.Maker(button:GetName())), Where(button), tostring(x and math.floor(x + 0.5)),
+			tostring(y and math.floor(y + 0.5)), at and (at.free and "near the middle, left as it is"
+			or (math.floor(at.w + 0.5) .. " x " .. math.floor(at.h + 0.5) .. (at.round and " round" or ""))) or "not seen")
+	end)
 end
 
 --------------------------------------------------------------------------------
@@ -3950,6 +4257,7 @@ function M:OnDisable()
 		menu:Hide()
 	end
 	Addon.GiveAll()   -- (0.22.0) the addons' buttons back on the minimap
+	Addon.Settle()    -- (2.1.117) on its edge as it is now
 	ApplyStand()
 	-- (also a profile load's restart: MinimapPanel lays the map out with the
 	-- new settings here, its mask and shape answer included, before OnEnable
