@@ -70,6 +70,12 @@ local pieceOf = MelloUI.Kept.pieceOf
 -- corner, at the heavy weight (the minimap's size class); `preview` for the
 -- picker
 local BORDERS = {
+	-- (2.1.117; the user, 2026-12-08: "It looks good now, start on the minimap") the Book frame: the minimap as ChatGPT
+	-- drew it for the Design Standard (docs/plans/design-overhaul.md) -- the chart's machinery in a third look
+	-- (`sheet`: MinimapKit's Gild), the frame ChatGPT's painting whole round the map, the zone name on its parchment
+	-- label, the clock on its time plate, the tracking button and the calendar on rings over its top corners, zoom on
+	-- rings down the map's side, Services on its rail plate as its foot. The first value and the default
+	{ value = "book", label = "Book frame", chart = true, sheet = true, file = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Hud\\minimap_preview" },
 	-- (2.1.116; the user's pick D of docs/plans/minimap-oldschool.md, 2026-12-05: "Yes, build it") the chart: MinimapKit's
 	-- one frame round the map with its parchment margin or without (UI Modifications' parchment_minimap), the zone name
 	-- on its label, the clock in its time box, the buttons on its brass caps, Services on its rail under it (LaySquare);
@@ -127,11 +133,11 @@ local M = MelloUI:RegisterModule("MinimapPanel", {
 	-- (2.1.116, the user, 2026-12-05: "Yes, make it default": the Chart frame the default Square Border; without
 	-- Oldschool's painted minimap it falls back to the Chat panel as the window frame did: Border. Then "Make Shape
 	-- default to Square too": Square the default Shape, was round -- without the painted skin the map was square
-	-- already: Square)
-	defaults = { shape = "square", squareBorder = "chart", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
+	-- already: Square; 2.1.117: the Book frame the default Square Border, the Chart frame still a value)
+	defaults = { shape = "square", squareBorder = "book", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
 	-- the old Size taken over once (Size.Migrate): this machine's step, never
 	-- in a profile
-	keep = { "sizeMigrated" },
+	keep = { "sizeMigrated", "bookBorder" },
 	options = {
 		{ type = "dropdown", key = "shape", name = "Shape", values = SHAPES,
 		  desc = "The painted minimap's shape: round in its ring, or square in the Square Border." },
@@ -176,7 +182,7 @@ end
 -- The Square Border laid: the saved one while the core draws it (the Chat panel, None) or the painted skin dresses
 -- the map, else the Chat panel (the user's pick 1C: a painted border needs the painted skin)
 local function Border()
-	local b = BORDER[M.db and M.db.squareBorder or "chart"] or BORDER.chart
+	local b = BORDER[M.db and M.db.squareBorder or "book"] or BORDER.book
 	if b.panel or b.value == "none" then
 		return b
 	end
@@ -1578,6 +1584,9 @@ local function LaySquare()
 	end
 	local over = 1   -- UI px: the rail's inner edge just over the map's, no line of world between
 	f:ClearAllPoints()
+	-- (2.1.117) what a look draws past the frame's sides and its top, in the frame's units (the Book frame's corner
+	-- buttons: the dresser's LayChart): M:DrawnRect counts them
+	f.reachX, f.reachY = 0, 0
 	-- (0.24.0, the chat's look: the user's pick 1C) the Chat panel: the
 	-- palette's dark panel PANEL.pad round the map, its zone row PANEL.title
 	-- over it (the band laid there: PlaceBand), a thin line round the map; with
@@ -1629,7 +1638,8 @@ local function LaySquare()
 		if skin.divider then
 			skin.divider:Hide()
 		end
-		if not dresser:LayChart(f, b, map, over) then
+		-- (2.1.117: `merged` -- on the Book frame Services' plate is the frame's foot)
+		if not dresser:LayChart(f, b, map, over, merged) then
 			PlaceBand(false)
 			f:Hide()
 			return
@@ -1963,8 +1973,24 @@ function MapHidden.Sync()
 end
 M.MapHidden = MapHidden   -- (read only: the tests)
 
+-- (2.1.117) The Book frame takes over from the Chart frame, once. A default is written into every install's settings
+-- the first time it is read, so 2.1.116's "Chart frame" stands in them as if picked, and the new default alone would
+-- reach no one who has played. A player on the Chart frame gets the Book frame at this version's first login; the
+-- Chart frame picked again after it stays (`bookBorder`: this machine's step, never in a profile). Any other border
+-- is the player's own pick and is left as it is.
+local function BookBorderOnce(db)
+	if type(db) ~= "table" or db.bookBorder then
+		return
+	end
+	db.bookBorder = true
+	if db.squareBorder == "chart" then
+		db.squareBorder = "book"
+	end
+end
+
 function M:OnEnable(db)
 	self.db = db
+	BookBorderOnce(db)
 	Hook()
 	if MinimapCluster then
 		Activate()
@@ -2412,6 +2438,17 @@ function M:DrawnRect()
 	local bl, bb, br, bt = self:ColumnPart("band")
 	if bl then
 		l, b, r, t = math.min(l, bl), math.min(b, bb), math.max(r, br), math.max(t, bt)
+	end
+	-- (2.1.117; the Book frame's corner buttons cut by the screen's edge in the test game) what the frame's look draws
+	-- past its sides and its top (LaySquare's reachX, reachY): the plate, the snapping and the screen's clamp go by it
+	local block = Column.Block()
+	if block ~= M:MapFrame() then
+		local rx, ry = block.reachX or 0, block.reachY or 0
+		local s = (rx > 0 or ry > 0) and EffScale(block)
+		local fl, _, fr, ft = ScreenRect(block)
+		if s and fl then
+			l, r, t = math.min(l, fl - rx * s), math.max(r, fr + rx * s), math.max(t, ft + ry * s)
+		end
 	end
 	return l, b, r, t
 end

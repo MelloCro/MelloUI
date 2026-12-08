@@ -1558,7 +1558,8 @@ end
 --   job (the caller's, kept: no table per move): holder, content (its child), p / rel / rp / x / y (the content's
 --       one resting point, p "LEFT" | "RIGHT" | "TOP" | "BOTTOM": the point on the edge it comes out of -- "BOTTOM"
 --       grows up, "RIGHT" grows left), w / h (the content's size), lag (the share it trails, 0.35), pad (room round
---       it in the holder, 24)
+--       it in the holder, 24), foot (2.1.117: room behind the edge it comes out of, 0 -- a painted frame that reaches
+--       past the content there: the whisper window's in Oldschool's look)
 --   Anim:DrawerLay(job, e)        laid `e` out (0: in, 1: out)
 --   Anim:DrawerRest(job)          the holder back to UIParent's rect, clipping nothing; the content at its place
 --   Anim:Drawer(job, out, time[, onDone])   out (outCubic) or in (smoothstep), `time` long; onDone(job) after the
@@ -1568,15 +1569,16 @@ end
 
 function Anim:DrawerLay(job, e)
 	local h, c = job.holder, job.content
-	local pad, lag = job.pad or 24, job.lag or 0.35
+	local pad, lag, foot = job.pad or 24, job.lag or 0.35, job.foot or 0
 	local dx, dy = 0, 0
 	h:ClearAllPoints()
-	h:SetPoint(job.p, job.rel, job.rp, job.x, job.y)
 	if job.p == "LEFT" or job.p == "RIGHT" then
-		h:SetSize(math.max(1, (job.w + pad) * e), job.h + 2 * pad)
+		h:SetPoint(job.p, job.rel, job.rp, job.x + (job.p == "RIGHT" and foot or -foot), job.y)
+		h:SetSize(math.max(1, (job.w + pad + foot) * e), job.h + 2 * pad)
 		dx = (job.p == "RIGHT" and 1 or -1) * (1 - e) * job.w * lag
 	else
-		h:SetSize(job.w + 2 * pad, math.max(1, (job.h + pad) * e))
+		h:SetPoint(job.p, job.rel, job.rp, job.x, job.y + (job.p == "TOP" and foot or -foot))
+		h:SetSize(job.w + 2 * pad, math.max(1, (job.h + pad + foot) * e))
 		dy = (job.p == "TOP" and 1 or -1) * (1 - e) * job.h * lag
 	end
 	c:ClearAllPoints()

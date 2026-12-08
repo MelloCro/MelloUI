@@ -2,8 +2,19 @@
 
 ## 2.1.117
 
-- Oldschool tooltips are calmer and easier to read: no more banner, plate or iron frame. They're plain paper (with the Parchment background) or dark stone with a thin worn edge. The item's or spell's icon sits at the top left with the name in capitals beside it, in its quality colour, over a thin gold line. Creatures show their level under the name, players their class icon, and the health bar is slim with no number on it.
+- New (Oldschool): NPC Talk Scroll. Walk up to an NPC and a small tag by them shows the key that starts the talk (the game wants one press: your Interact key, a right click, or A on a controller). Their words, your answers, quests and rewards then open on a scroll beside them instead of the game's windows, and it rolls up when you walk away or say farewell.
+- NPC Talk Scroll: number keys pick a line, a quest you take or hand in gets a wax seal, and the scroll is paper or dark stone with the chat bubbles' Parchment. Its switch and options are under Oldschool > Painted Skins, its motion on the Animations page.
+- NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy it, Shift-click to pick how many, repair everything with one line, and sell from your bags like always. A line opens the game's shop window when you need buy back or single repairs. Trainers, flight masters and the like still open their own windows.
+- Oldschool tooltips are calmer and easier to read: no more banner, plate or iron frame. They're plain paper (with the Parchment background) or dark stone with a thin worn edge. The item's or spell's icon sits at the top left with the name beside it, in its quality colour, over a thin line. Each kind of line has its own size and colour made for the paper or the stone (requirements you don't meet in red, Use and Equip effects in green, flavour text in the book's italics), with even spacing between groups. Creatures show their level under the name, players their class icon, and the health bar is slim with no number on it.
 - Tooltips: the lines that tell you what a click, drag or key does ("Click: ...", "Right-click: not now", "Shift-click: ...") are in italics now, so the actual information stands out. That's every MelloUI tooltip: reminders, the map's pins, the Quest List, the Quest Tracker, the bags, the Book's pages and the rest. Fonts without an italic style keep them upright.
+- Oldschool: the chat now sits in the Character Book's frame, with its tabs on a stone band down the left as before and its round buttons along the bottom.
+- Oldschool: the Quest Tracker (MelloUI's and Questie's) sits in the Book's frame, with its title on the Book's plate.
+- Oldschool: a new "Book" action bar backdrop (the Book's iron rail with brass corners on its stone). It's the new default for the bars, the micro menu and the bag bar. A backdrop you already picked stays as it is.
+- Oldschool: the minimap has a new "Book frame" (an iron rail with brass corners, the Services buttons on a rail under it). It's the new default Square Border; the Chart frame is still there to pick.
+- Oldschool: the loot window and Loot Rolls have a new painted look: an iron frame with a crimson banner on parchment, item names in their quality colour, and painted Need, Greed and Pass buttons. Loot Rolls has a close button now: it clears the rolls that are over or that you've answered, and a roll still waiting for you stays.
+- Oldschool: the trade window wears the Book's look: a red Trade banner, portrait rings with name plates, parchment item lists with the Book's slots, and a gold glow around the side that has accepted.
+- Fixed: MelloUI's own text fonts now show. The Oldschool tooltip, the NPC Talk Scroll, the chat bubbles and the Book's italic lines could stay in your picked font instead of their own (the quest text on the scroll was never in italics).
+- Fixed (controller): setting your first map pin of a session with the map open could lead to blocked actions later on. Your route and the pin on MelloUI's map still show right away; the game's own pin and its arrow follow as soon as you close the map.
 
 ## 2.1.116
 

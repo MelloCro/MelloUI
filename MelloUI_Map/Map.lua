@@ -597,7 +597,7 @@ local function PinTo(mapID, mx, my, label)
 		ok = R:SetDestinationTo({ mapID = mapID, x = mx, y = my }, label, true, notice)
 		chimed = ok and R.AnnounceSounds ~= nil and R:AnnounceSounds()
 	elseif C_Map.SetUserWaypoint and UiMapPoint then
-		ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, mx, my))
+		ok = MelloUI.Safe.SetPin(mapID, mx, my)   -- (2.1.117: the one setter; a pin that waits counts as set)
 	else
 		MelloUI:Print(W.Tr(TEXT.pinOff))
 		return false
@@ -807,6 +807,7 @@ end
 
 local function ClearPin()
 	local R, QL = rawget(MelloUI, "Route"), QuestList()
+	MelloUI.Safe.DropPin()   -- (2.1.117: a pin that still waits to go up never does)
 	if R and R.StopRoute then
 		R.StopRoute()
 	elseif QL and QL.ClearWaypoint then
@@ -1499,13 +1500,7 @@ end
 -- press set the pin again -- the waypoint's position was read by a method this client's does not have; MapLayers' XY)
 function M.PadPin(x, y)
 	local c = win.canvas
-	local has = C_Map.HasUserWaypoint and select(2, pcall(C_Map.HasUserWaypoint))
-	local point = has == true and C_Map.GetUserWaypoint and select(2, pcall(C_Map.GetUserWaypoint))
-	local mapID = type(point) == "table" and Finite(point.uiMapID) or nil
-	local nx, ny
-	if mapID then
-		nx, ny = Layers.XY(point.position)   -- (the one reader: a plain { x, y } in this client, a vector elsewhere)
-	end
+	local mapID, nx, ny = Layers.YourPin()   -- (2.1.117: the game's, or the one that still waits to go up)
 	if nx and ny and c and c.k1 and x and y then
 		local wx, wy = c:ToWorld(mapID, nx, ny)
 		local cx, cy = c:Point(x, y)

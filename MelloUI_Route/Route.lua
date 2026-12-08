@@ -5463,6 +5463,13 @@ local function DropPinForTrackedQuest()
 	if not (C_Map.HasUserWaypoint and C_Map.ClearUserWaypoint) then
 		return
 	end
+	-- (2.1.117) a pin still waiting to go up (MelloUI.Safe.SetPin) goes like one that is up
+	if MelloUI.Safe.HeldPin() then
+		local quest, pin = SuperTrackState()
+		if quest and pin == false then
+			MelloUI.Safe.DropPin()
+		end
+	end
 	local okH, has = pcall(C_Map.HasUserWaypoint)
 	if not (okH and Plain(has)) then
 		return
@@ -5786,6 +5793,11 @@ local function ReadWaypoint()
 		ReadTrackedQuest()
 		return
 	end
+	-- (2.1.117) a pin of MelloUI's waits to go up (MelloUI.Safe.SetPin: the pad, the game's map open): the pin the
+	-- game still has is the one before it, not a new pick -- read again when the waiting one is set
+	if MelloUI.Safe.HeldPin() then
+		return
+	end
 	if StandIn.GiveBackSaved() then
 		return   -- the pin given back is read on its USER_WAYPOINT_UPDATED
 	end
@@ -5991,20 +6003,10 @@ do
 		return IsPlace(standIn, cont, x, y)
 	end
 
-	-- The map pin on a map point, super-tracked
+	-- The map pin on a map point, super-tracked (2.1.117: through the one setter, MelloUI.Safe.SetPin -- a pin the
+	-- game's map would have to make a frame for in the Gamepad UI waits there and counts as set)
 	local function SetPin(mapID, mx, my)
-		if not (mapID and mx and my and C_Map.SetUserWaypoint and UiMapPoint) then
-			return false
-		end
-		local okCan, can = pcall(C_Map.CanSetUserWaypointOnMap, mapID)
-		if okCan and can == false then
-			return false
-		end
-		local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, mx, my))
-		if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-			pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-		end
-		return ok
+		return (MelloUI.Safe.SetPin(mapID, mx, my))
 	end
 
 	-- The dock where the route leaves the player's continent, and its label
@@ -6071,6 +6073,11 @@ do
 		if not IsPlace(s, WaypointYards()) then
 			return
 		end
+		-- (2.1.117) a newer pin of the player's waits to go up (MelloUI.Safe.SetPin): it takes the dock's place
+		-- itself -- the pin before it given back now would be read as a newer pick than it
+		if MelloUI.Safe.HeldPin() then
+			return
+		end
 		if s.pin then
 			SetPin(s.pin[1], s.pin[2], s.pin[3])
 			return
@@ -6123,6 +6130,12 @@ do
 	-- the quest's own place; `step`: either, the quest's step's own place, not
 	-- a dock; `key`: what it stands for, Update's -- dismissed as that)
 	local function PlaceStandIn(dock, label, whole, spot, step, key, labelKey, labelPrefix)
+		-- (2.1.117) not while a pin waits to go up, or this one would have to (MelloUI.Safe.SetPin): the pin there is
+		-- would be kept as the player's own, and the stand-in's own place is read from the game's pin -- Update asks
+		-- again
+		if MelloUI.Safe.HeldPin() or MelloUI.Safe.PinNeedsFrame() then
+			return
+		end
 		local mapID, mx, my = MapPointOfYards(dock[1], dock[2], dock[3])
 		local before = standIn
 		local s = { cont = dock[1], x = dock[2], y = dock[3], spot = spot, step = step, key = key,
@@ -6350,18 +6363,22 @@ function M:SetDestinationTo(candidate, label, pin, noticeText, labelKey, labelPr
 	M.stopped = nil   -- (a destination chosen: the player's pick, M.StopRoute)
 	destination = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, label = label,
 		labelKey = labelKey, labelPrefix = labelPrefix }
-	if pin and mapID and C_Map.SetUserWaypoint and UiMapPoint then
-		local okCan, can = pcall(C_Map.CanSetUserWaypointOnMap, mapID)
-		if not (okCan and can == false) then
-			local okSet = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, mx, my))
+	if pin and mapID then
+		-- (2.1.117) through the one setter (MelloUI.Safe.SetPin): with the pad and the game's map open, a pin the map
+		-- would have to make a frame for waits until it need not -- the way is planned now either way, and the pin is
+		-- the destination's own from the moment it is up (not for a destination picked meanwhile)
+		local mine = destination
+		MelloUI.Safe.SetPin(mapID, mx, my, function(okSet)
+			if destination ~= mine then
+				return
+			end
 			-- only a waypoint that is really there makes the destination its
 			-- own: otherwise the next tick saw no waypoint and dropped it
 			local okHas, has = pcall(C_Map.HasUserWaypoint)
-			destination.fromWaypoint = (okSet and (not C_Map.HasUserWaypoint or (okHas and has))) and true or nil
-			if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-				pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-			end
-		end
+			mine.fromWaypoint = (okSet and (not C_Map.HasUserWaypoint or (okHas and has))) and true or nil
+		end, function()
+			return destination == mine
+		end)
 	end
 	Plan(true, true, noticeText)
 	return true
@@ -7967,6 +7984,7 @@ M.ClipToCircle, M.ClipToSquare = ClipToCircle, ClipToSquare
 --------------------------------------------------------------------------------
 
 function M.StopRoute()
+	MelloUI.Safe.DropPin()   -- (2.1.117: a pin that still waits to go up, MelloUI.Safe.SetPin, never does)
 	local quest = SuperTrackState()
 	local d = destination
 	M.stopped = { quest = (d and d.fromQuest and d.questID) or quest or TrackedQuestID(), cleared = quest == nil }
@@ -12404,6 +12422,8 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit)
 	elseif event == "USER_WAYPOINT_UPDATED" or event == "SUPER_TRACKING_CHANGED" then
 		if event == "SUPER_TRACKING_CHANGED" then
 			DropPinForTrackedQuest()
+		else
+			MelloUI.Safe.PinChanged()   -- (2.1.117: a pin set by someone else is newer than one of ours that waits)
 		end
 		ReadWaypoint()
 	elseif event == "NAVIGATION_DESTINATION_REACHED" then

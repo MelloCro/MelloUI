@@ -8,6 +8,7 @@
 -- backdrop (KitBackdrop.lua's "book" look) and the trade window (TradePanel.lua).
 --   Kit.BookHud.On() -> bool                      the art is there
 --   BH.Whole(tex, name[, flipU, flipV])           a piece of hud.tga, whole (turned by its coordinates)
+--   BH.AddSheet(file, w, h, pieces)               a further sheet's pieces, drawn the same ways (the chat's parts)
 --   BH.Size(name) -> w, h                         its drawn size in UI units (0: drawn at its use's size)
 --   BH.Px(name) -> w, h                           its px in the file
 --   BH.Across(tex, name, a, b, period)            a strip of strips.tga from a to b along it, one copy `period` long
@@ -18,9 +19,12 @@
 --   BH.EndWidth(name, h) -> units                 a three-slice piece's end drawn h units tall
 --   BH.NewThree(host, layer, sub) -> g            three regions for a piece cut in three (its ends whole)
 --   BH.LayThree(g, name, rel, h[, gx, dy])        laid across rel: h units tall, grown gx a side, dy up
+--   BH.LayBanner(g, make, rel, h) -> count       the crimson banner at one height: ends whole, whole middles
 --   BH.ShowThree(g, on)
 --   BH.LayThreeDown(g, name, rel, w)              a piece cut in three down its length, w units wide down rel
---   BH.NewNine(host, layer, sub) -> n             a trade nine (frame, panel, glow): n.box placed by the caller,
+--   BH.NewInset(host, layer, sub) -> n            a paper inset (a trade side's panel): n.box placed by the caller
+--   BH.LayInset(n, w, h)                          laid at its box's size: the paper tiled, the inset's outline round it
+--   BH.NewNine(host, layer, sub) -> n             a trade nine (frame, glow): n.box placed by the caller,
 --   BH.LayNine(n, which, s)                       cut at s units a px of its file; BH.NineScale(which, units) the s
 --                                                 that draws its corner `units` big
 --   Kit:BookFrame(host[, layer, base, area]) -> frame   the chat's and the tracker's frame (made empty: nothing
@@ -31,7 +35,7 @@
 --                                   rail, its shadow on the paper), at weight k (1: the chat's). Returns the paper's
 --                                   insets from rect's edges (l, t, r, b)
 --     frame:Hide(), frame:SetAlpha(a), frame:Insets(sides, out[, k]) -> l, t, r, b
---   Kit:BookTracker(holder) -> t   the Quest Tracker's panel in it: t:Lay(head, titleH[, from, to]), t:Hide() (below)
+--   Kit:BookTracker(holder) -> t   the Quest Tracker's panel in it: t:Lay(head[, from, to]), t:Hide() (below)
 --   Kit:BookCoin(b, on)            a round button of MelloUI's on the pick's coin, in its kit rim's place (below)
 -- Nothing at load but the tables: every texture is made by the part that first lays it.
 --------------------------------------------------------------------------------
@@ -63,10 +67,32 @@ local PAPER = MEDIA .. "paper"
 local Number = MelloUI.Safe.Number
 BH.SW, BH.RH = SW, RH
 
-function BH.Whole(tex, name, fu, fv)
+-- (2.1.117) a further sheet of pieces, drawn by the same ways (BH.Whole, BH.Size, BH.Px, BH.Icon, BH.Button): the
+-- chat's and the whisper window's parts (Media/Chat/parts.tga, KitBookChat.lua). A name hud.tga has is hud.tga's.
+local MORE = {}
+function BH.AddSheet(file, w, h, pieces)
+	for name, p in pairs(pieces) do
+		MORE[name] = { p = p, file = file, w = w, h = h }
+	end
+end
+
+-- a piece's numbers by its name (nil: no sheet has it)
+function BH.Piece(name)
 	local p = P[name]
-	tex:SetTexture(ATLAS)
-	local u0, u1, v0, v1 = p[1] / AW, p[3] / AW, p[2] / AH, p[4] / AH
+	if p then
+		return p, ATLAS, AW, AH
+	end
+	local m = MORE[name]
+	if m then
+		return m.p, m.file, m.w, m.h
+	end
+	return nil
+end
+
+function BH.Whole(tex, name, fu, fv)
+	local p, file, aw, ah = BH.Piece(name)
+	tex:SetTexture(file)
+	local u0, u1, v0, v1 = p[1] / aw, p[3] / aw, p[2] / ah, p[4] / ah
 	if fu then
 		u0, u1 = u1, u0
 	end
@@ -77,12 +103,12 @@ function BH.Whole(tex, name, fu, fv)
 end
 
 function BH.Size(name)
-	local p = P[name]
+	local p = BH.Piece(name)
 	return p[5], p[6]
 end
 
 function BH.Px(name)
-	local p = P[name]
+	local p = BH.Piece(name)
 	return p[3] - p[1], p[4] - p[2]
 end
 
@@ -118,7 +144,7 @@ function BH.Paper(tex, x0, y0, x1, y1)
 end
 
 function BH.EndWidth(name, h)
-	local p = P[name]
+	local p = BH.Piece(name)
 	return p[7] * h / (p[4] - p[2])
 end
 
@@ -128,17 +154,17 @@ function BH.NewThree(host, layer, sub)
 end
 
 function BH.LayThree(g, name, rel, h, gx, dy)
-	local p = P[name]
+	local p, file, aw, ah = BH.Piece(name)
 	local ph = p[4] - p[2]
 	local k = h / ph
 	local a, b = p[7], p[8]
 	gx, dy = gx or 0, dy or 0
 	local l, m, r = g[1], g[2], g[3]
-	local u0, u1, v0, v1 = p[1] / AW, p[3] / AW, p[2] / AH, p[4] / AH
-	local ua, ub = (p[1] + a) / AW, (p[3] - b) / AW
-	l:SetTexture(ATLAS)
-	m:SetTexture(ATLAS)
-	r:SetTexture(ATLAS)
+	local u0, u1, v0, v1 = p[1] / aw, p[3] / aw, p[2] / ah, p[4] / ah
+	local ua, ub = (p[1] + a) / aw, (p[3] - b) / aw
+	l:SetTexture(file)
+	m:SetTexture(file)
+	r:SetTexture(file)
 	l:SetTexCoord(u0, ua, v0, v1)
 	m:SetTexCoord(ua, ub, v0, v1)
 	r:SetTexCoord(ub, u1, v0, v1)
@@ -157,6 +183,72 @@ function BH.ShowThree(g, on)
 	for i = 1, 3 do
 		g[i]:SetShown(on)
 	end
+end
+
+-- (2.1.117, the Design Standard's 4.8: a crimson banner that resizes keeps its height) the banner on rel, h units
+-- high at every width: its two ends whole, between them an odd count of whole copies of its middle, every second one
+-- turned over (so each meets the next, and the last one the end), stretched by the least that fills the width --
+-- its folds are never drawn far out. g: the caller's list of textures, filled from make() as the count needs them.
+function BH.LayBanner(g, make, rel, h)
+	local p = P.banner
+	local k = h / (p[4] - p[2])
+	local a, b = p[7], p[8]
+	local own = (p[3] - p[1] - a - b) * k
+	local mid = math.max(rel:GetWidth() - (a + b) * k, 0)
+	local n = 1
+	if mid > own then
+		-- (a copy drawn out a little reads better than one more turned-over copy: pressing counts for more)
+		local f, best = mid / own, nil
+		for c = 1, math.ceil(f) + 2, 2 do
+			local cost = f >= c and f / c or 1.15 * c / f
+			if f / c > 1.75 or f / c < 0.5 then
+				cost = cost + 10   -- (the standard's limits: a copy drawn out 1.75 at the most, pressed to 0.50)
+			end
+			if not best or cost < best then
+				best, n = cost, c
+			end
+		end
+	end
+	local v0, v1 = p[2] / AH, p[4] / AH
+	local uA, uB = (p[1] + a) / AW, (p[3] - b) / AW
+	local function Part(i)
+		local t = g[i]
+		if not t then
+			t = make()
+			g[i] = t
+		end
+		t:SetTexture(ATLAS)
+		t:ClearAllPoints()
+		t:Show()
+		return t
+	end
+	local l, r = Part(1), Part(2)
+	l:SetTexCoord(p[1] / AW, uA, v0, v1)
+	l:SetSize(a * k, h)
+	l:SetPoint("LEFT", rel, "LEFT")
+	r:SetTexCoord(uB, p[3] / AW, v0, v1)
+	r:SetSize(b * k, h)
+	r:SetPoint("RIGHT", rel, "RIGHT")
+	local last = l
+	for i = 1, n do
+		local t = Part(2 + i)
+		if i % 2 == 1 then
+			t:SetTexCoord(uA, uB, v0, v1)
+		else
+			t:SetTexCoord(uB, uA, v0, v1)
+		end
+		t:SetPoint("TOPLEFT", last, "TOPRIGHT")
+		if i == n then
+			t:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT")
+		else
+			t:SetSize(mid / n, h)
+		end
+		last = t
+	end
+	for i = n + 3, #g do
+		g[i]:Hide()
+	end
+	return n
 end
 
 -- (2.1.117) a piece cut in three down its length (the trade window's divider: its ends whole), laid down rel, w units
@@ -186,11 +278,11 @@ function BH.LayThreeDown(g, name, rel, w)
 	m:SetPoint("BOTTOMRIGHT", bt, "TOPRIGHT")
 end
 
--- (2.1.117) the trade window's nine-slice pieces (DATA.trade: "frame", "panel", "glow"; each from its file's top left,
+-- (2.1.117) the trade window's nine-slice pieces (DATA.trade: "frame", "glow"; each from its file's top left,
 -- its corners `margin` px): BH.NewNine(host, layer, sub) -> n; BH.LayNine(n, which, s) cuts it by the client at `s`
 -- units a px of its file (KitSets' Cut9: the texture laid on an empty box, so its own scale stays out of its anchors);
 -- n.box is what the caller places
-local NINE_FILE = { frame = MEDIA .. "trade", panel = MEDIA .. "panel", glow = MEDIA .. "glow" }
+local NINE_FILE = { frame = MEDIA .. "trade", glow = MEDIA .. "glow" }
 local STRETCHED = (Enum and Enum.UITextureSliceMode and Enum.UITextureSliceMode.Stretched) or 0
 
 function BH.NewNine(host, layer, sub)
@@ -218,6 +310,79 @@ end
 -- the scale that draws a nine's corner `units` big
 function BH.NineScale(which, units)
 	return units / DATA.trade[which].margin
+end
+
+--------------------------------------------------------------------------------
+-- A paper inset (a trade side's panel; the Design Standard's art request 3, ChatGPT's ruling: "Fixed corners,
+-- repeatable edges, tiled centre", "Do not stretch the parchment centre. Only the dedicated perimeter pieces may
+-- accommodate the panel's changing dimensions"): the paper tiled at its one density (the tooltip's parchment), and
+-- round it the inset's painted outline -- a corner whole in each corner, each edge whole repeats between them,
+-- fitted to the run. The paper starts DATA.inset.paper units in: under the outline on every side and round the
+-- clipped corners. n.box is placed by the caller; laid at its size (w by h units).
+--------------------------------------------------------------------------------
+do
+	local INSET = DATA.inset
+	local PARTS = { "tl", "tr", "bl", "br", "top", "bottom", "left", "right" }
+
+	function BH.NewInset(host, layer, sub)
+		local n = { box = host:CreateTexture(nil, "BACKGROUND", nil, -8) }   -- (no file: draws nothing, holds the place)
+		n.paper = host:CreateTexture(nil, layer, nil, sub)                    -- (not Dark Mode's to shade, as no paper is)
+		for _, part in ipairs(PARTS) do
+			local t = host:CreateTexture(nil, layer, nil, sub + 1)
+			if Kit.RegisterTexture then
+				Kit:RegisterTexture(t)   -- (Dark Mode's shade)
+			end
+			n[part] = t
+		end
+		return n
+	end
+
+	-- whole repeats along a run: the art's length that is laid over it
+	local function Repeats(run, one)
+		return math.max(1, math.floor(run / one + 0.5)) * one
+	end
+
+	function BH.LayInset(n, w, h)
+		local box, i = n.box, INSET.paper
+		local c = BH.Size("inset_tl")
+		local d = STRIP.inset_top[3]
+		n.paper:ClearAllPoints()
+		n.paper:SetPoint("TOPLEFT", box, "TOPLEFT", i, -i)
+		n.paper:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -i, i)
+		BH.Paper(n.paper, 0, 0, w - 2 * i, h - 2 * i)
+		for _, part in ipairs(PARTS) do
+			n[part]:ClearAllPoints()
+		end
+		BH.Whole(n.tl, "inset_tl")
+		n.tl:SetPoint("TOPLEFT", box, "TOPLEFT")
+		n.tl:SetSize(c, c)
+		BH.Whole(n.tr, "inset_tr")
+		n.tr:SetPoint("TOPRIGHT", box, "TOPRIGHT")
+		n.tr:SetSize(c, c)
+		BH.Whole(n.bl, "inset_bl")
+		n.bl:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT")
+		n.bl:SetSize(c, c)
+		BH.Whole(n.br, "inset_br")
+		n.br:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
+		n.br:SetSize(c, c)
+		local across, down = Repeats(w - 2 * c, INSET.across), Repeats(h - 2 * c, INSET.down)
+		n.top:SetPoint("TOPLEFT", box, "TOPLEFT", c, 0)
+		n.top:SetPoint("TOPRIGHT", box, "TOPRIGHT", -c, 0)
+		n.top:SetHeight(d)
+		BH.Across(n.top, "inset_top", 0, across, INSET.strip)
+		n.bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", c, 0)
+		n.bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -c, 0)
+		n.bottom:SetHeight(d)
+		BH.Across(n.bottom, "inset_bottom", 0, across, INSET.strip)
+		n.left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -c)
+		n.left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, c)
+		n.left:SetWidth(d)
+		BH.Down(n.left, "inset_left", 0, down, INSET.rail)
+		n.right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -c)
+		n.right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, c)
+		n.right:SetWidth(d)
+		BH.Down(n.right, "inset_right", 0, down, INSET.rail)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -389,16 +554,26 @@ function FrameMixin:Lay(rect, sides, out, k)
 	else
 		paper:Hide()
 	end
-	-- the caps, whole, on the outer corners
+	-- the caps, whole, on the outer corners: each standing out past the frame's corner as its painting has it
+	-- (FR.cap_out, px across and down; the user, 2026-12-07: "i want those concepts to be like that in the game")
 	local cap = self.cap
+	local co = FR.cap_out or {}
+	local function Out(corner)
+		local past = co[corner]
+		return (past and past[1] or 0) * U * k, (past and past[2] or 0) * U * k
+	end
 	local cw, ch = BH.Size("cap_tl")
-	Put(cap.tl, 0, 0, cw * k, ch * k)
+	local dx, dy = Out("tl")
+	Put(cap.tl, -dx, -dy, cw * k - dx, ch * k - dy)
 	cw, ch = BH.Size("cap_tr")
-	Put(cap.tr, W - cw * k, 0, W, ch * k)
+	dx, dy = Out("tr")
+	Put(cap.tr, W - cw * k + dx, -dy, W + dx, ch * k - dy)
 	cw, ch = BH.Size("cap_bl")
-	Put(cap.bl, 0, H - ch * k, cw * k, H)
+	dx, dy = Out("bl")
+	Put(cap.bl, -dx, H - ch * k + dy, cw * k - dx, H + dy)
 	cw, ch = BH.Size("cap_br")
-	Put(cap.br, W - cw * k, H - ch * k, W, H)
+	dx, dy = Out("br")
+	Put(cap.br, W - cw * k + dx, H - ch * k + dy, W + dx, H + dy)
 	self.laid = true
 	return eL - oL, eT - oT, eR - oR, eB - oB
 end
@@ -424,7 +599,13 @@ end
 -- rect, under the button's glyph and letter (BACKGROUND 3: over its dark disc), shown and hidden with the rim, its
 -- states the rim's (Kit.lua's Slot_Update hands them to rim.libraryBorder), the rim at alpha 0. Off: the rim as
 -- itself again, or the ring Round Border picks. A ring of Round Border's laid while the coin is on gives way to it.
---   Kit:BookCoin(b, on) -> bool   a W.RoundIcon / W.GlyphButton with its kit rim (b.kitRim; false: none yet)
+--   Kit:BookCoin(b, on[, whole, across]) -> bool   a W.RoundIcon / W.GlyphButton with its kit rim (b.kitRim; false:
+--                                  none yet). `whole`: a button painted WHOLE stands for it (BH.Icon's name, "b_chat_
+--                                  row_s": ring, face and glyph one picture, its light itself added over it; the
+--                                  button's own glyph, disc and letter stand down: b:SetWhole), its ring `across`
+--                                  units wide (the rim's width without it); a name no sheet has: the coin.
+--                                  A fifth argument true: the picture is a hollow ring (a portrait's), drawn OVER
+--                                  the button's own picture, which stays
 --------------------------------------------------------------------------------
 do
 	local Perf = MelloUI.Perf:Scope("KitBookHud")
@@ -435,13 +616,23 @@ do
 	function Coin:SetShown(on)
 		self.shown = on and true or false
 		self.tex:SetShown(self.shown)
+		if self.light and not (self.shown and self.lit) then
+			self.light:Hide()
+		end
 	end
 
 	function Coin:SetLit(hover, pressed, disabled)
-		local state = pressed and "pressed" or hover and "lit" or "rest"
-		if state ~= self.state then
-			self.state = state
-			BH.Whole(self.tex, "round_plain_" .. state)
+		if self.whole then
+			-- (a whole painted button: its light is the picture once more, added over itself -- BH.Button's)
+			self.lit = (hover and not pressed and not disabled) and true or false
+			self.light:SetShown(self.shown and self.lit)
+			self.light:SetDesaturated(disabled and true or false)
+		else
+			local state = pressed and "pressed" or hover and "lit" or "rest"
+			if state ~= self.state then
+				self.state = state
+				BH.Whole(self.tex, "round_plain_" .. state)
+			end
 		end
 		self.tex:SetDesaturated(disabled and true or false)
 	end
@@ -453,7 +644,44 @@ do
 		end
 	end)
 
+	-- (a round piece's square holds its ring and FR.ring_out of the ring more a side -- the lit one's light: laid
+	-- that far out past the rim, so the ring stands on the rim's own rect)
+	local function Place(rim, c)
+		local w = Number(rim:GetWidth()) or 0
+		local m = w * (DATA.frame.ring_out or 0)
+		if c.whole then
+			-- (a whole button's square: its ring c.across units across -- the rim's width without one -- and
+			-- DATA.frame.button_out of the ring more a side, on the rim's middle)
+			local side = (c.across or w) * (1 + 2 * (DATA.frame.button_out or 0))
+			m = (side - w) / 2
+			if c.wears ~= c.whole or side ~= c.side then
+				c.wears, c.side, c.state = c.whole, side, nil
+				BH.Icon(c.tex, c.whole, side)
+				BH.Icon(c.light, c.whole, side)
+				c.light:SetAlpha(0.5)   -- (BH.Icon leaves a texture whole)
+			end
+		elseif c.wears then
+			c.wears, c.state = nil, nil
+		end
+		if c.whole and c.across then
+			-- (a size of its own, on the rim's middle: a rim laid by its anchors answers no width while its window
+			-- has no place yet -- the whisper window's buttons before its first open came out far too big)
+			if c.sized ~= c.side then
+				c.sized, c.out = c.side, nil
+				c.tex:ClearAllPoints()
+				c.tex:SetPoint("CENTER", rim, "CENTER", 0, 0)
+				c.tex:SetSize(c.side, c.side)
+			end
+		elseif m ~= c.out or c.sized then
+			c.out, c.sized = m, nil
+			c.tex:ClearAllPoints()
+			c.tex:SetPoint("TOPLEFT", rim, "TOPLEFT", -m, m)
+			c.tex:SetPoint("BOTTOMRIGHT", rim, "BOTTOMRIGHT", m, -m)
+		end
+	end
+
 	local function Take(rim, c)
+		Place(rim, c)
 		local was = rim.libraryBorder
 		if was and was ~= c and was.SetShown then
 			was:SetShown(false)
@@ -465,7 +693,7 @@ do
 	end
 
 	local heard = false
-	function Kit:BookCoin(b, on)
+	function Kit:BookCoin(b, on, whole, across, over)
 		local rim = type(b) == "table" and b.kitRim
 		if not rim then
 			return false
@@ -476,6 +704,10 @@ do
 				c = setmetatable({ rim = rim, tex = b:CreateTexture(nil, "BACKGROUND", nil, 3) }, Coin)
 				c.tex:SetAllPoints(rim)
 				c.tex:Hide()
+				c.light = b:CreateTexture(nil, "BACKGROUND", nil, 4)
+				c.light:SetAllPoints(c.tex)
+				c.light:SetBlendMode("ADD")
+				c.light:Hide()
 				coins[rim] = c
 				Perf.hooksecurefunc(rim, "Show", Follow)
 				Perf.hooksecurefunc(rim, "Hide", Follow)
@@ -497,12 +729,29 @@ do
 				end
 			end
 			c.on = true
-			if rim.libraryBorder ~= c then
+			-- (a whole painted button of that name, if a sheet has it: the button's own glyph, disc and letter stand down)
+			whole = (whole and BH.Piece("icon_" .. whole)) and whole or nil
+			local changed = c.whole ~= whole or c.across ~= across
+			c.whole, c.across = whole, across
+			-- (`over`: a hollow ring -- a portrait's -- drawn over the button's own picture, which stays)
+			local layer = (whole and over) and "OVERLAY" or "BACKGROUND"
+			if c.layer ~= layer then
+				c.layer = layer
+				c.tex:SetDrawLayer(layer, layer == "OVERLAY" and 2 or 3)
+				c.light:SetDrawLayer(layer, layer == "OVERLAY" and 3 or 4)
+			end
+			if b.SetWhole then
+				b:SetWhole(whole ~= nil and not over)
+			end
+			if rim.libraryBorder ~= c or changed then
 				Take(rim, c)
 			end
 		elseif c and c.on then
 			c.on = false
 			c:SetShown(false)
+			if b.SetWhole then
+				b:SetWhole(false)
+			end
 			if rim.libraryBorder == c then
 				rim.libraryBorder = nil
 				rim:SetAlpha(1)
@@ -516,26 +765,375 @@ do
 end
 
 --------------------------------------------------------------------------------
+-- (the user, 2026-12-07 late evening: "And i want those concepts to be like that in the game") A round piece of the
+-- Quest Tracker's as ChatGPT drew it for the build (the master tracker_pieces_take1, cut by Tools/make_book_hud.py):
+-- the round button and a quest's medallion, the Book's dark stone in a brass ring, at rest, lit and pressed. The
+-- tracker's other pieces of that sheet are plain three-slices of the atlas: "head" (the heading plate), "section" (a
+-- section's plate), "quest_rule" (the rule between two quests: BH.LayThree) and "quest_bar" (the short rule beside a
+-- medallion: BH.LayThreeDown). Each is laid by the tracker that wears the Book's frame (Modules/QuestTracker.lua),
+-- made at its first need.
+--   BH.Round(host, kind[, layer, sub]) -> r   one texture on `host`: "round_small" (the coin at a small button's
+--                                  size), "round_plain" (the coin), "medal" (a quest's medallion)
+--     r:Lay(rel, size)             its ring `size` units across, on `rel`'s middle (the piece's square holds
+--                                  DATA.frame.ring_out of the ring more a side: the lit one's light)
+--     r:State(hover, pressed)      at rest, lit, pressed
+--     r:SetShown(on), r.tex
+--------------------------------------------------------------------------------
+do
+	local Round = {}
+	Round.__index = Round
+
+	function Round:Lay(rel, size)
+		local side = size * (1 + 2 * (DATA.frame.ring_out or 0))
+		if rel ~= self.rel or side ~= self.side then
+			self.rel, self.side = rel, side
+			self.tex:ClearAllPoints()
+			self.tex:SetPoint("CENTER", rel, "CENTER", 0, 0)
+			self.tex:SetSize(side, side)
+		end
+	end
+
+	function Round:State(hover, pressed)
+		local state = pressed and "pressed" or hover and "lit" or "rest"
+		if state ~= self.state then
+			self.state = state
+			BH.Whole(self.tex, self.kind .. "_" .. state)
+		end
+	end
+
+	function Round:SetShown(on)
+		self.tex:SetShown(on and true or false)
+	end
+
+	function BH.Round(host, kind, layer, sub)
+		local r = setmetatable({ kind = kind, tex = host:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0) },
+			Round)
+		r:State(false, false)
+		if Kit.RegisterTexture then
+			Kit:RegisterTexture(r.tex)   -- (Dark Mode's shade)
+		end
+		return r
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117; the user, 2026-12-08, of MelloUI's own drawn glyphs on the tracker's coins: "dont ever use icons that are
+-- not generated by ChatGPT, these ones clearly dont fit") ChatGPT's painted glyphs for the round buttons and the
+-- medallions (the master tracker_icons_take1, cut by Tools/make_book_hud.py): "chevron" (pointing up), "exclaim",
+-- "question", "flag", "play", "stop", "check", "pin", "plus", "minus", "gear", "cross" -- each stored twice, for a
+-- medallion and for a small coin (the atlas has no smaller copies of its own: a piece drawn far under its stored size
+-- glitters). The painting as made: no ink over it, a palette's paint taken off.
+--   BH.Icon(tex, name, across) -> true   `tex` wears it, drawn `across` units wide (false: the sheet has none of that
+--                                        name, and tex is as it was)
+--------------------------------------------------------------------------------
+BH.ICON_SMALL = 30   -- (px of the screen: an icon drawn no wider takes its small copy)
+function BH.Icon(tex, name, across)
+	local key = "icon_" .. name
+	if not BH.Piece(key) then
+		return false
+	end
+	local Icons = MelloUI.Icons
+	local ppu = Icons and Icons.PixelsPerUnit and Icons.PixelsPerUnit(tex) or 1
+	if (across or 0) * ppu <= BH.ICON_SMALL and BH.Piece(key .. "_s") then
+		key = key .. "_s"
+	end
+	BH.Whole(tex, key)
+	local Look = MelloUI.Look
+	if Look and Look.Unpaint then
+		Look.Unpaint(tex)
+	end
+	tex:SetVertexColor(1, 1, 1, 1)
+	return true
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117; the user, 2026-12-08, of the minimap's buttons built from a ring of one sheet under a glyph of another:
+-- "The buttons are too small on the edges of the map and the service bar buttons are not 1-1 the same") a round
+-- button WHOLE as ChatGPT painted it in a concept -- ring, stone and glyph one picture, cut out of the concept itself
+-- by Tools/make_book_hud.py (hud.tga's icon_b_<name>, drawn by BH.Icon as "b_<name>": the minimap concept's
+-- "b_magnifier", "b_compass", "b_plus", "b_minus", and its rail's "b_wing", "b_pouch", "b_anvil", "b_book",
+-- "b_horseshoe", "b_mirror", "b_scroll", "b_gear"). Its light is the picture once more, added over itself.
+--   BH.ButtonSide(size) -> units   the picture's square for a ring `size` units across (the square holds
+--                                  DATA.frame.button_out of the ring more a side)
+--   BH.Button(host[, layer, sub, tex]) -> b   the picture and its light, textures of `host`; `tex`: a texture that is
+--                                  the picture already (Services' own icon -- sized and shown by its owner: the light
+--                                  follows it)
+--     b:Set(name[, across]) -> true   it wears that button, drawn `across` units wide (false: the atlas has none)
+--     b:Lay(rel, size)             its ring `size` units across, on `rel`'s middle (a picture of its own only)
+--     b:State(hover, pressed)      lit under the pointer, at rest while held
+--     b:SetShown(on), b:Desaturate(on), b.tex, b.light
+--------------------------------------------------------------------------------
+do
+	local Button = {}
+	Button.__index = Button
+	local LIGHT = 0.5   -- the light's strength (the picture added over itself)
+
+	function BH.ButtonSide(size)
+		return size * (1 + 2 * (DATA.frame.button_out or 0))
+	end
+
+	function Button:Set(name, across)
+		across = across or self.side or 0
+		if not BH.Icon(self.tex, name, across) then
+			return false
+		end
+		BH.Icon(self.light, name, across)
+		self.light:SetAlpha(LIGHT)   -- (BH.Icon leaves a texture whole)
+		self.name = name
+		return true
+	end
+
+	function Button:Lay(rel, size)
+		local side = BH.ButtonSide(size)
+		if rel ~= self.rel or side ~= self.side then
+			self.rel, self.side = rel, side
+			self.tex:ClearAllPoints()
+			self.tex:SetPoint("CENTER", rel, "CENTER", 0, 0)
+			self.tex:SetSize(side, side)
+			if self.name then
+				self:Set(self.name, side)   -- (the copy for the size it has now)
+			end
+		end
+	end
+
+	local function Light(self)
+		self.light:SetShown(self.on and self.lit or false)
+	end
+
+	function Button:State(hover, pressed)
+		self.lit = (hover and not pressed) and true or false
+		Light(self)
+	end
+
+	function Button:SetShown(on)
+		self.on = on and true or false
+		if self.own then
+			self.tex:SetShown(self.on)
+		end
+		Light(self)
+	end
+
+	function Button:Desaturate(on)
+		self.tex:SetDesaturated(on and true or false)
+		self.light:SetDesaturated(on and true or false)
+	end
+
+	function BH.Button(host, layer, sub, tex)
+		local b = setmetatable({ own = not tex, on = true, lit = false }, Button)
+		if tex then
+			layer, sub = tex:GetDrawLayer()
+		end
+		layer, sub = layer or "BACKGROUND", sub or 0
+		b.tex = tex or host:CreateTexture(nil, layer, nil, sub)
+		b.light = host:CreateTexture(nil, layer, nil, math.min(sub + 1, 7))
+		b.light:SetAllPoints(b.tex)
+		b.light:SetBlendMode("ADD")
+		b.light:SetAlpha(LIGHT)
+		b.light:Hide()
+		if b.own and Kit.RegisterTexture then
+			Kit:RegisterTexture(b.tex)   -- (Dark Mode's shade)
+		end
+		return b
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117; the user, 2026-12-07, of the first build -- caps, thin rails and a flat paper tile cut out of the
+-- painting and laid at 0.6 of its weight: "you keep insisting on Recreating the Artwork Chat GPT Creates instead of
+-- just using the thing that he made for you ... super detailed parchment, depth, shadowing, almost 3D-Like, thats what
+-- i want for everything else") The Quest Tracker's frame WHOLE: ChatGPT's painting itself (Media/Hud/tracker_sheet.tga,
+-- DATA.sheet; Tools/make_book_hud.py's sheet()) -- its iron rail, its brass caps, the stone band and the parchment
+-- with its shaded edges as ONE picture, at its own proportions: as wide as the panel (so its rail, caps and band are
+-- as heavy as painted for that width), from its top down as far as the panel goes, and its own foot (the page's lower
+-- end, the rail and the lower caps, its upper edge fading in) over the end. Nothing of it is rebuilt from pieces.
+-- A panel longer than the painting takes its even page again, turned over and back (each join a mirror: no seam); a
+-- panel that holds the band alone (the tracker folded) takes the painting down to the band's lower line.
+--   BH.SheetOn() -> bool
+--   BH.SheetBand(width, out) -> top, room, line, unit, cap   under a panel `width` wide, the frame `out` past it a
+--                                  side: where the stone band starts under the panel's top, how tall it is, what its
+--                                  lower line takes under it, the units a px of the file stands for, and how far in
+--                                  from the panel's side a corner's cap reaches
+--   BH.SheetPast(width, out) -> units   how far a corner's cap stands out past the frame's outer edge
+--   BH.Sheet(host, layer, sub[, data, file]) -> s   (`data`, `file`: another painting's numbers and file -- the
+--                                  minimap's frame, DATA.minimap.frame; `data.row0` its first row in its file)
+--     s:Lay(rect, out[, bare, w, h]) -> true   (nil while rect has no size); `bare`: without its foot, cut at
+--                                  rect's end (what stands under it is the foot: the minimap's rail plate); `w`, `h`:
+--                                  rect's size where its caller knows it (a rect whose points were just set)
+--     s:Hide(); s:SetAlpha(a); s.laid
+--------------------------------------------------------------------------------
+do
+	local SD = DATA.sheet
+	local FILE = MEDIA .. "tracker_sheet"
+	local Sheet = {}
+	Sheet.__index = Sheet
+	BH.SHEET_MORE = 8   -- (the page's repeats a very long panel takes, at most)
+
+	local function Unit(width, out, data)
+		data = data or SD
+		return (width + 2 * out) / (data.box[3] - data.box[1])
+	end
+
+	function BH.SheetOn()
+		return SD ~= nil
+	end
+
+	function BH.SheetBand(width, out)
+		local u = Unit(width, out)
+		return (SD.band[1] - SD.box[2]) * u - out, (SD.band[2] - SD.band[1]) * u, (SD.line - SD.band[2]) * u, u,
+			SD.cap * u - out
+	end
+
+	function BH.SheetPast(width, out)
+		return SD.past * Unit(width, out)
+	end
+
+	-- the page's edge in from the panel's side (the rail, its inner line and its shade)
+	function BH.SheetPage(width, out)
+		return SD.page * Unit(width, out) - out
+	end
+
+	local function Quad(self, i)
+		local t = self.quads[i]
+		if not t then
+			t = self.host:CreateTexture(nil, self.layer, nil, self.sub)
+			t:SetTexture(self.file)
+			self.quads[i] = t
+		end
+		return t
+	end
+
+	-- the file's rows v0 .. v1 (v0 over v1: turned over), `y` units under rect's top, `len` units long
+	local function Rows(self, i, rect, x, w, y, len, v0, v1)
+		local t = Quad(self, i)
+		t:SetTexCoord(0, 1, v0 / self.data.size[2], v1 / self.data.size[2])
+		t:ClearAllPoints()
+		t:SetPoint("TOPLEFT", rect, "TOPLEFT", x, -y)
+		t:SetSize(w, math.max(len, 0.01))
+		t:SetAlpha(self.alpha or 1)
+		t:Show()
+	end
+
+	function Sheet:Lay(rect, out, bare, w, h)
+		local S = self.data
+		if not (w and h) then
+			local ok
+			ok, w, h = pcall(rect.GetSize, rect)
+			w, h = ok and Number(w) or 0, ok and Number(h) or 0
+		end
+		if w <= 0 or h <= 0 then
+			self:Hide()
+			return nil
+		end
+		local u = Unit(w, out, S)
+		local row0 = S.row0 or 0
+		local x, fw = -out - S.box[1] * u, S.size[1] * u
+		local top = -out - (S.box[2] - row0) * u    -- (the painting's first row under rect's top: over it)
+		local rows = (h + 2 * out) / u                -- the painting's rows from its upper rail to its lower rail's end
+		-- the body's last row, its foot under it (bare: rect's end)
+		local last = S.box[2] + rows - (bare and 0 or (S.box[4] - S.foot))
+		local n = 1
+		local foot = self.foot
+		if not bare and last < S.line + S.fade then
+			-- (the band alone: down to its lower line, as tall as the panel)
+			Rows(self, 1, rect, x, fw, top, h + out - top, row0, S.line)
+			foot:Hide()
+		else
+			local body = math.min(last, S.foot)
+			Rows(self, 1, rect, x, fw, top, (body - row0) * u, row0, body)
+			local at, left, down = body, last - body, false
+			local span = S.foot - S.mid
+			while left > 0.01 and n <= BH.SHEET_MORE do
+				local len = math.min(left, span)
+				n = n + 1
+				if down then
+					Rows(self, n, rect, x, fw, top + (at - row0) * u, len * u, S.mid, S.mid + len)
+				else
+					Rows(self, n, rect, x, fw, top + (at - row0) * u, len * u, S.foot, S.foot - len)
+				end
+				at, left, down = at + len, left - len, not down
+			end
+			if bare then
+				foot:Hide()
+			else
+				foot:SetTexCoord(0, 1, S.foot_at / S.size[2], (S.foot_at + S.foot_rows) / S.size[2])
+				foot:ClearAllPoints()
+				foot:SetPoint("TOPLEFT", rect, "TOPLEFT", x, -(top + (last - S.fade - row0) * u))
+				foot:SetSize(fw, S.foot_rows * u)
+				foot:SetAlpha(self.alpha or 1)
+				foot:Show()
+			end
+		end
+		for i = n + 1, #self.quads do
+			self.quads[i]:Hide()
+		end
+		self.laid = true
+		return true
+	end
+
+	function Sheet:Hide()
+		for _, t in ipairs(self.quads) do
+			t:Hide()
+		end
+		self.foot:Hide()
+		self.laid = false
+	end
+
+	function Sheet:SetAlpha(a)
+		self.alpha = a
+		for _, t in ipairs(self.quads) do
+			t:SetAlpha(a)
+		end
+		self.foot:SetAlpha(a)
+	end
+
+	function BH.Sheet(host, layer, sub, data, file)
+		local s = setmetatable({ host = host, layer = layer or "BORDER", sub = sub or 0, quads = {}, laid = false,
+			data = data or SD, file = file or FILE }, Sheet)
+		-- (the foot over the body's end: one sublevel up)
+		s.foot = host:CreateTexture(nil, s.layer, nil, s.sub + 1)
+		s.foot:SetTexture(s.file)
+		s.foot:Hide()
+		return s
+	end
+end
+
+--------------------------------------------------------------------------------
 -- The Quest Tracker in the Book's frame (the pick's tracker A without the crimson cloth: the title on the Book's dark
 -- heading plate in the frame's stone band, slim round the rest, the paper under it). MelloUI's own tracker and Questie's
 -- in MelloUI's look (Modules/QuestTracker.lua, Core/QuestieLook.lua) ask it for their panel while Oldschool dresses the
 -- Quest Tracker; the panel's gold rim yields to it (Rims:Yield), its own edge and the title's hairline are the
 -- tracker's to put down.
 --   Kit:BookTracker(holder) -> t   the panel `holder`'s (made once; its textures on holder)
---   t:Lay(head, titleH[, from, to]) -> true   (wanted: laid now, or by its watcher once the panel has a size)
+--   t.wide                         (set before Lay) the heading plate's least width, a share of the panel's: the
+--                                  drawing's plate round a title in its middle (nil: as wide as its title asks)
+--   t.keep                         (set before Lay) what the title row's buttons take from the panel's right, units:
+--                                  the plate ends before them
+--   t:Lay(head[, from, to]) -> true   (wanted: laid now, or by its watcher once the panel has a size)
 --                                  round holder, its outer edge as far out as the gold rim's (Rims.T: Questie's tracker
 --                                  is seated in from the screen's edge by that room); the stone over the title row
 --                                  (`head`: the row's foot under holder's top, units), the heading plate on it,
---                                  `titleH` + its room tall (as the band holds): round the title -- from `from`'s left
---                                  (its icon, or the title itself) to the end of `to`'s text, on that text's middle --
---                                  or, without them, across the row inside the caps
+--                                  BH.PLATE_H tall (less where the band holds less): round the title -- from `from`'s
+--                                  left (its icon, or the title itself) to the end of `to`'s text, on that text's
+--                                  middle -- or, without them, across the row inside the caps
 --                                  The paper inside while the tracker's parchment is on (the frame's area)
 --   t:Hide()
+--   BH.TrackerBand([plate, width]) -> top, foot, room   what the frame's rail and its lower line take of the title
+--                                  row (units, from the row's top and from its foot), and the room between them a
+--                                  title row of the tracker's own leaves: the plate and BH.PLATE_CLEAR above and under
+--                                  it. A tracker whose row is its own to size lays it by these, its title on the
+--                                  band's middle. `width`: the panel's -- while the tracker's parchment is on its
+--                                  frame is the painting whole (BH.Sheet), and the band is the painting's for that
+--                                  width
+--   BH.TrackerSheet()              true while that painting is the tracker's frame (the parchment on)
 --------------------------------------------------------------------------------
 local TrackerMixin = {}
 local TrackerMeta = { __index = TrackerMixin }
 local trackers = setmetatable({}, { __mode = "k" })
-BH.PLATE_ROOM = 9   -- (units: the plate's height over the title's)
+-- (the Design Standard's 4.8, ChatGPT's ruling on art request 6: "Restore the specified 24-unit plate height.
+-- Increase the containing header band rather than reducing the plate or font size") the heading plate's height and the
+-- clear room above and under it inside the band, units
+BH.PLATE_H = 24
+BH.PLATE_CLEAR = 2
 -- (the frame's weight: the sketch's tracker drew its rail and line lighter than the chat's -- at the chat's the slim
 -- sides took the room of the tracker's lines, seen in the simulator)
 BH.TRACKER_K = 0.6
@@ -547,6 +1145,8 @@ function Kit:BookTracker(holder)
 	end
 	t = setmetatable({ holder = holder, frame = Kit:BookFrame(holder, "BORDER", 1, "questTracker"), sides = {},
 		laid = false }, TrackerMeta)
+	-- (the painting whole, while the tracker's parchment is on: under the plate, in the paper's place)
+	t.sheet = BH.Sheet(holder, "BORDER", 0)
 	t.plate = BH.NewThree(holder, "ARTWORK", 1)
 	t.slot = holder:CreateTexture(nil, "ARTWORK", nil, 0)   -- (the plate's place: anchored by, never drawn)
 	t.slot:Hide()
@@ -558,7 +1158,7 @@ function Kit:BookTracker(holder)
 	watch:EnableMouse(false)
 	watch:SetScript("OnSizeChanged", function()
 		if t.wanted then   -- (asked for while the panel had no size yet, or laid)
-			t:Lay(t.head, t.titleH)
+			t:Lay(t.head)
 		end
 	end)
 	local Rims = rawget(MelloUI, "Rims")
@@ -567,17 +1167,114 @@ function Kit:BookTracker(holder)
 			return t.laid
 		end)
 	end
+	-- (the parchment's switch: the painting holds the paper, so the frame is laid again -- heard from the first tracker on)
+	if not BH.trackersHear then
+		BH.trackersHear = true
+		MelloUI:On("parchment", function(area)
+			if area == "questTracker" then
+				for _, other in pairs(trackers) do
+					if other.wanted then
+						other:Lay(other.head)
+					end
+				end
+			end
+		end, "the Book trackers' painting")
+	end
 	return t
 end
 
-function TrackerMixin:Lay(head, titleH, from, to)
+function BH.TrackerSheet()
+	return (BH.SheetOn() and Kit:ParchmentOn("questTracker")) and true or false
+end
+
+-- `plate`: a plate taller than its 24 units (a title bigger than the plate holds: BH.PlateFor), the band with it
+function BH.TrackerBand(plate, width)
+	local Rims = rawget(MelloUI, "Rims")
+	local T = type(Rims) == "table" and Rims.T or nil
+	local out = T and (T.band - T.tuck) or 3.5
+	width = tonumber(width)
+	if width and width > 0 and BH.TrackerSheet() then
+		local top, room, line = BH.SheetBand(width, out)
+		return math.max(0, top), line, room
+	end
+	local F, k = BH.FRAME, BH.TRACKER_K
+	return math.max(0, F.O * k - out), F.L * k, math.max(BH.PLATE_H, tonumber(plate) or 0) + 2 * BH.PLATE_CLEAR
+end
+
+-- The heading plate's height for a title `size` units (the Design Standard, ChatGPT's ruling on the player's Header
+-- Text Size: "Adapt the container to the player's typography, not the typography to the container"): its 24 units,
+-- more where the title's glyphs would come nearer than 2 units to the rim's inner edge. The rim is 1.8 units a side
+-- of the 24 and grows with the plate (its ends and middle are scaled by its height): BH.PLATE_RIM, its share a side.
+-- The glyphs by the face's own measures, read from the font file (Noto Sans, of its size: 'b' and 'l' 0.76 over the
+-- baseline, 'j' and 'g' 0.24 under it -- together the size), not by the string's line box (ChatGPT, of a title
+-- centred by its box in a simulator picture: "the 24-unit title's descender visibly touches the lower rim, use
+-- actual glyph bounds").
+-- Where those glyphs are: the title is hung by its TOP, and the client sets a Noto Sans line's baseline
+-- BH.TITLE_BASE of the size under a string's top, on a whole screen pixel, rounded down the screen: the face's
+-- ascent over its ascent and descent (the book tooltip's model, TooltipPanel.lua's ASCENT) and no lift. Measured in
+-- the test client's game, 1 px a unit (the capture before_tooltip_item_01.png, 2026-12-07: the tooltip's name, Noto
+-- Sans Bold at 15.36 units, hung by its top -- its baseline 13 px under that top, 0.785 x 15.36 = 12.06 rounded up;
+-- the lift the tooltip takes from the Book's Alegreya would have had it at 10.4). How tall the client makes the
+-- string's box is not measured, so nothing here goes by the box's middle. (The simulator sets a line 1.069 of the
+-- size under the top, its box being the face's whole line: there the title hangs low on its plate, and a picture of
+-- it there says nothing of the game.)
+BH.TITLE_OVER, BH.TITLE_UNDER = 0.76, 0.24
+BH.TITLE_BASE, BH.PLATE_RIM = 1069 / 1362, 1.8 / 24
+-- (the drawing's heading is Cinzel, a face of capitals: its small letters are small capitals. Read from its file:
+-- its line 976 over and 372 under the baseline of 1000, a capital 700 high, nothing under the baseline. Where the
+-- client sets its baseline is taken by Noto Sans' model, not yet measured in the game)
+--   { a part of the file's name, the baseline under the string's top, the glyphs over it, under it } of the size
+BH.TITLE_FACES = {
+	{ "NotoSans", BH.TITLE_BASE, BH.TITLE_OVER, BH.TITLE_UNDER },
+	{ "Cinzel", 976 / 1348, 0.70, 0 },
+}
+local function TitleFace(face)
+	if type(face) == "string" then
+		for _, f in ipairs(BH.TITLE_FACES) do
+			if face:find(f[1], 1, true) then
+				return f
+			end
+		end
+	end
+	return nil
+end
+
+-- `face`: the title's (a measured one's glyphs; without one Noto Sans')
+function BH.PlateFor(size, face)
+	local f = TitleFace(face) or BH.TITLE_FACES[1]
+	local glyphs = (f[3] + f[4]) * (tonumber(size) or 0)
+	return math.max(BH.PLATE_H, math.ceil((glyphs + 2 * 2) / (1 - 2 * BH.PLATE_RIM) - 0.001))
+end
+
+-- How far under its string's top a title `size` units in `face` has its glyphs' middle: what the title is hung by,
+-- and where the tracker's frame sets the plate's middle (TrackerMixin's `drop`). `region`: the title's text, for the
+-- screen pixels a unit there. nil for a face whose line is not measured (a player's own, another alphabet's): that
+-- title stands by its box, as any text does.
+function BH.TitleDrop(size, face, region)
+	size = tonumber(size) or 0
+	local f = TitleFace(face)
+	if size <= 0 or not f then
+		return nil
+	end
+	local per = 1
+	local Icons = rawget(MelloUI, "Icons")
+	if region and type(Icons) == "table" and Icons.PixelsPerUnit then
+		per = tonumber(Icons.PixelsPerUnit(region)) or 1
+	end
+	if per <= 0 or per ~= per then
+		per = 1
+	end
+	return math.ceil(f[2] * size * per - 0.001) / per - (f[3] - f[4]) / 2 * size
+end
+
+function TrackerMixin:Lay(head, from, to)
 	local Rims = rawget(MelloUI, "Rims")
 	local T = type(Rims) == "table" and Rims.T or nil
 	local out = T and (T.band - T.tuck) or 3.5
 	local F = BH.FRAME
 	local s = self.sides
 	head = math.max(0, tonumber(head) or 0)
-	self.head, self.titleH = head, titleH
+	self.head = head
 	if from ~= nil or to ~= nil then
 		self.from, self.to = from, to
 	end
@@ -589,13 +1286,22 @@ function TrackerMixin:Lay(head, titleH, from, to)
 	-- plate's ends, on the text's middle; as tall as the band holds between its two rails
 	local holder = self.holder
 	local cw = BH.Size("cap_tl") * k
-	local h = math.max(12, (tonumber(titleH) or 14) + BH.PLATE_ROOM)
-	local x0, x1, c = self:TitleBox()
+	-- (the plate at its height where the band holds it: a row that is another addon's to size holds less; a band
+	--  grown for a bigger title, BH.TrackerBand's `plate`, holds a taller one with its clear room above and under)
+	local band = head - F.L * k - (F.O * k - out)
+	local h = math.max(10, math.min(math.max(BH.PLATE_H, band - 2 * BH.PLATE_CLEAR), band))
+	local x0, x1, c, top = self:TitleBox()
 	local e, step = 0, 0
 	if x0 then
+		-- (a title hung by its glyphs, their middle `self.drop` units under its top: the plate on that middle, not
+		--  on the box's)
+		if self.drop and top then
+			c = top + self.drop
+		end
 		local room = 2 * math.min(c - (F.O * k - out), (head - F.L * k) - c)
 		h = math.max(10, math.min(h, room))
-		e = BH.EndWidth("head", h) * 0.75 + 2
+		-- (the title clear of the plate's end, its cap and its cut corner: 8 units and more from the cap's metal)
+		e = BH.EndWidth("head", h) + 2
 		-- a title close to the panel's left edge (MelloUI's own and Questie's both start a few units in): the frame
 		-- steps out on that side by what the plate's left point lacks, so the plate is whole round its title (seen in
 		-- the simulator: the point under the title's first letter); never more than a plate's end
@@ -603,10 +1309,34 @@ function TrackerMixin:Lay(head, titleH, from, to)
 	end
 	local outs = self.outs or {}
 	self.outs = outs
-	outs.left, outs.top, outs.right, outs.bottom = out + step, out, out, out
 	local was = self.laid
 	self.wanted = true
-	self.laid = self.frame:Lay(holder, s, outs, k) ~= nil
+	-- (the user, 2026-12-07) while the tracker's parchment is on the frame is ChatGPT's painting whole: its band the
+	-- painting's for this width, the plate in that band's middle
+	local sheet = BH.TrackerSheet() and self.sheet or nil
+	local sTop, sRoom, sCap
+	if sheet then
+		step = 0
+		self.frame:Hide()
+		self.laid = sheet:Lay(holder, out) ~= nil
+		if self.laid then
+			local _
+			sTop, sRoom, _, _, sCap = BH.SheetBand(Number(holder:GetWidth()) or 0, out)
+			h = math.max(10, math.min(sRoom - 2 * BH.PLATE_CLEAR, sRoom))
+			if x0 then
+				-- (on the band's middle, the title's own where it stands within a unit of it)
+				local mid = sTop + sRoom / 2
+				if math.abs(c - mid) > 1 then
+					c = mid
+				end
+				e = BH.EndWidth("head", h) + 2
+			end
+		end
+	else
+		self.sheet:Hide()
+		outs.left, outs.top, outs.right, outs.bottom = out + step, out, out, out
+		self.laid = self.frame:Lay(holder, s, outs, k) ~= nil
+	end
 	if not self.laid then
 		-- (the panel without a size yet: laid by the watcher when it has one -- still the tracker's look)
 		BH.ShowThree(self.plate, false)
@@ -615,17 +1345,31 @@ function TrackerMixin:Lay(head, titleH, from, to)
 		end
 		return true
 	end
-	local lo = cw - out
+	local lo = sCap or (cw - out)
 	local slot = self.slot
 	slot:ClearAllPoints()
 	if x0 then
 		local hw = Number(holder:GetWidth()) or 0
-		x0, x1 = math.max(lo - step, x0 - e), math.min(hw - lo, x1 + e)
+		x0, x1 = x0 - e, x1 + e
+		local wide = tonumber(self.wide)
+		local right = hw - math.max(lo, tonumber(self.keep) or 0)
+		if wide then
+			-- (`self.wide`: the drawing's plate, this share of the panel and more, with its title in its middle -- the
+			--  user, 2026-12-07: "the "Objectives" text and its background are centered in the middle". As far each way
+			--  as the nearer of the panel's cap and the row's buttons, `self.keep`, leaves it)
+			local mid = (x0 + x1) / 2
+			local half = math.max((x1 - x0) / 2, wide * hw / 2)
+			half = math.max(e, math.min(half, mid - (lo - step), right - mid))
+			x0, x1 = mid - half, mid + half
+		else
+			x0, x1 = math.max(lo - step, x0), math.min(right, x1)
+		end
 		slot:SetPoint("LEFT", holder, "TOPLEFT", x0, -c)
 		slot:SetPoint("RIGHT", holder, "TOPLEFT", math.max(x1, x0 + 2 * e), -c)
 	else
-		slot:SetPoint("LEFT", holder, "TOPLEFT", lo, -head / 2)
-		slot:SetPoint("RIGHT", holder, "TOPRIGHT", -lo, -head / 2)
+		local mid = sTop and (sTop + sRoom / 2) or head / 2
+		slot:SetPoint("LEFT", holder, "TOPLEFT", lo, -mid)
+		slot:SetPoint("RIGHT", holder, "TOPRIGHT", -lo, -mid)
 	end
 	slot:SetHeight(h)
 	BH.LayThree(self.plate, "head", slot, h)
@@ -651,13 +1395,15 @@ function TrackerMixin:TitleBox()
 	if not (hl and ht and fl and tl and tw and ty) then
 		return nil
 	end
-	return math.min(fl, tl) - hl, tl + tw - hl, ht - ty
+	local tt = Number(to:GetTop())
+	return math.min(fl, tl) - hl, tl + tw - hl, ht - ty, tt and (ht - tt) or nil
 end
 
 function TrackerMixin:Hide()
 	local was = self.laid
 	self.laid, self.wanted = false, false
 	self.frame:Hide()
+	self.sheet:Hide()
 	BH.ShowThree(self.plate, false)
 	local Rims = rawget(MelloUI, "Rims")
 	if was and type(Rims) == "table" then

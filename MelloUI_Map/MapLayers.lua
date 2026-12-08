@@ -1913,16 +1913,29 @@ local WAYPOINT = { icon = T.ICONS .. T.PIN_GOAL, size = T.PIN_SIZE + 4, sub = 3,
 -- (Route on: Route draws the goal; this one only takes the hover and the click over it)
 local WAYPOINT_HIT = { size = T.PIN_SIZE + 4, sub = 3, tip = PinTip, click = PinClick }
 
-local function Waypoint()
-	local route = rawget(MelloUI, "Route")
+-- Your pin's place, a map's position (0..1): the game's own -- or, first, the one that still waits to go up (2.1.117,
+-- MelloUI.Safe.SetPin: with the pad the game's map is open under this one, and a pin it would have to make a frame for
+-- is set once it need not): that one is your pin already, drawn, hovered and taken away as the one it will be
+function Layers.YourPin()
+	local mapID, x, y = MelloUI.Safe.HeldPin()
+	if mapID then
+		return mapID, x, y
+	end
 	local has = C_Map.HasUserWaypoint and select(2, pcall(C_Map.HasUserWaypoint))
 	local point = has == true and C_Map.GetUserWaypoint and select(2, pcall(C_Map.GetUserWaypoint))
-	local mapID = type(point) == "table" and Finite(point.uiMapID)
-	local x, y
+	mapID = type(point) == "table" and Finite(point.uiMapID) or nil
 	if mapID then
-		x, y = XY(point.position)
+		x, y = XY(point.position)   -- (the one reader: a plain { x, y } in this client, a vector elsewhere)
 	end
-	if not (mapID and x) then
+	if mapID and x and y then
+		return mapID, x, y
+	end
+end
+
+local function Waypoint()
+	local route = rawget(MelloUI, "Route")
+	local mapID, x, y = Layers.YourPin()
+	if not mapID then
 		S.pins:Remove("waypoint", "pin")
 		return
 	end

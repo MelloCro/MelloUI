@@ -786,6 +786,18 @@ end
 local function RestoreNames()
 	for _, entry in ipairs(names) do
 		local fs = entry.fs
+		-- (2.1.117) the standard's type on a plate's name (Book.NameType): its colour and its shadow's offset back
+		if entry.typed then
+			entry.typed = nil
+			local c, sh = entry.colour, entry.shadow
+			if c then
+				fs:SetTextColor(c[1], c[2], c[3], c[4] or 1)
+			end
+			if sh then
+				fs:SetShadowOffset(sh[1], sh[2])
+			end
+			entry.colour, entry.shadow = nil, nil
+		end
 		Kit:TitleFont(fs, false)
 		if entry.width then
 			fs:SetWidth(entry.width)
@@ -851,11 +863,11 @@ end
 -- game's trade functions; every texture ours, on two frames of our own (`back` one level under the window: under its
 -- rows and strings; `front` over the other player's portrait overlay).
 --------------------------------------------------------------------------------
-local Book = { faded = {}, inked = {}, slots = {}, buttons = {}, glows = {}, rings = {} }
+local Book = { faded = {}, inked = {}, slots = {}, buttons = {}, glows = {}, rings = {}, insets = {} }
 -- the sketch's numbers, in UI units from the window's top left (the game's layout, 344 x 446)
 local BK = {
 	GROW = { 5, 5, 5, 3.3 },                    -- the frame's rail past the window (left, top, right, bottom)
-	PANEL_CORNER = 8.9,                         -- a panel's corner
+	PANEL = { 162, 335 },                       -- a side's panel (the game's two insets as one; TradeFrame.xml)
 	GLOW_CORNER = 16.7, GLOW_OUT = 2.7,         -- the glow's corner, and how far it stands round its panel
 	DIV_X = 170.5, DIV_W = 8.6, DIV_Y = 8.3,    -- the divider's middle, its width, its ends in from the top and foot
 	RING = 38.3, RING_Y = 8.3, FACE = 30.5,     -- a ring (its top under the window's), the portrait in it
@@ -1133,11 +1145,13 @@ function Book.Build(f)
 		FadeAll(InsetArt(top))
 		FadeAll(InsetArt(foot))
 		if top and foot then
-			local p = BH.NewNine(back, "BORDER", 0)
+			-- (the Design Standard's art request 3: the tooltip's parchment tiled inside ChatGPT's inset outline;
+			--  laid at its size by Book.Activate)
+			local p = BH.NewInset(back, "BORDER", 0)
 			p.box:SetPoint("TOPLEFT", top, "TOPLEFT")
 			p.box:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT")
-			BH.LayNine(p, "panel", BH.NineScale("panel", BK.PANEL_CORNER))
-			local g = BH.NewNine(back, "BORDER", 1)   -- (under the slots and lines: its middle is a faint light)
+			Book.insets[key] = p
+			local g = BH.NewNine(back, "BORDER", 2)   -- (under the slots and lines: its middle is a faint light)
 			g.box:SetPoint("TOPLEFT", top, "TOPLEFT", -BK.GLOW_OUT, BK.GLOW_OUT)
 			g.box:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT", BK.GLOW_OUT, -BK.GLOW_OUT)
 			BH.LayNine(g, "glow", BH.NineScale("glow", BK.GLOW_CORNER))
@@ -1208,6 +1222,35 @@ function Book.Build(f)
 	end
 end
 
+-- (2.1.117, the Design Standard's "A static plate" and ChatGPT's ruling for trade's names) A name on its plate is
+-- the standard's TradePlayerName: its face and size over the title face (Kit:TitleFont keeps the game's font, to hand
+-- back), the primary ink of blackened iron ("it names a person"), no shadow; the game's string already stays on one
+-- line and is cut with an ellipsis, and nothing shrinks it. What this changes of the game's string besides the font
+-- -- its colour, its shadow's offset -- is kept in its entry for RestoreNames; a value the game keeps secret is left
+-- as it is. Nothing where the standard does not answer.
+function Book.NameType(entry)
+	local Design = MelloUI.Design
+	if entry.typed or not (type(Design) == "table" and Design.Ready and Design:Ready()) then
+		return
+	end
+	local fs = entry.fs
+	if not Design:Type(fs, "TradePlayerName") then
+		return
+	end
+	entry.typed = true
+	local r, g, b = Design:Ink("BI", "PrimaryText")
+	local ok, gr, gg, gb, ga = pcall(fs.GetTextColor, fs)
+	if r and ok and not (Secret(gr) or Secret(gg) or Secret(gb) or Secret(ga)) then
+		entry.colour = { gr, gg, gb, ga }
+		fs:SetTextColor(r, g, b, 1)
+	end
+	local okS, sx, sy = pcall(fs.GetShadowOffset, fs)
+	if okS and not (Secret(sx) or Secret(sy)) then
+		entry.shadow = { sx, sy }
+		fs:SetShadowOffset(0, 0)
+	end
+end
+
 -- the names on their plates (the game's strings: their places kept by CollectNames, put back by RestoreNames)
 function Book.Names()
 	for _, entry in ipairs(names) do
@@ -1220,6 +1263,7 @@ function Book.Names()
 			if not fontSavedOf[fs] then
 				Kit:TitleFont(fs, true)
 			end
+			Book.NameType(entry)
 		end
 	end
 end
@@ -1264,6 +1308,15 @@ function Book.Activate(f)
 	local d = BH.data.trade.frame
 	if ok and not Secret(w) and w and w > 0 then
 		BH.LayNine(Book.frame, "frame", (w + BK.GROW[1] + BK.GROW[3]) / d.w)
+	end
+	-- (a side's panel at its box's size; before the window has a place, at the game's own)
+	for _, p in pairs(Book.insets) do
+		local okW, pw = pcall(p.box.GetWidth, p.box)
+		local okH, ph = pcall(p.box.GetHeight, p.box)
+		if not (okW and okH) or Secret(pw) or Secret(ph) or not pw or not ph or pw <= 0 or ph <= 0 then
+			pw, ph = BK.PANEL[1], BK.PANEL[2]
+		end
+		BH.LayInset(p, pw, ph)
 	end
 	for _, obj in ipairs(Book.faded) do
 		Kit:Fade(obj)

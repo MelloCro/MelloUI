@@ -87,6 +87,14 @@ function Kit:ButtonLibraryBorder(button, style)
 		return false   -- (no slot rim: nothing of the library's to lay)
 	end
 	local b = buttonBorders[rim]
+	-- (2.1.117) a rim something else stands in for (rim.standIn: the Book's painted slot on a bar's button,
+	-- Kit:BookSlot): no border of the library's on it while that holds -- it is laid when the stand-in lets go
+	if rim.standIn then
+		if b then
+			b:SetShown(false)
+		end
+		return LibraryOnly(self, style)
+	end
 	if not LibraryOnly(self, style) then
 		if b and rim.libraryBorder then
 			rim.libraryBorder = nil

@@ -223,6 +223,9 @@ local G = {
 	-- name inset, the money's inset past the side's
 	HEAD_H = 17, GROUP_HEAD_H = 23, HEAD_PAD = 4, FOLD_W = 14, TEXT_IN = 1, FOLD_IN = 14, WORTH_IN = 1, SELL_IN = 0,
 	SELL_W = 0, GROUP_TEXT_IN = 19, MONEY_IN = -4,
+	-- (2.1.117) the foot's row on a painted money strip (the book's backpack; FootPoint): the strip's middle above the
+	-- window's bottom, and where its left block starts from the window's left
+	FOOT_MID = false, FOOT_LEFT = false,
 }
 -- the grid from the player's Columns and Item Size
 local function Clamp(v, lo, hi, default)
@@ -1278,6 +1281,21 @@ function SB.Mark(b, bag)
 end
 M.SpecialBags = SB   -- (the tests)
 
+-- The foot's row (the special bags' key, the currencies, the money): a part's bottom at G.MONEY_Y_NOW, `x` in from the
+-- content's inset on its side. On a painted money strip (2.1.117, the book's backpack: G.FOOT_MID, G.FOOT_LEFT; the
+-- Design Standard's ruling on the strip: "Both content blocks must be optically centred vertically", the left block
+-- 6 units in from the paper's edge) its middle on the strip's instead, and a left part at the strip's own inset.
+local function FootPoint(region, side, x)
+	local f = win.frame
+	if G.FOOT_MID then
+		region:SetPoint(side, f, "BOTTOM" .. side, side == "LEFT" and (G.FOOT_LEFT or G.INSET + x) or -(G.INSET + x),
+			G.FOOT_MID)
+	else
+		region:SetPoint("BOTTOM" .. side, f, "BOTTOM" .. side, side == "LEFT" and (G.INSET + x) or -(G.INSET + x),
+			G.MONEY_Y_NOW)
+	end
+end
+
 -- the special bags at the window's foot, left of the money: each one's colour, its name, its items of its slots (the
 -- bags only, not the Reagent Bag's tab)
 function SB.Key()
@@ -1319,10 +1337,11 @@ function SB.Key()
 	elseif win.coins and win.coins:IsShown() then
 		key:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
 	else
-		key:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET, G.MONEY_Y_NOW)
+		FootPoint(key, "LEFT", 0)
 	end
 	local money = win.money and win.money:GetWidth() or 0
-	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16 - (CU and CU.width or 0)))
+	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16 - (CU and CU.width or 0)
+		- (G.FOOT_LEFT and G.FOOT_LEFT - G.INSET or 0)))
 	key:Show()
 end
 
@@ -1412,7 +1431,7 @@ function CU.Lay()
 				elseif win.coins and win.coins:IsShown() then
 					b:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
 				else
-					b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET + CU.LEFT, G.MONEY_Y_NOW)
+					FootPoint(b, "LEFT", CU.LEFT)
 				end
 				b:Show()
 				prev, width = b, width + w + CU.GAP
@@ -2019,7 +2038,7 @@ local function Insets()
 	end
 	if win.money then
 		win.money:ClearAllPoints()
-		win.money:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -side - G.MONEY_IN, moneyY)
+		FootPoint(win.money, "RIGHT", G.MONEY_IN)
 	end
 	M.GameLook()
 end
@@ -2039,7 +2058,8 @@ end
 M.Look = { on = false, row = {}, PLAIN = { TOP = G.TOP, SIDE = G.SIDE, FOOT = G.FOOT, MONEY_Y = G.MONEY_Y, HEAD = G.HEAD,
 	HEAD_H = G.HEAD_H, GROUP_H = G.GROUP_H, GROUP_HEAD_H = G.GROUP_HEAD_H, LINE_GAP = G.LINE_GAP, HEAD_PAD = G.HEAD_PAD,
 	FOLD_W = G.FOLD_W, TEXT_IN = G.TEXT_IN, FOLD_IN = G.FOLD_IN, WORTH_IN = G.WORTH_IN, SELL_IN = G.SELL_IN,
-	SELL_W = G.SELL_W, GROUP_TEXT_IN = G.GROUP_TEXT_IN, MONEY_IN = G.MONEY_IN, ROW_GAP = G.ROW_GAP } }
+	SELL_W = G.SELL_W, GROUP_TEXT_IN = G.GROUP_TEXT_IN, MONEY_IN = G.MONEY_IN, ROW_GAP = G.ROW_GAP,
+	FOOT_MID = G.FOOT_MID, FOOT_LEFT = G.FOOT_LEFT } }
 
 function M.Look.Set(d)
 	M.Look.d = d

@@ -77,6 +77,12 @@ local TEXT = {
 local R = {
 	W = 424, HEAD = 40, ROW = 46, LINE = 19, CAP = 8, FOOT = 26, BOTTOM = 12, SHOWN = 4, BIG = 10,
 	HR = 13, BTN = 25, STEP = 31, NAME_X = 74, MEDAL_X = 42, CAND_X = 58,
+	-- a row's and a table line's own places (R.PlaceRow, R.PlaceLine): the name's and the second line's middle under
+	-- the row's top, the medal's, the buttons'; the last button's middle in from the right; how far the table stands
+	-- up into its row and what the open row is shorter by; a table line's left past the name's, its right in from the
+	-- window's, the kind's word in from the line's right; a line of the loot master's candidates
+	NAME_Y = 16, SUB_Y = 32.5, MID_Y = 23, BTN_Y = 22, BTN_IN = 31, TBL_UP = 4, TBL_CUT = 0, LINE_IN = 0, LINE_R = 24,
+	WORD_IN = 34, CAND_LINE = 19,
 	HOLD = 0.6,          -- the winner named, then the flight
 	LINGER = 2,          -- the item beside the winner's frame
 	AFTER_WIN = 2.4,     -- the row stays this long after the win, then folds
@@ -93,6 +99,12 @@ local R = {
 	worn = nil,          -- the dress laid on the window now
 }
 MelloUI.LootRollWindow = R
+-- the numbers a dress may give its own for (d.Metrics, a table by these keys: R.Measure), as the core has them
+R.BASE = {}
+for _, key in ipairs({ "HEAD", "ROW", "LINE", "STEP", "NAME_X", "MEDAL_X", "NAME_Y", "SUB_Y", "MID_Y", "BTN_Y", "BTN_IN",
+	"TBL_UP", "TBL_CUT", "LINE_IN", "LINE_R", "WORD_IN" }) do
+	R.BASE[key] = R[key]
+end
 
 local function L()
 	return MelloUI.LootRolls
@@ -189,8 +201,13 @@ local function ClassHex(class)
 	return C and C.ClassHex and C.ClassHex(class) or "ffffffff"
 end
 
+-- a kind's mark in a line of text ("need", "greed", "pass", "star"): the dress's own art first (R.worn.Mark)
 local function Mark(kind, size)
-	return "|T" .. ICON[kind] .. ":" .. size .. ":" .. size .. "|t"
+	local own = R.worn and R.worn.Mark and R.worn.Mark(kind, size)
+	if own then
+		return own
+	end
+	return "|T" .. (ICON[kind] or MelloUI.FrameFX.Art("star_gold.tga")) .. ":" .. size .. ":" .. size .. "|t"
 end
 
 local function TipHide()
@@ -369,6 +386,56 @@ local function Button(parent, kind)
 	return b
 end
 
+-- a row's parts at their places by the window's numbers (a row made, or the numbers changed with the dress)
+function R.PlaceRow(f)
+	f.medal:ClearAllPoints()
+	f.medal:SetPoint("CENTER", f, "TOPLEFT", R.MEDAL_X, -R.MID_Y)
+	f.name:ClearAllPoints()
+	f.name:SetPoint("LEFT", f, "TOPLEFT", R.NAME_X, -R.NAME_Y)
+	f.sub:ClearAllPoints()
+	f.sub:SetPoint("LEFT", f, "TOPLEFT", R.NAME_X, -R.SUB_Y)
+	for i, b in ipairs(f.btns) do
+		b:ClearAllPoints()
+		b:SetPoint("CENTER", f, "TOPRIGHT", -R.BTN_IN - (3 - i) * R.STEP, -R.BTN_Y)
+	end
+	-- (the loot master's Assign and your choice's chip: their right where the last button's is)
+	local edge = R.BTN_IN - 13
+	f.mlAssign:ClearAllPoints()
+	f.mlAssign:SetPoint("RIGHT", f, "TOPRIGHT", -edge, -R.BTN_Y)
+	f.chip:ClearAllPoints()
+	f.chip:SetPoint("RIGHT", f, "TOPRIGHT", -edge, -R.BTN_Y)
+end
+
+-- a table line's depth and its word's place by the window's numbers
+function R.PlaceLine(l)
+	l:SetHeight(R.LINE)
+	l.word:ClearAllPoints()
+	l.word:SetPoint("RIGHT", l, "RIGHT", -R.WORD_IN, 0)
+end
+
+-- the window's numbers for a dress (the window built, a look switched): the core's own, the dress's where it gives
+-- one (d.Metrics); every row and table line made so far at its places by them
+function R.Measure(d)
+	local metrics = d.Metrics
+	for key, value in pairs(R.BASE) do
+		R[key] = metrics and metrics[key] or value
+	end
+	for _, row in ipairs(R.rows) do
+		if row.frame then
+			R.PlaceRow(row.frame)
+		end
+	end
+	for _, rf in ipairs(R.pool) do
+		R.PlaceRow(rf)
+	end
+	if R.lines then
+		for _, l in ipairs(R.lines) do
+			R.PlaceLine(l)
+		end
+		R.PlaceLine(R.pin)
+	end
+end
+
 -- a row's frame: its ground, the medal (the item in its ring), the star, the rays, the texts, the three buttons, your
 -- choice's chip, the time's line
 local function MakeRow()
@@ -389,7 +456,6 @@ local function MakeRow()
 	-- the medal: a dark disc, the quality's disc a little wider (its thin ring), the icon, the look's ring over them
 	local m = CreateFrame("Button", nil, f)
 	m:SetSize(R.HR * 2, R.HR * 2)
-	m:SetPoint("CENTER", f, "TOPLEFT", R.MEDAL_X, -23)
 	m:SetFrameLevel(f:GetFrameLevel() + 2)
 	m.mask = m:CreateMaskTexture()
 	m.mask:SetTexture(ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -468,22 +534,17 @@ local function MakeRow()
 	m.count = over:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	m.count:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 3, -2)
 	f.name = W.Text(f, "GameFontHighlight")
-	f.name:SetPoint("LEFT", f, "TOPLEFT", R.NAME_X, -16)
 	f.name:SetWordWrap(false)
 	f.sub = W.Text(f, "GameFontHighlight", nil, "text")
-	f.sub:SetPoint("LEFT", f, "TOPLEFT", R.NAME_X, -32.5)
 	f.sub:SetWordWrap(false)
 	f.btns = {}
 	for i, kind in ipairs(KINDS) do
-		local b = Button(f, kind)
-		b:SetPoint("CENTER", f, "TOPRIGHT", -18 - (3 - i) * R.STEP - 13, -22)
-		f.btns[i] = b
+		f.btns[i] = Button(f, kind)
 	end
 	-- (Master Loot: the loot master's two, on a slot row)
 	f.mlAssign = W.Button(f, TEXT.assign, 66, nil, { height = 22, gold = true, onClick = function(self)
 		R.AssignOpen(self:GetParent().row)
 	end })
-	f.mlAssign:SetPoint("RIGHT", f, "TOPRIGHT", -18, -22)
 	f.mlRoll = W.Button(f, TEXT.roll, 58, nil, { height = 22, onClick = function(self)
 		R.MLRoll(self:GetParent().row)
 	end })
@@ -500,7 +561,6 @@ local function MakeRow()
 	end
 	f.chip = W.Box(f, "raisedPanel", "border", 1)
 	f.chip:SetHeight(22)
-	f.chip:SetPoint("RIGHT", f, "TOPRIGHT", -18, -22)
 	f.chip.text = W.Text(f.chip, "GameFontHighlight")
 	f.chip.text:SetPoint("CENTER", f.chip, "CENTER", 0, 0)
 	f.chip:Hide()
@@ -516,6 +576,7 @@ local function MakeRow()
 	end
 	f.time:SetMinMaxValues(0, 1)
 	f.time:SetValue(1)
+	R.PlaceRow(f)
 	R.Dress().Ring(m.ring, R.HR)
 	return f
 end
@@ -524,7 +585,6 @@ end
 -- the star
 local function MakeLine(parent)
 	local l = CreateFrame("Button", nil, parent)
-	l:SetHeight(R.LINE)
 	l.ground = l:CreateTexture(nil, "BACKGROUND")
 	l.ground:SetTexture("Interface\\Buttons\\WHITE8X8")
 	l.ground:SetPoint("TOPLEFT", l, "TOPLEFT", -8, 0)
@@ -545,8 +605,8 @@ local function MakeLine(parent)
 	l.num:SetPoint("RIGHT", l, "RIGHT", 0, 0)
 	l.num:SetJustifyH("RIGHT")
 	l.word = W.Text(l, "GameFontHighlight", nil, "text")
-	l.word:SetPoint("RIGHT", l, "RIGHT", -34, 0)
 	l.word:SetJustifyH("RIGHT")
+	R.PlaceLine(l)
 	l.star = l:CreateTexture(nil, "OVERLAY")
 	l.star:SetTexture(MelloUI.FrameFX.Art("star_gold.tga"))
 	l.star:SetSize(11, 11)
@@ -570,6 +630,20 @@ local function MakeLine(parent)
 	end)
 	l:SetScript("OnLeave", TipHide)
 	return l
+end
+
+-- the header at its own places and sizes again (a dress may move its parts: d.Shell; the next dress finds them here)
+function R.Header()
+	local f = R.frame
+	R.mark:ClearAllPoints()
+	R.mark:SetSize(18, 18)
+	R.mark:SetPoint("CENTER", f, "TOPLEFT", 27, -24)
+	R.mark:Show()
+	R.title:ClearAllPoints()
+	R.title:SetPoint("LEFT", f, "TOPLEFT", 41, -24)
+	R.count:ClearAllPoints()
+	R.count:SetPoint("RIGHT", f, "TOPRIGHT", -22, -24)
+	R.rule:Show()
 end
 
 function R.Build()
@@ -638,6 +712,7 @@ function R.Build()
 	end)
 	-- the look's frame round it all
 	R.worn = R.Dress()
+	R.Measure(R.worn)
 	R.worn.Shell(R.shell, R.mark)
 	R.entry = MelloUI:RegisterMover(f, f, { key = R.KEY, anchor = "TOPLEFT", default = Home, min = 0.6, max = 1.6, base = 1,
 		label = TEXT.title, page = "Widgets", category = "windows", placeholder = { R.W, R.HEAD + 2 * R.ROW + 20 },
@@ -855,7 +930,7 @@ local function LayRow(f, row, open)
 			words = w.self and Tr(TEXT.youWin) .. (w.roll and (" \194\183 " .. w.roll) or "")
 				or Tr(TEXT.wins):format("|c" .. ClassHex(w.class) .. w.name .. "|r")
 		end
-		chip.text:SetText("|T" .. MelloUI.FrameFX.Art("star_gold.tga") .. ":13:13|t " .. words)
+		chip.text:SetText(Mark("star", 13) .. " " .. words)
 		chip:Show()
 	elseif row.you then
 		for _, b in ipairs(f.btns) do
@@ -896,6 +971,9 @@ local function LayRow(f, row, open)
 			end
 		end
 	end
+	if R.worn.Row then
+		R.worn.Row(f, row, open)
+	end
 end
 
 -- the open row's table under it: its lines from the scroll on, your line kept in sight
@@ -915,7 +993,7 @@ local function LayTable(row, top, left, width)
 	R.tbl:ClearAllPoints()
 	R.tbl:SetPoint("TOPLEFT", R.frame, "TOPLEFT", left, -top)
 	R.tbl:SetSize(width, shown * R.LINE + 10)
-	local tx, tw = R.NAME_X - left, R.W - R.NAME_X - 24
+	local tx, tw = R.NAME_X + R.LINE_IN - left, R.W - R.NAME_X - R.LINE_IN - R.LINE_R
 	local function Fill(l, e, place)
 		l:ClearAllPoints()
 		l:SetPoint("TOPLEFT", R.tbl, "TOPLEFT", tx, -(5 + place * R.LINE))
@@ -970,6 +1048,9 @@ local function LayTable(row, top, left, width)
 			l.name:SetAlpha(0.6)
 		end
 		l:Show()
+		if R.worn.Line then
+			R.worn.Line(l, e, row)
+		end
 	end
 	local used = 0
 	for i = 1, R.CAP do
@@ -1054,7 +1135,7 @@ function R.Layout()
 		if row == open and k >= 1 and row.assignOpen and row.master and not row.rolling and not row.winner then
 			th = R.LayCand(row, y + R.ROW - 4)
 		elseif row == open and row.picks.n > 0 and k >= 1 then
-			th = LayTable(row, y + R.ROW - 4, 0, R.W)
+			th = LayTable(row, y + R.ROW - R.TBL_UP, 0, R.W) - R.TBL_CUT
 		end
 		if th > 0 then
 			h = h + th
@@ -1109,10 +1190,28 @@ function R.Layout()
 		y = y + 8
 	end
 	f:SetHeight(y + R.BOTTOM)
+	if R.worn.Size then
+		R.worn.Size(R.W, y + R.BOTTOM)
+	end
 	if not f:IsShown() then
 		f:SetAlpha(0)
 		f:Show()
 		Anim:To(f, "alpha", 1, 0.2)
+	end
+end
+
+-- the window's close button (a dress that has one): every row you have nothing left to do on folds away -- a roll
+-- that is over, one you answered, an item handed out. A roll still waiting for your answer stays (closing it would
+-- cost you the roll), and so does an item the loot master has yet to hand out
+function R.Dismiss()
+	local go = {}
+	for _, row in ipairs(R.rows) do
+		if row.you or row.ended or row.winner then
+			go[#go + 1] = row
+		end
+	end
+	for _, row in ipairs(go) do
+		R.Fold(row)
 	end
 end
 
@@ -1659,7 +1758,7 @@ function R.LayCand(row, top)
 					if lab then
 						lab:SetText("G" .. e.group)
 						lab:ClearAllPoints()
-						lab:SetPoint("RIGHT", c, "TOPLEFT", left - 4, -(44 + line * R.LINE))
+						lab:SetPoint("RIGHT", c, "TOPLEFT", left - 4, -(44 + line * R.CAND_LINE))
 						lab:Show()
 					end
 				elseif col >= 5 then
@@ -1670,7 +1769,7 @@ function R.LayCand(row, top)
 			end
 			b.cand = e
 			b:ClearAllPoints()
-			b:SetPoint("LEFT", c, "TOPLEFT", left + col * cellW, -(44 + line * R.LINE))
+			b:SetPoint("LEFT", c, "TOPLEFT", left + col * cellW, -(44 + line * R.CAND_LINE))
 			b:SetWidth(cellW - 4)
 			b.text:SetText(e.self and Tr(TEXT.you) or e.name)
 			local r, g, bl = MelloUI.Colours.Class(e.class)
@@ -1689,11 +1788,14 @@ function R.LayCand(row, top)
 	end
 	-- (as tall as the lines in use: a party's one or two, a raid's eight)
 	local used = #list > 0 and min(CAND_LINES, line + 1) or 1
-	local h = 30 + used * R.LINE + 14
+	local h = 30 + used * R.CAND_LINE + 14
 	c:ClearAllPoints()
 	c:SetPoint("TOPLEFT", R.frame, "TOPLEFT", 0, -top)
 	c:SetSize(R.W, h)
 	c:Show()
+	if R.worn.Cand then
+		R.worn.Cand(c)
+	end
 	return h
 end
 
@@ -1733,10 +1835,34 @@ function R.Relook()
 		return
 	end
 	local d = R.Dress()
-	if R.worn and R.worn ~= d and R.worn.Off then
-		R.worn.Off(R.shell)
+	local old = R.worn
+	if old and old ~= d then
+		if old.Off then
+			old.Off(R.shell)
+		end
+		R.Header()
+		if old.RowOff then
+			for _, row in ipairs(R.rows) do
+				if row.frame then
+					old.RowOff(row.frame)
+				end
+			end
+			for _, rf in ipairs(R.pool) do
+				old.RowOff(rf)
+			end
+		end
+		if old.LineOff then
+			for _, l in ipairs(R.lines) do
+				old.LineOff(l)
+			end
+			old.LineOff(R.pin)
+		end
+		if old.CandOff and R.cand then
+			old.CandOff(R.cand)
+		end
 	end
 	R.worn = d
+	R.Measure(d)
 	d.Shell(R.shell, R.mark)
 	for _, row in ipairs(R.rows) do
 		if row.frame then
@@ -1753,8 +1879,13 @@ function R.Relook()
 end
 
 -- a look's own dress (Oldschool's file): d = { On() -> bool, Shell(frame, mark) (its frame round the window, its
--- header mark), Off(frame) (taken off again), Ring(texture, radius) (its ring round a medal of that radius: the
--- texture's parent), OnChange(fn) (fn after its own art changed) }
+-- header mark; the header's parts are its to move: R.mark, R.title, R.count, R.rule -- R.Header puts them back),
+-- Off(frame) (taken off again), Ring(texture, radius) (its ring round a medal of that radius: the texture's parent),
+-- OnChange(fn) (fn after its own art changed) } and, each optional: Mark(kind, size) -> string (a kind's mark or the
+-- star in a line of text), Row(f, row, open) (after a row was laid), Line(l, e, row) (after a table line was filled),
+-- Cand(c) (after the loot master's candidates were laid), RowOff(f), LineOff(l), CandOff(c) (its parts off again),
+-- Size(w, h) (the window's size at each layout: its frame laid again), Metrics (a table: its own numbers for the keys
+-- of R.BASE -- the head's and a row's depth, a table line's, the places of a row's parts)
 function R.SetDress(d)
 	R.painted = d
 	if d and d.OnChange then

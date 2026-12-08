@@ -212,7 +212,7 @@ L.pages = {
 		tabs = { "General", "Frames", "Nameplates", "Bars & Windows", "Travel" },
 		cards = { Frames = { "Heal Effects", "Cooldown Effects", "MelloUI Players", "Personal Display" },
 			["Bars & Windows"] = { "Action Bars", "XP Bar", "Bag Window", "Quest Tracker", "Quest Moments", "Role Picker",
-				"Dungeon Call", "Book", "Services Bar" } } },
+				"Dungeon Call", "Book", "NPC Talk Scroll", "Services Bar" } } },
 	-- (one look C8, the user 2026-10-15: one designer per family) the player, target, focus, pet, your buffs, the
 	-- party and raid frames (MelloUI's own) and the Personal Display: pick a frame, then a part of it; its own
 	-- options under the part's (docs/plans/onelook-designer/c7-lite.md, ugf-audit.md)
@@ -1097,6 +1097,12 @@ function L.Define(R, Link)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.NameplatePanel", { name = "Nameplates" })
 	-- (2.1.116) MelloUI's own chat bubbles in the book's look, over the game's (Oldschool's ChatBubblePanel)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.ChatBubblePanel", { name = "Chat Bubbles" })
+	-- (2.1.117) talking to an NPC on a scroll beside them, in place of the game's talk and quest windows (Oldschool's
+	-- TalkScroll), a vendor's goods too; on with the look's other panels
+	R("Oldschool", "Painted Skins", "Look", "UIModifications.TalkScroll", { name = "NPC Talk Scroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.tag", { gate = "UIModifications.TalkScroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.keys", { gate = "UIModifications.TalkScroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.shop", { gate = "UIModifications.TalkScroll" })
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.marks", { name = "Elite and Rare Marks: Nameplates" })
 	-- (stage G, Q12: Name Shade's Whole plate, the kit's own switch; it needs the UI Shade)
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.plateShade", { when = { key = "UIModifications.uiShade", value = true,
@@ -1808,6 +1814,8 @@ function L.Define(R, Link)
 	R("Animations", "Bars & Windows", "Look", "RolePicker.motion", { card = "Role Picker" })
 	R("Animations", "Bars & Windows", "Look", "DungeonCall.motion", { card = "Dungeon Call" })   -- (2.1.116: the call's arrival)
 	R("Animations", "Bars & Windows", "Look", "Book.pageTurn", { card = "Book" })   -- (2.1.116: the book's page turn)
+	-- (2.1.117: the NPC talk scroll unrolls, rolls for each page, seals a quest)
+	R("Animations", "Bars & Windows", "Look", "TalkScroll.motion", { card = "NPC Talk Scroll", gate = "UIModifications.TalkScroll" })
 	R("Animations", "Bars & Windows", "Look", "Services.trayDrawer", { card = "Services Bar" })   -- (0.22.1: the trays slide out)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")

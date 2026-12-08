@@ -39,6 +39,7 @@ end
 local MEDIA = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\"
 local ATLAS, STRIPS = MEDIA .. "backpack.tga", MEDIA .. "backpack_strips.tga"
 local RAILS, STONE = MEDIA .. "backpack_rails.tga", MEDIA .. "backpack_stone.tga"
+local PAPER = MEDIA .. "backpack_paper.tga"
 local P, LAY, STRIP, RAIL, SOFT = DATA.pieces, DATA.lay, DATA.strips, DATA.rails, DATA.soft or {}
 local AW, AH = DATA.atlas[1], DATA.atlas[2]
 local SH = DATA.strips_size[2]
@@ -178,6 +179,16 @@ local function MakeFrame(f)
 	a.railL, a.railR = Rail(f, "rail_left", "LEFT"), Rail(f, "rail_right", "RIGHT")
 	a.top = Band(f, "ARTWORK", 0, "top", true)
 	a.foot = Band(f, "ARTWORK", 2, "foot", false)
+	-- (2.1.117, the Design Standard's art request 5, ChatGPT's ruling: "keep the shipped painted border, stone band,
+	-- rail and brass corners exactly as they are, replace only the paper inside the border's inner line with the tiled
+	-- v2 fill") the money strip's paper: the one parchment, tiled at its one density under the foot band, whose own
+	-- paper is cut out of it (Tools/make_book_backpack.py's FOOT); never stretched, the window's width only shows more
+	-- of it (Lay)
+	a.paper = Tex(f, "ARTWORK", 1)
+	a.paper:SetTexture(PAPER, "REPEAT", "REPEAT")
+	local fp = LAY.foot_paper
+	a.paper:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", fp[1], fp[3])
+	a.paper:SetPoint("TOPRIGHT", f, "BOTTOMRIGHT", -fp[2], fp[4])
 	-- the search field: its left end where the painting has it, its right end laid as far left of the settings as
 	-- painted (Lay), its middle repeated between
 	a.field = Three(f, "ARTWORK", 4, "field")
@@ -185,8 +196,8 @@ local function MakeFrame(f)
 	a.field.m:SetPoint("TOPLEFT", a.field.l, "TOPRIGHT", -1, 0)
 	a.field.m:SetPoint("BOTTOMRIGHT", a.field.r, "BOTTOMLEFT", SOFT.field or 1, 0)
 	a.divider = Tex(f, "ARTWORK", 6, "divider")
-	for _, t in ipairs({ a.stone, a.railL, a.railR, a.top.l, a.top.m, a.top.r, a.foot.l, a.foot.m, a.foot.r, a.field.l,
-		a.field.m, a.field.r }) do
+	for _, t in ipairs({ a.stone, a.railL, a.railR, a.top.l, a.top.m, a.top.r, a.paper, a.foot.l, a.foot.m, a.foot.r,
+		a.field.l, a.field.m, a.field.r }) do
 		a.all[#a.all + 1] = t
 	end
 	return a
@@ -787,6 +798,8 @@ function Bag:Lay(win, G)
 	a.top.m:SetTexCoord(0, (w - P.top_left[5] - P.top_right[5] + LAY.soft) / s[3], s[1] / SH, s[2] / SH)
 	s = STRIP.foot
 	a.foot.m:SetTexCoord(0, (w - P.foot_left[5] - P.foot_right[5] + LAY.soft) / s[3], s[1] / SH, s[2] / SH)
+	local fp = LAY.foot_paper
+	a.paper:SetTexCoord(0, math.max(w - fp[1] - fp[2], 1) / DATA.paper, 0, (fp[4] - fp[3]) / DATA.paper)
 	local railH = math.max(h - LAY.top_h - LAY.foot_h + LAY.rail_under, 1)
 	local r = RAIL.rail_left
 	a.railL:SetTexCoord(r[1] / RW, r[2] / RW, 0, railH / r[4])

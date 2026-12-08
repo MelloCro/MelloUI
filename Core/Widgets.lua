@@ -1904,6 +1904,26 @@ do
 		g[2]:SetPoint("BOTTOMRIGHT", g[3], "TOPRIGHT")
 	end
 
+	-- A piece laid at one density (2.1.117, the Design Standard's 4.8: a rim keeps its two units at every size of its
+	-- control): ONE region in the client's own nine slices -- the piece's corners (its numbers 11 and 12) as they
+	-- are, what lies between them stretched -- at the piece's own UI units a px (its number 13: its solid part's
+	-- height in units); its solid part on `on` grown gx, gy units a side. Anchored by two corners, so it follows
+	-- `on`'s size by itself (a scaled region's offsets are in its own px)
+	function BK.Slice(tex, name, on, gx, gy)
+		local p = BK.data.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		local k = p[13] / (p[8] - p[6])
+		gx, gy = (gx or 0) / k, (gy or 0) / k
+		tex.melloPiece = nil
+		Cut(tex, p, 0, 0, pw, ph)
+		tex:SetTextureSliceMargins(p[5] + p[11], p[6] + p[12], pw - p[7] + p[11], ph - p[8] + p[12])
+		tex:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+		tex:SetScale(k)
+		tex:ClearAllPoints()
+		tex:SetPoint("TOPLEFT", on, "TOPLEFT", -gx - p[5], gy + p[6])
+		tex:SetPoint("BOTTOMRIGHT", on, "BOTTOMRIGHT", gx + pw - p[7], -gy - (ph - p[8]))
+	end
+
 	-- A panel: a piece with corners (its numbers 11 and 12) in nine slices round `on`, `k` UI units a px of the file,
 	-- its solid part's edge on `on`'s; the middle the stone tile at one density (data.stoneUnits a copy), a step
 	-- darker (BK.STONE) so words stand on it
@@ -1991,6 +2011,23 @@ function W.BookControls(data)
 	KC.ReLayAll()
 	BK.Again()
 end
+
+-- (2.1.117, the NPC talk scroll: its rollers and its key cap are the Book's own pieces) a piece of the Book's controls
+-- sheet for a caller that lays it itself: the file, the piece's box on it (px: left, top, right, bottom), the sheet's
+-- size; nil while the sheet is not in (the Oldschool addon off)
+function W.BookPiece(name)
+	local d = KC.Book.data
+	local p = d and d.pieces[name]
+	if not p then
+		return nil
+	end
+	return d.file, p[1], p[2], p[3], p[4], d.size[1], d.size[2]
+end
+
+-- (2.1.117, the Design Standard's control states: docs/DESIGN-STANDARD.md 4.7) the widget set's own lay of the Book's
+-- pieces for a caller outside it that draws a control of the standard: W.BookLay.Three, .Across, .Down, .One, .Shown,
+-- .Shade as KC.Book has them above. Ask W.BookPiece(name) first: nothing here draws while the sheet is not in
+W.BookLay = KC.Book
 
 function KC.Lay(tex, w, h, kind, dir, state, alpha, glyph)
 	KC.Remember(tex, w, h, kind, dir, state, alpha, glyph)
@@ -5128,7 +5165,9 @@ do
 		grid = 31, magnet = 32, moon = 33, crosshair = 34, layers = 35, keys = 36, reset = 37, question = 38,
 		eye = 39, eyeOff = 40, solo = 41, search = 42, pin = 43,
 		-- (2.1.24: the chat's Copy Chat button)
-		copy = 44 }
+		copy = 44,
+		-- (2.1.117: the Quest Tracker's fold on the Book's round button; it points up)
+		chevron = 45 }
 	local ROWS = 6
 	W.GLYPH_ROWS = ROWS   -- (the sheet's rows of cells: its height is ROWS x 32 px)
 
@@ -5176,6 +5215,25 @@ do
 	-- (1.2.4, the Default skin: MelloUI.Skin) a set picture with a game picture for it: that picture in the plain rim (the
 	-- game's gold ring), on the disc -- a channel key whole, the game's chat button with its letter
 	local function LayArt(b)
+		if b.whole then
+			-- (2.1.117) a skin's own whole picture stands for the button (b:SetWhole; Oldschool's painted chat buttons,
+			-- Kit:BookCoin): no glyph, disc, letter or picture of ours over it
+			b.icon:Hide()
+			b.disc:Hide()
+			if b.label then
+				b.label:Hide()
+			end
+			if b.art then
+				b.art:Hide()
+			end
+			if b.gamePlate then
+				b.gamePlate:Hide()
+			end
+			if not b.kitLaid then
+				b.plainRim:Hide()
+			end
+			return
+		end
 		local art = (not b.kitLaid) and b.glyphArt or nil
 		local Skin = rawget(MelloUI, "Skin")
 		local game = art and Skin and Skin.Icon(art)
@@ -5245,6 +5303,15 @@ do
 		end
 	end
 
+	-- (2.1.117) a skin's whole picture of the button stands for all of it (true), or the button is itself again
+	local function GlyphSetWhole(b, on)
+		on = on and true or nil
+		if b.whole ~= on then
+			b.whole = on
+			LayArt(b)
+		end
+	end
+
 	local function GlyphSetOn(b, on)
 		b.RoundSetOn(b, on)
 		if b.art then
@@ -5263,6 +5330,7 @@ do
 		b.SetGlyph = SetGlyph
 		b.RoundSetKit, b.SetKit = b.SetKit, GlyphSetKit
 		b.RoundSetOn, b.SetOn = b.SetOn, GlyphSetOn
+		b.SetWhole = GlyphSetWhole
 		if glyph ~= nil then
 			SetGlyph(b, glyph)
 		end

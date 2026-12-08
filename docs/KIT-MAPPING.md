@@ -482,6 +482,18 @@ bar's prints the measured pitch, the xp one the fill's state). Covers `actionbar
 `statusbars`. `Kit:SkinActionButton(button, replace, pitch)` does a button; the pieces sheet is
 `kit_raw/hud_pieces.png` (`tools/hud_pieces_sheet.py`).
 
+**With the Backdrop on Book (2.1.117, the default; `docs/plans/design-overhaul.md`, the action bars' entry):** the
+parts are ChatGPT's own paintings, cut by `Tools/make_book_bar.py` into `MelloUI_Oldschool/Media/Bar` and laid by
+`Modules/KitBookBar.lua` (`Kit.BookBar`). Nothing new is added: each stands where a mapped piece stood.
+
+| What it stands in for | Where | The painting |
+|---|---|---|
+| the backdrop's rails, corners and stone (`KitBackdrop.lua`'s drawer, the holder's pools `brail` / `bcorner` / `binner` / `stone`) | the group's outline, as every Backdrop look | `Media/Bar/frame.tga`: a corner block whole on each outer corner, the rail's painted turn in each inner one, each side its own painted rail in whole rivet-to-rivet stretches; `Media/Bar/stone.tga` inside while the Backdrop Background is Stone |
+| a bar button's rim (the slot rule of `Kit:ButtonRimRule()`, itself on the game's `NormalTexture`) | the rim's rect and layer, shown and hidden with it (`Kit:BookSlot`: `rim.libraryBorder` + `rim.standIn`, the rim at alpha 0) | `bslot_edge` / `_lit` / `_pressed` / `_checked` by the rim's states; `bslot_empty` under the icon while Button Background is Stone (the kit's slot stone at alpha 0 meanwhile); the icon in the edge's opening, its own dark border trimmed |
+| the status bars' bracket and trough (`UI-HUD-ExperienceBar-Frame`, `-Background`) and the segment ticks (`-Divider`) | under the fill, on the trough's holder; its opening on the container's rect | `bxp_trough` in three (its pointed ends whole); the bracket, the kit's trough and the ticks hidden while it lies (`ApplyBookTroughs`) |
+| the status bars' fill (the game's `UI-HUD-ExperienceBar-Fill-*` atlases; elsewhere the player's Bar Texture) | the bar's own fill, cut at its value by the bar | ChatGPT's neutral strip whole, `Media/Bar/fill.tga`, through `BarTextures:SetLookFill` (the Shared Bar Texture's place; a picture picked for these bars wins); the experience bar in the concept's purple, the other kinds in the game's colour raised by the strip's gain; no shape mask, no soft ends |
+| the button's key, count and macro name (the template's font objects) | the same texts | the Design Standard's `ActionBarKeybind` / `ActionBarStackCount` / `ActionBarMacroName`, outlined (`TypeBookTexts`); the font objects again when the slots go |
+
 | game art | where | kit piece |
 |---|---|---|
 | `UI-HUD-ActionBar-IconFrame` (`NormalTexture`; `-Down` pushed, `-Mouseover` highlight / checked) | every action-style button: `ActionButtonTemplate` and `SmallActionButtonTemplate` (main, multi bars, stance, pet, possess) and the Camelot square bag slots | **R1**: `buttons/slot` on the button at the NormalTexture's ARTWORK (sublevel 2: above the Flash, under the OVERLAY name, equipped border, highlights, and the level-500 keybind / count), sized to the bar's PITCH (`gemSpan` 97/135 × 92/130: the first button's size + `bar.buttonPadding`) so neighbours share a gem; the icon fitted into the opening with its rounded `IconMask` / `SquareMask` taken off; pushed / highlight / checked faded (the rim's states). Re-sized from the bar's `UpdateGridLayout` (`rep:SetPitch`) |
@@ -651,26 +663,45 @@ game's windows (meter-and-gains.md section 3) are not done yet (low priority).
 
 ## The tooltips (MelloUI_Oldschool/Modules/TooltipPanel.lua; MelloUI's own tooltip, 2.1.116; redone 2.1.117)
 
-Every GameTooltip that is not forbidden or embedded. Since 2.1.117 the redo (the user, 2026-12-07: the plate, banner
-and iron frame "still too busy", their example a plain panel; docs/plans/book-tooltip.md, "The redo"): **B** plain
-paper (the Character Book's page colour) with the Parchment background, **C** dark stone without, each with a thin
-worn edge and no header plate, no banner, no gem. **Not a reskin and no `Kit:Replace`:** a panel of MelloUI's own (a
-child frame of the tooltip, 20 levels over it, opaque) laid from the concepts' measured sizes, the game's lines copied
-onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip way). The game's
-tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding. ChatGPT's
-concepts (`ai_art/book_tooltip_redo`), cut by `tooltip_redo_sketch/tt_redo.py` and written by
-`Tools/make_book_tooltip.py` into ONE texture each: the fill cut by the client (`SetTextureSliceMargins`, Tiled,
-`SetScale`); the corners whole; the worn edges laid as whole repeats between the corners (`LayEdge`); every other
-strip (the rule, the plain rule, the trough) laid as crops of its art side by side at sizes given (this client's
-slicing measures a tile otherwise than its box, 2026-12-05). The faces are MelloUI's Noto Sans (SemiBold, the names
-Bold); numbers in `Media/TooltipBook.lua`. Covers `tooltip`.
+Every GameTooltip that is not forbidden or embedded. Since 2.1.117 the panel is ChatGPT's own painting (the
+user, 2026-12-07, of the concepts against the rebuilt art: "using the thing that he made for you"; built 2026-12-08,
+docs/plans/design-overhaul.md "Tooltip built"): **B** the parchment with the Parchment background, **C** dark stone
+without, each inside its twisted gilded rope with a knot a corner; no header plate, no banner, no gem. **Not a reskin
+and no `Kit:Replace`:** a panel of MelloUI's own (a child frame of the tooltip, 20 levels over it, opaque), the game's
+lines copied onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip way).
+The game's tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding.
+The art (`Media/Tooltip`, cut by `Tools/make_book_tooltip.py` from the masters `tooltip_panel_take1`,
+`tooltip_panel_dark_take2`, `tooltip_parts_take1`, `tooltip_tab_dark_take2`; numbers `Media/TooltipBook.lua`) is laid
+by the Book's painted-frame layer, `Kit.BookChat` (`Frame:Panel`): the SHEET (the painting inside its rope, one file
+a look, cut in nine by the laying: its shaded edges as painted, its even middle alone growing) under the ROPE (four
+knot blocks whole at the corners, each side's strip at the painted density only, back and forth turned over on a
+long side; never stretched). The tooltip's box is the rope's outer outline. Nothing is cut by the client's slicing
+(this client measures a tile otherwise than its box, 2026-12-05); the trough is laid as crops of its art side by
+side. The layout is the whole-screen concept's tooltip, measured (`TooltipBook.lua`'s `layout`). Covers `tooltip`.
+
+**The Design Standard's tooltip (2.1.117, docs/DESIGN-STANDARD.md 5 and F1.6; `MelloUI.Design`, Core/Design.lua):**
+type, inks and spacing are asked of the standard, never typed here. A line's type is its role's (`FIT.RowRoles`,
+`FIT.Dress`: ItemName, TooltipBody, TooltipStatLabel / Value, TooltipRequirement, TooltipRestriction, TooltipUseEffect,
+TooltipHint, FlavourText in Alegreya italic); its colour is the game's meaning on the material, paper "LP" or stone "DS"
+(`FIT.Tone`: a rarity, a class, a reaction, a Use line, an unmet requirement, flavour text; a name asks the rarity
+and class rows first; the game's gold is the material's heading ink). The name stands as the game wrote it (no
+capitals), in Noto Sans SemiBold 16 on both materials (ChatGPT's ruling, 2026-12-08: the concept's serif is
+illustrative). There is NO rule under the header. A tooltip has ONE rule, ChatGPT's painted line for the material
+(`FIT.Line`, the look's `rule` of parts.tga, 2.4 units deep, 16.5 from each side): before the flavour text, without
+one before the first Equip / Use / Chance on hit line, never over the first line under the icon; a unit's before
+the lines after its own; a group's gap (9) each side of it. The box (the concept's, measured): the text 20 from the
+sides, the first line 16.5 under the top, the body 7 under the name, 15 under the last line; a line's box is as tall
+as its size, its role's gap under it. The health bar's fill is ChatGPT's neutral strip (`fill.tga`) in the
+standard's colour of what the unit is to the player (`Design:Fill("bars", ...)`), given times one over the strip's
+mean grey with no channel past 1 (`FIT.BarColour`), in ChatGPT's trough. Without the standard's data (an older
+MelloUI under a newer Oldschool) the concepts' inks and Noto Sans stand in (harness check X1).
 
 | game part | while the panel shows | the panel's |
 |---|---|---|
-| `NineSlice` (the box) | alpha 0 | fill (BACKGROUND -8: one density on the screen), worn edge (BORDER 0 / 1: corners and edges) |
-| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the header (the icon in its frame, the name in capitals beside it, a right-hand text muted at the right, the gold rule with its diamond), a row per line by its capitals' tops, wraps, the plain rule before the first Use / Equip line, the sell price's coins at the right, each picture on its line's row |
-| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own slim StatusBar in the trough, the game bar's values passed on (secrets as they are), an enemy's red, a player's in the class colour (Tooltip's Class / Reaction Health Colour); no number on it |
-| `CompareHeader` ("Equipped") | alpha 0 | a small tab of the panel's own paper / stone over its top |
+| `NineSlice` (the box) | alpha 0 | ChatGPT's painted panel (BACKGROUND -8 up: the sheet, the rope's strips, the knots; `Frame:Panel`) |
+| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the header (the icon in ChatGPT's frame top left, the name beside it as the game wrote it, a right-hand text muted at the right, the lines that end by the icon's foot beside it, no rule under it), a row per line in its role's type and box, wraps, the one painted rule (before the flavour text, else the first Use / Equip line), the sell price's coins at the right, each picture on its line's row |
+| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own slim StatusBar in ChatGPT's trough, the game bar's values passed on (secrets as they are), its fill ChatGPT's neutral strip in a colour (`FIT.BarColour`): a player's class colour (Tooltip's Class / Reaction Health Colour), else the standard's for hostile, neutral or friendly (a tapped creature the game's own); no number on it |
+| `CompareHeader` ("Equipped") | alpha 0 | ChatGPT's small roped tab of the material over the panel's top (`Frame:Sheet`) |
 | `CloseButton`, other addons' frames on the tooltip | raised over the panel | -- |
 | `ItemTooltip`, `BottomFontString`, `widgetContainer`, status / progress bar pools, a picture on no body line | -- | none: the game's own tooltip shows (nothing lost) |
 | `Tooltip-NineSlice-CornerTopLeft` (TT1, `frame`) | the tabard window's box only now | the single rail and stone |
@@ -679,9 +710,9 @@ The header's icon (`FIT.Icon`): the tooltip data's item, toy, spell, aura, curre
 square (`UI-CharacterCreate-Classes`, `CLASS_ICON_TCOORDS`) in its place; none for a creature or a text. One that
 does not read (a fight) is the one kept at the tooltip's last plain lay, as the name's widths are. A unit's lines
 (`CARD`): left-aligned; the level line under the name (a player's "Level 15 Paladin", the level and class in their
-colours; a creature's as the game wrote it, its number in the difficulty colour), the rule under it; a player's guild,
-then "Race [crest] Faction" composed; the unit frame's frame-settings hint left out; other addons' and quest lines
-under the plain rule. Any of its lines read secret: the game's lines as they come.
+colours; a creature's as the game wrote it, its number in the difficulty colour); a player's guild, then "Race [crest]
+Faction" composed, beside the class square while they end by its foot; the unit frame's frame-settings hint left out;
+other addons' and quest lines under the painted rule. Any of its lines read secret: the game's lines as they come.
 
 Past what a string reads of itself (`FIT`, the user's game 2026-12-06): a width that reads secret on a plain text (a tooltip placed on a
 minimap icon) is measured on an unseen twin of the same face and size (`FIT.Twin`, on a frame of our own on UIParent); a text with

@@ -4771,7 +4771,17 @@ function Kit:SlotPlaceIcon(rim)
 	-- rim may be a square on a rectangular button, or larger than the button)
 	local rw, rh = self:DrawnSize(rim)
 	local l, r, t, b = self:Insets(name, 1)
-	if p and l and icon and rw > 0 and rh > 0 then
+	-- (2.1.117) rim.ownOpening: the opening of what stands in for the rim (the Book's painted slot, Kit:BookSlot), in
+	-- shares of the rim's rect { l, t, r, b } -- the icon into it as it is, no grow or bleed of the rim's own
+	local own = rim.ownOpening
+	if own and icon and rw > 0 and rh > 0 then
+		rim.placingIcon = true
+		icon:ClearAllPoints()
+		icon:SetPoint("TOPLEFT", rim, "TOPLEFT", rw * own[1], -rh * own[2])
+		icon:SetPoint("BOTTOMRIGHT", rim, "BOTTOMRIGHT", -rw * own[3], rh * own[4])
+		rim.placingIcon = nil
+		rim.kitRefitTries = nil
+	elseif p and l and icon and rw > 0 and rh > 0 then
 		local il, ir, it, ib = rw * l / p.w, rw * r / p.w, rh * t / p.h, rh * b / p.h
 		-- rim.iconGrow: the icon that share larger than the opening, reaching
 		-- under the rim's inner bevel (the action bars' thin rims: the icons

@@ -243,8 +243,11 @@ local function IsPlainNumber(v)
 	return type(v) == "number" and not (issecretvalue and issecretvalue(v))
 end
 
--- Maps the atlas name Blizzard hands to SetStatusBarTexture to an RGB colour.
-local function StatusTrackingColorForAtlas(atlas)
+local LookColour   -- (2.1.117: a look's own fill and how it is coloured, below with TextureOf)
+
+-- Maps the atlas name Blizzard hands to SetStatusBarTexture to an RGB colour (and its kind, where a look's fill has a
+-- colour of its own for it).
+local function AtlasColor(atlas)
 	if not IsPlainString(atlas) then
 		return nil
 	end
@@ -260,8 +263,16 @@ local function StatusTrackingColorForAtlas(atlas)
 	if a:find("reputation") then return FactionColor(5) end
 	if a:find("rested") then return 0.0, 0.39, 0.88 end
 	if a:find("honor") then return 1.0, 0.24, 0.0 end
-	if a:find("experience") then return 0.58, 0.0, 0.55 end
+	if a:find("experience") then return 0.58, 0.0, 0.55, "experience" end
 	return nil
+end
+
+local function StatusTrackingColorForAtlas(atlas)
+	local r, g, b, kind = AtlasColor(atlas)
+	if r and LookColour then
+		return LookColour("statusbars", kind, r, g, b)
+	end
+	return r, g, b
 end
 
 --------------------------------------------------------------------------------
@@ -305,9 +316,23 @@ local function AreaValue(group)
 	return v
 end
 
+-- (2.1.117) A look's own fill for a group's bars: the painting its trough was made for (Oldschool's Book bars:
+-- ChatGPT's round strip in the experience and reputation bars' trough -- the user, 2026-12-08: "how it masks the
+-- edges, and gives the texture this 3d round shape, i want that exact texture"). It stands where the area follows the
+-- Shared Bar Texture; a picture picked for the area itself, or the game's art, wins. The painting brings its own
+-- edges and ends: no shape mask and no soft ends on it. It is a middle grey the bar's colour multiplies, so the look
+-- says how to colour it -- gain: one over the strip's mean grey, a colour raised by it (no channel past 1) shows on
+-- the strip about as bright as it is itself; colours: a kind's colour as the look's own painting has it
+-- ({ experience = { r, g, b } }). Set by M:SetLookFill (below, with RefreshMask).
+local lookFill = {}   -- [group] = { file =, gain =, colours = }
+
 local function TextureOf(group)
 	local v = AreaValue(group)
 	if v == "shared" then
+		local look = lookFill[group]
+		if look then
+			return look.file
+		end
 		return M.db and M.db.texture or "default"
 	elseif v == "game" then
 		return "default"
@@ -317,6 +342,35 @@ end
 
 local function Active(group)
 	return (M.isEnabled and M.db and AreaValue(group) ~= "game") and true or false
+end
+
+-- the look's fill a group's bars wear now, or nil
+local function LookWorn(group)
+	local look = group and lookFill[group]
+	if look and AreaValue(group) == "shared" then
+		return look
+	end
+	return nil
+end
+
+LookColour = function(group, kind, r, g, b)
+	local look = LookWorn(group)
+	if not look then
+		return r, g, b
+	end
+	local own = look.colours and type(kind) == "string" and look.colours[kind]
+	if own then
+		return own[1], own[2], own[3]
+	end
+	local gain = look.gain
+	if gain and IsPlainNumber(r) and IsPlainNumber(g) and IsPlainNumber(b) then
+		local top = math.max(r, g, b)
+		if top > 0 then
+			gain = math.min(gain, 1 / top)
+		end
+		return r * gain, g * gain, b * gain
+	end
+	return r, g, b
 end
 
 -- What the game put on a bar, kept so disabling can restore it. The game
@@ -433,7 +487,8 @@ local function UpdateMask(bar)
 	end
 	-- a bar the kit brackets (UnitFramePanel) shows its fill on the whole
 	-- rect, the bracket's rails covering the edges: no shaped mask
-	if not IsPlainString(atlas) or KitBracket(bar) then
+	-- (2.1.117) a look's own fill is shaped by its painting
+	if not IsPlainString(atlas) or KitBracket(bar) or LookWorn(tracked[bar]) then
 		RemoveMask(bar)
 		return
 	end
@@ -580,7 +635,10 @@ local function SetTexture(bar)
 	-- (the user, 2026-10-16: every bar's ends soft, as the party bars' -- W.SoftEnds; none under a kit bracket,
 	-- whose rails cover the edges)
 	-- (guarded: whatever it meets, `applying` is let go below)
-	if not KitBracket(bar) then
+	-- (2.1.117: none on a look's own fill either, and one worn before it comes off -- its painting has its own ends)
+	if LookWorn(tracked[bar]) then
+		pcall(MelloUI.Widgets.SoftEnds, bar, true)
+	elseif not KitBracket(bar) then
 		pcall(MelloUI.Widgets.SoftEnds, bar)
 	end
 	applying = false
@@ -875,6 +933,20 @@ local function ReapplyGroup(group)
 				CoverBar(bar)
 			else
 				SetTexture(bar)
+			end
+		end
+	end
+end
+
+-- (2.1.117) the status bars' colours again, each by the art the game gave its bar (a fill of ours on it has no atlas
+-- to read): after a look's fill came or went, whose colours are its own
+local function RecolorStatusBars()
+	for bar, grp in pairs(tracked) do
+		if grp == "statusbars" then
+			local o = originals[bar]
+			local r, g, b = StatusTrackingColorForAtlas(o and (o.atlas or o.file))
+			if r then
+				bar:SetStatusBarColor(r, g, b)
 			end
 		end
 	end
@@ -1844,6 +1916,28 @@ function M:RefreshMask(bar)
 	end
 end
 
+-- (2.1.117) A look hands in its own fill for a group's bars, or takes it back (file nil): lookFill, above. Asked
+-- again with the same file it does nothing.
+function M:SetLookFill(group, file, gain, colours)
+	if not appliers[group] then
+		return
+	end
+	file = IsPlainString(file) and file or nil
+	local look = lookFill[group]
+	if (look and look.file) == file then
+		return
+	end
+	lookFill[group] = file and { file = file, gain = IsPlainNumber(gain) and gain or nil,
+		colours = type(colours) == "table" and colours or nil } or nil
+	if self.isEnabled and self.db and AreaValue(group) == "shared" then
+		appliers[group]()
+		ReapplyGroup(group)
+		if group == "statusbars" then
+			RecolorStatusBars()
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- The Configurator's unit frame preview (0.15.0, Core/ConfigPreview.lua):
 -- what this module puts on the bars, for SAMPLE bars the preview makes. Pure:
@@ -2075,6 +2169,9 @@ function M:OnSettingChanged(key, value, db)
 		if AreaValue(key) ~= "game" then   -- (2.1.6: its area off is the game's too, AREA_GATE)
 			appliers[key]()
 			ReapplyGroup(key)   -- (bars already dressed: the new picture)
+			if key == "statusbars" then
+				RecolorStatusBars()   -- (2.1.117: a look's fill has colours of its own; another picture the usual ones)
+			end
 			if key == "unitframes" then
 				local list = {}
 				CollectUnitFrameBars(list)

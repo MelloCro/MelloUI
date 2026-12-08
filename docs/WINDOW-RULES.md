@@ -709,7 +709,7 @@ Lint workflow) fails when a copy is added and names the system to use.
   click or a key does: "Click: ...", "Right-click: not now") goes on with `W.TipHint(tip, text, r, g, b, wrap)` in place
   of AddLine and leans (2.1.117, the user: "in italic to separate it from the actual important information"): the
   game's line on the italic cut of its face (`MelloUI.LeanFace`; none for a face without one), Oldschool's panel row in
-  Noto Sans SemiBold Italic (`W.IsTipHint`). Every tooltip's click lines lean ("Yes, all of them"): `W.ShowTooltip`'s
+  the Design Standard's TooltipHint type and link ink (`W.IsTipHint`, `FIT.IsHint`; KIT-MAPPING's tooltip section). Every tooltip's click lines lean ("Yes, all of them"): `W.ShowTooltip`'s
   6th argument `hint` goes under the body, `W.TipLine(tip, english, ...)` leans a line whose English words say a click
   (`W.IsHintText`, told before the translation, so pass the English key), `W.TipLeanLast(tip)` leans the line just
   added (the game's own instruction lines), `Book.TipHint` the Book's, `QL.TipLine`'s "pinHint" the Quest List's, and

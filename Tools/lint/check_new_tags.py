@@ -97,6 +97,9 @@ CONTROL_TYPES = ("Button", "CheckButton", "EditBox", "Slider", "DropdownButton")
 # the other files that build controls with the widget set, and why theirs are not the configurator's options
 NOT_CONFIGURATOR = {
     "Core/Widgets.lua": "the builders themselves",
+    "MelloUI_Oldschool/Modules/TalkScroll.lua": "the NPC talk scroll (2.1.117): its buttons answer a quest (Accept, "
+                                                "Decline, Continue, Complete Quest) -- the game's talk, no option; its "
+                                                "three options are schema rows in its RegisterModule, tagged there",
     "Modules/LootRollWindow.lua": "the loot roll window (2.1.61): its buttons roll, hand out (Master Loot's Roll and "
                                   "Assign) and pick a list's order -- actions on the game's rolls, no option",
     "MelloUI_Map/MapDungeon.lua": "the dungeon map's World map button and its wings' chips, on the map window (its "

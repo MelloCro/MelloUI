@@ -532,44 +532,67 @@ local function DrawLibrary(f, shape, look)
 end
 
 --------------------------------------------------------------------------------
--- (2.1.117; the user's pick "HUD A" of docs/plans/hud-trade-oldschool.md, 2026-12-07) The Book's look: the
--- Character Book's iron rail (its outer double line on the outline, its single line inside), a brass cap on each
--- outer corner with the band's round fillet inside it, the rail turned round each inner corner, and the Book's own
--- stone inside when the background is Stone (Kit.BookHud, Media/Hud: Tools/make_book_hud.py). The band as deep as
--- the gems' frame's side rails (every pad is grown by them), so a look never splits or joins a group; the rails
--- repeat from the screen's origin, as the stone does.
+-- (2.1.117; the user's pick "HUD A" of docs/plans/hud-trade-oldschool.md, 2026-12-07) The Book's look, since
+-- 2026-12-08 the action bar's frame AS CHATGPT PAINTED IT (docs/plans/design-overhaul.md; the user: "you keep
+-- insisting on Recreating the Artwork Chat GPT Creates instead of just using the thing that he made for you" -- the
+-- frame before was one rail turned for four sides and one corner flipped): Kit.BookBar's art (Media/Bar,
+-- Tools/make_book_bar.py, Modules/KitBookBar.lua) round the outline -- each outer corner its own painted block (the
+-- brass cap, the rails' first px, the stone's rounded corner), each side its own painted rail between the blocks in
+-- whole stretches from rivet to rivet, an inner corner the rail's painted turn, and the painting's stone inside when
+-- the background is Stone, with the stone's shaded edge under the rails as painted. The band as deep as the gems'
+-- frame's side rails (every pad is grown by them), so a look never splits or joins a group; the painted rail is
+-- BOOK_RAIL bands deep.
 --------------------------------------------------------------------------------
 local BOOK = "book"           -- the look's value (Action Bars Kit's Backdrop)
 local BOOK_BAND = 29          -- the band, in the gems' frame's px (its side rails' depth)
-local BH = Kit.BookHud
+local BOOK_RAIL = 1           -- the painted rail's depth, in bands
+local BOOK_STEP = 0.7         -- the least share of its size a frame takes for a short step in its outline
+local BB = Kit.BookBar
 local bookStone = setmetatable({}, { __mode = "k" })   -- [texture] = true: wears the Book's stone now
 
--- the Book's stone on a piece of the background, from the screen's origin (r: l, b, r, t in screen px)
-local function BookStone(tex, r)
+-- screen px a px of the painting's file, at ks screen px a kit px
+local function BookScale(ks)
+	return BOOK_BAND * ks * BOOK_RAIL / BB.data.frame.rail
+end
+
+-- the frame's stone on a piece of the background, from the screen's origin (r: l, b, r, t in screen px)
+local function BookStone(tex, r, ks)
 	if not bookStone[tex] then
 		Kit:Unpaint(tex)
 		pieceOf[tex], pieceNameOf[tex], tex.darkFill = true, nil, nil   -- (ours, no kit piece: Kit:Retile passes it by)
 		tex:SetVertexColor(1, 1, 1)
 		bookStone[tex] = true
 	end
-	local size = BH.data.stone * (MelloUI.Safe.Finite(MelloUI.Safe.Call(UIParent, "GetEffectiveScale")) or 1)
-	BH.Stone(tex, r[1], -r[4], r[3], -r[2], size)
+	BB.Stone(tex, r[1], -r[4], r[3], -r[2], BookScale(ks))
 end
 
 local function DrawBook(f, shape, ks)
-	local B = BOOK_BAND * ks                       -- the band (screen px)
-	local band = BH.data.bar.band                  -- (its px in the strips and the corners)
-	local Q = B * BH.Px("bar_corner") / band       -- the capped corner's square
-	local along = BH.SW * B / band                 -- one copy of the rail across; down
-	local down = BH.RH * B / band
+	local D = BB.data.frame
+	local k = BookScale(ks)
 	for _, loop in ipairs(shape.loops) do
 		local m = #loop
-		-- the rails: each side from corner to corner, short of an outer corner's square; at an inner one up to the
-		-- corner itself (the bands' crossing lies past it, on the shape's side)
+		-- (a loop with a side under its two corners' blocks: its frame that much smaller, the painting still whole --
+		-- two outer corners' blocks never over each other; a step with an inner corner down to BOOK_STEP of the size
+		-- at most, a smaller step's two blocks lying over each other)
+		local kk, floor = k, k
+		for i = 1, m do
+			local a, b = loop[i], loop[i % m + 1]
+			local len = math.abs(a.x - b.x) + math.abs(a.y - b.y)
+			if a.convex and b.convex then
+				kk = math.min(kk, len / (2 * D.block))
+				floor = math.min(floor, kk)
+			else
+				kk = math.min(kk, len / ((a.convex and D.lap or D.ilap) + (b.convex and D.lap or D.ilap)))
+			end
+		end
+		kk = math.max(kk, math.min(floor, k * BOOK_STEP))
+		local Q, lap, depth = D.block * kk, D.lap * kk, D.depth * kk
+		local ilap, iout = D.ilap * kk, D.iout * kk
+		-- the rails: each side between its two corners' blocks (a block's faded end lies over the rail's first px)
 		for i = 1, m do
 			local a, b = loop[i], loop[i % m + 1]
 			local side = Outline.SideOf(a.dout)
-			local ta, tb = a.convex and Q or 0, b.convex and Q or 0
+			local ta, tb = a.convex and lap or ilap, b.convex and lap or ilap
 			local x0, y0, x1, y1
 			if side == "top" or side == "bottom" then
 				if a.x < b.x then
@@ -578,9 +601,22 @@ local function DrawBook(f, shape, ks)
 					x0, x1 = b.x + tb, a.x - ta
 				end
 				if side == "top" then
-					y0, y1 = a.y - B, a.y
+					y0, y1 = a.y - depth, a.y
 				else
-					y0, y1 = a.y, a.y + B
+					y0, y1 = a.y, a.y + depth
+				end
+				if x1 > x0 then
+					local at = x0
+					local n = BB.Run(side, x1 - x0, kk)
+					for j = 1, n do
+						local tex = Take(f, "brail")
+						local to = at + BB.Piece(tex, side, j)
+						if j == n then
+							to = x1
+						end
+						Lay(f, tex, at, y0, to, y1)
+						at = to
+					end
 				end
 			else
 				if a.y < b.y then
@@ -589,23 +625,27 @@ local function DrawBook(f, shape, ks)
 					y0, y1 = b.y + tb, a.y - ta
 				end
 				if side == "right" then
-					x0, x1 = a.x - B, a.x
+					x0, x1 = a.x - depth, a.x
 				else
-					x0, x1 = a.x, a.x + B
+					x0, x1 = a.x, a.x + depth
 				end
-			end
-			if x1 > x0 and y1 > y0 then
-				local tex = Take(f, "brail")
-				if side == "top" or side == "bottom" then
-					BH.Across(tex, "bar_" .. side, x0, x1, along)
-				else
-					BH.Down(tex, "bar_" .. side, -y1, -y0, down)
+				if y1 > y0 then
+					local at = y1   -- (the painted rail from its top)
+					local n = BB.Run(side, y1 - y0, kk)
+					for j = 1, n do
+						local tex = Take(f, "brail")
+						local to = at - BB.Piece(tex, side, j)
+						if j == n then
+							to = y0
+						end
+						Lay(f, tex, x0, to, x1, at)
+						at = to
+					end
 				end
-				Lay(f, tex, x0, y0, x1, y1)
 			end
 		end
-		-- the corners: the capped one on each outer corner (painted as the top left: turned for the others), the
-		-- rail's turn in each inner one (painted with the notch at its top right)
+		-- the corners: each outer one its own painted block, an inner one the rail's painted turn (named by the
+		-- quadrant that is empty there)
 		for i = 1, m do
 			local c = loop[i]
 			if c.convex then
@@ -613,7 +653,7 @@ local function DrawBook(f, shape, ks)
 				if which then
 					local at = GEM_AT[which]
 					local tex = Take(f, "bcorner")
-					BH.Whole(tex, "bar_corner", which == "tr" or which == "br", which == "bl" or which == "br")
+					BB.Block(tex, which)
 					local x, y = c.x + at[1] * Q, c.y + at[2] * Q
 					Lay(f, tex, x, y, x + Q, y + Q)
 				end
@@ -621,11 +661,11 @@ local function DrawBook(f, shape, ks)
 				local across = (c.din == "left" or c.din == "right") and c.din or c.dout
 				local hs = Outline.SideOf(across)
 				local vs = Outline.SideOf(across == c.din and c.dout or c.din)
-				local x0 = vs == "left" and c.x or c.x - B
-				local y0 = hs == "top" and c.y - B or c.y
+				local x0 = vs == "left" and c.x - iout or c.x - depth
+				local y0 = hs == "top" and c.y - depth or c.y - iout
 				local tex = Take(f, "binner")
-				BH.Whole(tex, "bar_inner", vs == "left", hs == "bottom")
-				Lay(f, tex, x0, y0, x0 + B, y0 + B)
+				BB.Block(tex, "i" .. (hs == "top" and "t" or "b") .. (vs == "left" and "l" or "r"))
+				Lay(f, tex, x0, y0, x0 + iout + depth, y0 + iout + depth)
 			end
 		end
 	end
@@ -641,7 +681,7 @@ function Kit:DrawBackdrop(f, pads, piece, choice, ks, styleId)
 	local s, baseL, baseB = Backdrop.Origin(f)
 	local p, tc = Kit:Piece(piece), Kit:NineCoords(piece, FRAME_CORNER)
 	local jp = Kit:Piece(JOIN_PIECE)
-	local book = styleId == BOOK and BH and BH.On() or false
+	local book = styleId == BOOK and BB ~= nil
 	local look = styleId and not book and LibraryLook(styleId, ks) or nil
 	if not (s and p and tc and jp) then
 		return false
@@ -686,7 +726,7 @@ function Kit:DrawBackdrop(f, pads, piece, choice, ks, styleId)
 		for _, r in ipairs(f.fill) do
 			local tex = Take(f, "stone")
 			if book and choice == "stone" then
-				BookStone(tex, r)
+				BookStone(tex, r, ks)
 			else
 				bookStone[tex] = nil
 				PaintStone(tex, choice)

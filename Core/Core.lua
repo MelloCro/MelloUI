@@ -829,6 +829,163 @@ do
 	end
 end
 
+-- (2.1.117; the controller player's 2.1.115 report of 2026-12-06, read against build 71309's own source) A map pin
+-- set from MelloUI's own code with the game's map open in the Gamepad UI: the map's waypoint layer lays its pin at
+-- once (WaypointLocationDataProviderMixin:RefreshAllData, on USER_WAYPOINT_UPDATED), and the first pin of a session
+-- has no frame yet -- the map makes one (MapCanvasMixin:AcquirePin: a frame pool on its canvas, kept under the pin's
+-- template in the map's pinPools). That is a CreateFrame under an open window in MelloUI's run: the navigation's hook
+-- walks the map window there and then (the report: SmartNavigation:RefreshButtonGroups(WorldMapFrame), from Route's
+-- SetDestinationTo), the walk above. The pin's frame is the game's own to make, so the pin waits until the map is
+-- closed: the layer listens only while shown, and makes its frame in the run that opens the map next. A map with a
+-- pin frame of its own takes a pin at once (a pool that is there has a frame: it is made with its first pin, and a
+-- pin given back stays in it). The close is heard by one post-hook on the map's OnHide, set with the first pin that
+-- waits; the pin goes up a frame later, in a run of its own.
+--   Safe.PinNeedsFrame() -> true while a pin set now would have the game's map make its pin frame in MelloUI's run
+--   Safe.SetPin(mapID, x, y, done, still) -> ok, kept: the game's map pin there, super-tracked. Kept back while
+--       PinNeedsFrame (ok true, kept true) and set later, unless `still` (a function, asked then) answers false;
+--       `done(ok)` runs right after the game's call either way. One pin waits at most: a newer one takes its place
+--   Safe.HeldPin() -> mapID, x, y of the pin kept back, for whoever draws the pin or reads the game's
+--   Safe.DropPin() -> the pin kept back forgotten (the player took the pin away meanwhile)
+--   Safe.PinChanged() -> the game's pin changed (USER_WAYPOINT_UPDATED): a pin of someone else's up now is newer than
+--       the one kept back, which goes. Safe listens itself while a pin waits; a reader of the event calls it first
+do
+	local PIN_TEMPLATE = "WaypointLocationPinTemplate"   -- (the game's WaypointLocationDataProvider.lua)
+	local held           -- { mapID, x, y, done, still }: the one pin kept back
+	local listener       -- hears the game's pin change while one waits
+	local hooked         -- the map's close is heard (nil: not asked for yet; false: it cannot be)
+	local asked = false  -- a look at the waiting pin is queued for the next frame
+
+	function Safe.PinNeedsFrame()
+		local map = rawget(_G, "WorldMapFrame")
+		if type(map) ~= "table" or type(map.IsVisible) ~= "function" or type(map.GetCanvas) ~= "function" then
+			return false
+		end
+		local okV, visible = pcall(map.IsVisible, map)
+		if not okV or (issecretvalue and issecretvalue(visible)) or not visible then
+			return false   -- (hidden: its waypoint layer does not listen)
+		end
+		local okC, canvas = pcall(map.GetCanvas, map)
+		if not (okC and type(canvas) == "table" and Safe.UnderOpenWindow(canvas)) then
+			return false
+		end
+		local pools = rawget(map, "pinPools")
+		if type(pools) ~= "table" then
+			return true   -- (a build that keeps its pins elsewhere: any pin could be the first)
+		end
+		return rawget(pools, PIN_TEMPLATE) == nil
+	end
+
+	local function CanLay(mapID)
+		local api, point = C_Map, UiMapPoint
+		if not (type(api) == "table" and api.SetUserWaypoint and type(point) == "table" and point.CreateFromCoordinates) then
+			return false
+		end
+		if api.CanSetUserWaypointOnMap then
+			local ok, can = pcall(api.CanSetUserWaypointOnMap, mapID)
+			if ok and can == false then
+				return false
+			end
+		end
+		return true
+	end
+
+	local function HasPin()
+		local api = C_Map
+		if not (type(api) == "table" and api.HasUserWaypoint) then
+			return false
+		end
+		local ok, has = pcall(api.HasUserWaypoint)
+		return ok and not (issecretvalue and issecretvalue(has)) and has == true
+	end
+
+	local function Put(mapID, x, y, done)
+		local okP, at = pcall(UiMapPoint.CreateFromCoordinates, mapID, x, y)
+		local ok = okP and at ~= nil and pcall(C_Map.SetUserWaypoint, at) or false
+		if done then
+			done(ok)
+		end
+		if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+			pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+		end
+		return ok
+	end
+
+	-- nothing waits: no listening
+	local function Rest()
+		if listener then
+			listener:UnregisterEvent("USER_WAYPOINT_UPDATED")
+		end
+	end
+
+	function Safe.DropPin()
+		if held then
+			held = nil
+			Rest()
+		end
+	end
+
+	function Safe.HeldPin()
+		if held then
+			return held.mapID, held.x, held.y
+		end
+	end
+
+	function Safe.PinChanged()
+		if held and HasPin() then
+			Safe.DropPin()
+		end
+	end
+
+	-- the frame after the map's close: the waiting pin up, unless the map is open again already (its next close then)
+	local function Look()
+		asked = false
+		local h = held
+		if not h or Safe.PinNeedsFrame() then
+			return
+		end
+		held = nil
+		Rest()
+		if h.still and not h.still() then
+			return
+		end
+		Put(h.mapID, h.x, h.y, h.done)
+	end
+
+	local function MapHidden()
+		if held and not asked then
+			asked = true
+			C_Timer.After(0, Look)
+		end
+	end
+
+	-- the map's close heard, from the first pin that waits on; false where it cannot be (no pin waits there)
+	local function Hear()
+		if hooked == nil then
+			local map = rawget(_G, "WorldMapFrame")
+			hooked = type(map) == "table" and type(map.HookScript) == "function"
+				and pcall(map.HookScript, map, "OnHide", MapHidden) or false
+		end
+		return hooked
+	end
+
+	function Safe.SetPin(mapID, x, y, done, still)
+		if not (mapID and x and y and CanLay(mapID)) then
+			return false
+		end
+		Safe.DropPin()   -- (the newest pin is the one that counts)
+		if not Safe.PinNeedsFrame() or not Hear() then
+			return Put(mapID, x, y, done), false
+		end
+		held = { mapID = mapID, x = x, y = y, done = done, still = still }
+		if not listener then
+			listener = CreateFrame("Frame")
+			listener:SetScript("OnEvent", function() Safe.PinChanged() end)
+		end
+		listener:RegisterEvent("USER_WAYPOINT_UPDATED")
+		return true, true
+	end
+end
+
 -- (2.1.90; the controller player's reports on 2.1.89) /mellobug typed into the chat opened the copy window, whose box
 -- took the keyboard from the game's chat line: the chat window's own pad focus then ended inside MelloUI's run (its
 -- footer hidden, the window manager's FrameHidden, three slots of the registries), which the chat line's next open
@@ -1239,10 +1396,11 @@ end
 -- A text's face (2.1.1; a player on a Russian client, 2026-11-05: Combat Text, the zone's name and the tracker's
 -- headings in boxes). SetFont with one file makes a text that one face, and the letters it lacks draw as boxes. Every
 -- text MelloUI gives a face takes it here, from any file:
---   MelloUI:SetFace(fs, face, size, flags[, object]) -> ok   false while the face's file cannot be read yet
---       (SetFont's own answer: the caller tries again); `object`: the font object whose other alphabets it takes
---       (nil: the text's own; GameFontNormal's when it has none)
---   MelloUI.FaceGlyphs   Modules/Fonts.lua's family side (its Glyph): the face for Latin (and Cyrillic where it has
+--   MelloUI:SetFace(fs, face, size, flags[, object]) -> ok   false: the client cannot read the face's file (asked
+--       of a font object, Fonts.lua's Glyph.Readable: a text's own SetFont answers false for every file no text
+--       has worn yet, a good one too -- measured in the game, 2026-12-07); `object`: the font object whose other
+--       alphabets it takes (nil: the text's own; GameFontNormal's when it has none)
+--   MelloUI.FaceGlyphs  Modules/Fonts.lua's family side (its Glyph): the face for Latin (and Cyrillic where it has
 --       those letters), the game's own faces for the other alphabets, the text's own look kept. Until it is in, or
 --       on a client without families: SetFont.
 -- (2.1.116; seen in a client started cold, 2026-12-06: "Error in module 'Chat' (OnEnable): FontString:SetText(): Font
@@ -4679,6 +4837,7 @@ MelloUI.Features = {
 	TooltipPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	ChatBubblePanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	NameplatePanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
+	TalkScroll = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 }
 
 -- a feature of its own addon that is not loaded (turned off in AddOns)

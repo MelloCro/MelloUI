@@ -178,8 +178,17 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.117", lines = {
+		"New (Oldschool): NPC Talk Scroll. Talk to NPCs on a scroll beside them: their words, your answers, quests and rewards, without the game's windows.",
+		"NPC Talk Scroll: a tag by the NPC shows the key that starts the talk; number keys pick a line. Its switch is under Oldschool > Painted Skins.",
+		"NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy, Shift-click to pick how many; a line opens the game's shop window for buy back.",
 		"Oldschool tooltips are calmer: plain paper or stone with a worn edge, the icon beside the name, a slim health bar.",
 		"Tooltips: the lines that say what a click does are in italics, so the actual information stands out.",
+		"Oldschool: the chat and the Quest Tracker now sit in the Character Book's frame.",
+		"Oldschool: a new \"Book\" backdrop for your action bars, now the default. A backdrop you already picked stays as it is.",
+		"Oldschool: the trade window wears the Book's look.",
+		"Oldschool: the minimap, the loot window and Loot Rolls have a new painted look; Loot Rolls gets a close button for the rolls you've answered.",
+		"Fixed: the Oldschool tooltip, the NPC Talk Scroll and the chat bubbles now show their own fonts (they could stay in your picked font).",
+		"Fixed (controller): your first map pin of a session could lead to blocked actions later. The route shows right away; the game's own pin follows when you close the map.",
 	} },
 	{ version = "2.1.116", lines = {
 		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
@@ -224,6 +233,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.117"] = { "UIModifications.TalkScroll", "TalkScroll.tag", false },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",

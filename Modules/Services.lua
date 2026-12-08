@@ -3452,24 +3452,33 @@ function Chart.Lay(chart)
 	local rows = math.ceil(n / chart.perRow)
 	local per = math.ceil(n / rows)
 	local cell, pad, rowGap, width = chart.body, chart.pad, chart.rowGap, chart.width
-	bar:SetSize(width, rows * cell + (rows - 1) * rowGap + 2 * pad)
-	local icon = cell * chart.icon
+	-- (2.1.117: the Book frame's plate has its own room over and under a row)
+	local padTop, padFoot = chart.padTop or pad, chart.padFoot or pad
+	bar:SetSize(width, rows * cell + (rows - 1) * rowGap + padTop + padFoot)
 	for i, b in ipairs(bar.buttons) do
 		local row, col = math.floor((i - 1) / per), (i - 1) % per
 		local inRow = math.min(per, n - row * per)
 		local x = (width - cell) / 2
 		if inRow > 1 then
-			x = pad + col * (cell + (width - 2 * pad - inRow * cell) / (inRow - 1))
+			local step = cell + (width - 2 * pad - inRow * cell) / (inRow - 1)
+			-- (2.1.117: the Book frame's rail has its own step from one button to the next; a short row in the middle)
+			if chart.step and chart.step < step then
+				step = chart.step
+			end
+			x = (width - cell - (inRow - 1) * step) / 2 + col * step
 		end
 		b:SetSize(cell, cell)
 		b:ClearAllPoints()
 		b:Show()
-		b:SetPoint("TOPLEFT", x, -(pad + row * (cell + rowGap)))
+		b:SetPoint("TOPLEFT", x, -(padTop + row * (cell + rowGap)))
+		-- (b.chartIcon: the share the chart's own picture for this button takes, chart.Glyph's answer)
+		local icon = cell * (b.chartIcon or chart.icon)
 		b.icon:SetSize(icon, icon)
-		if b.ringedIcon then
+		if b.ringedIcon and not b.chartIcon then
 			MelloUI.Icons.Fit(b.icon)
 		end
 	end
+	chart.Rail(bar, true)   -- (the rail for the rows the bar has now)
 end
 
 local function LayoutBar()
@@ -3675,6 +3684,13 @@ local function ApplyIconShape()
 			end
 		end
 		Pic(b.icon, of and of.icon, crop)   -- (laid: its copy for the size it has now)
+		b.chartIcon = nil
+		if chart and chart.Glyph then
+			-- (2.1.117) the Book frame: ChatGPT's picture as the button's own where it painted one for it -- the
+			-- concept's button whole, or a glyph in the ring (its state stays the button's own: greyed while none is
+			-- known here; Dungeon Call's by its switch); the answer is the picture's share of the button's body
+			b.chartIcon = chart.Glyph(b, of, of and of.call and not Call.On() or false) or nil
+		end
 	end
 	if round then
 		-- Dark Mode shades the rims with the minimap art.
