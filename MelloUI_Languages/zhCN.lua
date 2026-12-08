@@ -1575,10 +1575,10 @@ Lang:Add("zhCN", {
 	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "你乘坐时得知的船只和飞艇时间会发给你的队伍和公会，他们的也会发给你，这样地图也能显示你还没乘坐过的船。", -- draft
 	["Boat Times From Every MelloUI Player"] = "来自所有 MelloUI 玩家的船只时间", -- draft
 	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI 会在后台加入名为 MelloUI 的聊天频道，与所有 MelloUI 玩家交换船只和飞艇时间。它会显示在你的频道列表中。关闭：MelloUI 会离开该频道。", -- draft
-	["Guild Member Icons"] = "公会成员图标", -- draft
-	["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "公会成员在地图上的样子。圆点：职业颜色的圆点。职业图标：游戏自带的圆形职业图标。", -- draft
-	["Dot"] = "圆点", -- draft
-	["Class Icon"] = "职业图标", -- draft
+	["Dot Size"] = "圆点大小", -- draft
+	["The size of your guild members' dots on the map."] = "公会成员在地图上的圆点大小。", -- draft
+	["Bigger When Zoomed Out"] = "缩小时更大", -- draft
+	["Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom."] = "缩小地图时公会成员的圆点会变大，便于在大陆或整个世界地图上找到他们。关闭：任何缩放下大小都相同。", -- draft
 	["Share My Position With My Guild"] = "与公会分享我的位置", -- draft
 	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "你在地图上的位置会发送给公会中的 MelloUI 玩家，在地下城或团队副本中从不发送，并且你会帮忙转告离线成员最后出现的位置。关闭：不会发出你的任何信息，你的圆点会从他们的地图上消失，并为你开启 GuildMap 自带的潜行（重新开启此项时恢复你的设置）。只要 OneForAll 自己的“地图上的公会成员”选项开启，它就会发送你的位置。", -- draft
 	["Show Offline Members"] = "显示离线成员", -- draft
@@ -2524,7 +2524,7 @@ Lang:Add("zhCN", {
 	["The people who help keep MelloUI going."] = "帮助 MelloUI 持续发展的人们。", -- draft
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
-	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，并可选择显示职业图标。", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，缩小地图时圆点可以变大。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -3580,6 +3580,7 @@ Lang:Add("zhCN", {
 -- stale: ["Chat: with the Minimal Chat View, the Combat Log tab now shows your fights as they happen, and closing the game's combat log filters no longer dumps old fight lines into it."] = "聊天：使用极简聊天视图时，战斗记录标签页现在会实时显示你的战斗，关闭游戏的战斗记录过滤器也不会再把旧的战斗行倒进来。", -- draft
 -- stale: ["Chinese text: titles and headings at their right size, and Chinese letters instead of boxes."] = "中文文本：标题和小标题恢复正常大小，中文字符不再显示为方框。", -- draft
 -- stale: ["Choose how MelloUI starts. Nothing changes until you install, and you can go back right after."] = "选择MelloUI如何开始。安装前什么都不会改变，安装后也可以马上返回。", -- draft
+-- stale: ["Class Icon"] = "职业图标", -- draft
 -- stale: ["Class and reaction colours, the health bar and placement of tooltips. The dark backdrop only applies while the tooltip reskin is off."] = "职业和阵营关系颜色、生命条和鼠标提示的位置。深色背景仅在鼠标提示换肤关闭时生效。", -- draft
 -- stale: ["Class icons in portraits"] = "头像中的职业图标", -- draft
 -- stale: ["Click-casting: Clique and other click-cast addons now work on MelloUI's player, target, focus, target of target and pet frames, its party and raid frames, and the Personal Display."] = "点击施法：Clique 等点击施法插件现在可用于 MelloUI 的玩家、目标、焦点、目标的目标和宠物框体，以及其小队和团队框体和个人显示。", -- draft
@@ -3651,6 +3652,7 @@ Lang:Add("zhCN", {
 -- stale: ["DoesItDiePlus: its Trigger Glow and range dimming work there as well. It has its own switch on the Addons page."] = "DoesItDiePlus：它的 Trigger Glow 和超出范围变暗在那里同样有效。插件页面上有它自己的开关。", -- draft
 -- stale: ["DoesItDiePlus: its cast prediction, DoT marks, shields and heal prediction now show on MelloUI's unit and group frames."] = "DoesItDiePlus：它的施法预测、持续伤害标记、护盾和治疗预测现在会显示在 MelloUI 的单位框体和团队框体上。", -- draft
 -- stale: ["DoesItDiePlus: its damage and healing numbers now show on MelloUI's action bars, the controller's too."] = "DoesItDiePlus：它的伤害和治疗数字现在会显示在 MelloUI 的动作条上，手柄的也一样。", -- draft
+-- stale: ["Dot"] = "圆点", -- draft
 -- stale: ["Down a column then the next column across, or across a row then the next row down."] = "先向下填满一列再到下一列，或先横向填满一行再到下一行。", -- draft
 -- stale: ["Draw the nearby part of the route on the minimap."] = "在小地图上画出路线的附近部分。", -- draft
 -- stale: ["Draw the route to the waypoint on the world map, and its destination as a flag in a gold ring. A stretch where no road is known is a paler, straight guess."] = "在世界地图上画出通往路径点的路线，目的地显示为金环中的旗帜。没有已知道路的一段显示为较淡的直线估计。", -- draft
@@ -3793,6 +3795,7 @@ Lang:Add("zhCN", {
 -- stale: ["Group Frames Party: indicators for %s"] = "小队框体 小队：%s的指示器", -- draft
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "分组：一排与地图同宽的按钮（旅行、交易、修理、训练师、外观、杂事，以及你的插件有小地图按钮时的插件）。点击一个分组会出现它的服务小列表，每项带有到最近一处的距离；点击一个服务即规划路线。修理会立即规划路线。杂事列出你的提醒（补货、邮件、修理装备、训练师）及各自状态；点击一项规划去最近地点的路线。全部按钮：两排，每个服务一个图标。", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "指南：在插件页面中，每个指南的卡片可选择其步骤的显示位置：MelloUI 的任务追踪器、指南自己的窗口，或两者。", -- draft
+-- stale: ["Guild Member Icons"] = "公会成员图标", -- draft
 -- stale: ["Guild member (OneForAll)"] = "公会成员（OneForAll）", -- draft
 -- stale: ["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "与接收者一交谈就交上完成的任务，先从他的列表中选中它。有奖励可选时等你来选（除非开启“选择升级”），花钱交的任务和可重复交付也一样。", -- draft
@@ -3869,6 +3872,7 @@ Lang:Add("zhCN", {
 -- stale: ["How wide the race bar is. Also in Edit Layout: right-click the race bar."] = "竞速条的宽度。也可在“编辑布局”中：右键竞速条。", -- draft
 -- stale: ["How wide the tracker is when it does not match the minimap's width (at least 60). Edit Mode's: as wide as the game's tracker. The grip in its bottom-left corner sets width and height by dragging (only the height while it matches the minimap)."] = "不与小地图同宽时追踪器的宽度（至少60）。“编辑模式的”：与游戏追踪器同宽。拖动左下角的把手可设置宽度和高度（与小地图同宽时只能设置高度）。", -- draft
 -- stale: ["How your damage numbers over enemies look. Game: the game's own. Rise, Beside, Fan or Stack: MelloUI's, shown solo; in a group the game's show."] = "敌人头顶你的伤害数字外观。游戏：游戏自带。上升、侧边、扇形或堆叠：MelloUI 的，单人时显示；组队时显示游戏的。", -- draft
+-- stale: ["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "公会成员在地图上的样子。圆点：职业颜色的圆点。职业图标：游戏自带的圆形职业图标。", -- draft
 -- stale: ["How your heals look. By Class: Holy for priests and paladins, Nature for druids, Water for shamans (Holy for anyone else). Water: water circles your cast bar, a winding stream throws off droplets, a splash lands; a shield is a water bubble, a heal to full a geyser. Holy: gold sparks spiral into your spell's icon, a gold comet flies, a white flash and a burst of rays land, rune marks linger round the frame. Nature: green and gold ribbons circle your cast bar, ribbons fly shedding leaves, leaves burst and rise. Quiet: your cast bar's fill glows, a thin thread of light flies, the frame's border flares. Each kind lands its own way in each look: a heal over time sinks in, a shield wraps the frame in a barrier, protection puts a crest over it, a heal to full raises a column of light, a resurrection lights the fallen one's frame."] = "你的治疗看起来的样子。按职业：牧师和圣骑士为神圣，德鲁伊为自然，萨满为水（其他职业为神圣）。水：水流环绕你的施法条，一道蜿蜒的水流甩出水滴，落下一片水花；护盾是一个水泡，满血治疗是一道间歇泉。神圣：金色火花螺旋汇入你的法术图标，一颗金色彗星飞出，落下白色闪光和一束光芒，符文印记在框体周围停留。自然：绿金丝带环绕你的施法条，丝带一路洒落树叶飞去，树叶迸开升起。低调：施法条的填充发光，一缕细光飞出，框体边框亮起。每种类型在每种外观中都有自己的落点：持续治疗渗入，护盾用屏障包住框体，保护在其上放一个纹章，满血治疗升起一道光柱，复活点亮倒下之人的框体。", -- draft
 -- stale: ["Icon frames and bar backgrounds of the Essential, Utility and Buff cooldown viewers."] = "重要技能、效能技能和增益效果冷却查看器的图标框和条背景。", -- draft
 -- stale: ["Icons stay smooth and sharp at every size and UI scale: each one is drawn from a copy made for its size on your screen."] = "图标在任何大小和缩放下都平滑清晰：每个图标都由按其屏幕尺寸制作的副本绘制。", -- draft
@@ -4073,6 +4077,7 @@ Lang:Add("zhCN", {
 -- stale: ["New power lights ahead of the bar, which grows into it; a big gain sparks at its edge (energy's steady ticks do not)."] = "新获得的能量在条的前方亮起，条再长到那里；大量获得时在边缘迸出火花（能量的稳定恢复不会）。", -- draft
 -- stale: ["New: Detach From Portrait on the Reminders page gives the reminder button its own place, moved in Edit Layout."] = "新增：提醒页面的“从头像分离”让提醒按钮拥有自己的位置，可在“编辑布局”中移动。", -- draft
 -- stale: ["New: Look > Colours has a colour wheel for every class, each power and NPC standings."] = "新增：外观 > 颜色 提供色轮，可设置每个职业、每种能量和NPC声望的颜色。", -- draft
+-- stale: ["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，并可选择显示职业图标。", -- draft
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "新增：增益页面的“分离减益效果”：你的减益效果拥有自己的位置和行。", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "新增：动作条页面上的动作条开关。", -- draft
 -- stale: ["No Edit Mode change"] = "编辑模式不变", -- draft
