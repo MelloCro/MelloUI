@@ -187,12 +187,16 @@ M = MelloUI:RegisterModule("Map", {
 	-- (2.1.107: fogMotion, the fog's drift and its blowing away)
 	-- (2.1.108: clouds, the clouds near the world's zoom; cloudMotion, their drift)
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
-		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true },
+		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true,
+		-- (2.1.117: the guild members -- MapGuild.lua)
+		guildIcon = "dot", guildShare = true, guildOffline = true, guildOfflineDays = 7 },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
 	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
-	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops" },
+	-- (2.1.117) guildSeen: the guild members' last known places; guildMapStealthKept: GuildMap's Stealth as you had it
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops", "guildSeen",
+		"guildMapStealthKept" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",
@@ -233,6 +237,19 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
 		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player",
 		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
+		-- (2.1.117; the user, 2026-12-07: "can we have an option to show class icons? also is it possible to show offline
+		-- players last known location, and share that between a private addon channel for each guild as well?", "the
+		-- option to turn off your own tracking information being shared with others") MapGuild.lua
+		{ type = "dropdown", key = "guildIcon", name = "Guild Member Icons", new = "2.1.117",
+		  values = { { value = "dot", label = "Dot" }, { value = "class", label = "Class Icon" } },
+		  desc = "How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon." },
+		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild", new = "2.1.117",
+		  desc = "Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on." },
+		{ type = "toggle", key = "guildOffline", name = "Show Offline Members", new = "2.1.117",
+		  desc = "Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other." },
+		{ type = "slider", key = "guildOfflineDays", name = "Keep Offline Places", min = 1, max = 30, step = 1, new = "2.1.117",
+		  format = function(v) return MelloUI.Lang.F("%d days", v) end,
+		  desc = "How long an offline member's last known place is kept." },
 	},
 })
 
@@ -2118,6 +2135,7 @@ function M:OnEnable(db)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
+	ns.Guild.Start(self.db)   -- (2.1.117: the guild members' places, yours to them)
 	Boats.Mini(LayerOn("boats"))   -- (2.1.98: the estimated boats there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
 	AddonPins.MiniRares(true)   -- (2.1.57: another addon's rares off the minimap while RareScanner's stand there)
@@ -2128,6 +2146,7 @@ end
 
 function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
+	ns.Guild.Db(self.db)   -- (2.1.117: a profile's table, the guild members' too)
 	if key == "fog" then
 		Fog()
 	elseif key == "fogMotion" then
@@ -2140,6 +2159,10 @@ function M:OnSettingChanged(key, _, db)
 		ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	elseif key == "boatsChannel" then
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
+	elseif key == "guildShare" then
+		ns.Guild.ShareChanged()   -- (2.1.117)
+	elseif key == "guildIcon" or key == "guildOffline" or key == "guildOfflineDays" then
+		ns.Guild.Lay()
 	end
 end
 
@@ -2165,6 +2188,7 @@ function M:OnDisable()
 	Layers.MiniFlights(false)   -- (2.1.50)
 	Layers.MiniSpirits(false)   -- (2.1.92)
 	Boats.Stop()   -- (2.1.98)
+	ns.Guild.Stop()   -- (2.1.117)
 	Boats.Mini(false)
 	Town.Mini(false)   -- (2.1.53)
 	AddonPins.MiniRares(false)   -- (2.1.57)

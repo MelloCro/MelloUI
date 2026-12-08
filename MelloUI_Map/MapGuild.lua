@@ -1,0 +1,889 @@
+--------------------------------------------------------------------------------
+-- MelloUI Map - guild members (2.1.117)
+--
+-- The user, 2026-12-07: "looks like OneForAll has similar option - lets also add compat for that so both work"; a
+-- player's feedback: "if someone has both installed, they show on the map twice right next to each other", "could we
+-- make both look like OneForAll's?", "lets make sure the tooltip accurately says which addon (or both) are providing
+-- the data"; then "can we have an option to show class icons? also is it possible to show offline players last known
+-- location, and share that between a private addon channel for each guild as well?", "the option to turn off your own
+-- tracking information being shared with others. this should also disable the other addons if we can when its
+-- unchecked" (the picks: MelloUI shares too; 7 days; Dot or Class icon; OneForAll left alone).
+--
+-- One list of your guild's members, each once, from three sources, read (never written) while the map shows:
+--   OneForAll   its global OneForAll.MapGuild._members / ._openMap ({ map, x, y, cls, lvl, t }); its rules kept --
+--               its own switch (qol.guildMap), 3 minutes (OpenMap's 150 s, a fresh OneForAll report first)
+--   MelloUI     the guild's MelloUI players' own places, heard on the guild's addon messages (prefix MelloUIGuild)
+--   GuildMap    its global guild_map_pins ({ title, wp = { mapID, x, y }, remainingData = { className,
+--               targetLevel } }) while its own icons are on; a player hidden by its Stealth (map 1458 at 0, 0) never
+-- A member more than one has: OneForAll's place, then MelloUI's, then GuildMap's; the tooltip names every source.
+-- Your group's members are left to the map's own marks. Each a dot in its class colour, or the game's class icon
+-- (guildIcon); a right click whispers or invites.
+--
+-- Offline members (guildOffline): every member seen is remembered by the guild (db.guildSeen[guild][name] = { map, x,
+-- y, cls, lvl, at }: the server's time, so it compares between players), forgotten after guildOfflineDays. A member
+-- the guild roster says is offline is drawn faded at their last known place. The places go round the guild on the
+-- same messages: a member who just went offline is told once (by one player: the others hold back), and a player
+-- logging in asks; one answers, the newest places first.
+--
+-- Your own place (guildShare): sent to your guild only, never from a dungeon or raid; off, nothing of yours goes out,
+-- the others are told to drop your dot, and GuildMap's own Stealth is held on (the value you had given back after).
+-- OneForAll's one switch both sends and shows: it is left as you set it.
+--
+-- The guild's addon messages (prefix MelloUIGuild, kind GUILD; Core/Channel.lua), fields by ",":
+--   P,1,map,x,y,CLASS,level            my place (x, y in ten-thousandths)
+--   X,1                                 I stopped sharing: my dot gone
+--   Q,1                                 a player logging in asks for the offline places
+--   L,1,rec;rec;...                     offline places, rec = name:map:x:y:CLASS:level:at
+--
+--   Guild.Start(db) / Stop()            the module on / off (Map.lua)
+--   Guild.Lay()                         the members laid again on the map (its open, close, a setting)
+--   Guild.Tick(t)                       the window's OnUpdate
+--   Guild.ShareChanged()                guildShare switched
+--   Guild.There() -> bool               anything to show: a source loaded or you in a guild
+--------------------------------------------------------------------------------
+
+local _, ns = ...
+local MelloUI = (ns and ns.MelloUI) or _G.MelloUI
+local Safe = MelloUI.Safe
+local Finite, Text, Secret = Safe.Finite, Safe.Text, Safe.IsSecret
+local pairs, ipairs, pcall, type, tonumber, tostring, next = pairs, ipairs, pcall, type, tonumber, tostring, next
+local floor, random, abs = math.floor, math.random, math.abs
+local wipe, concat, sort = wipe, table.concat, table.sort
+
+local Guild = {}
+ns.Guild = Guild
+
+local T = {
+	OWNER = "MelloUI:Guild", PREFIX = "MelloUIGuild", VERSION = "1",
+	EVERY = 1,             -- the members laid again while the map shows
+	BEAT = 3,              -- the sharing's beat
+	FORGET = 180, FORGET_OPENMAP = 150,   -- (OneForAll's own)
+	LIVE_FORGET = 60,      -- a MelloUI player's place, not heard again
+	MOVED = 0.005,         -- my place sent again past this share of the map
+	ALIVE = 20,            -- else once in this
+	REMEMBER = 10,         -- the members seen written down
+	ROSTER = 60,           -- the roster asked of the server
+	ASK_AFTER = 30, ASK_EVERY = 600,
+	TOLD_WITHIN = 300,     -- a member just gone offline: told when seen in the last 5 minutes
+	SEND_GAP = 0.5, MSG_MAX = 250, ANSWER_MAX = 60,
+	STEALTH_MAP = 1458,    -- (GuildMap's Stealth place)
+	SIZE = 14, OFFLINE_ALPHA = 0.45,
+	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",
+	DAY = 86400,
+}
+Guild.T = T
+
+local S = {
+	db = nil, on = false,
+	keys = {}, found = {},   -- [short name] = { name, map, x, y, cls, lvl, ofa, mello, gm, offline, at }
+	live = {},               -- [short name] = { name, map, x, y, cls, lvl, t }: the MelloUI players heard
+	online = nil,            -- [short name] = true: online by the roster; anyone not in it is offline (the roster lists
+	                         -- offline members only while the guild window's Show Offline Members is ticked)
+	next = 0, ticker = nil,
+	mine = { map = nil, x = 0, y = 0, t = -1000 }, told = false,   -- my last place sent; told: the guild has one
+	remembered = 0, rostered = -1000, asked = -1000, askAt = nil,
+	out = {}, sending = false,
+	tellAt = {},             -- [short name] = at: an offline place to tell, waiting
+	answerAt = nil, heard = {},   -- an answer waiting; [short name] = at others told meanwhile
+}
+Guild.S = S
+
+local function API()
+	return MelloUI.Map
+end
+
+local function Used(key)
+	local I = rawget(MelloUI, "Integrations")
+	return not (I and not I.Use(key))
+end
+
+local function Now()
+	return Finite(GetServerTime and GetServerTime()) or floor(GetTime())
+end
+
+local function InGuild()
+	local ok, g = pcall(IsInGuild)
+	return ok and not Secret(g) and g and true or false
+end
+
+local Lang = MelloUI.Lang
+
+-- one key for a player whichever source named them ("Name-Realm", or the name a sender gave)
+local function Short(name)
+	if type(name) ~= "string" or name == "" or Secret(name) then
+		return nil
+	end
+	local ok, s = pcall(Ambiguate or function(n) return n end, name, "short")
+	return (ok and type(s) == "string" and s ~= "") and s or name
+end
+
+local function Me()
+	local ok, n = pcall(UnitName, "player")
+	return ok and Text(n) or nil
+end
+
+-- (the user, 2026-12-07: "We should also never show ourselves on the map") a key that is you, whatever its case or
+-- realm
+local function IsMe(key)
+	local me = Me()
+	key = Short(key)
+	return me ~= nil and key ~= nil and key:lower() == me:lower()
+end
+
+local function InGroup(name)
+	if not (IsInGroup and IsInGroup()) then
+		return false
+	end
+	local n = Ambiguate and Ambiguate(name, "none") or name
+	return (UnitInParty and UnitInParty(n)) or (UnitInRaid and UnitInRaid(n)) and true or false
+end
+
+local function Sharing()
+	return S.db ~= nil and S.db.guildShare ~= false
+end
+Guild.Sharing = Sharing
+
+-- the guild's own key in what is remembered (its name and realm)
+local function GuildKey()
+	if not InGuild() then
+		return nil
+	end
+	local ok, name, _, _, realm = pcall(rawget(_G, "GetGuildInfo"), "player")
+	name, realm = ok and Text(name) or nil, ok and Text(realm) or nil
+	if not name or name == "" then
+		return nil
+	end
+	if not realm or realm == "" then
+		local okR, r = pcall(rawget(_G, "GetNormalizedRealmName"))
+		realm = okR and Text(r) or "?"
+	end
+	return name .. "-" .. realm
+end
+
+local function Seen(create)
+	local db, key = S.db, GuildKey()
+	if not (db and key) then
+		return nil
+	end
+	if type(db.guildSeen) ~= "table" then
+		if not create then
+			return nil
+		end
+		db.guildSeen = {}
+	end
+	local list = db.guildSeen[key]
+	if type(list) ~= "table" and create then
+		list = {}
+		db.guildSeen[key] = list
+	end
+	return type(list) == "table" and list or nil
+end
+
+local function KeepFor()
+	local d = S.db and Finite(S.db.guildOfflineDays) or 7
+	return math.max(1, math.min(30, d)) * T.DAY
+end
+
+-- a place a message or a table gave, made sure of
+local function Place(map, x, y, cls)
+	map, x, y = Finite(tonumber(map)), Finite(tonumber(x)), Finite(tonumber(y))
+	if not (map and x and y) or x < 0 or x > 1 or y < 0 or y > 1 or (x == 0 and y == 0) then
+		return nil
+	end
+	map = floor(map)
+	if not (C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(map)) then
+		return nil
+	end
+	if cls ~= nil and not (type(cls) == "string" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]) then
+		cls = nil
+	end
+	return map, x, y, cls
+end
+
+local function PlainName(n)
+	return type(n) == "string" and #n > 0 and #n <= 48 and not n:find("[|,:;%s]") and n or nil
+end
+
+--------------------------------------------------------------------------------
+-- The sources
+--------------------------------------------------------------------------------
+
+-- OneForAll's guild table, while its switch is on and you are in a guild
+local function OneForAll()
+	if not Used("OneForAll") then
+		return nil
+	end
+	local F1 = rawget(_G, "OneForAll")
+	local GM = type(F1) == "table" and rawget(F1, "MapGuild")
+	if type(GM) ~= "table" or type(rawget(GM, "_members")) ~= "table" then
+		return nil
+	end
+	local Q = rawget(F1, "QoL")
+	local ok, on = pcall(function()
+		return Q.Get("guildMap")
+	end)
+	if not (ok and on) or not InGuild() then
+		return nil
+	end
+	return GM
+end
+
+-- GuildMap's members' pins, while its switch is on, its icons are on and you are in a guild
+local function GuildMap()
+	if not Used("GuildMap") then
+		return nil
+	end
+	local db = rawget(_G, "GuildMapDB")
+	if type(db) == "table" and rawget(db, "toggleIcons") == false then
+		return nil
+	end
+	local pins = rawget(_G, "guild_map_pins")
+	if type(pins) ~= "table" or not InGuild() then
+		return nil
+	end
+	return pins
+end
+
+-- (GuildMap or OneForAll loaded, or you in a guild: MelloUI's own players) the Guild members row has a use
+function Guild.There()
+	local fn = C_AddOns and C_AddOns.IsAddOnLoaded
+	if fn then
+		for _, folder in ipairs({ "GuildMap", "OneForAll" }) do
+			local ok, on = pcall(fn, folder)
+			if ok and on == true then
+				return true
+			end
+		end
+	end
+	return InGuild()
+end
+
+local function Put(found, key, name, map, x, y, cls, lvl, src)
+	local had = found[key]
+	if had then
+		had[src] = true
+		return
+	end
+	local m = { name = name, map = map, x = x, y = y, cls = cls, lvl = lvl }
+	m[src] = true
+	found[key] = m
+end
+
+-- every member a source has now, each once (OneForAll's place, then MelloUI's, then GuildMap's)
+local function Live(found)
+	local t = GetTime()
+	local GM = OneForAll()
+	if GM then
+		local own = GM._members
+		for name, m in pairs(own) do
+			local key = Short(name)
+			if key and not IsMe(key) and type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= T.FORGET
+				and not InGroup(name) then
+				Put(found, key, name, m.map, m.x, m.y, m.cls, m.lvl, "ofa")
+			end
+		end
+		local open = rawget(GM, "_openMap")
+		if type(open) == "table" then
+			for name, m in pairs(open) do
+				local key = Short(name)
+				local mine = own[name]
+				if key and not IsMe(key) and type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= T.FORGET_OPENMAP
+					and not (type(mine) == "table" and t - (Finite(mine.t) or 0) <= T.FORGET) and not InGroup(name) then
+					Put(found, key, name, m.map, m.x, m.y, m.cls, m.lvl, "ofa")
+				end
+			end
+		end
+	end
+	for key, m in pairs(S.live) do
+		if t - m.t > T.LIVE_FORGET then
+			S.live[key] = nil
+		elseif not InGroup(m.name) then
+			Put(found, key, m.name, m.map, m.x, m.y, m.cls, m.lvl, "mello")
+		end
+	end
+	local pins = GuildMap()
+	if pins then
+		for _, p in pairs(pins) do
+			local wp = type(p) == "table" and p.wp
+			local key = type(wp) == "table" and Short(p.title)
+			if key and not IsMe(key) and not InGroup(p.title) then
+				local rd = type(p.remainingData) == "table" and p.remainingData or {}
+				local map, x, y = tonumber(wp.mapID), tonumber(wp.x), tonumber(wp.y)
+				local hidden = map == T.STEALTH_MAP and x == 0 and y == 0   -- (its Stealth: no place)
+				if Finite(map) and not hidden then
+					Put(found, key, p.title, map, x, y, rd.className, rd.targetLevel, "gm")
+				end
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- The roster: who is offline
+--------------------------------------------------------------------------------
+
+local function AskRoster(force)
+	local t = GetTime()
+	if not InGuild() or (not force and t - S.rostered < T.ROSTER) then
+		return
+	end
+	S.rostered = t
+	local GI = rawget(_G, "C_GuildInfo")
+	local ask = (GI and GI.GuildRoster) or rawget(_G, "GuildRoster")
+	if ask then
+		pcall(ask)
+	end
+end
+
+local Tell
+
+local function ReadRoster()
+	local get, count = rawget(_G, "GetGuildRosterInfo"), rawget(_G, "GetNumGuildMembers")
+	if not (get and count) or not InGuild() then
+		S.online = nil
+		return
+	end
+	local ok, n = pcall(count)
+	n = ok and Finite(n) or 0
+	if n <= 0 then
+		return   -- (not read yet: the last kept)
+	end
+	local was, now = S.online, {}
+	for i = 1, n do
+		local okI, name, _, _, _, _, _, _, _, online = pcall(get, i)
+		local key = okI and Short(Text(name))
+		if key and not Secret(online) and online then
+			now[key] = true
+		end
+	end
+	if next(now) == nil then
+		return   -- (nothing read, not even you: the last kept, no one taken for offline)
+	end
+	S.online = now
+	if was then
+		for key in pairs(was) do
+			if not now[key] then
+				Tell(key)   -- (just gone offline: their last place to the guild)
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Messages
+--------------------------------------------------------------------------------
+
+local function Channel()
+	return MelloUI.Channel
+end
+
+local function Flush()
+	local msg = table.remove(S.out, 1)
+	if not msg then
+		S.sending = false
+		return
+	end
+	if InGuild() then
+		Channel().Send(T.PREFIX, msg, "GUILD")
+	end
+	C_Timer.After(T.SEND_GAP, Flush)
+end
+
+local function Send(msg)
+	S.out[#S.out + 1] = msg
+	if not S.sending then
+		S.sending = true
+		Flush()
+	end
+end
+
+local function Rec(key, r)
+	return concat({ key, r.map, floor(r.x * 10000 + 0.5), floor(r.y * 10000 + 0.5), r.cls or "", Finite(r.lvl) or 0,
+		r.at }, ":")
+end
+
+-- records packed into messages under the size the game takes
+local function SendRecs(list)
+	local head = "L," .. T.VERSION .. ","
+	local parts, len = {}, #head
+	for _, s in ipairs(list) do
+		if #parts > 0 and len + #s + 1 > T.MSG_MAX then
+			Send(head .. concat(parts, ";"))
+			parts, len = {}, #head
+		end
+		parts[#parts + 1] = s
+		len = len + #s + 1
+	end
+	if #parts > 0 then
+		Send(head .. concat(parts, ";"))
+	end
+end
+
+-- my place to the guild: moved, or once in T.ALIVE; nothing from a dungeon or raid
+local function SendMine()
+	if not (Sharing() and InGuild()) then
+		return
+	end
+	local inst = IsInInstance and IsInInstance()
+	if Secret(inst) or inst then
+		return
+	end
+	local okM, map = pcall(C_Map.GetBestMapForUnit, "player")
+	map = okM and Finite(map)
+	if not map then
+		return
+	end
+	local okP, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
+	if not okP or not pos then
+		return
+	end
+	local okX, x, y = pcall(pos.GetXY, pos)
+	x, y = okX and Finite(x), okX and Finite(y)
+	if not (x and y) or (x == 0 and y == 0) then
+		return
+	end
+	local m, t = S.mine, GetTime()
+	local moved = map ~= m.map or abs(x - m.x) > T.MOVED or abs(y - m.y) > T.MOVED
+	if not moved and t - m.t < T.ALIVE then
+		return
+	end
+	local _, cls = UnitClass("player")
+	local lvl = Finite(UnitLevel("player")) or 0
+	Send(concat({ "P", T.VERSION, map, floor(x * 10000 + 0.5), floor(y * 10000 + 0.5), Text(cls) or "", lvl }, ","))
+	m.map, m.x, m.y, m.t = map, x, y, t
+	S.told = true
+end
+
+-- a member just gone offline: their last place to the guild, after a moment -- unless another told a place as new
+Tell = function(key)
+	if not (Sharing() and S.on) then
+		return
+	end
+	local list = Seen(false)
+	local r = list and list[key]
+	if type(r) ~= "table" or Now() - (Finite(r.at) or 0) > T.TOLD_WITHIN then
+		return
+	end
+	S.tellAt[key] = r.at
+	C_Timer.After(2 + random() * 8, function()
+		local at = S.tellAt[key]
+		S.tellAt[key] = nil
+		local now = Seen(false)
+		local rr = now and now[key]
+		if at and type(rr) == "table" and rr.at == at and Sharing() then
+			SendRecs({ Rec(key, rr) })
+		end
+	end)
+end
+
+local function Ask()
+	if not (Sharing() and InGuild() and S.on) then
+		return
+	end
+	local t = GetTime()
+	if t - S.asked < T.ASK_EVERY then
+		return
+	end
+	S.asked = t
+	Send("Q," .. T.VERSION)
+end
+
+-- asked: the offline places we hold, newest first, after a moment; places another told meanwhile as new left out
+local function Answer()
+	if S.answerAt or not Sharing() then
+		return
+	end
+	S.answerAt = GetTime()
+	wipe(S.heard)
+	C_Timer.After(3 + random() * 9, function()
+		S.answerAt = nil
+		local list = Seen(false)
+		if not (list and Sharing()) then
+			return
+		end
+		local recs, now, keep = {}, Now(), KeepFor()
+		for key, r in pairs(list) do
+			if not IsMe(key) and type(r) == "table" and now - (Finite(r.at) or 0) <= keep
+				and (S.heard[key] or -1) < (Finite(r.at) or 0) then
+				recs[#recs + 1] = { key = key, r = r }
+			end
+		end
+		sort(recs, function(a, b) return a.r.at > b.r.at end)
+		local out = {}
+		for i = 1, math.min(#recs, T.ANSWER_MAX) do
+			out[i] = Rec(recs[i].key, recs[i].r)
+		end
+		if #out > 0 then
+			SendRecs(out)
+		end
+	end)
+end
+
+local function Heard(_, msg, kind, sender)
+	if kind ~= "GUILD" or type(msg) ~= "string" then
+		return
+	end
+	local who = Short(sender)
+	if not who or IsMe(who) then
+		return
+	end
+	local what, ver, rest = msg:match("^(%a),(%d+),?(.*)$")
+	if ver ~= T.VERSION then
+		return
+	end
+	if what == "P" then
+		local map, x, y, cls, lvl = rest:match("^(%d+),(%d+),(%d+),(%u*),(%d+)$")
+		map, x, y, cls = Place(map, x and tonumber(x) / 10000, y and tonumber(y) / 10000, cls)
+		if map then
+			S.live[who] = { name = sender, map = map, x = x, y = y, cls = cls, lvl = tonumber(lvl), t = GetTime() }
+		end
+	elseif what == "X" then
+		S.live[who] = nil
+	elseif what == "Q" then
+		Answer()
+	elseif what == "L" then
+		local list = Seen(true)
+		if not list then
+			return
+		end
+		local now, keep = Now(), KeepFor()
+		for rec in rest:gmatch("[^;]+") do
+			local name, map, x, y, cls, lvl, at = rec:match("^([^:]+):(%d+):(%d+):(%d+):(%u*):(%d+):(%d+)$")
+			name, at = PlainName(name), Finite(tonumber(at))
+			map, x, y, cls = Place(map, x and tonumber(x) / 10000, y and tonumber(y) / 10000, cls)
+			if name and map and at and not IsMe(name) and at <= now + 300 and now - at <= keep then
+				local had = list[name]
+				if not (type(had) == "table" and (Finite(had.at) or 0) >= at) then
+					list[name] = { map = map, x = x, y = y, cls = cls, lvl = tonumber(lvl), at = at }
+				end
+				S.heard[name] = math.max(S.heard[name] or 0, at)
+				if S.tellAt[name] and S.tellAt[name] <= at then
+					S.tellAt[name] = nil   -- (another told it: ours held back)
+				end
+			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- Remembering
+--------------------------------------------------------------------------------
+
+local function Forget(list)
+	local now, keep = Now(), KeepFor()
+	for key, r in pairs(list) do
+		if type(r) ~= "table" or now - (Finite(r.at) or 0) > keep or IsMe(key) then
+			list[key] = nil
+		end
+	end
+end
+
+local function Remember(found)
+	local list = Seen(true)
+	if not list then
+		return
+	end
+	local now = Now()
+	local online = S.online
+	for key, m in pairs(found) do
+		local map, x, y, cls = Place(m.map, m.x, m.y, m.cls)
+		if map and PlainName(key) and not IsMe(key) and not (online and not online[key]) then
+			list[key] = { map = map, x = x, y = y, cls = cls, lvl = Finite(tonumber(m.lvl)), at = now }
+		end
+	end
+	Forget(list)
+end
+
+--------------------------------------------------------------------------------
+-- GuildMap's Stealth held on while you share nothing
+--------------------------------------------------------------------------------
+
+local function Stealth()
+	local db = S.db
+	local gm = rawget(_G, "GuildMapDB")
+	if not db or type(gm) ~= "table" then
+		return
+	end
+	local hold = S.on and not Sharing() and Used("GuildMap")
+	if hold then
+		if db.guildMapStealthKept == nil then
+			db.guildMapStealthKept = gm.stealth == true
+		end
+		gm.stealth = true
+	elseif db.guildMapStealthKept ~= nil then
+		gm.stealth = db.guildMapStealthKept
+		db.guildMapStealthKept = nil
+	end
+end
+Guild.Stealth = Stealth
+
+--------------------------------------------------------------------------------
+-- On the map
+--------------------------------------------------------------------------------
+
+local function Age(sec)
+	sec = math.max(0, sec)
+	if sec < 3600 then
+		return Lang.F("%d min", math.max(1, floor(sec / 60)))
+	elseif sec < T.DAY then
+		return Lang.F("%d h", floor(sec / 3600))
+	end
+	return Lang.F("%d days", floor(sec / T.DAY))
+end
+
+function Guild.Tip(key)
+	local m = S.found[key]
+	if type(m) ~= "table" then
+		return Text(key)
+	end
+	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
+	local who = Ambiguate and Ambiguate(m.name, "guild") or m.name
+	if c and c.colorStr then
+		who = "|c" .. c.colorStr .. who .. "|r"
+	end
+	local cname = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[m.cls]) or m.cls or ""
+	local body = (rawget(_G, "LEVEL") or "Level") .. " " .. tostring(Finite(m.lvl) or "?") .. " " .. cname
+	local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m.map)
+	if type(info) == "table" and info.name then
+		body = body .. "\n" .. info.name
+	end
+	local line
+	if m.offline then
+		body = body .. "\n|cff999999" .. Lang.F("Offline, last seen %s ago", Age(Now() - (m.at or Now()))) .. "|r"
+		line = Lang.T("Last known place (MelloUI)")
+	else
+		local from = {}
+		if m.gm then
+			from[#from + 1] = "GuildMap"
+		end
+		if m.mello then
+			from[#from + 1] = "MelloUI"
+		end
+		if m.ofa then
+			from[#from + 1] = "OneForAll"
+		end
+		line = Lang.F("Guild member (%s)", concat(from, ", "))
+	end
+	return who, body .. "\n|cff66ccff" .. line .. "|r"
+end
+
+-- (a right click: whisper or invite, as GuildMap's own pins had)
+function Guild.Click(key, button)
+	local m = S.found[key]
+	if button ~= "RightButton" or type(m) ~= "table" or m.offline then
+		return
+	end
+	local MU = rawget(_G, "MenuUtil")
+	if not (MU and MU.CreateContextMenu) then
+		return
+	end
+	local name = m.name
+	local W = MelloUI.Widgets
+	MU.CreateContextMenu(UIParent, function(_, root)
+		root:CreateTitle(Ambiguate and Ambiguate(name, "guild") or name)
+		root:CreateButton(W.Tr("Whisper"), function()
+			local CF = rawget(_G, "ChatFrameUtil")
+			local tell = (CF and CF.SendTell) or rawget(_G, "ChatFrame_SendTell")
+			if tell then
+				tell(name)
+			end
+		end)
+		root:CreateButton(W.Tr("Invite"), function()
+			local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or rawget(_G, "InviteUnit")
+			if invite then
+				invite(name)
+			end
+		end)
+	end)
+end
+
+local function HasAtlas(a)
+	return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(a) and true or false
+end
+
+local function Pin(key, m)
+	local spec = { size = T.SIZE, show = "guild", tip = Guild.Tip, click = Guild.Click, right = true,
+		alpha = m.offline and T.OFFLINE_ALPHA or nil }
+	local classAtlas = type(m.cls) == "string" and ("classicon-" .. m.cls:lower()) or nil
+	if S.db and S.db.guildIcon == "class" and classAtlas and HasAtlas(classAtlas) then
+		spec.atlas = classAtlas
+	else
+		local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
+		spec.atlas = HasAtlas(T.ATLAS) and T.ATLAS or nil
+		spec.icon = not spec.atlas and T.ICON or nil
+		spec.rgb = c and { c.r, c.g, c.b } or nil
+	end
+	return API():AddPin(T.OWNER, key, m.map, m.x, m.y, spec)
+end
+
+local function Shown()
+	local A = API()
+	return A and A:IsShown() or false
+end
+
+-- every member laid again; the ones gone let go
+function Guild.Lay()
+	local found = {}
+	if S.on and Shown() then
+		Live(found)
+		local online = S.online
+		if online then
+			for key in pairs(found) do
+				if not online[key] then
+					found[key] = nil   -- (gone offline: their last known place below, not a source's stale one)
+				end
+			end
+		end
+		if S.db.guildOffline ~= false and online then
+			local list = Seen(false)
+			if list then
+				local now, keep = Now(), KeepFor()
+				for key, r in pairs(list) do
+					if not found[key] and not online[key] and type(r) == "table" and now - (Finite(r.at) or 0) <= keep then
+						local map, x, y, cls = Place(r.map, r.x, r.y, r.cls)
+						if map then
+							found[key] = { name = key, map = map, x = x, y = y, cls = cls, lvl = r.lvl, at = r.at,
+								offline = true }
+						end
+					end
+				end
+			end
+		end
+	end
+	for key in pairs(found) do
+		if IsMe(key) then
+			found[key] = nil   -- (never yourself, from any source or memory)
+		end
+	end
+	S.found = found
+	local A = API()
+	for key in pairs(S.keys) do
+		if not found[key] then
+			A:ClearPin(T.OWNER, key)
+			S.keys[key] = nil
+		end
+	end
+	for key, m in pairs(found) do
+		if Pin(key, m) then
+			S.keys[key] = true
+		end
+	end
+end
+
+function Guild.Tick(t)
+	if t >= S.next then
+		S.next = t + T.EVERY
+		Guild.Lay()
+		return true
+	end
+	return false
+end
+
+function Guild.Open()
+	AskRoster(true)
+	Guild.Lay()
+	S.next = GetTime() + T.EVERY
+end
+
+--------------------------------------------------------------------------------
+-- The beat, the events
+--------------------------------------------------------------------------------
+
+local function Beat()
+	if not S.on then
+		return
+	end
+	local t = GetTime()
+	SendMine()
+	if t - S.remembered >= T.REMEMBER then
+		S.remembered = t
+		local found = {}
+		Live(found)
+		Remember(found)
+	end
+	AskRoster(false)
+	if S.askAt and t >= S.askAt then
+		S.askAt = nil
+		Ask()
+	end
+end
+
+local frame
+local function OnEvent(_, event, arg)
+	if event == "GUILD_ROSTER_UPDATE" then
+		ReadRoster()
+	elseif event == "PLAYER_GUILD_UPDATE" then
+		S.online = nil
+		AskRoster(true)
+	elseif event == "ADDON_LOADED" and arg == "GuildMap" then
+		Stealth()
+	end
+end
+
+function Guild.Db(db)
+	S.db = db or S.db
+end
+
+function Guild.Start(db)
+	S.db = db
+	if S.on then
+		Stealth()
+		return
+	end
+	S.on = true
+	Channel().Listen(T.PREFIX, Heard)
+	if not frame then
+		frame = CreateFrame("Frame")
+		frame:SetScript("OnEvent", OnEvent)
+	end
+	frame:RegisterEvent("GUILD_ROSTER_UPDATE")
+	frame:RegisterEvent("PLAYER_GUILD_UPDATE")
+	frame:RegisterEvent("ADDON_LOADED")
+	if not S.ticker then
+		S.ticker = C_Timer.NewTicker(T.BEAT, Beat)
+	end
+	S.askAt = GetTime() + T.ASK_AFTER
+	local list = Seen(false)
+	if list then
+		Forget(list)
+	end
+	AskRoster(true)
+	Stealth()
+end
+
+function Guild.Stop()
+	if not S.on then
+		return
+	end
+	if S.told and InGuild() then
+		Channel().Send(T.PREFIX, "X," .. T.VERSION, "GUILD")
+	end
+	S.told = false
+	S.on = false
+	Stealth()   -- (given back: MelloUI no longer holds it)
+	Channel().Listen(T.PREFIX, nil)
+	if frame then
+		frame:UnregisterAllEvents()
+	end
+	if S.ticker then
+		S.ticker:Cancel()
+		S.ticker = nil
+	end
+	wipe(S.live)
+	Guild.Lay()
+end
+
+function Guild.ShareChanged()
+	if not Sharing() then
+		if S.told and InGuild() then
+			Send("X," .. T.VERSION)   -- (the others drop my dot)
+		end
+		S.told = false
+		S.mine.map = nil
+		wipe(S.tellAt)
+	else
+		S.mine.t = -1000
+		S.askAt = S.askAt or GetTime()
+	end
+	Stealth()
+end
