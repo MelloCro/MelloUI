@@ -3924,6 +3924,8 @@ Lang:Add("frFR", {
 	["Sell Cheapest Junk"] = "Vendre la camelote la moins chère",
 	["Discard Cheapest Junk"] = "Jeter l’objet indésirable le moins cher",
 	["Nothing to throw away."] = "Rien à jeter.",
+	["Shift held: the cheapest of everything, also what the auction pays more for."] = "Maj maintenue : l’objet le moins cher parmi tous les objets jetables, même s’il vaut plus cher à l’hôtel des ventes.",
+	["Shift-click: sell the cheapest of everything, %s"] = "Maj-clic : vendre l’objet le moins cher parmi tous les objets jetables, %s",
 	["Left-click: sell it"] = "Clic gauche : vendre",
 	["Left-click: throw it away"] = "Clic gauche : jeter",
 	["Right-click: always keep %s"] = "Clic droit : toujours conserver %s",
