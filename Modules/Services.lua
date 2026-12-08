@@ -1406,7 +1406,7 @@ function Addon.Give(button)
 	local parent, level, strata = Addon.parent[button], Addon.level[button], Addon.strata[button]
 	Addon.parent[button], Addon.level[button], Addon.strata[button] = nil, nil, nil
 	if Safe.Call(button, "GetParent") == Addon.holder then
-		Addon.gaveBack = true   -- (2.1.95: onto the map's edge as it is now, Addon.Settle)
+		Addon.gaveBack = true   -- (2.1.117: onto the map's edge as it is now, Addon.Settle)
 		pcall(button.SetParent, button, parent)
 		if strata then
 			pcall(button.SetFrameStrata, button, strata)
@@ -1437,7 +1437,7 @@ function Addon.Soon()
 		if Addon.Changed then
 			Addon.Changed()
 		end
-		-- (2.1.95) a button made on a cropped map: onto the shown part's edge (the library and its addon read the canvas)
+		-- (2.1.117) a button made on a cropped map: onto the shown part's edge (the library and its addon read the canvas)
 		Addon.Settle(Addon.Cropped())
 	end)
 end
@@ -1830,7 +1830,7 @@ function Addon.Leave(e, row)
 end
 
 --------------------------------------------------------------------------------
--- AddOns on the map's edge (2.1.95; a player: MelloUI's minimap made the addons' minimap buttons "gone", and with the
+-- AddOns on the map's edge (2.1.117; a player: MelloUI's minimap made the addons' minimap buttons "gone", and with the
 -- AddOns Group off they stood inside the map, on one another). An addon lays its button for the map as it reads it
 -- then: LibDBIcon-1.0 at the login, on the game's 198 wide round map, before MinimapPanel gives the map its Width,
 -- Height and square shape -- so the buttons stood where the old edge was, 26 inside a 250 wide map, and nothing laid
@@ -4257,7 +4257,7 @@ function M:OnDisable()
 		menu:Hide()
 	end
 	Addon.GiveAll()   -- (0.22.0) the addons' buttons back on the minimap
-	Addon.Settle()    -- (2.1.95) on its edge as it is now
+	Addon.Settle()    -- (2.1.117) on its edge as it is now
 	ApplyStand()
 	-- (also a profile load's restart: MinimapPanel lays the map out with the
 	-- new settings here, its mask and shape answer included, before OnEnable

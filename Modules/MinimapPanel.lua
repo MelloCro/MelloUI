@@ -463,7 +463,7 @@ function M:MapFrame()
 	return Minimap
 end
 
--- (2.1.95) The other addons' minimap buttons on the map's edge (Services' AddOns section, M:AddonButtonsOnMap: an
+-- (2.1.117) The other addons' minimap buttons on the map's edge (Services' AddOns section, M:AddonButtonsOnMap: an
 -- addon lays its button for the map it reads then, the game's 198 wide round one at the login, and nothing laid it
 -- again once the map took its Width, Height and shape -- 26 inside a 250 wide map). Told before the map's size or
 -- crop changes ("see": each button's place kept with the map it was laid for) and once its size, crop or shape
@@ -746,7 +746,7 @@ function Size.Apply()
 	local mw, mh = PlainSize(map)
 	local force = not Size.held or cw ~= Size.cw or ch ~= Size.ch
 	if force or not (Same(mw, s) and Same(mh, s)) then
-		Edge.Tell("see")   -- (2.1.95: the addons' buttons, before the map changes under them)
+		Edge.Tell("see")   -- (2.1.117: the addons' buttons, before the map changes under them)
 	end
 	if not (Same(mw, s) and Same(mh, s)) then
 		map:SetSize(s, s)
@@ -781,7 +781,7 @@ function Size.Release()
 	if not (Size.held and home and c) then
 		return
 	end
-	Edge.Tell("see")   -- (2.1.95: the addons' buttons, before the map changes under them)
+	Edge.Tell("see")   -- (2.1.117: the addons' buttons, before the map changes under them)
 	Size.held, Size.cw, Size.ch, Size.file = false, nil, nil, nil
 	local mw, mh = PlainSize(map)
 	if not (Same(mw, home.mapW) and Same(mh, home.mapH)) then
@@ -1579,7 +1579,7 @@ local function LaySquare()
 	-- game's size back
 	Size.Lay()
 	SetMask(square)
-	Edge.Laid()   -- (2.1.95) the addons' buttons on the edge of the map as it is now
+	Edge.Laid()   -- (2.1.117) the addons' buttons on the edge of the map as it is now
 	-- (onelook D7: not while the painted skin is about to dress the map in the start-up pass -- its lay follows)
 	if not skin or Dress.Pending() then
 		return
@@ -2744,7 +2744,7 @@ SlashCmdList.MELLOMMDUMP = function(msg)
 			tostring(f and f:IsShown() or false))
 		local services = MelloUI:GetModule("Services")
 		if msg == "buttons" then
-			-- (2.1.95) the other addons' minimap buttons: where each stands, and the map it is laid for
+			-- (2.1.117) the other addons' minimap buttons: where each stands, and the map it is laid for
 			if services and services.DumpAddonButtons then
 				services:DumpAddonButtons(function(...) MelloUI:Print(...) end)
 			end
