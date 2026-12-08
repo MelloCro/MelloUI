@@ -58,7 +58,9 @@ CEILINGS = {
     "dump-slash": 58,
     "start-moving": 0,
     "animation-group": 3,
-    "new-ticker": 10,  # (2026-11-06: Zygor's reader: no hook on its methods can be used, they yield. Opt-in, with Zygor only)
+    "new-ticker": 11,  # (2026-11-06: Zygor's reader: no hook on its methods can be used, they yield. Opt-in, with Zygor only)
+    # (2026-12-07: the map's guild members, MapGuild.lua: a 3 s beat that sends your own place to the guild, asks for the
+    # roster and for offline members' last places; runs only while the Map module is on, stopped with it)
     # (2026-12-04: the book's PvP page, the game's own one-second season countdown, run only while the page shows)
     # (2026-11-15: #23's post-hook on C_Container.SplitContainerItem, raised to 1 for it, is gone again -- the bag
     # window's + slot tells a held bag item by its locked slot, M.Plus.FromView -- so back to none)
