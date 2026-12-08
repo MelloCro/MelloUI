@@ -1575,6 +1575,16 @@ Lang:Add("ruRU", {
 	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "Расписание кораблей и дирижаблей, которое ты узнаёшь в поездках, уходит твоей группе и гильдии, а их расписание приходит тебе, чтобы карта показывала и те корабли, на которых ты ещё не плавал.", -- draft
 	["Boat Times From Every MelloUI Player"] = "Расписание кораблей от всех игроков MelloUI", -- draft
 	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI в фоне подключается к каналу чата MelloUI, чтобы обмениваться расписанием кораблей и дирижаблей со всеми игроками MelloUI. Он виден в списке каналов. Выкл.: MelloUI покидает его.", -- draft
+	["Guild Member Icons"] = "Значки членов гильдии", -- draft
+	["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "Как члены гильдии выглядят на карте. Точка: точка цвета их класса. Значок класса: круглый значок класса из игры.", -- draft
+	["Dot"] = "Точка", -- draft
+	["Class Icon"] = "Значок класса", -- draft
+	["Share My Position With My Guild"] = "Делиться моим местом с гильдией", -- draft
+	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "Ваше место на карте получают игроки MelloUI вашей гильдии, никогда из подземелья или рейда, и вы помогаете передавать, где в последний раз видели офлайн-участников. Выключено: ничего вашего не уходит, ваша точка пропадает с их карт, а собственная Скрытность GuildMap включается для вас (ваша настройка вернётся, когда вы снова включите это). OneForAll отправляет ваше место, пока включена его собственная опция «Члены гильдии на карте».", -- draft
+	["Show Offline Members"] = "Показывать офлайн-участников", -- draft
+	["Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other."] = "Члены гильдии не в сети остаются на карте, бледными, там, где их видели в последний раз. Игроки MelloUI вашей гильдии делятся этими местами друг с другом.", -- draft
+	["Keep Offline Places"] = "Хранить места офлайн-участников", -- draft
+	["How long an offline member's last known place is kept."] = "Как долго хранится последнее известное место офлайн-участника.", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "Панель персонажа", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "Окно персонажа в рисованном наборе: каменная рамка, ободки ячеек, обрамлённые панели и характеристики, всё в раскладке игры.", -- draft
@@ -2358,6 +2368,7 @@ Lang:Add("ruRU", {
 	["Messages"] = "Сообщения", -- draft
 	["Chat, Map & More"] = "Чат, карта и другое", -- draft
 	["Textures"] = "Текстуры", -- draft
+	["Guild Members"] = "Члены гильдии", -- draft
 	["Painted Skins"] = "Рисованные облики", -- draft
 	["Borders"] = "Рамки", -- draft
 	["Arrow & Marker"] = "Стрелка и маркер", -- draft
@@ -2474,6 +2485,7 @@ Lang:Add("ruRU", {
 	["Only with Auto Hand In"] = "Только с «Автосдачей»", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "Только с «Автопринятием» или «Автосдачей»", -- draft
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
+	["Only with Show Offline Members on"] = "Только с включённым «Показывать офлайн-участников»", -- draft
 	["Restock List And Shop"] = "Список пополнения и покупки", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Нужно «Всплывающее окно шёпота» чата или «Минимальный» вид чата", -- draft
 	["Only with the Oldschool skin"] = "Только с обликом «Олдскул»", -- draft
@@ -2512,6 +2524,7 @@ Lang:Add("ruRU", {
 	["The people who help keep MelloUI going."] = "Люди, благодаря которым MelloUI продолжает развиваться.", -- draft
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "Новое: Карта > Члены гильдии. Члены гильдии с MelloUI делятся своим местом, офлайн-участники остаются там, где их видели в последний раз, а по желанию — значки классов.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
@@ -2949,7 +2962,7 @@ Lang:Add("ruRU", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Его точки сбора на карте MelloUI и на его собственных метках миникарты со значками MelloUI: у каждой руды и каждой травы свой (медь, железо, мироцвет...), и по одному для косяков рыбы и сокровищ.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Его точки сбора в значках MelloUI", -- draft
 	["its nodes"] = "его точки", -- draft
-	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "Члены вашей гильдии с GuildMap на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с OneForAll каждый член виден только один раз.", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you."] = "Члены вашей гильдии с GuildMap на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с OneForAll каждый член виден только один раз. Если «Делиться моим местом» выключено (Карта > Члены гильдии), MelloUI включает для вас собственную Скрытность GuildMap.", -- draft
 	["Your guild members on MelloUI's map"] = "Члены вашей гильдии на карте MelloUI", -- draft
 	["its guild members' places"] = "где находятся члены его гильдии", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с GuildMap каждый член виден только один раз. При включённой собственной опции карты гильдии.", -- draft
@@ -3203,10 +3216,12 @@ Lang:Add("ruRU", {
 	["a moment"] = "мгновение", -- draft
 	["%d min"] = "%d мин", -- draft
 	["%d h"] = "%d ч", -- draft
-	-- MelloUI_Map/MapAddonPins.lua
+	-- MelloUI_Map/MapGuild.lua
+	["%d days"] = "%d дн.", -- draft
+	["Offline, last seen %s ago"] = "Не в сети, видели %s назад", -- draft
+	["Last known place (MelloUI)"] = "Последнее известное место (MelloUI)", -- draft
 	["Guild member (%s)"] = "Член гильдии (%s)", -- draft
 	["Invite"] = "Пригласить", -- draft
-	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3779,6 +3794,7 @@ Lang:Add("ruRU", {
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "«Группы»: один ряд кнопок шириной с карту («Путешествия», «Торговля», «Ремонт», «Наставники», «Облик», «Поручения» и «Модификации», пока у ваших модификаций есть кнопки на мини-карте). Нажмите группу, чтобы увидеть небольшой список её услуг с расстоянием до ближайшей; нажмите услугу, чтобы проложить путь. «Ремонт» прокладывает путь сразу. «Поручения» перечисляет ваши напоминания («Пополнение», «Почта», «Ремонт снаряжения», «Наставник») и их состояние; нажмите одно, чтобы проложить путь к ближайшему месту. «Все кнопки»: два ряда со значком для каждой услуги.", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "Гайды: на карточке каждого гайда в разделе «Аддоны» выбирается, где показываются его шаги: в отслеживании заданий MelloUI, в собственном окне гайда или в обоих.", -- draft
 -- stale: ["Guild member (OneForAll)"] = "Член гильдии (OneForAll)", -- draft
+-- stale: ["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "Сдаёт выполненное задание, как только вы говорите с тем, кто его принимает, сначала выбирая его из списка. Выбор награды ждёт вас (если не включено «Брать улучшение»), как и сдача за деньги и повторяемые сдачи.", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "Эффекты исцеления и восстановлений: ярче и по всей рамке; портрет и полосы играют каждый свою часть, золотая кайма горит по кругу.", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "Эффекты исцеления и восстановления: ярче, по всей рамке, золотая кайма подсвечена по кругу; ореол угрозы по форме каждой рамки (снимите «Скрыть вспышку боя»).", -- draft
@@ -4658,6 +4674,7 @@ Lang:Add("ruRU", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "Ваши отрицательные эффекты, затем положительные и эффекты на оружии под рамкой игрока, как у цели под её рамкой: те же значки, спираль и таймеры. Правый щелчок по эффекту отменяет его. Двигаются вместе с рамкой игрока. Выкл.: стоят рядом с мини-картой или там, где панель эффектов игры.", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "Ваше уклонение, парирование или блок слетает словом с конца полосы здоровья: ваше окно «Реванша» на полосах, за которыми вы следите.", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "Рамки вашей группы показывают их громкие моменты: квадратные волны крика, провокацию, сталь «Глухой обороны», сердцебиение «Ни шагу назад», барьер неуязвимости, остаточные образы ускользания — на вашей рамке, когда используете вы, на рамке товарища, когда он.", -- draft
+-- stale: ["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "Члены вашей гильдии с GuildMap на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с OneForAll каждый член виден только один раз.", -- draft
 -- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точками цвета их класса, с уровнем, классом и зоной при наведении. При включённой собственной опции карты гильдии.", -- draft
 -- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Где находятся члены вашей гильдии на карте MelloUI, при любом масштабе, с его собственной подсказкой и меню правого клика (пригласить, шепнуть).", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "Ваше исцеление группы светом: заклинание исцеления собирается на вашем индикаторе заклинаний и летит к рамке того, кого вы лечите; мгновенное сразу ложится на рамку. Каждый вид приземляется по-своему: периодическое исцеление, щиты, защита, полное исцеление, воскрешение.", -- draft

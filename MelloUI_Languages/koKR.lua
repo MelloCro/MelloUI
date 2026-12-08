@@ -1575,6 +1575,16 @@ Lang:Add("koKR", {
 	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "탑승하며 알게 된 배와 비행선 시간을 파티와 길드에 보내고, 그들의 시간도 받아서 아직 타 보지 않은 배도 지도에 표시합니다.", -- draft
 	["Boat Times From Every MelloUI Player"] = "모든 MelloUI 플레이어의 배 시간", -- draft
 	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI가 배경에서 MelloUI라는 채팅 채널에 참여해 모든 MelloUI 플레이어와 배와 비행선 시간을 주고받습니다. 채널 목록에 표시됩니다. 끄면 MelloUI가 채널에서 나갑니다.", -- draft
+	["Guild Member Icons"] = "길드원 아이콘", -- draft
+	["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "길드원이 지도에 보이는 모양입니다. 점: 직업 색 점. 직업 아이콘: 게임의 둥근 직업 아이콘.", -- draft
+	["Dot"] = "점", -- draft
+	["Class Icon"] = "직업 아이콘", -- draft
+	["Share My Position With My Guild"] = "길드에 내 위치 공유", -- draft
+	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "지도 위 내 위치가 길드의 MelloUI 플레이어에게 전달됩니다. 던전이나 공격대 안에서는 보내지 않으며, 오프라인 길드원이 마지막으로 보인 곳을 전하는 데 도움을 줍니다. 끄면: 내 정보는 아무것도 나가지 않고, 내 점이 그들의 지도에서 사라지며, GuildMap 자체의 은신이 켜집니다(다시 켜면 원래 설정으로 돌아갑니다). OneForAll은 자체 \"지도에 길드원 표시\" 옵션이 켜져 있는 동안 내 위치를 보냅니다.", -- draft
+	["Show Offline Members"] = "오프라인 길드원 표시", -- draft
+	["Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other."] = "오프라인 길드원이 마지막으로 보인 곳에 흐리게 남습니다. 길드의 MelloUI 플레이어끼리 이 위치를 공유합니다.", -- draft
+	["Keep Offline Places"] = "오프라인 위치 보관", -- draft
+	["How long an offline member's last known place is kept."] = "오프라인 길드원의 마지막 위치를 보관하는 기간입니다.", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "캐릭터 패널", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "페인팅 키트를 입힌 캐릭터 창: 돌 테두리, 칸 테두리, 테를 두른 창과 능력치, 모두 게임의 배치 그대로.", -- draft
@@ -2358,6 +2368,7 @@ Lang:Add("koKR", {
 	["Messages"] = "메시지", -- draft
 	["Chat, Map & More"] = "대화, 지도 등", -- draft
 	["Textures"] = "텍스처", -- draft
+	["Guild Members"] = "길드원", -- draft
 	["Painted Skins"] = "페인팅 스킨", -- draft
 	["Borders"] = "테두리", -- draft
 	["Arrow & Marker"] = "화살표와 마커", -- draft
@@ -2474,6 +2485,7 @@ Lang:Add("koKR", {
 	["Only with Auto Hand In"] = "자동 완료에서만", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "자동 수락 또는 자동 완료에서만", -- draft
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
+	["Only with Show Offline Members on"] = "\"오프라인 길드원 표시\"가 켜져 있을 때만", -- draft
 	["Restock List And Shop"] = "재보충 목록과 상점", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "대화의 귓속말 팝업 창 또는 최소 대화 보기가 필요합니다", -- draft
 	["Only with the Oldschool skin"] = "올드스쿨 스킨에서만", -- draft
@@ -2512,6 +2524,7 @@ Lang:Add("koKR", {
 	["The people who help keep MelloUI going."] = "MelloUI가 계속 나아가도록 돕는 분들입니다.", -- draft
 	["Addons"] = "애드온", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "MelloUI와 함께 작동하는 애드온: 각각으로 무엇을 하는지, 설정이 어디 있는지.", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "새 기능: 지도 > 길드원. MelloUI를 쓰는 길드원끼리 위치를 공유하고, 오프라인 길드원은 마지막으로 보인 곳에 남으며, 원하면 직업 아이콘으로 표시합니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -2949,7 +2962,7 @@ Lang:Add("koKR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "MelloUI 지도와 자체 미니맵 표시의 채집 지점을 MelloUI 아이콘으로: 광석과 약초마다 각자의 아이콘(구리, 철, 평온초 ...)이 있고, 물고기 떼와 보물은 하나씩입니다.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "MelloUI 아이콘으로 표시되는 채집 지점", -- draft
 	["its nodes"] = "지점", -- draft
-	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "GuildMap을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. OneForAll과 함께 써도 각 길드원은 한 번만 표시됩니다.", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you."] = "GuildMap을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. OneForAll과 함께 써도 각 길드원은 한 번만 표시됩니다. \"내 위치 공유\"를 끄면(지도 > 길드원) MelloUI가 GuildMap 자체의 은신을 켜 줍니다.", -- draft
 	["Your guild members on MelloUI's map"] = "MelloUI 지도에 길드원 표시", -- draft
 	["its guild members' places"] = "길드원 위치", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. GuildMap과 함께 써도 각 길드원은 한 번만 표시됩니다. 자체 길드 지도 옵션이 켜져 있을 때.", -- draft
@@ -3203,10 +3216,12 @@ Lang:Add("koKR", {
 	["a moment"] = "잠시", -- draft
 	["%d min"] = "%d분", -- draft
 	["%d h"] = "%d시간", -- draft
-	-- MelloUI_Map/MapAddonPins.lua
+	-- MelloUI_Map/MapGuild.lua
+	["%d days"] = "%d일", -- draft
+	["Offline, last seen %s ago"] = "오프라인, %s 전에 마지막으로 보임", -- draft
+	["Last known place (MelloUI)"] = "마지막으로 알려진 위치 (MelloUI)", -- draft
 	["Guild member (%s)"] = "길드원 (%s)", -- draft
 	["Invite"] = "초대", -- draft
-	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3779,6 +3794,7 @@ Lang:Add("koKR", {
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "그룹: 지도 폭만 한 버튼 한 줄(여행, 거래, 수리, 전문가, 외형, 볼일, 그리고 애드온에 미니맵 버튼이 있으면 애드온). 그룹을 누르면 서비스의 작은 목록이 가장 가까운 곳까지의 거리와 함께 나옵니다. 서비스를 누르면 경로를 잡습니다. 수리는 바로 경로를 잡습니다. 볼일은 알림(재보충, 우편, 장비 수리, 전문가)과 각 상태를 보여 주며, 하나를 누르면 가장 가까운 장소로 경로를 잡습니다. 모든 버튼: 서비스마다 아이콘이 있는 두 줄.", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "가이드: 애드온의 각 가이드 카드에서 단계를 표시할 곳을 고릅니다: MelloUI 퀘스트 추적기, 가이드 자체 창, 또는 둘 다.", -- draft
 -- stale: ["Guild member (OneForAll)"] = "길드원 (OneForAll)", -- draft
+-- stale: ["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "받는 사람과 대화하는 즉시 끝낸 퀘스트를 완료하며, 먼저 그 목록에서 고릅니다. 보상을 골라야 하면 기다립니다(개선품 선택이 켜져 있지 않으면). 돈이 드는 완료와 반복 완료도 마찬가지입니다.", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "치유·재사용 대기시간 효과: 더 강렬하게 개체창 전체에; 초상화와 바가 각자 역할을 하고 금테가 둘레를 밝힙니다.", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "치유 및 재사용 대기시간 효과: 더 선명하게, 창 전체에, 금색 테두리가 사방으로 빛남; 각 창에 맞춘 위협 후광(전투 번쩍임 숨기기 해제).", -- draft
@@ -4658,6 +4674,7 @@ Lang:Add("koKR", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "내 약화 효과, 그다음 강화 효과와 무기 강화 효과를 대상 창 아래 대상의 것처럼 플레이어 창 아래에: 같은 아이콘, 나선, 타이머. 강화 효과를 오른쪽 클릭하면 취소합니다. 플레이어 창과 함께 움직입니다. 끄면 미니맵 옆이나 게임 강화 효과 바 자리에 놓입니다.", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "회피, 막기, 방어 글자가 생명력 막대 끝에서 튕겨 나갑니다: 지켜보는 막대 위의 복수 기회.", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "파티의 창이 큰 순간을 보여 줍니다: 외침의 사각 파문, 도발, 방패의 벽의 강철, 최후의 저항의 심장 박동, 면역의 장벽, 회피의 잔상 -- 내가 쓰면 내 창에, 파티원이 쓰면 그 창에.", -- draft
+-- stale: ["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "GuildMap을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. OneForAll과 함께 써도 각 길드원은 한 번만 표시됩니다.", -- draft
 -- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원을 MelloUI 지도에 직업 색 점으로 표시하며, 가리키면 레벨, 직업, 지역을 보여줍니다. 애드온 자체의 길드 지도 옵션이 켜져 있어야 합니다.", -- draft
 -- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "MelloUI 지도에 길드원의 위치를 모든 확대 단계에서 표시하며, 애드온 자체의 툴팁과 우클릭 메뉴(초대, 귓속말)를 그대로 사용합니다.", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "파티에 대한 내 치유를 빛으로: 시전 치유는 시전바에 모여 치유 대상의 창으로 날아가고, 즉시 치유는 바로 그 창에 내려앉습니다. 종류마다 내려앉는 방식이 있습니다: 지속 치유, 보호막, 보호, 완전 치유, 부활.", -- draft

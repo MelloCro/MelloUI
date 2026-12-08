@@ -1575,6 +1575,16 @@ Lang:Add("zhCN", {
 	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "你乘坐时得知的船只和飞艇时间会发给你的队伍和公会，他们的也会发给你，这样地图也能显示你还没乘坐过的船。", -- draft
 	["Boat Times From Every MelloUI Player"] = "来自所有 MelloUI 玩家的船只时间", -- draft
 	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "MelloUI 会在后台加入名为 MelloUI 的聊天频道，与所有 MelloUI 玩家交换船只和飞艇时间。它会显示在你的频道列表中。关闭：MelloUI 会离开该频道。", -- draft
+	["Guild Member Icons"] = "公会成员图标", -- draft
+	["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "公会成员在地图上的样子。圆点：职业颜色的圆点。职业图标：游戏自带的圆形职业图标。", -- draft
+	["Dot"] = "圆点", -- draft
+	["Class Icon"] = "职业图标", -- draft
+	["Share My Position With My Guild"] = "与公会分享我的位置", -- draft
+	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "你在地图上的位置会发送给公会中的 MelloUI 玩家，在地下城或团队副本中从不发送，并且你会帮忙转告离线成员最后出现的位置。关闭：不会发出你的任何信息，你的圆点会从他们的地图上消失，并为你开启 GuildMap 自带的潜行（重新开启此项时恢复你的设置）。只要 OneForAll 自己的“地图上的公会成员”选项开启，它就会发送你的位置。", -- draft
+	["Show Offline Members"] = "显示离线成员", -- draft
+	["Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other."] = "离线的公会成员会以淡化样式留在地图上最后出现的位置。公会中的 MelloUI 玩家会互相分享这些位置。", -- draft
+	["Keep Offline Places"] = "保留离线位置", -- draft
+	["How long an offline member's last known place is kept."] = "离线成员最后已知位置的保留时长。", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "角色面板", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "角色窗口穿上手绘套件：石框、栏位边缘、带框的窗格和属性，全部在游戏自己的布局上。", -- draft
@@ -2358,6 +2368,7 @@ Lang:Add("zhCN", {
 	["Messages"] = "消息", -- draft
 	["Chat, Map & More"] = "聊天、地图及其他", -- draft
 	["Textures"] = "材质", -- draft
+	["Guild Members"] = "公会成员", -- draft
 	["Painted Skins"] = "手绘皮肤", -- draft
 	["Borders"] = "边框", -- draft
 	["Arrow & Marker"] = "箭头和标记", -- draft
@@ -2474,6 +2485,7 @@ Lang:Add("zhCN", {
 	["Only with Auto Hand In"] = "仅在开启自动交任务时", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "仅在开启自动接受或自动交任务时", -- draft
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
+	["Only with Show Offline Members on"] = "仅在开启“显示离线成员”时", -- draft
 	["Restock List And Shop"] = "补货列表和购物", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "需要聊天的悄悄话弹窗或极简聊天视图", -- draft
 	["Only with the Oldschool skin"] = "仅限怀旧外观风格", -- draft
@@ -2512,6 +2524,7 @@ Lang:Add("zhCN", {
 	["The people who help keep MelloUI going."] = "帮助 MelloUI 持续发展的人们。", -- draft
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，并可选择显示职业图标。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -2949,7 +2962,7 @@ Lang:Add("zhCN", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "它在MelloUI地图上的采集点和它自己的小地图标记使用MelloUI的图标：每种矿石和每种草药各有其图标（铜、铁、宁神花……），鱼群和宝藏各一个。", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "它的采集点使用 MelloUI 的图标", -- draft
 	["its nodes"] = "它的采集点", -- draft
-	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。关闭“分享我的位置”（地图 > 公会成员）时，MelloUI 会为你开启 GuildMap 自带的潜行。", -- draft
 	["Your guild members on MelloUI's map"] = "在 MelloUI 地图上显示公会成员", -- draft
 	["its guild members' places"] = "公会成员的位置", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "使用 OneForAll（或 OpenMap）的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 GuildMap 时，每位成员也只显示一次。需开启其自身的公会地图选项。", -- draft
@@ -3203,10 +3216,12 @@ Lang:Add("zhCN", {
 	["a moment"] = "片刻", -- draft
 	["%d min"] = "%d 分钟", -- draft
 	["%d h"] = "%d 小时", -- draft
-	-- MelloUI_Map/MapAddonPins.lua
+	-- MelloUI_Map/MapGuild.lua
+	["%d days"] = "%d 天", -- draft
+	["Offline, last seen %s ago"] = "离线，%s前出现过", -- draft
+	["Last known place (MelloUI)"] = "最后已知位置（MelloUI）", -- draft
 	["Guild member (%s)"] = "公会成员（%s）", -- draft
 	["Invite"] = "邀请", -- draft
-	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "城镇服务", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3779,6 +3794,7 @@ Lang:Add("zhCN", {
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "分组：一排与地图同宽的按钮（旅行、交易、修理、训练师、外观、杂事，以及你的插件有小地图按钮时的插件）。点击一个分组会出现它的服务小列表，每项带有到最近一处的距离；点击一个服务即规划路线。修理会立即规划路线。杂事列出你的提醒（补货、邮件、修理装备、训练师）及各自状态；点击一项规划去最近地点的路线。全部按钮：两排，每个服务一个图标。", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "指南：在插件页面中，每个指南的卡片可选择其步骤的显示位置：MelloUI 的任务追踪器、指南自己的窗口，或两者。", -- draft
 -- stale: ["Guild member (OneForAll)"] = "公会成员（OneForAll）", -- draft
+-- stale: ["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "与接收者一交谈就交上完成的任务，先从他的列表中选中它。有奖励可选时等你来选（除非开启“选择升级”），花钱交的任务和可重复交付也一样。", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "治疗和冷却效果：更醒目，覆盖整个框体；头像和条各有各的表现，金色边框环绕点亮。", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "治疗和冷却效果：更醒目，覆盖整个框体，金色边框四周点亮；贴合每个框体的威胁光环（取消勾选“隐藏战斗闪光”）。", -- draft
@@ -4658,6 +4674,7 @@ Lang:Add("zhCN", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "你的减益，然后增益和武器增益，位于你的玩家框体下方，就像目标的在目标框体下方：同样的图标、旋转和计时。右键增益可取消它。随玩家框体移动。关闭时它们位于小地图旁或游戏增益栏的位置。", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "你的躲闪、招架或格挡让字样从生命条末端弹出：你的复仇时机，就在你盯着的条上。", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "你队伍的框体显示它们的高光时刻：怒吼的方形波纹、嘲讽、盾墙的钢铁、破釜沉舟的心跳、免疫的屏障、闪避的残影——你使用时在你自己的框体上，队友使用时在队友的框体上。", -- draft
+-- stale: ["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。", -- draft
 -- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "在 MelloUI 地图上以职业颜色圆点显示使用 OneForAll（或 OpenMap）的公会成员，指向时显示等级、职业和区域。需开启其自身的公会地图选项。", -- draft
 -- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "在 MelloUI 地图上显示公会成员的位置，任何缩放级别都可见，使用插件自己的鼠标提示和右键菜单（邀请、密语）。", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "你对队伍的治疗化作光：读条治疗在你的施法条上汇聚，飞向你治疗对象的框体；瞬发治疗直接落在其框体上。每种治疗都有自己的落点方式：持续治疗、护盾、保护、满血治疗、复活。", -- draft

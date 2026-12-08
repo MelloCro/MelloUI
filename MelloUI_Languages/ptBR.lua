@@ -1575,6 +1575,16 @@ Lang:Add("ptBR", {
 	["The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet."] = "Os horários de barcos e zepelins que você aprende viajando vão para seu grupo e sua guilda, e os deles chegam a você, para que o mapa mostre também barcos em que você ainda não viajou.", -- draft
 	["Boat Times From Every MelloUI Player"] = "Horários de barcos de todos os jogadores do MelloUI", -- draft
 	["MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it."] = "O MelloUI entra em segundo plano em um canal de chat chamado MelloUI para trocar horários de barcos e zepelins com todos os jogadores do MelloUI. Ele aparece na sua lista de canais. Desligado: o MelloUI sai dele.", -- draft
+	["Guild Member Icons"] = "Ícones dos membros da guilda", -- draft
+	["How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon."] = "Como os membros da sua guilda aparecem no mapa. Ponto: um ponto na cor da classe. Ícone de classe: o ícone de classe redondo do jogo.", -- draft
+	["Dot"] = "Ponto", -- draft
+	["Class Icon"] = "Ícone de classe", -- draft
+	["Share My Position With My Guild"] = "Compartilhar minha posição com a guilda", -- draft
+	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "Sua posição no mapa vai para os jogadores de MelloUI da sua guilda, nunca de uma masmorra ou raide, e você ajuda a repassar onde membros offline foram vistos por último. Desligado: nada seu sai, seu ponto sai dos mapas deles e o Furtivo do próprio GuildMap é ligado para você (sua configuração volta quando você religar isto). O OneForAll envia sua posição enquanto a própria opção Membros da guilda no mapa estiver ligada.", -- draft
+	["Show Offline Members"] = "Mostrar membros offline", -- draft
+	["Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other."] = "Membros da guilda offline continuam no mapa, esmaecidos, onde foram vistos por último. Os jogadores de MelloUI da sua guilda compartilham essas posições entre si.", -- draft
+	["Keep Offline Places"] = "Manter posições offline", -- draft
+	["How long an offline member's last known place is kept."] = "Por quanto tempo a última posição conhecida de um membro offline é mantida.", -- draft
 	-- CharacterPanel
 	["Character Panel"] = "Painel do personagem", -- draft
 	["The character window dressed in the painted kit: stone frame, slot rims, framed panes and stats, all on the game's own layout."] = "A janela do personagem vestida com o kit pintado: moldura de pedra, bordas dos compartimentos, painéis emoldurados e atributos, tudo no layout do jogo.", -- draft
@@ -2358,6 +2368,7 @@ Lang:Add("ptBR", {
 	["Messages"] = "Mensagens", -- draft
 	["Chat, Map & More"] = "Bate-papo, mapa e mais", -- draft
 	["Textures"] = "Texturas", -- draft
+	["Guild Members"] = "Membros da guilda", -- draft
 	["Painted Skins"] = "Visuais pintados", -- draft
 	["Borders"] = "Bordas", -- draft
 	["Arrow & Marker"] = "Seta e marcador", -- draft
@@ -2474,6 +2485,7 @@ Lang:Add("ptBR", {
 	["Only with Auto Hand In"] = "Só com Entregar automaticamente", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "Só com Aceitar ou Entregar automaticamente", -- draft
 	["Only with Route on (its minimap drawing)"] = "Só com Rota ligada (o traçado no minimapa)", -- draft
+	["Only with Show Offline Members on"] = "Só com Mostrar membros offline", -- draft
 	["Restock List And Shop"] = "Lista de reabastecimento e loja", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Precisa da Janela de sussurro do bate-papo ou da Visão mínima do bate-papo", -- draft
 	["Only with the Oldschool skin"] = "Só com o visual Oldschool", -- draft
@@ -2512,6 +2524,7 @@ Lang:Add("ptBR", {
 	["The people who help keep MelloUI going."] = "As pessoas que mantêm o MelloUI funcionando.", -- draft
 	["Addons"] = "Addons", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Os addons com que o MelloUI funciona: o que ele faz com cada um e onde ficam as configurações.", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "Novo: Mapa > Membros da guilda. Membros que usam o MelloUI compartilham sua posição, membros offline ficam onde foram vistos por último e, se quiser, ícones de classe.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Novo: Chamado de masmorra. Sua inscrição no Localizador de grupos chama os outros jogadores do MelloUI que se encaixam na masmorra; eles escolhem uma função e entram.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
@@ -2949,7 +2962,7 @@ Lang:Add("ptBR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Seus pontos de coleta no mapa do MelloUI e nos seus próprios marcadores do minimapa com os ícones do MelloUI: cada minério e cada erva com o seu (cobre, ferro, botão-da-paz...), e um para os cardumes e outro para os tesouros.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Os pontos de coleta dele com os ícones do MelloUI", -- draft
 	["its nodes"] = "os pontos dele", -- draft
-	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "Os membros da sua guilda que usam GuildMap no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Um clique direito sussurra ou convida. Também com OneForAll, cada membro aparece uma só vez.", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you."] = "Os membros da sua guilda que usam GuildMap no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Um clique direito sussurra ou convida. Também com OneForAll, cada membro aparece uma só vez. Com Compartilhar minha posição desligado (Mapa > Membros da guilda), o MelloUI liga para você o Furtivo do próprio GuildMap.", -- draft
 	["Your guild members on MelloUI's map"] = "Os membros da sua guilda no mapa do MelloUI", -- draft
 	["its guild members' places"] = "onde estão os membros da guilda dele", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Os membros da sua guilda que usam OneForAll (ou OpenMap) no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Um clique direito sussurra ou convida. Também com GuildMap, cada membro aparece uma só vez. Com a própria opção de mapa da guilda ligada.", -- draft
@@ -3203,10 +3216,12 @@ Lang:Add("ptBR", {
 	["a moment"] = "um instante", -- draft
 	["%d min"] = "%d min", -- draft
 	["%d h"] = "%d h", -- draft
-	-- MelloUI_Map/MapAddonPins.lua
+	-- MelloUI_Map/MapGuild.lua
+	["%d days"] = "%d dias", -- draft
+	["Offline, last seen %s ago"] = "Offline, visto há %s", -- draft
+	["Last known place (MelloUI)"] = "Última posição conhecida (MelloUI)", -- draft
 	["Guild member (%s)"] = "Membro da guilda (%s)", -- draft
 	["Invite"] = "Convidar", -- draft
-	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Serviços da cidade", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3779,6 +3794,7 @@ Lang:Add("ptBR", {
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "Grupos: uma fileira de botões da largura do mapa (Viagem, Comércio, Conserto, Instrutores, Visuais, Tarefas, e AddOns enquanto seus addons tiverem botões no minimapa). Clique num grupo para uma pequena lista dos seus serviços, cada um com a distância até o mais próximo; clique num serviço para uma rota. Conserto traça a rota na hora. Tarefas lista seus lembretes (Reabastecer, Correio, Consertar equipamento, Instrutor) e a situação de cada um; clique num para uma rota até o lugar mais próximo. Todos os botões: duas fileiras com um ícone por serviço.", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "Guias: o cartão de cada guia em Addons escolhe onde seus passos aparecem: o rastreador de missões do MelloUI, a própria janela do guia ou ambos.", -- draft
 -- stale: ["Guild member (OneForAll)"] = "Membro da guilda (OneForAll)", -- draft
+-- stale: ["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "Entrega uma missão concluída assim que você fala com quem a recebe, escolhendo-a primeiro na lista. Uma escolha de recompensas espera por você (a menos que Pegar a melhoria esteja ligado), assim como uma entrega que custa dinheiro e as entregas repetíveis.", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "Efeitos de cura e recarga: mais fortes e no quadro inteiro; o retrato e as barras fazem cada um sua parte, a borda dourada acende em volta.", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "Efeitos de cura e recarga: mais marcantes, no quadro inteiro, a borda dourada acesa em volta; um halo de ameaça ajustado a cada quadro (desmarque Esconder pisca de combate).", -- draft
@@ -4658,6 +4674,7 @@ Lang:Add("ptBR", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "Suas penalidades, depois seus bônus e bônus de arma, sob a sua janela do jogador, como os do alvo sob o quadro dele: os mesmos ícones, espiral e temporizadores. Clique direito num bônus para cancelá-lo. Movem-se com a janela do jogador. Desligado, ficam ao lado do minimapa ou onde está a barra de bônus do jogo.", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "Sua esquiva, aparo ou bloqueio solta a palavra da ponta da barra de vida: sua janela de Revanche, nas barras que você observa.", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "Os quadros do seu grupo mostram os grandes momentos: as ondas quadradas de um brado, uma provocação, o aço de Parede de Escudos, o batimento de Último Recurso, a barreira de uma imunidade, as imagens residuais de uma evasão -- no seu próprio quadro quando você usa um, no de um companheiro quando ele usa.", -- draft
+-- stale: ["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "Os membros da sua guilda que usam GuildMap no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Um clique direito sussurra ou convida. Também com OneForAll, cada membro aparece uma só vez.", -- draft
 -- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Os membros da sua guilda que usam OneForAll (ou OpenMap) no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Com a opção de mapa da guilda dele ativada.", -- draft
 -- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Onde estão os membros da sua guilda no mapa do MelloUI, em qualquer zoom, com a própria dica e o menu de clique direito dele (convidar, sussurrar).", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "Suas curas no grupo como luz: uma cura lançada se junta na sua barra de lançamento e voa até o quadro de quem você cura; uma instantânea pousa no quadro na hora. Cada tipo pousa do seu jeito: curas ao longo do tempo, escudos, proteção, uma cura completa, uma ressurreição.", -- draft
