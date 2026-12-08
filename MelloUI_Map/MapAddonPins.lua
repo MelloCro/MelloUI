@@ -76,10 +76,8 @@ local T = {
 	HBD = {
 		{ pins = "HereBeDragons-Pins-2.0", hbd = "HereBeDragons-2.0" },
 		{ pins = "HereBeDragonsQuestie-Pins-2.0", hbd = "HereBeDragonsQuestie-2.0", questie = true },
-		-- (2.1.117; the user, 2026-12-07: "I have an addon "GuildMap" that I'd like to add compatibility for so that
-		-- guildie locations show on the MelloUI map") GuildMap's renamed copy: its guild members' pins, with its own
-		-- tooltip and right-click menu; read while its switch on the Addons page is on (key: Core/Integrations.lua)
-		{ pins = "HereBeDragons-Pins-2.0-gm", hbd = "HereBeDragons-2.0-gm", key = "GuildMap", guild = true },
+		-- (GuildMap's renamed copy, "HereBeDragons-Pins-2.0-gm", is not borrowed: its members are read and drawn as
+		-- OneForAll's, one dot each -- OFA below)
 	},
 	SHOW_CONTINENT = 2,      -- HBD_PINS_WORLDMAP_SHOW_CONTINENT
 	SHOW_WORLD = 3,          -- HBD_PINS_WORLDMAP_SHOW_WORLD
@@ -564,7 +562,7 @@ local function Place(entry, icon, t, cover)
 	local kind = flag >= T.SHOW_WORLD and "world"
 		-- (a pin on a continent's own map: there; one set by world yards placed through its continent: a zone's)
 		or ((flag >= T.SHOW_CONTINENT or (t.uiMapID and c.byID[target].kind == "continent")) and "continent") or "zone"
-	local layer = entry.guild and LAYER.guild or LAYER[kind]   -- (2.1.117: GuildMap's, the guild members' layer)
+	local layer = LAYER[kind]
 	-- (2.1.51) Questie's givers, the givers: on the Quest givers switch's layer, from a zone's zoom on as MelloUI's own
 	-- (Questie lays them with the world's flag, SHOW_WORLD: on every zoom else)
 	if look and (look.cover == "giver" or look.cover == "ender") then
@@ -665,7 +663,7 @@ local function FindLibs()
 		if type(lib) == "table" and type(hbd) == "table" and not S.byLib[lib]
 			and type(lib.worldmapPins) == "table" and type(hbd.GetZoneCoordinatesFromWorldInstance) == "function" then
 			local entry = { pins = lib, hbd = hbd, maps = {}, conts = {}, full = true, hooked = {},
-				questie = names.questie == true, guild = names.guild == true }
+				questie = names.questie == true }
 			entry.onOne = function(_, _, icon)
 				Changed(entry, icon)
 			end
@@ -1673,6 +1671,7 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	e.spec = {
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
+		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
 		data = { key = key, tip = spec.tip, click = spec.click },
 	}
 	if not old then
@@ -1725,14 +1724,20 @@ function API:Show(uiMapID)
 end
 
 --------------------------------------------------------------------------------
--- OneForAll's guild members (2.1.117; the user, 2026-12-07: "looks like OneForAll has similar option - lets also add
--- compat for that so both work"). OneForAll draws its guild members' dots on the game's map alone (its MapGuild.lua,
--- its own frames); what it heard is kept on its global table (OneForAll.MapGuild._members, ._openMap: { map, x, y,
--- cls, lvl, t } a member, inst instead while in a dungeon). Read, never written, while this map shows (at its open,
--- then once a second): each member a dot of the API's in its class colour, at its zone's zoom and the continent's, as
--- OneForAll's own; its rules kept -- its switch (qol.guildMap) and a guild, a member heard from in the last 3 minutes
--- (OpenMap's 150 s, a fresh OneForAll report of the same player first), your group's members left to the map's own
--- marks. Its switch on the Addons page off: none.
+-- Guild members from OneForAll and GuildMap (2.1.117; the user, 2026-12-07: "looks like OneForAll has similar option -
+-- lets also add compat for that so both work"; then, a player's feedback: "if someone has both installed, they show on
+-- the map twice right next to each other", "could we make both look like OneForAll's?"). One list, each member once:
+--   OneForAll draws its guild members' dots on the game's map alone (its MapGuild.lua, its own frames); what it heard
+--   is kept on its global table (OneForAll.MapGuild._members, ._openMap: { map, x, y, cls, lvl, t } a member). Its
+--   rules kept -- its switch (qol.guildMap) and a guild, a member heard from in the last 3 minutes (OpenMap's 150 s, a
+--   fresh OneForAll report of the same player first)
+--   GuildMap's pins stay on the game's map; what it heard is read from its global guild_map_pins ({ title, wp = {
+--   mapID, x, y }, remainingData = { className, targetLevel } } a member; GuildMap forgets the ones gone itself),
+--   while its own icons are on (GuildMapDB.toggleIcons)
+-- Read, never written, while this map shows (at its open, then once a second); a member both addons heard of is one
+-- dot (OneForAll's place first, it keeps the time it heard it), in its class colour, at its zone's zoom and the
+-- continent's; your group's members left to the map's own marks; a right click: whisper or invite. An addon's switch on
+-- the Addons page off: none of its.
 --------------------------------------------------------------------------------
 
 -- (2.1.117) GuildMap or OneForAll loaded: the layers page's Guild members row has something to switch
@@ -1751,9 +1756,9 @@ function AddonPins.GuildThere()
 end
 
 local OFA = {
-	OWNER = "MelloUI:OneForAll", EVERY = 1, FORGET = 180, FORGET_OPENMAP = 150, SIZE = 14,
-	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",   -- (its own pictures)
-	next = 0, keys = {}, seen = {},
+	OWNER = "MelloUI:Guild", EVERY = 1, FORGET = 180, FORGET_OPENMAP = 150, SIZE = 14,
+	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",   -- (OneForAll's own pictures)
+	next = 0, keys = {}, found = {},   -- found: [short name] = { name, map, x, y, cls, lvl, ofa, gm }
 }
 AddonPins.OFA = OFA
 
@@ -1777,6 +1782,22 @@ function OFA.Guild()
 	return GM
 end
 
+-- GuildMap's members' pins, while its switch is on, its icons are on and you are in a guild
+function OFA.GuildMap()
+	if not Used("GuildMap") then
+		return nil
+	end
+	local db = rawget(_G, "GuildMapDB")
+	if type(db) == "table" and rawget(db, "toggleIcons") == false then
+		return nil
+	end
+	local pins = rawget(_G, "guild_map_pins")
+	if type(pins) ~= "table" or not (IsInGuild and IsInGuild()) then
+		return nil
+	end
+	return pins
+end
+
 local function InGroup(name)
 	if not (IsInGroup and IsInGroup()) then
 		return false
@@ -1785,14 +1806,22 @@ local function InGroup(name)
 	return (UnitInParty and UnitInParty(n)) or (UnitInRaid and UnitInRaid(n)) and true or false
 end
 
-function OFA.Tip(name)
-	local GM = OFA.Guild()
-	local m = GM and (GM._members[name] or (type(GM._openMap) == "table" and GM._openMap[name]))
+-- one key for a player whichever addon named them (OneForAll "Name-Realm", GuildMap the name its sender gave)
+local function Short(name)
+	if type(name) ~= "string" or name == "" then
+		return nil
+	end
+	local ok, s = pcall(Ambiguate or function(n) return n end, name, "short")
+	return (ok and type(s) == "string" and s ~= "") and s or name
+end
+
+function OFA.Tip(key)
+	local m = OFA.found[key]
 	if type(m) ~= "table" then
-		return Text(name)
+		return Text(key)
 	end
 	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
-	local who = Ambiguate and Ambiguate(name, "guild") or name
+	local who = Ambiguate and Ambiguate(m.name, "guild") or m.name
 	if c and c.colorStr then
 		who = "|c" .. c.colorStr .. who .. "|r"
 	end
@@ -1802,52 +1831,111 @@ function OFA.Tip(name)
 	if type(info) == "table" and info.name then
 		body = body .. "\n" .. info.name
 	end
+	local from = (m.ofa and m.gm) and "GuildMap, OneForAll" or (m.gm and "GuildMap") or "OneForAll"
 	local Lang = MelloUI.Lang
-	local label = "Guild member (OneForAll)"
-	return who, body .. "\n|cff66ccff" .. ((Lang and Lang.T and Lang.T(label)) or label) .. "|r"
+	local label = (Lang and Lang.F) and Lang.F("Guild member (%s)", from) or ("Guild member (" .. from .. ")")
+	return who, body .. "\n|cff66ccff" .. label .. "|r"
 end
 
-local function OfaPin(name, m)
+-- (a right click: GuildMap's own pins had whisper and invite; every guild member's dot has them now)
+function OFA.Click(key, button)
+	local m = OFA.found[key]
+	if button ~= "RightButton" or type(m) ~= "table" then
+		return
+	end
+	local MU = rawget(_G, "MenuUtil")
+	if not (MU and MU.CreateContextMenu) then
+		return
+	end
+	local name = m.name
+	local Tr = MelloUI.Widgets.Tr
+	MU.CreateContextMenu(UIParent, function(_, root)
+		root:CreateTitle(Ambiguate and Ambiguate(name, "guild") or name)
+		root:CreateButton(Tr("Whisper"), function()
+			local CF = rawget(_G, "ChatFrameUtil")
+			local tell = (CF and CF.SendTell) or rawget(_G, "ChatFrame_SendTell")
+			if tell then
+				tell(name)
+			end
+		end)
+		root:CreateButton(Tr("Invite"), function()
+			local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or rawget(_G, "InviteUnit")
+			if invite then
+				invite(name)
+			end
+		end)
+	end)
+end
+
+local function GuildPin(key, m)
 	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
 	local atlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(OFA.ATLAS) and OFA.ATLAS or nil
-	return API:AddPin(OFA.OWNER, name, m.map, m.x, m.y, {
+	return API:AddPin(OFA.OWNER, key, m.map, m.x, m.y, {
 		atlas = atlas, icon = not atlas and OFA.ICON or nil, size = OFA.SIZE,
-		rgb = c and { c.r, c.g, c.b } or nil, show = "guild", tip = OFA.Tip,
+		rgb = c and { c.r, c.g, c.b } or nil, show = "guild", tip = OFA.Tip, click = OFA.Click, right = true,
 	})
 end
 
--- every member laid again; the ones gone let go
-function OFA.Lay()
-	local seen = OFA.seen
-	wipe(seen)
-	local GM = S.shown and OFA.Guild()
+-- every member of either addon gathered, each once
+local function GatherGuild(found)
+	local t = GetTime()
+	local GM = OFA.Guild()
 	if GM then
-		local t = GetTime()
 		local own = GM._members
 		for name, m in pairs(own) do
-			if type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= OFA.FORGET and not InGroup(name) then
-				seen[name] = OfaPin(name, m) or nil
+			local key = Short(name)
+			if key and type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= OFA.FORGET and not InGroup(name) then
+				found[key] = { name = name, map = m.map, x = m.x, y = m.y, cls = m.cls, lvl = m.lvl, ofa = true }
 			end
 		end
 		local open = rawget(GM, "_openMap")
 		if type(open) == "table" then
 			for name, m in pairs(open) do
+				local key = Short(name)
 				local mine = own[name]
-				if not seen[name] and type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= OFA.FORGET_OPENMAP
+				if key and not found[key] and type(m) == "table" and m.map and t - (Finite(m.t) or 0) <= OFA.FORGET_OPENMAP
 					and not (type(mine) == "table" and t - (Finite(mine.t) or 0) <= OFA.FORGET) and not InGroup(name) then
-					seen[name] = OfaPin(name, m) or nil
+					found[key] = { name = name, map = m.map, x = m.x, y = m.y, cls = m.cls, lvl = m.lvl, ofa = true }
 				end
 			end
 		end
 	end
-	for name in pairs(OFA.keys) do
-		if not seen[name] then
-			API:ClearPin(OFA.OWNER, name)
-			OFA.keys[name] = nil
+	local pins = OFA.GuildMap()
+	if pins then
+		for _, p in pairs(pins) do
+			local wp = type(p) == "table" and p.wp
+			local key = wp and Short(p.title)
+			if key and type(wp) == "table" and Finite(tonumber(wp.mapID)) and not InGroup(p.title) then
+				local had = found[key]
+				if had then
+					had.gm = true   -- (both addons heard of them: one dot, OneForAll's)
+				else
+					local rd = type(p.remainingData) == "table" and p.remainingData or {}
+					found[key] = { name = p.title, map = tonumber(wp.mapID), x = tonumber(wp.x), y = tonumber(wp.y),
+						cls = rd.className, lvl = rd.targetLevel, gm = true }
+				end
+			end
 		end
 	end
-	for name in pairs(seen) do
-		OFA.keys[name] = true
+end
+
+-- every member laid again; the ones gone let go
+function OFA.Lay()
+	local found = {}
+	if S.shown then
+		GatherGuild(found)
+	end
+	OFA.found = found
+	for key in pairs(OFA.keys) do
+		if not found[key] then
+			API:ClearPin(OFA.OWNER, key)
+			OFA.keys[key] = nil
+		end
+	end
+	for key, m in pairs(found) do
+		if GuildPin(key, m) then
+			OFA.keys[key] = true
+		end
 	end
 end
 

@@ -1708,6 +1708,7 @@ Lang:Add("koKR", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "행동 단축바 키트", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 행동 단축바, 마이크로 메뉴, 가방 바, 경험치 막대.", -- draft
+	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "행동 단축바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
 	["Red gems"] = "빨간 보석", -- draft
 	["Iron gems"] = "철 보석", -- draft
 	["Backdrop Background"] = "배경판 바탕", -- draft
@@ -2948,11 +2949,10 @@ Lang:Add("koKR", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "MelloUI 지도와 자체 미니맵 표시의 채집 지점을 MelloUI 아이콘으로: 광석과 약초마다 각자의 아이콘(구리, 철, 평온초 ...)이 있고, 물고기 떼와 보물은 하나씩입니다.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "MelloUI 아이콘으로 표시되는 채집 지점", -- draft
 	["its nodes"] = "지점", -- draft
-	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "MelloUI 지도에 길드원의 위치를 모든 확대 단계에서 표시하며, 애드온 자체의 툴팁과 우클릭 메뉴(초대, 귓속말)를 그대로 사용합니다.", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "GuildMap을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. OneForAll과 함께 써도 각 길드원은 한 번만 표시됩니다.", -- draft
 	["Your guild members on MelloUI's map"] = "MelloUI 지도에 길드원 표시", -- draft
-	["its map pins"] = "지도 핀", -- draft
-	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원을 MelloUI 지도에 직업 색 점으로 표시하며, 가리키면 레벨, 직업, 지역을 보여줍니다. 애드온 자체의 길드 지도 옵션이 켜져 있어야 합니다.", -- draft
 	["its guild members' places"] = "길드원 위치", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. GuildMap과 함께 써도 각 길드원은 한 번만 표시됩니다. 자체 길드 지도 옵션이 켜져 있을 때.", -- draft
 	["Its notes on MelloUI's map."] = "메모가 MelloUI 지도에 표시됩니다.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "플러그인의 던전 및 공격대 입구(HandyNotes: WoW Forever)는 MelloUI 표시로 나타나고, 클릭하면 던전 정보가 열립니다. 플러그인이 표시한 입구에서는 MelloUI 자체 표시가 숨겨지고, MelloUI만 표시하는 입구는 그대로 남습니다.", -- draft
 	["Its notes on MelloUI's map"] = "메모를 MelloUI 지도에 표시", -- draft
@@ -3203,7 +3203,10 @@ Lang:Add("koKR", {
 	["a moment"] = "잠시", -- draft
 	["%d min"] = "%d분", -- draft
 	["%d h"] = "%d시간", -- draft
-	["Guild member (OneForAll)"] = "길드원 (OneForAll)", -- draft
+	-- MelloUI_Map/MapAddonPins.lua
+	["Guild member (%s)"] = "길드원 (%s)", -- draft
+	["Invite"] = "초대", -- draft
+	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3266,7 +3269,6 @@ Lang:Add("koKR", {
 	-- MelloUI_DungeonCall/DungeonCallList.lua
 	["%s  -  %d answers"] = "%s  -  응답 %d개", -- draft
 	["No one has answered yet. The MelloUI players who fit your listing see your call."] = "아직 아무도 응답하지 않았습니다. 등록 조건에 맞는 MelloUI 플레이어가 소집을 봅니다.", -- draft
-	["Invite"] = "초대", -- draft
 	["Invited"] = "초대함", -- draft
 	["Call Again"] = "다시 부르기", -- draft
 	["Call Again (%d:%02d)"] = "다시 부르기 (%d:%02d)", -- draft
@@ -3776,6 +3778,7 @@ Lang:Add("koKR", {
 -- stale: ["Group Frames Party: indicators for %s"] = "그룹 창 파티: %s 표시기", -- draft
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "그룹: 지도 폭만 한 버튼 한 줄(여행, 거래, 수리, 전문가, 외형, 볼일, 그리고 애드온에 미니맵 버튼이 있으면 애드온). 그룹을 누르면 서비스의 작은 목록이 가장 가까운 곳까지의 거리와 함께 나옵니다. 서비스를 누르면 경로를 잡습니다. 수리는 바로 경로를 잡습니다. 볼일은 알림(재보충, 우편, 장비 수리, 전문가)과 각 상태를 보여 주며, 하나를 누르면 가장 가까운 장소로 경로를 잡습니다. 모든 버튼: 서비스마다 아이콘이 있는 두 줄.", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "가이드: 애드온의 각 가이드 카드에서 단계를 표시할 곳을 고릅니다: MelloUI 퀘스트 추적기, 가이드 자체 창, 또는 둘 다.", -- draft
+-- stale: ["Guild member (OneForAll)"] = "길드원 (OneForAll)", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "받는 사람과 대화하는 즉시 끝낸 퀘스트를 완료하며, 먼저 그 목록에서 고릅니다. 보상을 골라야 하면 기다립니다(개선품 선택이 켜져 있지 않으면). 돈이 드는 완료와 반복 완료도 마찬가지입니다.", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "치유·재사용 대기시간 효과: 더 강렬하게 개체창 전체에; 초상화와 바가 각자 역할을 하고 금테가 둘레를 밝힙니다.", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "치유 및 재사용 대기시간 효과: 더 선명하게, 창 전체에, 금색 테두리가 사방으로 빛남; 각 창에 맞춘 위협 후광(전투 번쩍임 숨기기 해제).", -- draft
@@ -4655,6 +4658,8 @@ Lang:Add("koKR", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "내 약화 효과, 그다음 강화 효과와 무기 강화 효과를 대상 창 아래 대상의 것처럼 플레이어 창 아래에: 같은 아이콘, 나선, 타이머. 강화 효과를 오른쪽 클릭하면 취소합니다. 플레이어 창과 함께 움직입니다. 끄면 미니맵 옆이나 게임 강화 효과 바 자리에 놓입니다.", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "회피, 막기, 방어 글자가 생명력 막대 끝에서 튕겨 나갑니다: 지켜보는 막대 위의 복수 기회.", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "파티의 창이 큰 순간을 보여 줍니다: 외침의 사각 파문, 도발, 방패의 벽의 강철, 최후의 저항의 심장 박동, 면역의 장벽, 회피의 잔상 -- 내가 쓰면 내 창에, 파티원이 쓰면 그 창에.", -- draft
+-- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원을 MelloUI 지도에 직업 색 점으로 표시하며, 가리키면 레벨, 직업, 지역을 보여줍니다. 애드온 자체의 길드 지도 옵션이 켜져 있어야 합니다.", -- draft
+-- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "MelloUI 지도에 길드원의 위치를 모든 확대 단계에서 표시하며, 애드온 자체의 툴팁과 우클릭 메뉴(초대, 귓속말)를 그대로 사용합니다.", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "파티에 대한 내 치유를 빛으로: 시전 치유는 시전바에 모여 치유 대상의 창으로 날아가고, 즉시 치유는 바로 그 창에 내려앉습니다. 종류마다 내려앉는 방식이 있습니다: 지속 치유, 보호막, 보호, 완전 치유, 부활.", -- draft
 -- stale: ["Your health and power in percent beside their bars, the spell and its seconds on the cast bar, the shield's amount under its column, and what took your control under the bars."] = "막대 옆의 생명력과 자원 백분율, 시전바의 주문과 초, 열 아래 보호막 수치, 막대 아래 나를 제어한 것.", -- draft
 -- stale: ["Your health, power and cast bar under your character, as Legion's resource display had them, and a shield column beside your character: it fills when a shield goes up, drains as it takes the hits, turns amber when low and breaks when it is gone. The game's own Personal Resource Display is switched off while this is on, and comes back as you had it when it is off; Hide The Game's Cast Bar (on) hides the game's cast bar too, and Swing On The Rails (on) stands in for Swing Timers. This client cannot tell an addon where your character stands, so the display stays where you put it in Edit Layout (under your character to begin with) and hops when you jump."] = "군단의 자원 표시처럼 캐릭터 아래의 생명력, 자원, 시전바, 그리고 캐릭터 옆의 보호막 열: 보호막이 생기면 차고, 타격을 받으면 줄고, 낮으면 호박색이 되며, 사라지면 깨집니다. 켜져 있는 동안 게임의 개인 자원 표시기는 꺼지고 끄면 원래대로 돌아옵니다. 게임 시전바 숨기기(켜짐)는 게임의 시전바도 숨기고, 레일 위 공격(켜짐)은 자동 공격 타이머를 대신합니다. 이 클라이언트는 캐릭터가 어디 서 있는지 애드온에 알려 줄 수 없으므로, 표시기는 레이아웃 편집에서 놓은 자리(처음에는 캐릭터 아래)에 머물고 점프하면 함께 뜁니다.", -- draft
@@ -4682,6 +4687,7 @@ Lang:Add("koKR", {
 -- stale: ["Zephras Isle on the map, with its airship trails."] = "지도에 Zephras Isle과 비행선 항로가 표시됩니다.", -- draft
 -- stale: ["a buff of this name"] = "이 이름의 강화 효과", -- draft
 -- stale: ["boss and target of target"] = "우두머리와 대상의 대상", -- draft
+-- stale: ["its map pins"] = "지도 핀", -- draft
 -- stale: ["online"] = "접속 중", -- draft
 -- stale: ["the level-up: your XP bar's light and the notice"] = "레벨 상승: 경험치 막대의 빛과 알림", -- draft
 -- stale: ["the level-up: your XP bar's light, the notice and the Level Up Card"] = "레벨 업: 경험치 바의 빛, 알림, 레벨 업 카드", -- draft

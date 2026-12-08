@@ -1708,6 +1708,7 @@ Lang:Add("zhCN", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "动作条套件", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "动作条、微型菜单、背包栏和经验条在游戏自己的布局上穿上手绘套件。", -- draft
+	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "动作条底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
 	["Red gems"] = "红宝石", -- draft
 	["Iron gems"] = "铁宝石", -- draft
 	["Backdrop Background"] = "底板背景", -- draft
@@ -2948,11 +2949,10 @@ Lang:Add("zhCN", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "它在MelloUI地图上的采集点和它自己的小地图标记使用MelloUI的图标：每种矿石和每种草药各有其图标（铜、铁、宁神花……），鱼群和宝藏各一个。", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "它的采集点使用 MelloUI 的图标", -- draft
 	["its nodes"] = "它的采集点", -- draft
-	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "在 MelloUI 地图上显示公会成员的位置，任何缩放级别都可见，使用插件自己的鼠标提示和右键菜单（邀请、密语）。", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。", -- draft
 	["Your guild members on MelloUI's map"] = "在 MelloUI 地图上显示公会成员", -- draft
-	["its map pins"] = "它的地图标记", -- draft
-	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "在 MelloUI 地图上以职业颜色圆点显示使用 OneForAll（或 OpenMap）的公会成员，指向时显示等级、职业和区域。需开启其自身的公会地图选项。", -- draft
 	["its guild members' places"] = "公会成员的位置", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "使用 OneForAll（或 OpenMap）的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 GuildMap 时，每位成员也只显示一次。需开启其自身的公会地图选项。", -- draft
 	["Its notes on MelloUI's map."] = "它的标注显示在 MelloUI 的地图上。", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "插件的地下城和团队副本入口（HandyNotes: WoW Forever 的）使用 MelloUI 的标记，点击打开地下城信息。插件标记了的入口，MelloUI 自己的标记会隐藏；只有 MelloUI 标记的入口保留。", -- draft
 	["Its notes on MelloUI's map"] = "它的标注显示在 MelloUI 地图上", -- draft
@@ -3203,7 +3203,10 @@ Lang:Add("zhCN", {
 	["a moment"] = "片刻", -- draft
 	["%d min"] = "%d 分钟", -- draft
 	["%d h"] = "%d 小时", -- draft
-	["Guild member (OneForAll)"] = "公会成员（OneForAll）", -- draft
+	-- MelloUI_Map/MapAddonPins.lua
+	["Guild member (%s)"] = "公会成员（%s）", -- draft
+	["Invite"] = "邀请", -- draft
+	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "城镇服务", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3266,7 +3269,6 @@ Lang:Add("zhCN", {
 	-- MelloUI_DungeonCall/DungeonCallList.lua
 	["%s  -  %d answers"] = "%s  -  %d 个回应", -- draft
 	["No one has answered yet. The MelloUI players who fit your listing see your call."] = "还没有人回应。符合你登记条件的 MelloUI 玩家能看到你的召集。", -- draft
-	["Invite"] = "邀请", -- draft
 	["Invited"] = "已邀请", -- draft
 	["Call Again"] = "再次召集", -- draft
 	["Call Again (%d:%02d)"] = "再次召集（%d:%02d）", -- draft
@@ -3776,6 +3778,7 @@ Lang:Add("zhCN", {
 -- stale: ["Group Frames Party: indicators for %s"] = "小队框体 小队：%s的指示器", -- draft
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "分组：一排与地图同宽的按钮（旅行、交易、修理、训练师、外观、杂事，以及你的插件有小地图按钮时的插件）。点击一个分组会出现它的服务小列表，每项带有到最近一处的距离；点击一个服务即规划路线。修理会立即规划路线。杂事列出你的提醒（补货、邮件、修理装备、训练师）及各自状态；点击一项规划去最近地点的路线。全部按钮：两排，每个服务一个图标。", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "指南：在插件页面中，每个指南的卡片可选择其步骤的显示位置：MelloUI 的任务追踪器、指南自己的窗口，或两者。", -- draft
+-- stale: ["Guild member (OneForAll)"] = "公会成员（OneForAll）", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "与接收者一交谈就交上完成的任务，先从他的列表中选中它。有奖励可选时等你来选（除非开启“选择升级”），花钱交的任务和可重复交付也一样。", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "治疗和冷却效果：更醒目，覆盖整个框体；头像和条各有各的表现，金色边框环绕点亮。", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "治疗和冷却效果：更醒目，覆盖整个框体，金色边框四周点亮；贴合每个框体的威胁光环（取消勾选“隐藏战斗闪光”）。", -- draft
@@ -4655,6 +4658,8 @@ Lang:Add("zhCN", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "你的减益，然后增益和武器增益，位于你的玩家框体下方，就像目标的在目标框体下方：同样的图标、旋转和计时。右键增益可取消它。随玩家框体移动。关闭时它们位于小地图旁或游戏增益栏的位置。", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "你的躲闪、招架或格挡让字样从生命条末端弹出：你的复仇时机，就在你盯着的条上。", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "你队伍的框体显示它们的高光时刻：怒吼的方形波纹、嘲讽、盾墙的钢铁、破釜沉舟的心跳、免疫的屏障、闪避的残影——你使用时在你自己的框体上，队友使用时在队友的框体上。", -- draft
+-- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "在 MelloUI 地图上以职业颜色圆点显示使用 OneForAll（或 OpenMap）的公会成员，指向时显示等级、职业和区域。需开启其自身的公会地图选项。", -- draft
+-- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "在 MelloUI 地图上显示公会成员的位置，任何缩放级别都可见，使用插件自己的鼠标提示和右键菜单（邀请、密语）。", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "你对队伍的治疗化作光：读条治疗在你的施法条上汇聚，飞向你治疗对象的框体；瞬发治疗直接落在其框体上。每种治疗都有自己的落点方式：持续治疗、护盾、保护、满血治疗、复活。", -- draft
 -- stale: ["Your health and power in percent beside their bars, the spell and its seconds on the cast bar, the shield's amount under its column, and what took your control under the bars."] = "条旁边以百分比显示生命和能量，施法条上显示法术和秒数，护盾栏下方显示护盾数值，条下方显示让你失控的效果。", -- draft
 -- stale: ["Your health, power and cast bar under your character, as Legion's resource display had them, and a shield column beside your character: it fills when a shield goes up, drains as it takes the hits, turns amber when low and breaks when it is gone. The game's own Personal Resource Display is switched off while this is on, and comes back as you had it when it is off; Hide The Game's Cast Bar (on) hides the game's cast bar too, and Swing On The Rails (on) stands in for Swing Timers. This client cannot tell an addon where your character stands, so the display stays where you put it in Edit Layout (under your character to begin with) and hops when you jump."] = "你角色下方的生命、能量和施法条，就像军团再临的资源显示那样，以及角色旁的护盾栏：护盾出现时填满，随承受打击而耗减，低时变成琥珀色，消失时碎裂。开启时游戏自己的个人资源显示关闭，关闭时按你原来的设置回来；“隐藏游戏的施法条”（开启）也会隐藏游戏的施法条，“轨道上的挥击”（开启）会代替挥击计时条。这个客户端无法告诉插件你的角色站在哪里，所以显示停在你在“编辑布局”中放置的位置（起初在角色下方），你跳跃时它会跳一下。", -- draft
@@ -4682,6 +4687,7 @@ Lang:Add("zhCN", {
 -- stale: ["Zephras Isle on the map, with its airship trails."] = "地图上显示 Zephras Isle 及其飞艇航线。", -- draft
 -- stale: ["a buff of this name"] = "这个名称的增益", -- draft
 -- stale: ["boss and target of target"] = "首领和目标的目标", -- draft
+-- stale: ["its map pins"] = "它的地图标记", -- draft
 -- stale: ["online"] = "在线", -- draft
 -- stale: ["the level-up: your XP bar's light and the notice"] = "升级：经验条之光和通知", -- draft
 -- stale: ["the level-up: your XP bar's light, the notice and the Level Up Card"] = "升级：经验条的光芒、提示和升级卡片", -- draft

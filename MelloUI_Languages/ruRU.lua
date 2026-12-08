@@ -1708,6 +1708,7 @@ Lang:Add("ruRU", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "Набор панелей команд", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Панели команд, микроменю, панель сумок и индикаторы опыта в рисованном наборе в раскладке игры.", -- draft
+	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панелей команд: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
 	["Red gems"] = "Красные самоцветы", -- draft
 	["Iron gems"] = "Железные самоцветы", -- draft
 	["Backdrop Background"] = "Фон подложки", -- draft
@@ -2948,11 +2949,10 @@ Lang:Add("ruRU", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "Его точки сбора на карте MelloUI и на его собственных метках миникарты со значками MelloUI: у каждой руды и каждой травы свой (медь, железо, мироцвет...), и по одному для косяков рыбы и сокровищ.", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "Его точки сбора в значках MelloUI", -- draft
 	["its nodes"] = "его точки", -- draft
-	["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Где находятся члены вашей гильдии на карте MelloUI, при любом масштабе, с его собственной подсказкой и меню правого клика (пригласить, шепнуть).", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "Члены вашей гильдии с GuildMap на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с OneForAll каждый член виден только один раз.", -- draft
 	["Your guild members on MelloUI's map"] = "Члены вашей гильдии на карте MelloUI", -- draft
-	["its map pins"] = "его метки на карте", -- draft
-	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точками цвета их класса, с уровнем, классом и зоной при наведении. При включённой собственной опции карты гильдии.", -- draft
 	["its guild members' places"] = "где находятся члены его гильдии", -- draft
+	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с GuildMap каждый член виден только один раз. При включённой собственной опции карты гильдии.", -- draft
 	["Its notes on MelloUI's map."] = "Его заметки на карте MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Входы в подземелья и рейды из плагина (HandyNotes: WoW Forever) получают значки MelloUI, а щелчок открывает сведения о подземельях. Там, где плагин отмечает вход, собственный значок MelloUI скрывается; входы, которые отмечает только MelloUI, остаются.", -- draft
 	["Its notes on MelloUI's map"] = "Его заметки на карте MelloUI", -- draft
@@ -3203,7 +3203,10 @@ Lang:Add("ruRU", {
 	["a moment"] = "мгновение", -- draft
 	["%d min"] = "%d мин", -- draft
 	["%d h"] = "%d ч", -- draft
-	["Guild member (OneForAll)"] = "Член гильдии (OneForAll)", -- draft
+	-- MelloUI_Map/MapAddonPins.lua
+	["Guild member (%s)"] = "Член гильдии (%s)", -- draft
+	["Invite"] = "Пригласить", -- draft
+	["GuildMap, OneForAll"] = "GuildMap, OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3266,7 +3269,6 @@ Lang:Add("ruRU", {
 	-- MelloUI_DungeonCall/DungeonCallList.lua
 	["%s  -  %d answers"] = "%s  -  ответов: %d", -- draft
 	["No one has answered yet. The MelloUI players who fit your listing see your call."] = "Пока никто не ответил. Ваш сбор видят игроки MelloUI, подходящие для вашей записи.", -- draft
-	["Invite"] = "Пригласить", -- draft
 	["Invited"] = "Приглашён", -- draft
 	["Call Again"] = "Позвать снова", -- draft
 	["Call Again (%d:%02d)"] = "Позвать снова (%d:%02d)", -- draft
@@ -3776,6 +3778,7 @@ Lang:Add("ruRU", {
 -- stale: ["Group Frames Party: indicators for %s"] = "Рамки группы, группа: индикаторы для %s", -- draft
 -- stale: ["Groups: one row of buttons as wide as the map (Travel, Trade, Repair, Trainers, Looks, Errands, and AddOns while your addons have minimap buttons). Click a group for a small list of its services, each with the distance to the nearest one; click a service to route there. Repair routes at once. Errands lists your reminders (Restock, Mail, Repair Gear, Trainer) and how each stands; click one to route to the nearest place for it. All Buttons: two rows with an icon for every service."] = "«Группы»: один ряд кнопок шириной с карту («Путешествия», «Торговля», «Ремонт», «Наставники», «Облик», «Поручения» и «Модификации», пока у ваших модификаций есть кнопки на мини-карте). Нажмите группу, чтобы увидеть небольшой список её услуг с расстоянием до ближайшей; нажмите услугу, чтобы проложить путь. «Ремонт» прокладывает путь сразу. «Поручения» перечисляет ваши напоминания («Пополнение», «Почта», «Ремонт снаряжения», «Наставник») и их состояние; нажмите одно, чтобы проложить путь к ближайшему месту. «Все кнопки»: два ряда со значком для каждой услуги.", -- draft
 -- stale: ["Guides: each guide's card under Addons picks where its steps show: MelloUI's Quest Tracker, the guide's own window, or both."] = "Гайды: на карточке каждого гайда в разделе «Аддоны» выбирается, где показываются его шаги: в отслеживании заданий MelloUI, в собственном окне гайда или в обоих.", -- draft
+-- stale: ["Guild member (OneForAll)"] = "Член гильдии (OneForAll)", -- draft
 -- stale: ["Hand a finished quest in as soon as you talk to whoever takes it, and pick it from their list first. A choice of rewards waits for you (unless Take The Upgrade is on), and so do a hand-in that costs money and repeatable turn-ins."] = "Сдаёт выполненное задание, как только вы говорите с тем, кто его принимает, сначала выбирая его из списка. Выбор награды ждёт вас (если не включено «Брать улучшение»), как и сдача за деньги и повторяемые сдачи.", -- draft
 -- stale: ["Heal and cooldown effects: bolder and across the whole frame; the portrait and the bars each play their own part, the gold border lit all round."] = "Эффекты исцеления и восстановлений: ярче и по всей рамке; портрет и полосы играют каждый свою часть, золотая кайма горит по кругу.", -- draft
 -- stale: ["Heal and cooldown effects: bolder, across the whole frame, the gold border lit all round; a threat halo fitted to each frame (untick Hide Combat Flash)."] = "Эффекты исцеления и восстановления: ярче, по всей рамке, золотая кайма подсвечена по кругу; ореол угрозы по форме каждой рамки (снимите «Скрыть вспышку боя»).", -- draft
@@ -4655,6 +4658,8 @@ Lang:Add("ruRU", {
 -- stale: ["Your debuffs, then your buffs and weapon buffs, under your player frame, as the target's are under the target frame: the same icons, spiral and timers. Right-click a buff to cancel it. They move with the player frame. Off, they stand beside the minimap or where the game's buff bar is."] = "Ваши отрицательные эффекты, затем положительные и эффекты на оружии под рамкой игрока, как у цели под её рамкой: те же значки, спираль и таймеры. Правый щелчок по эффекту отменяет его. Двигаются вместе с рамкой игрока. Выкл.: стоят рядом с мини-картой или там, где панель эффектов игры.", -- draft
 -- stale: ["Your dodge, parry or block flicks its word off the health bar's end: your Revenge window, on the bars you watch."] = "Ваше уклонение, парирование или блок слетает словом с конца полосы здоровья: ваше окно «Реванша» на полосах, за которыми вы следите.", -- draft
 -- stale: ["Your group's frames show their big moments: a roar's square ripples, a taunt, Shield Wall's steel, Last Stand's heartbeat, an immunity's barrier, an evasion's afterimages -- on your own frame when you use one, on a group mate's when they do."] = "Рамки вашей группы показывают их громкие моменты: квадратные волны крика, провокацию, сталь «Глухой обороны», сердцебиение «Ни шагу назад», барьер неуязвимости, остаточные образы ускользания — на вашей рамке, когда используете вы, на рамке товарища, когда он.", -- draft
+-- stale: ["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точками цвета их класса, с уровнем, классом и зоной при наведении. При включённой собственной опции карты гильдии.", -- draft
+-- stale: ["Your guild members' places on MelloUI's map, at every zoom, with its own tooltip and right-click menu (invite, whisper)."] = "Где находятся члены вашей гильдии на карте MelloUI, при любом масштабе, с его собственной подсказкой и меню правого клика (пригласить, шепнуть).", -- draft
 -- stale: ["Your heals on your group as light: a cast heal gathers on your cast bar and flies to the frame of the one you heal; an instant one lands on their frame at once. Each kind lands its own way: heals over time, shields, protection, a heal to full, a resurrection."] = "Ваше исцеление группы светом: заклинание исцеления собирается на вашем индикаторе заклинаний и летит к рамке того, кого вы лечите; мгновенное сразу ложится на рамку. Каждый вид приземляется по-своему: периодическое исцеление, щиты, защита, полное исцеление, воскрешение.", -- draft
 -- stale: ["Your health and power in percent beside their bars, the spell and its seconds on the cast bar, the shield's amount under its column, and what took your control under the bars."] = "Здоровье и ресурс в процентах рядом с полосами, заклинание и его секунды на индикаторе заклинаний, размер щита под колонкой и то, что лишило вас контроля, под полосами.", -- draft
 -- stale: ["Your health, power and cast bar under your character, as Legion's resource display had them, and a shield column beside your character: it fills when a shield goes up, drains as it takes the hits, turns amber when low and breaks when it is gone. The game's own Personal Resource Display is switched off while this is on, and comes back as you had it when it is off; Hide The Game's Cast Bar (on) hides the game's cast bar too, and Swing On The Rails (on) stands in for Swing Timers. This client cannot tell an addon where your character stands, so the display stays where you put it in Edit Layout (under your character to begin with) and hops when you jump."] = "Здоровье, ресурс и индикатор заклинаний под вашим персонажем, как у индикатора ресурсов в Legion, и колонка щита рядом с персонажем: заполняется, когда поднимается щит, убывает по мере принятия ударов, становится янтарной, когда его мало, и разбивается, когда он исчезает. Собственный личный индикатор ресурсов игры выключен, пока включено это, и возвращается в прежнем виде при выключении; «Скрыть индикатор заклинаний игры» (вкл.) скрывает и индикатор заклинаний игры, а «Удары на планках» (вкл.) заменяет «Таймеры удара». Этот клиент не может сообщить модификации, где стоит ваш персонаж, поэтому дисплей остаётся там, где вы поставили его в «Изменить раскладку» (сначала под персонажем), и подпрыгивает, когда вы прыгаете.", -- draft
@@ -4682,6 +4687,7 @@ Lang:Add("ruRU", {
 -- stale: ["Zephras Isle on the map, with its airship trails."] = "Zephras Isle на карте, с путями её воздушных кораблей.", -- draft
 -- stale: ["a buff of this name"] = "эффект с таким названием", -- draft
 -- stale: ["boss and target of target"] = "боссы и цель цели", -- draft
+-- stale: ["its map pins"] = "его метки на карте", -- draft
 -- stale: ["online"] = "в сети", -- draft
 -- stale: ["the level-up: your XP bar's light and the notice"] = "новый уровень: свет полосы опыта и оповещение", -- draft
 -- stale: ["the level-up: your XP bar's light, the notice and the Level Up Card"] = "новый уровень: свет полосы опыта, оповещение и карточка уровня", -- draft
