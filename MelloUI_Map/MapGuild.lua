@@ -16,8 +16,10 @@
 --   GuildMap    its global guild_map_pins ({ title, wp = { mapID, x, y }, remainingData = { className,
 --               targetLevel } }) while its own icons are on; a player hidden by its Stealth (map 1458 at 0, 0) never
 -- A member more than one has: OneForAll's place, then MelloUI's, then GuildMap's; the tooltip names every source.
--- Your group's members are left to the map's own marks. Each a dot in its class colour, or the game's class icon
--- (guildIcon); a right click whispers or invites.
+-- Your group's members are left to the map's own marks. Each a dot in its class colour (the user: "the class icons
+-- dont look great on the map, lets remove them, lets also add an option for dot scale, as well as a checkbox to scale
+-- larger when zoomed out"): guildDotScale its size, guildZoomScale bigger as the map zooms out; a right click whispers
+-- or invites.
 --
 -- Offline members (guildOffline): every member seen is remembered by the guild (db.guildSeen[guild][name] = { map, x,
 -- y, cls, lvl, at }: the server's time, so it compares between players), forgotten after guildOfflineDays. A member
@@ -68,6 +70,9 @@ local T = {
 	SEND_GAP = 0.5, MSG_MAX = 250, ANSWER_MAX = 60,
 	STEALTH_MAP = 1458,    -- (GuildMap's Stealth place)
 	SIZE = 14, OFFLINE_ALPHA = 0.45,
+	-- (guildZoomScale) the dots' size by the canvas's zoom (canvas.z: a zone filling the view about 19, a continent below
+	-- 2.5, the world about 1): as set from ZOOM_NEAR in, up to ZOOM_MAX times at ZOOM_FAR and out
+	ZOOM_NEAR = 10, ZOOM_FAR = 1, ZOOM_MAX = 1.8,
 	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",
 	DAY = 86400,
 }
@@ -701,19 +706,32 @@ local function HasAtlas(a)
 	return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(a) and true or false
 end
 
-local function Pin(key, m)
-	local spec = { size = T.SIZE, show = "guild", tip = Guild.Tip, click = Guild.Click, right = true,
-		alpha = m.offline and T.OFFLINE_ALPHA or nil }
-	local classAtlas = type(m.cls) == "string" and ("classicon-" .. m.cls:lower()) or nil
-	if S.db and S.db.guildIcon == "class" and classAtlas and HasAtlas(classAtlas) then
-		spec.atlas = classAtlas
-	else
-		local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
-		spec.atlas = HasAtlas(T.ATLAS) and T.ATLAS or nil
-		spec.icon = not spec.atlas and T.ICON or nil
-		spec.rgb = c and { c.r, c.g, c.b } or nil
+-- the dots' size now: the setting's scale, bigger as the map zooms out (guildZoomScale)
+local function DotScale()
+	local db = S.db
+	local k = db and Finite(db.guildDotScale) or 1
+	k = math.max(0.5, math.min(2.5, k))
+	if db and db.guildZoomScale ~= false then
+		local AP = ns.AddonPins
+		local c = AP and AP.S and AP.S.canvas
+		local z = c and Finite(c.z)
+		if z and z > 0 then
+			local f = (math.log(T.ZOOM_NEAR) - math.log(math.max(T.ZOOM_FAR, math.min(T.ZOOM_NEAR, z))))
+				/ (math.log(T.ZOOM_NEAR) - math.log(T.ZOOM_FAR))
+			k = k * (1 + (T.ZOOM_MAX - 1) * f)
+		end
 	end
-	return API():AddPin(T.OWNER, key, m.map, m.x, m.y, spec)
+	return floor(k * 100 + 0.5) / 100   -- (a step of 1%: laid again only when it changes)
+end
+
+local function Pin(key, m, k)
+	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
+	local atlas = HasAtlas(T.ATLAS) and T.ATLAS or nil
+	return API():AddPin(T.OWNER, key, m.map, m.x, m.y, {
+		size = T.SIZE * k, show = "guild", tip = Guild.Tip, click = Guild.Click, right = true,
+		alpha = m.offline and T.OFFLINE_ALPHA or nil,
+		atlas = atlas, icon = not atlas and T.ICON or nil, rgb = c and { c.r, c.g, c.b } or nil,
+	})
 end
 
 local function Shown()
@@ -763,15 +781,18 @@ function Guild.Lay()
 			S.keys[key] = nil
 		end
 	end
+	local k = DotScale()
+	S.scale = k
 	for key, m in pairs(found) do
-		if Pin(key, m) then
+		if Pin(key, m, k) then
 			S.keys[key] = true
 		end
 	end
 end
 
 function Guild.Tick(t)
-	if t >= S.next then
+	-- (zoomed: the dots' size followed at once, not at the next second)
+	if t >= S.next or (S.db and S.db.guildZoomScale ~= false and next(S.keys) and DotScale() ~= S.scale) then
 		S.next = t + T.EVERY
 		Guild.Lay()
 		return true

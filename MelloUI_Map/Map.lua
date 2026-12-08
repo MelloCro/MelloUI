@@ -189,7 +189,7 @@ M = MelloUI:RegisterModule("Map", {
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
 		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true,
 		-- (2.1.117: the guild members -- MapGuild.lua)
-		guildIcon = "dot", guildShare = true, guildOffline = true, guildOfflineDays = 7 },
+		guildDotScale = 1, guildZoomScale = true, guildShare = true, guildOffline = true, guildOfflineDays = 7 },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
@@ -240,9 +240,13 @@ M = MelloUI:RegisterModule("Map", {
 		-- (2.1.117; the user, 2026-12-07: "can we have an option to show class icons? also is it possible to show offline
 		-- players last known location, and share that between a private addon channel for each guild as well?", "the
 		-- option to turn off your own tracking information being shared with others") MapGuild.lua
-		{ type = "dropdown", key = "guildIcon", name = "Guild Member Icons", new = "2.1.117",
-		  values = { { value = "dot", label = "Dot" }, { value = "class", label = "Class Icon" } },
-		  desc = "How your guild members look on the map. Dot: a dot in their class colour. Class Icon: the game's round class icon." },
+		-- (the user: "the class icons dont look great on the map, lets remove them, lets also add an option for dot scale,
+		-- as well as a checkbox to scale larger when zoomed out")
+		{ type = "slider", key = "guildDotScale", name = "Dot Size", min = 0.5, max = 2.5, step = 0.05, new = "2.1.117",
+		  format = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end,
+		  desc = "The size of your guild members' dots on the map." },
+		{ type = "toggle", key = "guildZoomScale", name = "Bigger When Zoomed Out", new = "2.1.117",
+		  desc = "Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom." },
 		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild", new = "2.1.117",
 		  desc = "Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on." },
 		{ type = "toggle", key = "guildOffline", name = "Show Offline Members", new = "2.1.117",
@@ -2161,7 +2165,7 @@ function M:OnSettingChanged(key, _, db)
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	elseif key == "guildShare" then
 		ns.Guild.ShareChanged()   -- (2.1.117)
-	elseif key == "guildIcon" or key == "guildOffline" or key == "guildOfflineDays" then
+	elseif key == "guildDotScale" or key == "guildZoomScale" or key == "guildOffline" or key == "guildOfflineDays" then
 		ns.Guild.Lay()
 	end
 end
