@@ -122,9 +122,17 @@ local function Short(name)
 	return (ok and type(s) == "string" and s ~= "") and s or name
 end
 
+-- your whole name, "First Last" (the user, 2026-12-08: "Wow forever has first and last names"): UnitName("player")
+-- alone is the first name here, the second return of UnitName("player", true) the surname, and the roster and the
+-- senders name everyone by both (GuildMap builds its own the same way) -- the first name alone took every guild
+-- member who shares it for you, and missed you
 local function Me()
-	local ok, n = pcall(UnitName, "player")
-	return ok and Text(n) or nil
+	local ok, first, last = pcall(UnitName, "player", true)
+	first, last = ok and Text(first) or nil, ok and Text(last) or nil
+	if first and last and last ~= "" then
+		return first .. " " .. last
+	end
+	return first
 end
 
 -- (the user, 2026-12-07: "We should also never show ourselves on the map") a key that is you, whatever its case or
@@ -205,8 +213,11 @@ local function Place(map, x, y, cls)
 	return map, x, y, cls
 end
 
+-- (2026-12-08: a name here is "First Last": one space between words passes, as before no | , : ; nor any other
+-- space -- every surname was refused before, so no last place of anyone was kept, sent or taken in)
 local function PlainName(n)
-	return type(n) == "string" and #n > 0 and #n <= 48 and not n:find("[|,:;%s]") and n or nil
+	return type(n) == "string" and #n > 0 and #n <= 48 and not n:find("[|,:;\t\r\n]") and not n:find("^ ")
+		and not n:find(" $") and not n:find("  ") and n or nil
 end
 
 --------------------------------------------------------------------------------
