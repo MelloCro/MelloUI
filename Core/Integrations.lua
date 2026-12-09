@@ -292,7 +292,11 @@ I.LIST = {
 	-- MelloUI_Map/MapGuild.lua and drawn as MelloUI's map's own dots
 	{ key = "OneForAll", name = "OneForAll", folders = { "OneForAll" }, group = "map",
 	  url = "https://www.curseforge.com/wow/addons/oneforall-forever",
-	  does = { "Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on." },
+	  does = { "Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on.",
+		-- (2.1.117; the user, 2026-12-08: Core/OneForAll.lua)
+		"Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off.",
+		-- (2.1.117; the user, 2026-12-08: "link to the OneForAll Dungeon record", "the full quest chains")
+		"On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists." },
 	  short = "Your guild members on MelloUI's map",
 	  links = { { "Map layers", map = true } },
 	  parts = { { "its guild members' places", function()
@@ -858,6 +862,18 @@ function I.Jobs()
 			rows[#rows + 1] = { "The controller's buttons and binds", "Controller Forever", "MelloUI's gamepad bars step aside" }
 		else
 			rows[#rows + 1] = { "The controller's buttons and binds", "MelloUI's gamepad bars and Controller Forever's, both" }
+		end
+	end
+	-- (2.1.117) OneForAll's parts held off while MelloUI does the same (Core/OneForAll.lua)
+	local OFA = rawget(MelloUI, "OneForAll")
+	if OFA and Used("OneForAll") then
+		if OFA.Held("mmCollect") then
+			rows[#rows + 1] = { "Addon buttons from the minimap", "MelloUI's Services bar",
+				"OneForAll's button collector held off (your setting given back without MelloUI's)" }
+		end
+		if OFA.Held("dungeonMapKey") then
+			rows[#rows + 1] = { "The map key inside a dungeon", "MelloUI's map, on the dungeon's plan",
+				"OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)" }
 		end
 	end
 	return rows

@@ -2532,6 +2532,8 @@ Lang:Add("ruRU", {
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Новое: GuildMap и OneForAll работают с MelloUI. Члены гильдии видны на карте MelloUI, даже если аддон есть только у них.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "Новое: Карта > Члены гильдии. Члены гильдии с MelloUI могут делиться своим местом (выключено, пока вы не включите), а офлайн-участники остаются там, где их видели в последний раз.", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Новое: кнопка «Гильдия» у карты показывает гильдию по времени последнего входа; щёлкните имя, чтобы найти игрока. Члены гильдии рядом друг с другом собираются в одну точку с числом.", -- draft
+	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "Новое: больше OneForAll на карте MelloUI: библиотечные книги, редкие противники и квестодатели в подземельях и точное время кораблей, а также его стрелки улучшений в сумках и при розыгрыше добычи.", -- draft
+	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "Новое: Dungeon Info показывает всю цепочку задания по шагам; щелкните шаг, чтобы проложить к нему маршрут. Кнопка OneForAll открывает подземелье в OneForAll.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
@@ -2973,6 +2975,8 @@ Lang:Add("ruRU", {
 	["Your guild members on MelloUI's map"] = "Члены вашей гильдии на карте MelloUI", -- draft
 	["its guild members' places"] = "где находятся члены его гильдии", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Члены вашей гильдии с OneForAll (или OpenMap) на карте MelloUI — точки цвета их класса, с уровнем, классом и зоной при наведении. Правый щелчок — шёпот или приглашение. И с GuildMap каждый член виден только один раз. При включённой собственной опции карты гильдии.", -- draft
+	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "Его сборщик кнопок миникарты отдыхает, пока панель Служб MelloUI собирает кнопки, а его карта подземелья на M — пока клавиша у карты MelloUI. Ваши настройки вернутся, когда настройки MelloUI выключены.", -- draft
+	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "В Dungeon Info кнопка OneForAll открывает страницу подземелья в OneForAll, а цепочка задания берется из списка OneForAll.", -- draft
 	["Its notes on MelloUI's map."] = "Его заметки на карте MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Входы в подземелья и рейды из плагина (HandyNotes: WoW Forever) получают значки MelloUI, а щелчок открывает сведения о подземельях. Там, где плагин отмечает вход, собственный значок MelloUI скрывается; входы, которые отмечает только MelloUI, остаются.", -- draft
 	["Its notes on MelloUI's map"] = "Его заметки на карте MelloUI", -- draft
@@ -3036,6 +3040,12 @@ Lang:Add("ruRU", {
 	["Not shown (RareScanner adds them)"] = "Не показываются (их добавляет RareScanner)", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "Собственная функция MelloUI уступает место, пока включён переключатель Polestar", -- draft
 	["Polestar's switch for it is off"] = "Переключатель Polestar для этого выключен", -- draft
+	["Addon buttons from the minimap"] = "Кнопки аддонов с миникарты", -- draft
+	["MelloUI's Services bar"] = "Панель Служб MelloUI", -- draft
+	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "Сборщик кнопок OneForAll приостановлен (ваша настройка вернётся без сборщика MelloUI)", -- draft
+	["The map key inside a dungeon"] = "Клавиша карты в подземелье", -- draft
+	["MelloUI's map, on the dungeon's plan"] = "Карта MelloUI, на плане подземелья", -- draft
+	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "Карта подземелья OneForAll на M приостановлена (ваша настройка вернётся без карты MelloUI)", -- draft
 	-- Core/Core.lua
 	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "Щёлкните по тексту, затем Ctrl+C, чтобы скопировать  -  Esc закрывает", -- draft
 	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "Щёлкните по полю, затем Ctrl+V, чтобы вставить  -  Esc закрывает", -- draft
@@ -3146,6 +3156,8 @@ Lang:Add("ruRU", {
 	["Applied: %s"] = "На месте: %s", -- draft
 	["Click: pick this slot's enchant."] = "Щелчок: выбрать чары этой ячейки.", -- draft
 	["Right-click: the reminder settings."] = "Правый щелчок: настройки напоминаний.", -- draft
+	-- Modules/LootRollWindow.lua
+	["On your OneForAll wishlist"] = "В вашем списке желаний OneForAll", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "Текущий УВС", -- draft
 	["Current HPS"] = "Текущее ИВС", -- draft
@@ -3219,6 +3231,7 @@ Lang:Add("ruRU", {
 	["Estimated from your ride %s ago."] = "Оценка по твоей поездке %s назад.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "Оценка по объявлению распорядителя дирижаблей %s назад.", -- draft
 	["Estimated from %s's time, %s ago."] = "Оценка по данным %s, %s назад.", -- draft
+	["From OneForAll's timetable."] = "По расписанию OneForAll.", -- draft
 	["It may be off by up to %s."] = "Может ошибаться до %s.", -- draft
 	["a moment"] = "мгновение", -- draft
 	["%d min"] = "%d мин", -- draft
@@ -3245,11 +3258,19 @@ Lang:Add("ruRU", {
 	["Online: %d"] = "В сети: %d", -- draft
 	["Offline: %d"] = "Не в сети: %d", -- draft
 	["No location known: %d"] = "Место неизвестно: %d", -- draft
+	-- MelloUI_Map/MapOneForAll.lua
+	["Library Book"] = "Библиотечная книга", -- draft
+	["Click: OneForAll's Library Books"] = "Щелчок: книги библиотеки OneForAll", -- draft
+	["Ley Line"] = "Лей-линия", -- draft
+	["Elemental Convergence"] = "Стихийное схождение", -- draft
+	["Skyborne spot (OneForAll)"] = "Место Небесных (OneForAll)", -- draft
+	["Starts or ends a quest"] = "Начинает или завершает задание", -- draft
+	["Level %d"] = "Уровень %d", -- draft
+	["From OneForAll"] = "Из OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "Все задания", -- draft
-	["Level %d"] = "Уровень %d", -- draft
 	["Play Spoken's recording of this quest. Again: stop."] = "Включает запись Spoken для этого задания. Ещё раз: стоп.", -- draft
 	["This quest has no place on the map."] = "У этого задания нет места на карте.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Все задания этой зоны в отслеживании заданий: щёлкните, чтобы показать их все там или убрать их все", -- draft
@@ -3271,6 +3292,7 @@ Lang:Add("ruRU", {
 	["No other addon has pins on the map now."] = "Сейчас ни у одного другого аддона нет меток на карте.", -- draft
 	["Guild"] = "Гильдия", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Члены вашей гильдии: сначала те, кто в сети, затем по времени последнего входа. Щелчок по имени: карта переходит к ним.", -- draft
+	["These places come from the addon OneForAll."] = "Эти места взяты из аддона OneForAll.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
 	["Inside %s"] = "В подземелье %s", -- draft
@@ -3322,6 +3344,17 @@ Lang:Add("ruRU", {
 	["Story"] = "История", -- draft
 	["Spoken tells this dungeon's story. Again: stop."] = "Spoken рассказывает историю этого подземелья. Ещё раз: стоп.", -- draft
 	["Spoken tells this boss's story. Again: stop."] = "Spoken рассказывает историю этого босса. Ещё раз: стоп.", -- draft
+	["Opens this dungeon's page in OneForAll."] = "Открывает страницу этого подземелья в OneForAll.", -- draft
+	["Step %d of %d: %s"] = "Шаг %d из %d: %s", -- draft
+	["Click: its whole chain, %d quests"] = "Щелчок: вся цепочка, заданий: %d", -- draft
+	["Click: fold its chain"] = "Щелчок: свернуть цепочку", -- draft
+	["The chain as OneForAll lists it."] = "Цепочка по списку OneForAll.", -- draft
+	["The chain as Questie has it."] = "Цепочка по данным Questie.", -- draft
+	["Optional"] = "Необязательно", -- draft
+	["Do this one next"] = "Сделайте это следующим", -- draft
+	["This quest"] = "Это задание", -- draft
+	["Starts: %s"] = "Начало: %s", -- draft
+	["Its giver's place is not known."] = "Место того, кто дает задание, неизвестно.", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "Чьи", -- draft

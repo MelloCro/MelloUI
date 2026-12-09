@@ -108,10 +108,11 @@ local TEXT = {
 -- marks are built of; some start off (Town.Starts), kept in db.layers as true once switched on
 -- (2.1.55; the user's answer, 2026-11-16: "New group after Travel") the level labels' group, Levels (MapLevels.lua):
 -- its three rows start off (`off`: the user's "off" of the sketch's picks), the zones' and the creatures' are Questie's
+-- (2.1.117) the sixth: OneForAll's places (MapOneForAll.lua), `ofa`: dimmed with Get OneForAll while it is not there
 -- (2.1.117; the user: a "Map" display group) the names, the caves and the painted map one group of how the map is
 -- drawn, after the people; the levels their own group as before (the user: "not liking the levels being grouped with
 -- map")
-local GROUPS = { "Quests", "Travel", "Levels", "People and more", "Map", "HandyNotes" }
+local GROUPS = { "Quests", "Travel", "Levels", "People and more", "Map", "HandyNotes", "OneForAll" }
 -- (2.1.117) a child switch's parent, a parent's children: filled after the list
 local PARENT, CHILDREN = {}, {}
 local SWITCHES = {
@@ -185,6 +186,15 @@ end
 -- RareNode) on the map and the minimap; on as before until switched. RareScanner's own rares are its own (its switch
 -- on the Addons page): while it shows them a plugin's give way anyway
 SWITCHES[#SWITCHES + 1] = { key = "rares", label = "Rares", layers = {}, group = 6, icon = "kill_rare" }
+-- (2.1.117; the user, 2026-12-08: "map landmarks. library books") OneForAll's places MelloUI has no mark of its own for
+-- (MapOneForAll.lua): the books on, the Skyborne spots off until switched
+SWITCHES[#SWITCHES + 1] = { key = "ofaBooks", label = "Library Books", layers = { "ofa_books" }, group = 7,
+	icon = "page_questlist", ofa = true }
+SWITCHES[#SWITCHES + 1] = { key = "ofaSkyborne", label = "Skyborne spots", layers = { "ofa_skyborne" }, group = 7,
+	icon = "obj_explore", ofa = true, off = true }
+-- (inside a dungeon, on its plan: MapOneForAll's OM.Plan; no layer of the world's map)
+SWITCHES[#SWITCHES + 1] = { key = "ofaDungeonNpcs", label = "Rares and quest givers in dungeons", layers = {}, group = 7,
+	icon = "kill_rare", ofa = true }
 -- (2.1.55) the switches that start off: the town kinds that do (Town.Starts) and the rows marked `off`
 local START_OFF = {}
 for _, s in ipairs(SWITCHES) do
@@ -812,6 +822,10 @@ function Applied(key, on, shown)
 	elseif (key == "addons" or key == "rares") and shown then
 		AddonPins.Stale()
 	end
+	-- (2.1.117) OneForAll's people on the dungeons' plans
+	if key == "ofaDungeonNpcs" then
+		ns.OneForAllMap.PlansChanged()
+	end
 	-- (2.1.92) the plugins' rares on the minimap follow their switch
 	if key == "rares" and AddonPins.MiniRaresChanged then
 		AddonPins.MiniRaresChanged()
@@ -1268,6 +1282,7 @@ local function Shown()
 	end
 	Refit(true)   -- (on the player)
 	Layers.Open()
+	ns.OneForAllMap.Open()   -- (2.1.117: the books not found yet, at each open)
 	if Trails then
 		Trails.Open()   -- (2.1.0: the trails worked out at the first open, laid at the view)
 	end
@@ -1438,6 +1453,7 @@ local function Build()
 	end
 	AddonPins.Init(canvas, pins)
 	Boats.Init(canvas, pins)   -- (2.1.98: the estimated boats' layer and its beat)
+	ns.OneForAllMap.Init(canvas, pins)   -- (2.1.117: OneForAll's books and Skyborne spots)
 	Levels.Init(canvas, pins)
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
@@ -2210,6 +2226,7 @@ function M:OnEnable(db)
 	Levels.Mini(true)   -- (2.1.55: the pills and fishing badges there, by the same switches)
 	Layers.Corpse(true)   -- (2.1.65: your corpse on this map and the minimap, as the game's own map has it)
 	HoldPlaces()   -- (2.1.80: the game's quest places switch held on while the objectives layer reads them)
+	MelloUI.OneForAll.Hold()   -- (2.1.117: OneForAll's dungeon map key held off, this map's own opens)
 end
 
 function M:OnSettingChanged(key, _, db)
@@ -2263,6 +2280,7 @@ function M:OnDisable()
 	Levels.Mini(false)   -- (2.1.55)
 	Layers.Corpse(false)   -- (2.1.65)
 	HoldPlaces()   -- (2.1.80: the switch given back)
+	MelloUI.OneForAll.Hold()   -- (2.1.117: OneForAll's dungeon map key given back)
 	if win.frame then
 		Dungeon.Hide()
 	end

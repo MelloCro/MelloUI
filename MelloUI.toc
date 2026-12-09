@@ -22,6 +22,7 @@ Core\Keys.lua
 Core\SharedMedia.lua
 Core\Companions.lua
 Core\Overlaps.lua
+Core\OneForAll.lua
 Core\ControllerForever.lua
 Core\QuestObjectives.lua
 Core\QuestLogRead.lua
@@ -110,6 +111,7 @@ Modules\OwnPadBars.lua
 Modules\MaxDps.lua
 Modules\ManaRise.lua
 Modules\CanIMogIt.lua
+Modules\OneForAllBags.lua
 Modules\DarkMode.lua
 Modules\Fonts.lua
 Modules\ClassIcons.lua

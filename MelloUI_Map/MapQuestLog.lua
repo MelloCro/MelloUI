@@ -161,6 +161,7 @@ local TEXT = {
 	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
 	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
 	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
+	needsOneForAll = "These places come from the addon OneForAll.",   -- (2.1.117: MapOneForAll.lua)
 	addons = "Addons",
 }
 
@@ -1744,6 +1745,11 @@ local function Missing(s)
 		-- (2.1.117) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
 		if not ns.AddonPins.GuildThere() then
 			return TEXT.needsGuild, GetLabel("GuildMap"), "GuildMap"
+		end
+	elseif s.ofa then
+		-- (2.1.117) OneForAll's places (MapOneForAll.lua): it not loaded or not used, the row dimmed and Get OneForAll
+		if not ns.OneForAllMap.There() then
+			return TEXT.needsOneForAll, GetLabel("OneForAll"), "OneForAll"
 		end
 	elseif s.town or s.townGroup then   -- (2.1.117: the vendors' row with the kinds)
 		local Town = ns.TownMarks
