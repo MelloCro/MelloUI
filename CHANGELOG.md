@@ -13,8 +13,22 @@
 - Oldschool: the minimap has a new "Book frame" (an iron rail with brass corners, the Services buttons on a rail under it). It's the new default Square Border; the Chart frame is still there to pick.
 - Oldschool: the loot window and Loot Rolls have a new painted look: an iron frame with a crimson banner on parchment, item names in their quality colour, and painted Need, Greed and Pass buttons. Loot Rolls has a close button now: it clears the rolls that are over or that you've answered, and a roll still waiting for you stays.
 - Oldschool: the trade window wears the Book's look: a red Trade banner, portrait rings with name plates, parchment item lists with the Book's slots, and a gold glow around the side that has accepted.
+- Oldschool: the game's popups and MelloUI's own windows (your questions, Restock, the copy window, Fight History, the installer, Keybind Mode) sit in the Book's frame, with the main answer on a crimson plate. The world refresh notice, the play time alert and the Battle.net toast are on the Book's parchment too.
+- Oldschool: the bank, the auction house, the merchant, the mailbox, the calendar and the Level Up window wear the Book's look. The calendar shows big dates on a parchment grid, and the mail's To and Subject boxes are the Book's own.
+- Oldschool: your buffs and debuffs are round brass rings, the new default Aura Border, with the type colour on the ring.
+- Oldschool: zone text is the Book's serif with the zone name in gold, the subzone in ivory and brass flourishes beside the PvP line. The breath and fatigue timers sit on a painted plate.
+- Oldschool: the cast bars, the stopwatch, the damage meter and the small widget rows (Threat among them) are painted in the Book's style, and so are Edit Layout's dock and its settings box.
+- Oldschool: the durability figure is an iron knight on a dark plaque, gold where a piece is worn and red where it's broken. The talking head window and the battleground parts (the capture bar, the scores at the top, an encounter's power bar and the queue eye) wear the Book's look too.
+- Oldschool: quest accepted and complete, Level Up and the Gains lines show on the Book's banners.
+- Oldschool: item quality in the Backpack and on the Book's character page is a soft light from behind the slot's brass frame, with lit corners, instead of a flat coloured square. Common and empty slots stay plain.
+- Oldschool: the Quest XP stretch on the experience bar is amber glass.
+- New: Dungeon Call reminder. A call you haven't answered stays above the chat until the group fills or the call ends, the oldest nearest the chat and three at most. Click it to open the call, right-click to put it away. It stays still and quiet after it arrives, stays over a faded chat, and comes back after a reload while the call lasts. Move it in Edit Layout.
 - Fixed: MelloUI's own text fonts now show. The Oldschool tooltip, the NPC Talk Scroll, the chat bubbles and the Book's italic lines could stay in your picked font instead of their own (the quest text on the scroll was never in italics).
 - Fixed (controller): setting your first map pin of a session with the map open could lead to blocked actions later on. Your route and the pin on MelloUI's map still show right away; the game's own pin and its arrow follow as soon as you close the map.
+- Fixed: clicking a quest in Questie's tracker opened MelloUI's map and the game's map together. It opens the quest in the Book's Quest Log again.
+- Fixed: Questie's tracker had no scroll bar when its list was longer than the panel. The wheel, the arrows, the track and the knob all work.
+- Fixed: Use on a worn item in the Character Book, and a pet spell's Auto-cast choice, did nothing when clicked.
+- Fixed: Dungeon Call's class colours.
 
 ## 2.1.116
 

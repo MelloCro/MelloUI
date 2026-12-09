@@ -1627,7 +1627,7 @@ function Level.Notice()
 		return
 	end
 	if M.db and M.db.levelUp ~= false then
-		MelloUI:AnnounceMoment("Level %d", sub, new)
+		MelloUI:AnnounceMomentOf("level", new, "Level %d", sub, new)   -- (2.1.117: says it is the level's, for a look's dress)
 	end
 end
 
@@ -1863,9 +1863,15 @@ M.XP = XP   -- (the tests)
 -- (GetQuestLogRewardXP: at your level), never past the bar's end. A texture of ours on the bar's StatusBar, anchored
 -- to its fill's right edge (it rides with the fill); shown and hidden with the bar itself. The game's bar is never
 -- written. Its events, and a size hook on each bar it lays on, only while the option is on.
+-- (2.1.117, the user's pick "A" of ChatGPT's two takes, 2026-12-09) On a bar wearing Oldschool's Book fill the stretch is
+-- the amber glass painted for it (Tools/make_book_questxp.py: laid out as the fill's strip), the part of it it covers
+-- as the bar shows its fill, so the two meet as one glass and its rounded end only at the bar's end; on any other fill
+-- the fixed yellow. Looked at again when the look or the bars' settings change.
 --------------------------------------------------------------------------------
 
 local QuestXP = { COLOUR = { 1, 0.82, 0, 0.55 }, KEY = "Tweaks: Quest XP", tex = setmetatable({}, { __mode = "k" }),
+	GLASS = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\QuestXP\\glass",
+	worn = setmetatable({}, { __mode = "k" }),   -- [stretch] = the glass it wears, or false (the yellow)
 	hooked = setmetatable({}, { __mode = "k" }), tipHooked = setmetatable({}, { __mode = "k" }), queued = false,
 	TIP_MAX = 10,   -- (the quests the tooltip names; the rest "and N more")
 	-- (the user, 2026-12-05, a screenshot: "Finished quests: 1 / Turn them in for +90 XP (1%) / The Magical City of
@@ -1923,8 +1929,19 @@ function QuestXP.Bars()
 	return out
 end
 
--- the stretch on one bar: `share` of its width (0: hidden)
-function QuestXP.LayOn(sb, share)
+-- the glass painted for the fill the Experience bars wear (Oldschool's Book fill), or nil: asked of Bar Textures,
+-- which lays the look's fill (its own state), never read back from a bar's texture -- the user's game, 2026-12-09:
+-- "It still has its old texture" (the client answers an addon file's GetTexture other than the path set)
+function QuestXP.GlassFor()
+	local BB = MelloUI.Kit and MelloUI.Kit.BookBar
+	local book = BB and BB.Fill and BB.Fill()
+	local textures = MelloUI:GetModule("BarTextures")
+	local worn = textures and textures.LookFillOf and textures.LookFillOf("statusbars")
+	return type(book) == "string" and worn == book and QuestXP.GLASS or nil
+end
+
+-- the stretch on one bar: `share` of its width (0: hidden), from `from` of it (the fill's end)
+function QuestXP.LayOn(sb, from, share)
 	local t = QuestXP.tex[sb]
 	local fill = sb:GetStatusBarTexture()
 	local w = Num(sb:GetWidth())
@@ -1936,8 +1953,22 @@ function QuestXP.LayOn(sb, share)
 	end
 	if not t then
 		t = sb:CreateTexture(nil, "ARTWORK", nil, 3)
-		t:SetColorTexture(unpack(QuestXP.COLOUR))
 		QuestXP.tex[sb] = t
+	end
+	local glass = QuestXP.GlassFor() or false
+	if QuestXP.worn[t] ~= glass then
+		QuestXP.worn[t] = glass
+		if glass then
+			t:SetTexture(glass)
+			t:SetVertexColor(1, 1, 1, 1)
+		else
+			t:SetColorTexture(unpack(QuestXP.COLOUR))
+			t:SetTexCoord(0, 1, 0, 1)
+		end
+	end
+	if glass then
+		-- (the strip's part the stretch covers, as the bar shows its fill: from the fill's end on)
+		t:SetTexCoord(from, math.min(1, from + share), 0, 1)
 	end
 	t:ClearAllPoints()
 	t:SetPoint("TOPLEFT", fill, "TOPRIGHT", 0, 0)
@@ -1949,11 +1980,11 @@ end
 function QuestXP.Lay()
 	QuestXP.queued = false
 	local on = QuestXP.On()
-	local share = 0
+	local from, share = 0, 0
 	if on then
 		local cur, max = XP.Read()
 		if cur and max and cur < max then
-			share = math.min(QuestXP.Sum(), max - cur) / max
+			from, share = cur / max, math.min(QuestXP.Sum(), max - cur) / max
 		end
 	end
 	local now = {}
@@ -1964,7 +1995,7 @@ function QuestXP.Lay()
 			Perf.HookScript(sb, "OnSizeChanged", QuestXP.Soon)
 			QuestXP.HookTip(sb)
 		end
-		QuestXP.LayOn(sb, share)
+		QuestXP.LayOn(sb, from, share)
 	end
 	-- (a bar laid on before, no longer one of the rows': ours given back to the game's, or the other way)
 	for sb, t in pairs(QuestXP.tex) do
@@ -2093,11 +2124,26 @@ function QuestXP.Listen()
 			QuestXP.frame:UnregisterAllEvents()
 		end
 	end
+	-- (a look hands its fill in, or takes it back: the glass or the yellow again -- a post-hook on Bar Textures' own)
+	local textures = on and not QuestXP.fillHooked and MelloUI:GetModule("BarTextures")
+	if textures and textures.SetLookFill then
+		QuestXP.fillHooked = true
+		hooksecurefunc(textures, "SetLookFill", QuestXP.Soon)
+	end
 	QuestXP.Soon()
 end
 -- (ours stand in for the game's bars, or go: the stretch on the bars that stand now)
 MelloUI:On("ownbars", function()
 	QuestXP.Soon()
+end, QuestXP.KEY)
+-- (the bars' fill another: the look switched, or a setting that picks it -- the glass or the yellow again)
+MelloUI:On("look:actionbars", function()
+	QuestXP.Soon()
+end, QuestXP.KEY)
+MelloUI:On("setting", function(name)
+	if name == "ActionBarPanel" or name == "BarTextures" then
+		QuestXP.Soon()
+	end
 end, QuestXP.KEY)
 M.QuestXP = QuestXP   -- (the tests, /run MelloUI.Modules...QuestXP.Sum())
 
@@ -2166,7 +2212,7 @@ function Rep.Up(from, to, reaction, name)
 	end
 	local standing = Rep.Standing(reaction)
 	if standing then
-		MelloUI:AnnounceMoment(MelloUI.Widgets.Tr(standing), name)
+		MelloUI:AnnounceMomentOf("standing", name, MelloUI.Widgets.Tr(standing), name)   -- (2.1.117: for a look's dress)
 	end
 end
 

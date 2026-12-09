@@ -52,7 +52,11 @@
 --     game's window too.
 --
 -- Taint: nothing is written onto a game frame or table but the event
--- registrations above, the shop window's scale and alpha while veiled, and
+-- registrations above, the shop window's scale and alpha while veiled (and
+-- its own anchors once as the veil comes off: where the game laid it, read
+-- in the units of the scale it was laid at -- Shop.Unveil's KeepPlace --
+-- and the widths the game sized from a text under the veil, laid again by
+-- the game's own rules with the widgets' calls -- Relay), and
 -- the alpha of the game's interact icon on the
 -- tagged nameplate (given back as the tag leaves). Nothing at login: the
 -- event frame only; the scroll is built at the first tag or talk.
@@ -72,6 +76,7 @@ local Secret, Plain, Number = MelloUI.Safe.IsSecret, MelloUI.Safe.Text, MelloUI.
 
 local M = MelloUI:RegisterModule("TalkScroll", {
 	title = "NPC Talk Scroll",
+	new = "2.1.117",
 	desc = "Talking to an NPC on a scroll beside them: their words, your answers, quests and rewards, in place of the game's windows.",
 	-- (on with the look's other panels -- the user, 2026-12-07: "On by default")
 	window = { label = "NPC Talk Scroll", tab = "HUD", new = "2.1.117",
@@ -129,7 +134,10 @@ local L = {
 		NAME_X = 67.8, COUNT_R = 265, HAIR_X = 20, HAIR_R = 6 },
 	WARE = { X = 12.9, W = 265.9, H = 27.7, T = 2, B = 4, BAND = 0.93, STYLE = "ware", FRAME_K = 0.707, FRAME_X = 10.9,
 		NAME_X = 47.1, COUNT_R = 146, HAIR_X = 8, HAIR_R = 0, DIV_X = 154.7, DIV_H = 16, PILE_X = 161.5, PILE = 15.6,
-		PRICE_X = 192.5, PRICE_R = 2 },
+		PRICE_X = 192.5, PRICE_R = 2,
+		-- (the concept's list: six wares in sight, the rest scrolled by the wheel, a row a notch, or the brass bar; the
+		-- brain's review, 2026-12-09: sixteen rows grew the scroll to seven tenths of the screen)
+		ROWS = 6 },
 	-- your coin (the shop), what a quest gives
 	PURSE = { X = 79, H = 16, Y = 70, K = 0.92, PAD = 9, MIN = 50, GAP = 10, GAP2 = 5, PILE = 14 },
 	GAIN = { H = 24, B = 8, PILE_X = 36, PILE = 22, TEXT_X = 76.9, DIV_X = 186.7, DIV_H = 17, XP_X = 199.6,
@@ -166,6 +174,7 @@ local T = {
 	FL_ACCEPT = 1.05, FL_DONE = 2.0,
 	PLUS = 0.85,      -- "+1" rising off a ware bought
 	BOUGHT = 2,       -- a buy's coin leaves within this long, or it was not that buy's
+	INFO = 0.1,       -- items' data arriving within this long of the first are read with it, in one read of the list
 	SHUT = 0.5,       -- the game shuts its shop window within this long of Farewell, or it is shown again
 	LINGER = 0.25,    -- a talk's end waits this long for the page that follows it
 	READ = 0.15,      -- his reach is read this often while he is the soft target
@@ -183,7 +192,6 @@ local STYLES = {
 	body = { "regular", 12, 2 }, label = { "semi", 13 }, label2 = { "semi", 11 }, plate = { "semi", 11.5 },
 	gain = { "regular", 13 }, price = { "regular", 11.5 },
 	row = { "regular", 12.5, 1.5 }, key = { "semi", 11.5 }, item = { "semi", 13.5 }, ware = { "semi", 12 },
-	ware2 = { "semi", 10.5 },   -- (a ware's name too long for its line: on two)
 	main = { "semi", 15 }, quiet = { "semi", 13.5 },
 	tag = { "semi", 13 }, cap = { "semi", 10 }, seal = { "semi", 15 },
 	-- a quest's own words -- what he tells you as he offers it, asks for it and rewards it -- in italic (the user in
@@ -209,6 +217,9 @@ local EVENTS = { "GOSSIP_SHOW", "GOSSIP_CLOSED", "QUEST_GREETING", "QUEST_DETAIL
 	"PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS", "MERCHANT_SHOW", "MERCHANT_CLOSED" }
 -- heard only while the scroll shows a shop
 local SHOP_EVENTS = { "MERCHANT_UPDATE", "PLAYER_MONEY" }
+-- heard only while the shop's page lacks a ware whose item data the client has not loaded yet (a cold cache: right
+-- after a /reload the game names a vendor's wares as the server answers, and only this event says one came)
+local SHOP_INFO = "GET_ITEM_INFO_RECEIVED"
 local SOFT_UNIT = "softinteract"
 -- the cursor the game shows over an NPC -> the tag's mark (an icon of MelloUI's set; true: the speech glyph)
 local CURSORS = { quest = "quest_mark", questrepeatable = "quest_mark", questturnin = "turnin_mark", buy = "svc_vendor",
@@ -243,7 +254,7 @@ local V = {}             -- the scroll's frames and regions (made at the first t
 local X = { running = false }   -- the move that runs
 -- the shop on the scroll: the game's shop window veiled under it (veil), the player's ask for that window this
 -- visit (window), the buy that waits for its coin to leave (bought)
-local Shop = { veil = {}, window = false, bought = {}, wares = {} }
+local Shop = { veil = {}, window = false, bought = {}, wares = {}, waiting = false, due = false, reads = 0 }
 local taken = {}         -- [frame name][event] = true: an event this took from a game window
 local watcher = CreateFrame("Frame")
 local active = false
@@ -892,10 +903,17 @@ end
 local function Row_OnEnter(self)
 	self.hot = true
 	Line.Look(self)
+	-- (a line whose words do not say all a click does: its words, then the hint in italic, W.ShowTooltip's sixth)
+	if self.hint and W and W.ShowTooltip then
+		W.ShowTooltip(self, self.text:GetText() or "", nil, nil, "ANCHOR_RIGHT", self.hint)
+	end
 end
 local function Row_OnLeave(self)
 	self.hot = false
 	Line.Look(self)
+	if self.hint and GameTooltip and GameTooltip:IsOwned(self) then
+		GameTooltip:Hide()
+	end
 end
 local function Row_OnClick(self)
 	Click(self.act, self.id)
@@ -1044,9 +1062,6 @@ function Items.NameInk(item, onBand, faded)
 		r, g, b = Ink("title")
 	end
 	item.name:SetTextColor(r, g, b)
-	if item.name2 then
-		item.name2:SetTextColor(r, g, b)
-	end
 	item.count:SetTextColor(r, g, b)
 end
 
@@ -1150,7 +1165,6 @@ function Ware.Look(row)
 	row.icon:SetAlpha(dim)
 	row.frame:SetAlpha(dim)
 	row.name:SetAlpha(dim)
-	row.name2:SetAlpha(dim)
 	Items.NameInk(row, hot, row.poor)
 	local ink = (hot or S.paper) and Parts.Ink or Ink
 	if row.out then
@@ -1167,13 +1181,12 @@ end
 function Ware.Make()
 	local G = L.WARE
 	local row = Items.Make(G)
-	row.name2 = Parts.Text(row, "ware2")
-	row.name2:SetJustifyV("MIDDLE")
-	if row.name2.SetMaxLines then
-		row.name2:SetMaxLines(2)
+	-- (one line a ware, as the concept writes them: a name too long for it cut with "...", the whole name in the
+	-- ware's tooltip; the brain's review, 2026-12-09: two cramped lines in a smaller size)
+	row.name:SetWordWrap(false)
+	if row.name.SetMaxLines then
+		row.name:SetMaxLines(1)
 	end
-	row.name2:SetPoint("LEFT", row, "LEFT", G.NAME_X, 0)
-	row.name2:Hide()
 	row.div = Parts.Hair(row, true)
 	row.div:SetHeight(G.DIV_H)
 	row.div:SetPoint("CENTER", row, "LEFT", G.DIV_X, 0)
@@ -1361,7 +1374,7 @@ local function PutRow(r, index, first, foot)
 	local w = G.W
 	local textX = keys and G.TEXT_X or G.TEXT_X0
 	local textW = ((foot and r.cost) and (G.DIV_X - 6) or (w - G.TEXT_R)) - textX
-	row.act, row.id, row.faded, row.w, row.hot = r.act, r.id, r.faded, w, false
+	row.act, row.id, row.faded, row.w, row.hot, row.hint = r.act, r.id, r.faded, w, false, r.hint
 	row.bandNow, row.bandFrom = 0, 0
 	Parts.SetMark(row.mark, r.mark, r.faded, r.glyph)
 	row.text:SetWidth(textW)
@@ -1570,16 +1583,9 @@ local function PutWare(ware, first, short, shift)
 	row.div:SetPoint("CENTER", row, "LEFT", G.DIV_X + shift, 0)
 	row.pile:ClearAllPoints()
 	row.pile:SetPoint("LEFT", row, "LEFT", G.PILE_X + shift, 0)
-	-- (a name too long for its line: a size down on two, as the game's own shop window writes it)
-	local width = Ware.Room(count, shift)
-	local fs, other = row.name, row.name2
-	if Parts.Measure(G.STYLE, name, 0) > width then
-		fs, other = other, fs
-	end
-	other:Hide()
-	fs:Show()
-	fs:SetWidth(width)
-	fs:SetText(name)
+	-- (a name too long for its line: cut on its one line, Ware.Make)
+	row.name:SetWidth(Ware.Room(count, shift))
+	row.name:SetText(name)
 	-- (a ware paid in tokens or a currency: its costs are the game's window's to show)
 	local priced = not ware.extended and ware.price > 0
 	row.pile:SetShown(priced and not row.out)
@@ -1685,7 +1691,10 @@ function Pages.OnlyLine(page)
 	if (Number(Call(G.GetNumAvailableQuests)) or 0) ~= 0 or (Number(Call(G.GetNumActiveQuests)) or 0) ~= 0 then
 		return nil
 	end
-	if Call(G.ForceGossip) ~= false then
+	-- (read as GossipFrameShared reads it, `not C_GossipInfo.ForceGossip()`: nil and false both take the line; true, a
+	-- secret or a failed call keep it on its page -- the brain, 2026-12-09: a nil showed a line the game never shows)
+	local ok, forced = pcall(G.ForceGossip)
+	if not ok or Secret(forced) or forced then
 		return nil
 	end
 	return Number(options[1].orderIndex)
@@ -1843,10 +1852,13 @@ function Pages.Shop()
 		wares = {} }
 	local money = Number(Call(GetMoney)) or 0
 	page.purse = money
+	page.missing = 0
 	for i = 1, Number(Call(rawget(_G, "GetMerchantNumItems"))) or 0 do
 		local ware = Shop.Ware(i, money)
 		if ware then
 			page.wares[#page.wares + 1] = ware
+		else
+			page.missing = page.missing + 1   -- (its name not here yet: SHOP_INFO is heard for it)
 		end
 	end
 	local rows = page.rows
@@ -1858,7 +1870,9 @@ function Pages.Shop()
 				faded = Secret(can) or can ~= true }
 		end
 	end
-	rows[#rows + 1] = { mark = "coins", text = Tr("Buy back (opens the shop window)"), act = "window" }
+	-- (what it does a hint in its tooltip: the brain's review, 2026-12-09, "Buy back (opens the shop window)" was a
+	-- note in brackets on a player's line)
+	rows[#rows + 1] = { mark = "coins", text = Tr("Buy back"), act = "window", hint = "Opens the shop window" }
 	Pages.Farewell(rows)
 	return page
 end
@@ -2002,6 +2016,18 @@ function Render.Split(style, text, width, room)
 end
 
 -- the page laid; -> the scroll's width and height for it
+-- The box's strata as it shows: the tag is a mark on the world, under every window as the nameplate it hangs by (it
+-- drew over an open chat settings window in the test client, 2026-12-09); a page stands over the action bars and the
+-- windows of its strata, its buttons never under them
+Render.STRATA = { tag = "BACKGROUND", page = "HIGH" }
+
+function Render.Strata(kind)
+	local want = Render.STRATA[kind]
+	if V.box:GetFrameStrata() ~= want then
+		V.box:SetFrameStrata(want)
+	end
+end
+
 function Render.Page(page)
 	Render.Faces()
 	Lay.Reset()
@@ -2010,6 +2036,7 @@ function Render.Page(page)
 	V.tag:Hide()
 	V.page:Show()
 	S.guard = false
+	Render.Strata("page")
 	-- (the shop: its name, your coin and "Wares" stay in sight over its list)
 	local shop = page.kind == "shop"
 	Lay.parent = shop and V.head or V.body
@@ -2079,72 +2106,163 @@ function Render.Page(page)
 	-- a page longer than the screen allows scrolls: its buttons stay in sight
 	local _, _, _, screenH = MelloUI:PlayArea()
 	local room = math.max((Number(screenH) or 768) * L.MAX_H - footH - headH, 120)
+	if shop then
+		-- (six rows whole and no more: the list's foot gap under the last would show the seventh row's top)
+		room = math.min(room, L.WARE.T + L.WARE.ROWS * L.WARE.H)
+	end
 	local viewH = math.min(bodyH, room)
 	V.head:SetHeight(math.max(headH, 1))
 	V.view:ClearAllPoints()
 	V.view:SetPoint("TOPLEFT", V.page, "TOPLEFT", 0, -headH)
 	V.body:SetHeight(bodyH)
 	V.view:SetHeight(viewH)
-	Render.Scroll(bodyH - viewH, shop)
+	local range = bodyH - viewH
+	if shop and range > L.WARE.B then
+		-- (the list's end the last row's edge: its foot gap is not scrolled into, so every step is a whole row -- the
+		-- first step up from an end 4 units past it moved those 4 alone in the test client, the same six rows)
+		range = range - L.WARE.B
+	end
+	Render.Scroll(range, shop, viewH)
 	V.page:SetHeight(headH + viewH + footH)
 	Shop.AskLay(page)   -- (the how-many box: under its ware's row as laid now, away on any other page)
 	Render.FaceWait()
 	return L.W, headH + viewH + footH
 end
 
--- the body's way down its view (0: its top)
+-- the body's way down its view (0: its top), the knob at that much of its way down the rail
 function Render.ScrollTo(y)
 	local range = V.range or 0
 	y = math.min(math.max(y, 0), range)
 	V.scrollY = y
 	V.body:ClearAllPoints()
 	V.body:SetPoint("TOPLEFT", V.view, "TOPLEFT", 0, y)
-	if V.bar and V.rail:IsShown() and V.bar:GetValue() ~= y then
-		V.bar:SetValue(y)
+	if V.knob then
+		V.knob:ClearAllPoints()
+		V.knob:SetPoint("TOP", V.rail, "TOP", 0, -(L.BAR_END + (range > 0 and y / range or 0) * (V.travel or 0)))
 	end
 end
 
--- shop: the bar beside the shop's list (its head stays in sight), else down the whole page under the upper roller
-function Render.Scroll(range, shop)
+-- n steps down (up: below 0) -- a shop's list from row edge to row edge (a place off them, after a screen too low
+-- for six rows, steps onto the next edge, so no seventh row's top shows), any other page by L.WHEEL
+function Render.StepBy(n)
+	local y, step = V.scrollY or 0, V.step
+	if not step then
+		Render.ScrollTo(y + n * L.WHEEL)
+		return
+	end
+	local at = y / step
+	at = n > 0 and math.floor(at + 0.01) + n or math.ceil(at - 0.01) + n
+	Render.ScrollTo(at * step)
+end
+
+-- ChatGPT's scroll bar, its knob this file's own: beside a nameplate the scroll is a restricted region, and there the
+-- game neither lays a Slider's thumb (it stood unseen in the test client, 2026-12-09) nor answers a place. So the knob
+-- is put by this file's numbers (Render.ScrollTo), a drag reads only the cursor, and the track's arrow ends step.
+local Knob = {}
+
+-- the cursor's height in the scroll's units (nil: not to be read)
+function Knob.CursorY()
+	local ok, _, y = pcall(GetCursorPosition)
+	y = ok and Number(y) or nil
+	local s = Number(Call(V.box.GetEffectiveScale, V.box))
+	if not (y and s and s > 0) then
+		return nil
+	end
+	return y / s
+end
+
+-- while the knob is held: the list as far down as the cursor went since it took the knob (a shop's list a row at a
+-- time, its last stop the list's end)
+Knob.OnUpdate = Shared("OnUpdate of the talk scroll's knob drag", function(self)
+	local drag = V.drag
+	if not IsMouseButtonDown("LeftButton") or not drag then
+		self:Hide()
+		return
+	end
+	local y, range, travel = Knob.CursorY(), V.range or 0, V.travel or 0
+	if not y or travel <= 0 then
+		return
+	end
+	local v = drag.from + (drag.y - y) * range / travel
+	local step = V.step
+	if step then
+		v = (v >= range - step / 2) and range or math.floor(v / step + 0.5) * step
+	end
+	if math.abs(v - (V.scrollY or 0)) > 0.5 then
+		Shop.AskOff()
+		Render.ScrollTo(v)
+	end
+end, "script")
+
+function Knob.Down(_, button)
+	local y = button == "LeftButton" and Knob.CursorY()
+	if y then
+		V.drag = V.drag or {}
+		V.drag.y, V.drag.from = y, V.scrollY or 0
+		V.dragger:Show()
+	end
+end
+
+function Knob.Up()
+	V.dragger:Hide()
+end
+
+-- an arrow end clicked: a step up (-1) or down (1)
+function Knob.Step(self)
+	Shop.AskOff()
+	Render.StepBy(self.dir)
+end
+
+function Knob.Build()
+	-- the track standing (its arrow ends whole)
+	local rail = CreateFrame("Frame", nil, V.view)
+	local w = Parts.Deep("talk_track")
+	rail:SetWidth(w)
+	rail.track = BC.Three(rail, "BACKGROUND", 0)
+	BC.LayUp(rail.track, "talk_track", rail, w)
+	for _, dir in ipairs({ -1, 1 }) do
+		local arrow = CreateFrame("Button", nil, rail)
+		arrow:SetSize(w, L.BAR_END)
+		arrow:SetPoint(dir < 0 and "TOP" or "BOTTOM", rail, dir < 0 and "TOP" or "BOTTOM", 0, 0)
+		arrow.dir = dir
+		Perf.SetScript(arrow, "OnClick", Knob.Step)
+	end
+	-- the knob, running between the arrows
+	local knob = CreateFrame("Frame", nil, rail)
+	local long, across = BH.Size("talk_thumb")   -- (stored lying: its length, then its width)
+	knob:SetSize(across, long)
+	knob.tex = knob:CreateTexture(nil, "ARTWORK")
+	knob.tex:SetAllPoints()
+	BC.Upright(knob.tex, "talk_thumb")
+	knob:EnableMouse(true)
+	Perf.SetScript(knob, "OnMouseDown", Knob.Down)
+	Perf.SetScript(knob, "OnMouseUp", Knob.Up)
+	local dragger = CreateFrame("Frame", nil, rail)
+	dragger:Hide()
+	Perf.SetScript(dragger, "OnUpdate", Knob.OnUpdate)
+	V.rail, V.knob, V.knobLong, V.dragger = rail, knob, long, dragger
+end
+
+-- shop: the bar beside the shop's list (its head stays in sight), else down the whole page under the upper roller;
+-- viewH: the view's height (the knob's way is worked out from it, nothing measured)
+function Render.Scroll(range, shop, viewH)
 	range = math.max(range, 0)
 	V.range = range
-	if range > 0 and not V.bar then
-		-- ChatGPT's scroll bar: its track standing (its arrow ends whole), its thumb running between the arrows (the
-		-- slider that much shorter than its track)
-		local rail = CreateFrame("Frame", nil, V.view)
-		local w = Parts.Deep("talk_track")
-		rail:SetWidth(w)
-		rail.track = BC.Three(rail, "BACKGROUND", 0)
-		BC.LayUp(rail.track, "talk_track", rail, w)
-		local bar = CreateFrame("Slider", nil, rail)
-		bar:SetOrientation("VERTICAL")
-		bar:SetPoint("TOPLEFT", rail, "TOPLEFT", 0, -L.BAR_END)
-		bar:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", 0, L.BAR_END)
-		bar:EnableMouseWheel(false)
-		local thumb = bar:CreateTexture(nil, "ARTWORK")
-		BC.Upright(thumb, "talk_thumb")
-		local long, across = BH.Size("talk_thumb")   -- (stored lying: its length, then its width)
-		thumb:SetSize(across, long)
-		bar:SetThumbTexture(thumb)
-		bar:SetValueStep(1)
-		bar:SetObeyStepOnDrag(true)
-		bar.thumb = thumb
-		Perf.SetScript(bar, "OnValueChanged", function(_, value)
-			if Number(value) and math.abs(value - (V.scrollY or 0)) > 0.5 then
-				Shop.AskOff()
-				Render.ScrollTo(value)
-			end
-		end)
-		V.bar, V.rail = bar, rail
+	V.step = shop and L.WARE.H or nil   -- (the shop's list: a row a notch)
+	if range > 0 and not V.rail then
+		Knob.Build()
 	end
-	if V.bar then
+	if V.rail then
 		V.rail:SetShown(range > 0)
+		if V.dragger then
+			V.dragger:Hide()
+		end
 		if range > 0 then
-			local x = shop and L.BAR_X or L.BAR_X2
+			local x, top = shop and L.BAR_X or L.BAR_X2, shop and L.BAR_T or L.PAD_T
 			V.rail:ClearAllPoints()
-			V.rail:SetPoint("TOPLEFT", V.view, "TOPLEFT", x, -(shop and L.BAR_T or L.PAD_T))
+			V.rail:SetPoint("TOPLEFT", V.view, "TOPLEFT", x, -top)
 			V.rail:SetPoint("BOTTOMLEFT", V.view, "BOTTOMLEFT", x, L.BAR_B)
-			V.bar:SetMinMaxValues(0, range)
+			V.travel = math.max((viewH or 0) - top - L.BAR_B - 2 * L.BAR_END - (V.knobLong or 0), 0)
 		end
 	end
 	V.view:EnableMouseWheel(range > 0)
@@ -2162,6 +2280,7 @@ function Render.Tag(mark)
 	V.page:Hide()
 	V.tag:Show()
 	S.guard = false
+	Render.Strata("tag")
 	local tag = V.tag
 	local G = TB.tag
 	local has = Parts.SetMark(tag.mark, mark)
@@ -2372,8 +2491,7 @@ local function Build()
 	V.ruler.frame:Hide()
 
 	local box = CreateFrame("Frame", "MelloUITalkScroll", UIParent)
-	-- (over the action bars and the windows of its strata: a page's buttons are never under them)
-	box:SetFrameStrata("HIGH")
+	box:SetFrameStrata(Render.STRATA.page)   -- (Render.Strata: the tag under every window, a page over them)
 	box:SetSize(TB.tag.w, L.ROLLED)
 	box:SetClampedToScreen(true)
 	if box.SetClampRectInsets then
@@ -2428,7 +2546,7 @@ local function Build()
 	view:SetClipsChildren(true)
 	Perf.SetScript(view, "OnMouseWheel", function(_, delta)
 		Shop.AskOff()   -- (the how-many box hangs under a ware's row: away as the list is wheeled)
-		Render.ScrollTo((V.scrollY or 0) - (Number(delta) or 0) * L.WHEEL)
+		Render.StepBy(-(Number(delta) or 0))
 	end)
 	view:EnableMouseWheel(false)
 	V.view = view
@@ -2750,7 +2868,9 @@ local function Place(plate)
 	S.placed, S.plate = true, plate
 	box:ClearAllPoints()
 	-- (by the middle of its left edge: the tag grows into the page to the right, up and down, its pointer staying
-	-- on him)
+	-- on him. Beside a nameplate nothing keeps a tall page inside the screen: the box is a restricted region, neither
+	-- measured nor clamped, and no frame may hang by his plate and by a place of UIParent's at once -- the game
+	-- refuses it, "SetPoint would result in anchor family connection", seen in the test client 2026-12-09)
 	if plate then
 		box:SetPoint("LEFT", plate, "CENTER", L.OFF_X, L.OFF_Y)
 	else
@@ -3013,7 +3133,9 @@ end
 -- a bag sells, closing it ends the visit) and is veiled while the scroll shows the goods: as small as a frame gets
 -- and unseen, as the Book veils the game's profession window (MelloUI_Book/BookProfessions.lua). Its size is the
 -- game's to guard in a fight, so a shop opened in one is the game's window; so it is with a pad (the Gamepad UI
--- walks the game's window) and with the option off.
+-- walks the game's window) and with the option off. What the game lays while it is veiled, it lays at that size: as
+-- the veil comes off, its place (KeepPlace), its painted backgrounds (the kit's scale call) and what it sized from
+-- a text (Relay: the tabs, the prices, your money) are laid again at its own.
 --------------------------------------------------------------------------------
 local function VeilLay(game)
 	local v = Shop.veil
@@ -3032,6 +3154,220 @@ local function VeilLay(game)
 		game:SetAlpha(want)
 	end
 	v.laying = nil
+end
+
+-- the scale the game's window had when it was last anchored: the game's panel manager lays a panel's offsets in the
+-- panel's own units at its scale then (UIParentPanelManager.lua's UpdateUIPanelPositions: (leftOffset + xOff) / scale)
+-- -- read here, never written
+function Shop.Anchored(game)
+	Shop.veil.laidAt = Number(Call(game.GetScale, game))
+end
+
+-- (the brain's find, 2026-12-09: "Buy back (opens the shop window)" left the window shown at left 16000, top -114920)
+-- laid under the veil, a thousandth, its offsets read a thousand times too far once its own scale is back: each anchor
+-- scaled by the scale it was laid at over the scale it has now stands where the game laid it on the screen. The
+-- window's own anchors, once, as the veil comes off (never on a path the game runs; nothing of the panel manager run)
+local place = {}
+local function KeepPlace(game, from, to)
+	if not (from and to) or to <= 0 or math.abs(from - to) < 1e-6 then
+		return
+	end
+	local n = Number(Call(game.GetNumPoints, game)) or 0
+	local k = from / to
+	for i = 1, n do
+		local ok, point, rel, relPoint, x, y = pcall(game.GetPoint, game, i)
+		if not ok or Secret(point) or Secret(relPoint) or Secret(x) or Secret(y) or type(point) ~= "string" then
+			wipe(place)
+			return   -- (a place that cannot be read is left as the game holds it)
+		end
+		place[i] = place[i] or {}
+		local p = place[i]
+		p[1], p[2], p[3], p[4], p[5] = point, rel, relPoint, (Number(x) or 0) * k, (Number(y) or 0) * k
+	end
+	if n > 0 then
+		game:ClearAllPoints()
+		for i = 1, n do
+			local p = place[i]
+			game:SetPoint(p[1], p[2], p[3], p[4], p[5])
+		end
+	end
+	wipe(place)
+end
+
+-- (the VM's game, 2026-12-09: the window opened from "Buy back" stood in its place, but its first tab was 16020 units
+-- wide -- the Buyback tab past the screen's edge -- and no card had a price) what the game sizes from a text's width
+-- it sized under the veil too, where a text measures about a thousand times its width: its tabs on their show
+-- (SharedUIPanelTemplates.lua's PanelTemplates_TabResize), its coins on each update (MoneyFrame.lua's
+-- MoneyFrame_Update -- a price that seemed too wide for its card lost its coins -- and AltCurrencyFrame_Update). Laid
+-- again as the veil comes off a shown window, by the game's own rules and numbers in those files, with the widgets'
+-- own calls: no function of the game's run, no key written. The game lays them itself again at its next update.
+local Relay = {
+	TAB_PAD = 20,                       -- SharedUIPanelTemplates.lua's TAB_SIDES_PADDING (a local there)
+	HEIGHT = 28, HEIGHT_SMALL = 13,     -- MoneyFrame.lua's MONEY_FRAME_HEIGHT and _SMALL (locals there)
+	COPPER_AT = -13,                    -- the copper coin's place in from its frame's right edge (MoneyFrame_Update)
+}
+
+local function Const(name, fallback)
+	return Number(rawget(_G, name)) or fallback
+end
+
+-- a tab as wide as its label, as the tab's own show makes it (PanelTemplates_TabResize with its owner's numbers)
+function Relay.Tab(game, tab)
+	local text, left, right = tab.Text, tab.Left, tab.Right
+	if not (text and left and right) or Call(tab.IsShown, tab) ~= true then
+		return
+	end
+	text:SetWidth(0)
+	local label = Number(Call(text.GetStringWidth, text))
+	if not label then
+		return
+	end
+	local pad = Relay.TAB_PAD + (Number(game.tabPadding) or 0)
+	local width = label + pad
+	local most = Number(game.maxTabWidth)
+	local least = Number(game.minTabWidth) or ((Number(Call(left.GetWidth, left)) or 0) + (Number(Call(right.GetWidth, right)) or 0))
+	if most and width > most then
+		width = most
+	elseif width < least then
+		width = least
+	end
+	text:SetWidth(width - pad)
+	tab:SetWidth(width)
+end
+
+-- one coin as wide as its number and its picture (none in the colour-blind letters)
+local function Coin(coin, icon)
+	coin:SetWidth((Number(Call(coin.GetTextWidth, coin)) or 0) + icon)
+	coin:Show()
+end
+
+-- a money frame's coins as MoneyFrame_Update lays them, their numbers as the game wrote them
+function Relay.Coins(frame)
+	local info = frame and frame.info
+	local gold, silver, copper = frame and frame.GoldButton, frame and frame.SilverButton, frame and frame.CopperButton
+	local money = frame and Number(frame.staticMoney)
+	if type(info) ~= "table" or not (gold and silver and copper and money) or Call(frame.IsShown, frame) ~= true then
+		return
+	end
+	local k = Number(frame.userScaledTextScale) or 1
+	local icon = (frame.small and Const("MONEY_ICON_WIDTH_SMALL", 13) or Const("MONEY_ICON_WIDTH", 19)) * k
+	local spacing = (frame.small and Const("MONEY_BUTTON_SPACING_SMALL", -4) or Const("MONEY_BUTTON_SPACING", -4)) * k
+	local drawn = frame.colorblind and 0 or icon
+	Coin(gold, drawn)
+	Coin(silver, drawn)
+	Coin(copper, drawn)
+	local most = Number(frame.maxDisplayWidth)
+	if not info.collapse and not most then
+		return
+	end
+	local perSilver = Const("COPPER_PER_SILVER", 100)
+	local perGold = perSilver * Const("SILVER_PER_GOLD", 100)
+	local g = math.floor(money / perGold)
+	local s = math.floor((money - g * perGold) / perSilver)
+	local c = money % perSilver
+	local width, lower, truncate, tip = icon, false, false, false
+	local wide = Const("COIN_BUTTON_WIDTH", 32)
+	if g > 0 then
+		width = width + (Number(Call(gold.GetWidth, gold)) or 0)
+		lower, truncate = info.showSmallerCoins and true or false, info.truncateSmallCoins and true or false
+	else
+		gold:Hide()
+	end
+	gold:ClearAllPoints()
+	local hideSilver = true
+	if s > 0 or lower then
+		hideSilver = false
+		if lower and info.fixedWidth then
+			silver:SetWidth(wide)
+		end
+		local w = Number(Call(silver.GetWidth, silver)) or 0
+		gold:SetPoint("RIGHT", silver, "LEFT", spacing, 0)
+		if Call(gold.IsShown, gold) == true then
+			w = w - spacing
+		end
+		lower = lower or (info.showSmallerCoins and true or false)
+		if most and width + w > most then
+			hideSilver, tip = true, true
+		else
+			width = width + w
+		end
+	end
+	if hideSilver then
+		silver:Hide()
+		gold:SetPoint("RIGHT", silver, "RIGHT", 0, 0)
+	end
+	-- (FormattingUtil.lua's FormatDisplayCopper: no copper past the gold a reward's copper is left out at)
+	local consts = rawget(_G, "Constants")
+	local past = type(consts) == "table" and type(consts.MoneyFormattingConstants) == "table"
+		and Number(consts.MoneyFormattingConstants.GOLD_REWARD_THRESHOLD_TO_HIDE_COPPER)
+	if info.checkGoldThreshold and past and g > past then
+		c = 0
+	end
+	silver:ClearAllPoints()
+	local hideCopper = true
+	local forced = frame.lastArgForceShow or frame.forceShow
+	if (c > 0 or lower or info.showSmallerCoins == "Backpack" or forced) and not truncate then
+		hideCopper = false
+		if lower and info.fixedWidth then
+			copper:SetWidth(wide)
+		end
+		local w = Number(Call(copper.GetWidth, copper)) or 0
+		silver:SetPoint("RIGHT", copper, "LEFT", spacing, 0)
+		if Call(silver.IsShown, silver) == true or Call(gold.IsShown, gold) == true then
+			w = w - spacing
+		end
+		if most and width + w > most then
+			hideCopper, tip = true, true
+		else
+			width = width + w
+		end
+	end
+	if hideCopper then
+		copper:Hide()
+		silver:SetPoint("RIGHT", copper, "RIGHT", 0, 0)
+	end
+	copper:ClearAllPoints()
+	copper:SetPoint("RIGHT", frame, "RIGHT", Relay.COPPER_AT, 0)
+	local prefix, suffix = frame.PrefixText, frame.SuffixText
+	if type(prefix) == "table" and Call(prefix.IsShown, prefix) == true then
+		copper:ClearAllPoints()
+		copper:SetPoint("RIGHT", prefix, "RIGHT", width, 0)
+		width = width + (Number(Call(prefix.GetWidth, prefix)) or 0)
+	end
+	if type(suffix) == "table" and Call(suffix.IsShown, suffix) == true then
+		width = width + (Number(Call(suffix.GetWidth, suffix)) or 0)
+	end
+	frame:SetSize(width, (frame.small and Relay.HEIGHT_SMALL or Relay.HEIGHT) * k)
+	-- (the coins take the pointer for the whole sum's tooltip only while a coin is left out)
+	if most and not info.canPickup and (Call(gold.IsMouseEnabled, gold) == true) ~= tip then
+		gold:EnableMouse(tip)
+		silver:EnableMouse(tip)
+		copper:EnableMouse(tip)
+	end
+end
+
+-- a token price's button as wide as its number and its picture (AltCurrencyFrame_Update)
+function Relay.Token(button)
+	if button and Call(button.IsShown, button) == true then
+		button:SetWidth((Number(Call(button.GetTextWidth, button)) or 0) + Const("MONEY_ICON_WIDTH_SMALL", 13))
+	end
+end
+
+function Relay.Window(game)
+	if type(game.Tabs) == "table" then
+		for _, tab in ipairs(game.Tabs) do
+			Relay.Tab(game, tab)
+		end
+	end
+	local rows = math.max(Const("MERCHANT_ITEMS_PER_PAGE", 10), Const("BUYBACK_ITEMS_PER_PAGE", 12))
+	for i = 1, rows do
+		Relay.Coins(rawget(_G, "MerchantItem" .. i .. "MoneyFrame"))
+		for j = 1, Const("MAX_ITEM_COST", 3) do
+			Relay.Token(rawget(_G, "MerchantItem" .. i .. "AltCurrencyFrameItem" .. j))
+		end
+	end
+	Relay.Coins(rawget(_G, "MerchantBuyBackItemMoneyFrame"))
+	Relay.Coins(rawget(_G, "MerchantMoneyFrame"))
 end
 
 -- the veil off: the window's own size and look back (in a fight: at its end)
@@ -3054,6 +3390,19 @@ function Shop.Unveil(game)
 		Kit:SetFrameScale(game, v.scale or 1)
 	else
 		game:SetScale(v.scale or 1)
+	end
+	KeepPlace(game, v.laidAt, Number(Call(game.GetScale, game)))
+	if Call(game.IsShown, game) == true then
+		Relay.Window(game)   -- (a window going away is laid by the game at its next show)
+		-- (the VM's game, 2026-12-09: the merchant's text tabs hung under the painting, the first under its brass
+		-- corner) the window's painted shell, laid under the veil at a thousandth, made no room for the bottom tabs, and
+		-- nothing lays it again as the scale comes back (no size, show or tab change): laid again here at the window's
+		-- own scale, by the shell's own call (Kit.BookWindow's dress, d:Lay)
+		local BW = Kit and Kit.BookWindow
+		local dress = BW and BW.dressOf and BW.dressOf[game]
+		if dress and dress.on and dress.Lay then
+			dress:Lay()
+		end
 	end
 	game:SetAlpha(v.alpha or 1)
 	v.laying = nil
@@ -3081,8 +3430,11 @@ function Shop.Veil(game)
 		v.on, v.due = true, nil
 		if not v.hooked then
 			v.hooked = true
+			-- (anchored before this first veil: at the scale it has now)
+			v.laidAt = scale
 			hooksecurefunc(game, "SetAlpha", VeilLay)
 			hooksecurefunc(game, "SetScale", VeilLay)
+			hooksecurefunc(game, "SetPoint", Shop.Anchored)
 			game:HookScript("OnHide", Shop.Hidden)
 		end
 	end
@@ -3096,6 +3448,40 @@ function Shop.Listen(on)
 		else
 			watcher:UnregisterEvent(event)
 		end
+	end
+	if not on then
+		Shop.Wait(false)
+	end
+end
+
+-- the page lacks wares (`on`): the items' data heard until each is read; off when the list is whole or the shop shut
+function Shop.Wait(on)
+	on = on and true or false
+	if on == Shop.waiting then
+		return
+	end
+	Shop.waiting = on
+	if on then
+		pcall(watcher.RegisterEvent, watcher, SHOP_INFO)
+	else
+		watcher:UnregisterEvent(SHOP_INFO)
+	end
+end
+
+-- an item's data came while wares were missing: one read of the list for a burst of them (T.INFO), never one each
+function Shop.Arrived()
+	if Shop.due then
+		return
+	end
+	Shop.due = true
+	C_Timer.After(T.INFO, Shop.Due)
+end
+
+function Shop.Due()
+	Shop.due = false
+	if Shop.waiting then
+		Shop.reads = Shop.reads + 1   -- (the dump's count)
+		Shop.Changed(SHOP_INFO)
 	end
 end
 
@@ -3114,7 +3500,9 @@ function Shop.Opened()
 	Shop.Listen(true)
 	Shop.money = Number(Call(GetMoney))
 	Shop.stale, Shop.bought.at = false, nil
-	Talk.Open(Pages.Shop())
+	local page = Pages.Shop()
+	Shop.Wait(page.missing > 0)
+	Talk.Open(page)
 end
 
 function Shop.Closed()
@@ -3186,6 +3574,7 @@ function Shop.Changed(event)
 	end
 	Shop.stale = false
 	S.page = Pages.Shop()
+	Shop.Wait(S.page.missing > 0)
 	Render.Again()
 	if paid then
 		bought.at = nil
@@ -3592,6 +3981,8 @@ local OnEvent = Shared("OnEvent of the talk scroll", function(_, event, a1, a2, 
 		Shop.Closed()
 	elseif event == "MERCHANT_UPDATE" or event == "PLAYER_MONEY" then
 		Shop.Changed(event)
+	elseif event == SHOP_INFO then
+		Shop.Arrived()
 	elseif event == "PLAYER_SOFT_INTERACT_CHANGED" then
 		Tag.Evaluate()
 	elseif event == "NAME_PLATE_UNIT_ADDED" then
@@ -3800,7 +4191,7 @@ end
 
 -- (the tests' and the dump's)
 M.kept = { S = S, V = V, X = X, L = L, T = T, Lay = Lay, Rows = Rows, Buttons = Buttons, Pages = Pages, Soft = Soft,
-	Move = Move, Seal = Seal, Tag = Tag, Talk = Talk, Shop = Shop, Ware = Ware, Parts = Parts, Render = Render,
+	Move = Move, Seal = Seal, Tag = Tag, Talk = Talk, Shop = Shop, Ware = Ware, Parts = Parts, Render = Render, Knob = Knob,
 	Click = function(...)
 		return Click(...)
 	end, taken = taken }
@@ -3829,10 +4220,11 @@ function M.Dump()
 		tostring(Soft.Talkable(SOFT_UNIT)), tostring(Soft.Mark()), tostring(PlateOf(SOFT_UNIT) ~= nil))
 	add("the key: %s", tostring(Call(rawget(_G, "GetBindingKey"), "INTERACTTARGET")))
 	local shop = rawget(_G, "MerchantFrame")
-	add("shop: on the scroll %s  veiled %s  veil due %s  the game's window by ask %s  its window shown %s  wares %s",
-		tostring(M.db and M.db.shop ~= false), tostring(Shop.veil.on == true), tostring(Shop.veil.due == true),
-		tostring(Shop.window), tostring(type(shop) == "table" and Call(shop.IsShown, shop)),
-		tostring(S.page and S.page.wares and #S.page.wares or "-"))
+	add("shop: on the scroll %s  veiled %s  veil due %s  the game's window by ask %s  its window shown %s  wares %s"
+		.. "  not named yet %s  items' data heard %s  read again %s", tostring(M.db and M.db.shop ~= false),
+		tostring(Shop.veil.on == true), tostring(Shop.veil.due == true), tostring(Shop.window),
+		tostring(type(shop) == "table" and Call(shop.IsShown, shop)), tostring(S.page and S.page.wares and #S.page.wares or "-"),
+		tostring(S.page and S.page.missing or "-"), tostring(Shop.waiting), tostring(Shop.reads))
 	-- the faces: how many texts still wait for theirs, and what the body's, the quest words' and the title's rulers wear
 	local bare = 0
 	for _ in pairs(Parts.bare) do

@@ -31,6 +31,10 @@
 --     (MelloUI.CentreLook, Notice.lua): no outline unless Outlined Text is
 --     on, the game's face and size through MelloUI:StyleFont (Font Style
 --     applying), the soft shadow. The game keeps its colours and its places.
+-- (2.1.117) A look's dress (MelloUI.CentreDress, Notice.lua's zone text
+-- section: Oldschool's take 4) dresses these texts as it dresses the zone
+-- text: dressed, no band (the records' fades run on; their bands stay
+-- hidden), the dress's face and shadow on the text.
 -- Not shaded: private boss emotes (a secure frame of the game's, out of
 -- reach), boss emotes during a cinematic (drawn on the cinematic's black
 -- bar, where a dark band adds nothing), and lines the error frame gets with
@@ -110,6 +114,9 @@ local function Record(list, host, line, padY)
 		live = false,    -- its fade runs
 		at = 0,          -- when it started (the oldest error record is taken when all are in use)
 	}
+	-- (2.1.117) no band while a look's dress is on (the error lines': the
+	-- error frame's dress; a raid line's its own, StyleRaid)
+	rec.band:SetShown(not errLook.dressed)
 	list[#list + 1] = rec
 	return rec
 end
@@ -162,7 +169,8 @@ end
 
 local function StyleRaid(rec)
 	Look.Keep(rec, rec.line, _G.GameFontNormalHuge)
-	Look.On(rec, rec.line)
+	Look.On(rec, rec.line, "raid")
+	rec.band:SetShown(not rec.dressed)
 	rec.styled = true
 	if rec.measure then
 		Shade:MeasureFont(rec.measure)
@@ -175,10 +183,11 @@ local function StyleOn()
 	state.on = true
 	if errFrame then
 		Look.Keep(errLook, errFrame, _G.ErrorFont)
-		Look.On(errLook, errFrame)
+		Look.On(errLook, errFrame, "error")
 	end
 	for i = 1, #errRecs do
 		local rec = errRecs[i]
+		rec.band:SetShown(not errLook.dressed)
 		if rec.line and rec.measure then
 			Shade:MeasureFont(rec.measure)
 		end
@@ -216,12 +225,12 @@ local function Paint()
 		return
 	end
 	if errFrame and errLook.object ~= nil then
-		Look.Shadow(errFrame)
+		Look.Shadow(errFrame, errLook)
 	end
 	for i = 1, #rwRecs do
 		local rec = rwRecs[i]
 		if rec.styled then
-			Look.Shadow(rec.line)
+			Look.Shadow(rec.line, rec)
 		end
 	end
 end
@@ -230,7 +239,7 @@ end
 -- loaded (restart). Before the first message nothing is made: that message
 -- builds
 local function Refresh()
-	if Look.Setting("textShade") then
+	if Look.Wanted() then
 		if state.built then
 			StyleOn()
 		end
@@ -238,6 +247,9 @@ local function Refresh()
 		StyleOff()
 	end
 end
+
+-- (2.1.117) a look's dress switched or its faces changed (Look.Again)
+Look.again.centre = Refresh
 
 local function OnSetting(module, key)
 	if module ~= "Tweaks" then
@@ -253,7 +265,7 @@ end
 -- a message while the look is off: on now if the setting wants it (the
 -- first one builds: the listeners, the look). false: not wanted
 local function Start()
-	if not (MelloUI.initialized and Look.Setting("textShade")) then
+	if not (MelloUI.initialized and Look.Wanted()) then
 		return false
 	end
 	if not state.built then

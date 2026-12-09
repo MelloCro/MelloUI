@@ -264,13 +264,13 @@ local ERRANDS = {
 -- The groups of Button Layout's Groups, in the row's order (layout E, 2026-09-25:
 -- the user did not object to these). `members`: KINDS keys (an `errands`
 -- group's: ERRANDS keys), the first one's icon is the group's unless it has
--- its own. A new group is one entry; LayoutFit's Column.ROW_GROUPS models the
--- row's height (Core/LayoutFit.lua: change it with the count). (0.22.0) The
+-- its own. A new group is one entry; LayoutFit's model asks the row's height of
+-- M.GroupRowAt with M.GroupCount (2.1.117: one rule, GroupRow's). (0.22.0) The
 -- AddOns group (`addons`) shows only while there are addon buttons for it;
 -- its kinds are Addon.list, the other addons' minimap buttons (the AddOns
 -- section: LibDBIcon's and their own, 1.2.4). The
 -- row's buttons keep the six's size where the map has room for a seventh
--- (GroupRow): the model's six-button row stays the taller, the safe one.
+-- (GroupRow), smaller where it has not; the model asks the same rule.
 -- AddOns (0.22.0): the entries its tray lists, one per addon button (the
 -- section of its own below, before the menu)
 local Addon = {
@@ -3341,6 +3341,39 @@ local function BarStone(on)
 	end
 end
 
+-- (0.22.0) the groups that show (AddOns only with addon buttons); with no bar laid yet AddOns counted only with addon
+-- buttons, Dungeon Call's only with its addon. (2.1.117) LayoutFit's model asks it too (its Inputs)
+function M.GroupCount()
+	local n = (bar and bar.groupButtons and bar.buttons == Addon.shown) and #Addon.shown
+		or (#GROUPS - (#Addon.list > 0 and 0 or 1) - (Call.There() and 0 or 1))
+	return math.max(n, 1)
+end
+
+-- (2.1.117) the row's one rule, the live bar's (GroupRow) and LayoutFit's model's (M.GroupRowAt): `n` groups on a map
+-- `mapW` wide, a cell `ring` times its icon (RowRing) -> the cell and the gap. Every button at the six's size (layout
+-- E's row, the size they have at 100 %), smaller only where the map is too narrow for the ones that show.
+-- (2.1.50; the user, 2026-11-13: "Keep a gap", BuildData/output/stable_icon_sketch) MIN_GAP between what is DRAWN,
+-- not only between the buttons: every group's picture is one of the set's, drawn RINGED_GROW times its icon (the
+-- cell over RowRing; the Default skin's game ring as large), so with no rim of ours (Round Icons off, no kit) it
+-- reaches past its cell, and eight (a hunter's, with AddOns) touched. Spread evenly, the pictures `reach` times the
+-- cell stay MIN_GAP apart while cell + gap - reach x cell >= MIN_GAP: the cell at most (w - (n+1) gap) / ((n+1)
+-- reach - 1) -- reach 1 is the rule before, (w - (n+1) gap) / n
+function M.GroupRowFit(mapW, n, ring)
+	local cell = math.min(GROUP_CELL, (MAP_HOME - (ROW_SIX + 1) * MIN_GAP) / ROW_SIX)
+	local reach = math.max(1, RINGED_GROW / ring)
+	cell = math.min(cell, (mapW - (n + 1) * MIN_GAP) / ((n + 1) * reach - 1))
+	return cell, (mapW - n * cell) / (n + 1)
+end
+
+-- (2.1.117; the brain, 2026-12-09: the fitter's row from the one source) the row LayoutFit's model lays for a map
+-- `mapW` wide: `n` groups (M.GroupCount), the kit's rim (`kit`), Round Icons' (`round`) or none -> the cell and the
+-- row's height (a GAP above and under, as M:ColumnRow gives it). Pure: no frame read, nothing made
+function M.GroupRowAt(mapW, n, kit, round)
+	local ring = kit and KIT_RIM_RATIO or round and RIM_RATIO or 1
+	local cell = M.GroupRowFit(mapW, math.max(n or ROW_SIX, 1), ring)
+	return cell, cell + 2 * GAP
+end
+
 -- Groups' row: one line as wide as the map (in the square frame or under the
 -- map alike), the cells as they fit the game's map at 100 % (GROUP_CELL,
 -- smaller where they do not all fit MAP_HOME with MIN_GAP between them;
@@ -3348,28 +3381,15 @@ end
 -- its width, cell and gap (a map whose width cannot be read: the cells at
 -- their size, MIN_GAP apart)
 local function GroupRow()
-	-- (0.22.0) the groups that show (AddOns only with addon buttons); every button at the six's size (layout E's row,
-	-- the size they have at 100 %), smaller only where the map is too narrow for the ones that show
-	local n = (bar and bar.groupButtons and bar.buttons == Addon.shown) and #Addon.shown
-		or (#GROUPS - (#Addon.list > 0 and 0 or 1) - (Call.There() and 0 or 1))   -- (no bar laid yet: AddOns counted
-		-- only with addon buttons, Dungeon Call's only with its addon)
-	n = math.max(n, 1)
-	local cell = math.min(GROUP_CELL, (MAP_HOME - (ROW_SIX + 1) * MIN_GAP) / ROW_SIX)
+	local n = M.GroupCount()
 	local map = MapFrame()
 	local okW, mapW = pcall(map.GetWidth, map)
 	mapW = okW and Num(mapW) or nil
 	if not (mapW and mapW > 0) then
-		mapW = n * cell + (n + 1) * MIN_GAP
+		mapW = n * math.min(GROUP_CELL, (MAP_HOME - (ROW_SIX + 1) * MIN_GAP) / ROW_SIX) + (n + 1) * MIN_GAP
 	end
-	-- (2.1.50; the user, 2026-11-13: "Keep a gap", BuildData/output/stable_icon_sketch) MIN_GAP between what is DRAWN,
-	-- not only between the buttons: every group's picture is one of the set's, drawn RINGED_GROW times its icon (the
-	-- cell over RowRing; the Default skin's game ring as large), so with no rim of ours (Round Icons off, no kit) it
-	-- reaches past its cell, and eight (a hunter's, with AddOns) touched. Spread evenly, the pictures `reach` times the
-	-- cell stay MIN_GAP apart while cell + gap - reach x cell >= MIN_GAP: the cell at most (w - (n+1) gap) / ((n+1)
-	-- reach - 1) -- reach 1 is the rule before, (w - (n+1) gap) / n
-	local reach = math.max(1, RINGED_GROW / RowRing())
-	cell = math.min(cell, (mapW - (n + 1) * MIN_GAP) / ((n + 1) * reach - 1))
-	return mapW, cell, (mapW - n * cell) / (n + 1)
+	local cell, gap = M.GroupRowFit(mapW, n, (RowRing()))
+	return mapW, cell, gap
 end
 
 -- Round medallion icons: the icon under a circular mask with the classic
@@ -3703,7 +3723,8 @@ local function ApplyIconShape()
 	BarStone(merged and not chart)   -- (the chart's rail is the row's ground)
 	if bar.SetBackdrop then
 		local plain = false
-		if merged then
+		-- (2.1.117: not merged under the Book frame, the chart's own bar painting is its box: MinimapKit's Gild.Bar)
+		if merged or chart then
 			SetKitBox(bar, false)   -- the minimap's frame is its border, its stone the ground
 			bar:SetBackdrop(nil)
 		else

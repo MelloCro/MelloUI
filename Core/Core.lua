@@ -4817,6 +4817,7 @@ MelloUI.Features = {
 	ClockPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	ChannelPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	HelpPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
+	ChatConfigPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },   -- (2.1.117) the chat settings window
 	ProfessionsPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	SpellBookPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },
 	LegacyPanel = { addon = "MelloUI_Oldschool", title = "Oldschool" },

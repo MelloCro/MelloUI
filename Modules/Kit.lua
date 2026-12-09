@@ -1639,6 +1639,9 @@ do
 	end
 
 	-- (a partner's strip ends with it)
+	-- (2.1.117) a texture's alpha IS its vertex colour's: the strength times its piece's alpha (kitPieceAlpha, the
+	-- piece's SetAlpha hook), so a repaint -- the strength at login, a palette -- never brings back the shadow of a piece
+	-- faded by its alpha (the minimap's old zone plate under the Book frame, dark over the painting after a /reload)
 	local function Paint(sh)
 		if Forbidden(sh) then
 			return
@@ -1650,16 +1653,17 @@ do
 			-- through a new palette)
 			c = sh.kitTint
 		end
-		if Refused(sh, pcall(sh.SetVertexColor, sh, c[1], c[2], c[3], sh.kitStrength)) then
+		local a = (sh.kitStrength or 1) * (sh.kitPieceAlpha or 1)
+		if Refused(sh, pcall(sh.SetVertexColor, sh, c[1], c[2], c[3], a)) then
 			partners[sh] = nil
 			return
 		end
 		local l, r = sh.kitEndL, sh.kitEndR
 		if l then
-			l:SetVertexColor(c[1], c[2], c[3], sh.kitStrength)
+			l:SetVertexColor(c[1], c[2], c[3], a)
 		end
 		if r then
-			r:SetVertexColor(c[1], c[2], c[3], sh.kitStrength)
+			r:SetVertexColor(c[1], c[2], c[3], a)
 		end
 	end
 
@@ -1964,13 +1968,9 @@ do
 		local sh = tex.kitShadow
 		alpha = Num(alpha)
 		if sh and alpha then
-			sh:SetAlpha(alpha)
-			if sh.kitEndL then
-				sh.kitEndL:SetAlpha(alpha)
-			end
-			if sh.kitEndR then
-				sh.kitEndR:SetAlpha(alpha)
-			end
+			-- (kept and painted with the strength: Paint)
+			sh.kitPieceAlpha = alpha < 0 and 0 or alpha > 1 and 1 or alpha
+			Paint(sh)
 		end
 	end)
 
@@ -2143,7 +2143,7 @@ do
 		local okA, alpha = pcall(tex.GetAlpha, tex)
 		alpha = okA and Num(alpha)
 		if alpha then
-			sh:SetAlpha(alpha)
+			sh.kitPieceAlpha = alpha < 0 and 0 or alpha > 1 and 1 or alpha   -- (painted with the strength below: Paint)
 		end
 		tex.kitShadow = sh
 		partners[sh] = true

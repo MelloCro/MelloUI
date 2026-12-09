@@ -113,6 +113,8 @@ local titleFaded = {}                                   -- [fs] = true while fad
 local boxes = {}                                        -- the list boxes { rep, content, label, inset }
 local popupSkin = nil                                   -- the new channel popup: { nine, dim, art, header, title }
 local stats = { rows = 0, headers = 0, members = 0, icons = 0, edits = 0 }
+-- (2.1.117) the window on the Book list: the shared window shell's dress (Kit:BookShell), nil where the shell made none
+local Book = { dress = nil }
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -423,6 +425,11 @@ local function SkinBox(f, inset, list, label)
 		return
 	end
 	local content = ListContent(list)
+	-- (2.1.117) on the Book list: the shell's dark list panel, one level under the list (KitBookWindow's "inset")
+	if inset and Book.dress and not done[inset] and Kit:BookControl("inset", inset, { under = list }) then
+		done[inset] = true
+		return
+	end
 	if inset then
 		if done[inset] then
 			return
@@ -584,6 +591,9 @@ local function SyncRow(row)
 	if info.hover then
 		info.hover:SetShown(hoverRows[row] == true and not sel)
 	end
+	if info.light then
+		info.light:Light(hoverRows[row] == true, sel and info.selectable == true)
+	end
 end
 
 local function SyncGlyph(info)
@@ -638,6 +648,34 @@ local function HoverAndSelect(row, info, selectable)
 	Sync()
 end
 
+-- (2.1.117) on the Book list: a row on the window shell's painted light (Kit:BookControl "light"): the pale light
+-- under the pointer, the gold one on the selected channel; the row's own art faded by the control (its normal and
+-- highlight); no stripes and no cog plates (sheet 6's lists have none); a header the same, its +/- the game's own
+local function BookRow(row, info, selectable)
+	local fade = Compact(row.NormalTexture or (row.GetNormalTexture and row:GetNormalTexture()),
+		row.HighlightTexture or (row.GetHighlightTexture and row:GetHighlightTexture()))
+	info.light = Kit:BookControl("light", row, { hover = fade }) or nil
+	if not info.light then
+		return
+	end
+	info.selectable = selectable
+	local function Sync()
+		SyncRow(row)
+	end
+	Perf.HookScript(row, "OnEnter", function()
+		hoverRows[row] = true
+		Sync()
+	end)
+	Perf.HookScript(row, "OnLeave", function()
+		hoverRows[row] = nil
+		Sync()
+	end)
+	if selectable and type(row.SetIsSelectedChannel) == "function" then
+		hooksecurefunc(row, "SetIsSelectedChannel", Sync)
+	end
+	Sync()
+end
+
 local function DressHeader(row, info)
 	local normal = row.NormalTexture or (row.GetNormalTexture and row:GetNormalTexture())
 	if normal then
@@ -668,6 +706,11 @@ local function DressRow(row)
 	end
 	local info = { header = IsHeader(row), list = true }
 	rowInfo[row] = info
+	if Book.dress then
+		BookRow(row, info, not info.header)
+		stats[info.header and "headers" or "rows"] = stats[info.header and "headers" or "rows"] + 1
+		return info
+	end
 	if info.header then
 		DressHeader(row, info)
 		return info
@@ -687,6 +730,11 @@ local function DressMember(row)
 	end
 	local info = { header = false, list = false }
 	rowInfo[row] = info
+	if Book.dress then
+		BookRow(row, info, false)
+		stats.members = stats.members + 1
+		return info
+	end
 	FadeArt(row.NormalTexture or (row.GetNormalTexture and row:GetNormalTexture()))
 	info.stripe = Stripe(row)
 	HoverAndSelect(row, info, false)
@@ -827,7 +875,7 @@ end
 
 local function ShowPopupSkin(on)
 	local ps = popupSkin
-	if not ps then
+	if not (ps and ps.nine) then
 		return
 	end
 	ps.nine:SetShown(on and true or false)
@@ -849,9 +897,54 @@ local function ShowPopupSkin(on)
 	end
 end
 
+-- (2.1.117) on the Book list with the window: the shell's small painting (the window's friends emblem, the close
+-- seat on its close, "New Channel" on the banner: the game's header band faded with its text), the two boxes on the
+-- Book's field, Okay on the crimson plate and Cancel on the dark (sheet 4's dialogs) by the sweep, as the check box
+local POPUP_BOXES = { "Name", "Password" }   -- the New Channel popup's two boxes
+local function BookPopup(p)
+	local BW = Kit.BookWindow
+	if not (Book.dress and BW and BW.data.frames.small) then
+		return false
+	end
+	local header = p.Header
+	local art = PopupArt(p)
+	if header then
+		art[#art + 1] = header
+	end
+	-- (the overhaul review, 2026-12-09: the plates' words and the boxes' labels in the game's yellow where sheet 4
+	-- writes cream) the plates' words ours in the standard's serif, the boxes' labels in its light ink on the stone
+	local inks = {}
+	for _, key in ipairs(POPUP_BOXES) do
+		local label = p[key] and p[key].Label
+		if label and label.GetObjectType and label:GetObjectType() == "FontString" then
+			inks[#inks + 1] = label
+		end
+	end
+	local d = BW.Dress(p, { which = "small", emblem = "friends", quiet = true, title = header and (header.Text or header.TitleText),
+		close = p.CloseButton, crimson = { p.OKButton }, art = art, label = "DialogueOption", inks = inks })
+	if not d then
+		return false
+	end
+	popupSkin = { book = d, art = {} }
+	skin.reps[#skin.reps + 1] = d
+	if active then
+		d:Enable()
+	end
+	for _, key in ipairs(POPUP_BOXES) do
+		if p[key] then
+			Kit:BookControl("field", p[key])
+		end
+	end
+	Kit:SweepControls(p, Replace, skin)
+	return true
+end
+
 local function DressPopup()
 	local p = Popup()
 	if not p or popupSkin or not skin then
+		return
+	end
+	if BookPopup(p) then
 		return
 	end
 	local ok, nine = pcall(Kit.NineSlice, Kit, p, { prefix = "window/single", scale = Kit.scale * (Kit.frameScale or 1.6),
@@ -940,8 +1033,13 @@ local function Build()
 
 	-- the shell: outer rail, one page stone, the ring, the title plate on the
 	-- rail with "Chat Channels" on it, the close button
+	-- (2.1.117) on the Book list: the shared window shell (Kit:BookShell), the window's own chat bubble in the
+	-- painting's ring (book.face; the friends' emblem on a client that shows no icon)
 	local portrait = Portrait(f)
-	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, noRing = portrait == nil, bg = f.Bg and "UI-Background-Rock" or nil })
+	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, noRing = portrait == nil,
+		bg = f.Bg and "UI-Background-Rock" or nil, book = { face = portrait, emblem = not portrait and "friends" or nil } })
+	Book.dress = skin.book
+	skin.bookFace = Book.dress and portrait or nil
 	SkinPortrait(f, ring)
 
 	-- the two list boxes on the dark panel
@@ -1027,6 +1125,9 @@ local function Activate()
 	for _, obj in ipairs(fadedArt) do
 		Kit:Fade(obj)
 	end
+	if skin.bookFace then
+		FillPortrait(skin.bookFace, true)
+	end
 	ShowPopupSkin(true)
 	Refresh()
 end
@@ -1043,6 +1144,9 @@ local function Deactivate()
 	end
 	for _, obj in ipairs(fadedArt) do
 		Kit:Unfade(obj)
+	end
+	if skin and skin.bookFace then
+		FillPortrait(skin.bookFace, false)
 	end
 	for _, info in pairs(rowInfo) do
 		if info.stripe then

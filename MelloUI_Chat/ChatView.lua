@@ -2596,6 +2596,9 @@ function View.SetFramed(on, pad)
 		-- (the frame's reach past the view: its plate and its clamp on the screen again -- the Book frame's left rail
 		-- stood past the screen's edge in the test game, the chat at its place by the edge)
 		P.outL, P.outT, P.outR, P.outB = outL, outT, outR, outB
+		if View.alerts.on then
+			View.Alerts()   -- (the alert stack over the frame's top)
+		end
 		if View.on then
 			MelloUI:Fire("drawn", "chat")
 		end
@@ -3816,6 +3819,130 @@ function View.DrawnRect()
 	return l, b, r, t
 end
 
+-- The alert stack on the view (2.1.117; the brain, 2026-12-09, from the shell's VM turn 16: the world refresh notice,
+-- its minimize button, the play time alert and the Battle.net toast stood up to 18 units past the screen's left).
+-- The game hangs its chat alert stack (ChatAlertFrame: BOTTOMLEFT on ChatFrame1ButtonFrame's TOPLEFT -1, 27, its
+-- XML place; every alert lays itself on the stack) from its chat's button frame, which the view leaves standing left
+-- of the chat. While the view is on, in every look, the stack hangs from the view's own top left (over the frame a
+-- skin paints round it: View.framePad's outT); off, the game's place again (its anchors as the game last set them).
+-- Out of combat only: in a fight, once it ends. A post-hook on the stack's SetPoint (the game sets it from its XML
+-- alone; an addon may move it -- never per frame) keeps the new place as the game's and hangs it on the view again,
+-- our own call passed by
+View.alerts = { X = 6, Y = 4, home = nil, on = false, hooked = false, busy = false,
+	moved = setmetatable({}, { __mode = "k" }) }
+
+-- the stack's anchors as the game (or an addon) set them, to give back; none kept while any reads as a secret or
+-- names the view
+function View.AlertsKeep(stack)
+	local okN, n = pcall(stack.GetNumPoints, stack)
+	if not okN or type(n) ~= "number" or Secret(n) then
+		return
+	end
+	local home = {}
+	for i = 1, n do
+		local ok, p, rel, rp, x, y = pcall(stack.GetPoint, stack, i)
+		if not ok or Secret(p) or Secret(rel) or Secret(rp) or Secret(x) or Secret(y) or rel == View.frame then
+			return
+		end
+		home[#home + 1] = { p, rel, rp, x, y }
+	end
+	View.alerts.home = home
+end
+
+function View.Alerts()
+	local A, stack = View.alerts, _G.ChatAlertFrame
+	if not (stack and stack.SetPoint and stack.ClearAllPoints) or WhenCalm(View.Alerts, "Chat view: the alert stack") then
+		return
+	end
+	if not A.hooked then
+		A.hooked = true
+		hooksecurefunc(stack, "SetPoint", View.AlertsMoved)
+		if type(stack.UpdateAnchors) == "function" then
+			hooksecurefunc(stack, "UpdateAnchors", View.AlertsChain)
+		end
+	end
+	if View.on and View.frame then
+		if not A.on then
+			View.AlertsKeep(stack)
+			A.on = true
+		end
+		A.busy = true
+		stack:ClearAllPoints()
+		stack:SetPoint("BOTTOMLEFT", View.frame, "TOPLEFT", A.X, View.framePad.outT + A.Y)
+		A.busy = false
+	elseif A.on then
+		A.on = false
+		local home = A.home
+		if home and #home > 0 then
+			A.busy = true
+			stack:ClearAllPoints()
+			for _, p in ipairs(home) do
+				stack:SetPoint(p[1], p[2], p[3], p[4], p[5])
+			end
+			A.busy = false
+		end
+	end
+	View.AlertsChain()
+end
+
+-- (the VM's game, 2026-12-09: the Battle.net toast stayed 18 units past the screen's left) the stack lays the Friends
+-- button first (QuickJoinToastButton, priority 0) and hangs the next alert -- the Battle.net toast -- on its top; with
+-- Chat Buttons on, MelloUI_Chat keeps that button in the game's button column (Chat.lua's Social), which the view
+-- leaves off the screen's left. While the view is on, an alert the stack hung on the Friends button standing off the
+-- stack hangs where the stack's first alert stands (the stack's own justification); after each of the game's layouts
+-- (an alert coming or going, never per frame: a post-hook on the stack's UpdateAnchors) and when the view comes on;
+-- off, its anchors back where the game had them (until the game lays it again)
+function View.AlertsChain()
+	local A, stack, social = View.alerts, _G.ChatAlertFrame, _G.QuickJoinToastButton
+	if not stack or WhenCalm(View.AlertsChain, "Chat view: the alert chain") then
+		return
+	end
+	if not A.on then
+		for f, m in pairs(A.moved) do
+			local ok, _, rel = pcall(f.GetPoint, f, 1)
+			if ok and not Secret(rel) and rel == stack then
+				f:ClearAllPoints()
+				f:SetPoint(m[1], m[2], m[3], m[4], m[5])
+			end
+			A.moved[f] = nil
+		end
+		return
+	end
+	local subs = rawget(stack, "alertFrameSubSystems")
+	if not (social and social.GetPoint and type(subs) == "table") then
+		return
+	end
+	local okS, _, home = pcall(social.GetPoint, social, 1)
+	if not okS or Secret(home) or home == stack then
+		return
+	end
+	local okJ, point, relPoint = pcall(stack.GetPointsForJustification, stack, stack)
+	if not (okJ and type(point) == "string" and type(relPoint) == "string") then
+		point, relPoint = "BOTTOMLEFT", "BOTTOMLEFT"
+	end
+	for _, sub in ipairs(subs) do
+		local f = type(sub) == "table" and rawget(sub, "anchorFrame")
+		if type(f) == "table" and f ~= social and f.GetPoint and f.SetPoint then
+			local ok, p, rel, rp, x, y = pcall(f.GetPoint, f, 1)
+			if ok and not (Secret(p) or Secret(rel) or Secret(rp) or Secret(x) or Secret(y)) and rel == social then
+				A.moved[f] = { p, rel, rp, x, y }
+				f:ClearAllPoints()
+				f:SetPoint(point, stack, relPoint, 0, 0)
+			end
+		end
+	end
+end
+
+-- (the post-hook) someone else set the stack's place: kept as the game's, the view's again
+function View.AlertsMoved(stack)
+	local A = View.alerts
+	if A.busy or not A.on then
+		return
+	end
+	View.AlertsKeep(stack)
+	View.Alerts()
+end
+
 -- on, off, or laid again (the Chat module's Apply, a setting, a whisper window opened)
 function View.Apply()
 	local WV = View.Whispers
@@ -3851,6 +3978,7 @@ function View.Apply()
 		Log.Keep(true)   -- (2.1.46: the combat log's fight lines kept coming under the view)
 		Log.Show()
 		View.Lay()
+		View.Alerts()   -- (2.1.117: the game's alert stack on the view's top left)
 		if not was then
 			MelloUI:Fire("drawn", "chat")   -- (the dock's plate: View.DrawnRect)
 		end
@@ -3878,6 +4006,7 @@ function View.Apply()
 		Log.Show()
 		View.frame:Hide()
 		View.PlaceStands()   -- (hidden with the view; after a fight)
+		View.Alerts()   -- (the game's place for its alert stack again)
 		MelloUI:Fire("drawn", "chat")
 	end
 	if M.Copy then

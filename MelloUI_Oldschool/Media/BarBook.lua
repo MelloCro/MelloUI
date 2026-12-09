@@ -17,6 +17,8 @@
 --                           and 8th number: its pointed ends' px, BH.LayThree)
 --   slot                    opening, outer = { l, t, r, b }: the edge's opening and its brass's outer edge, shares
 --                           of the slot's square from each side; px = the square's side in the file
+--                           Media/Bar/swipe.tga: a cooldown's swipe over the slot's square, white on the face alone
+--                           (the edge's opening in its shape, nothing on the brass)
 --   xp                      tip = a pointed end's px, high = the trough's px; open = { l, t, r, b }: the trough's
 --                           opening inside its brass, shares of the trough's HEIGHT from each side
 --     fill                  Media/Bar/fill.tga (its size): the fill strip whole, a neutral grey the game colours.

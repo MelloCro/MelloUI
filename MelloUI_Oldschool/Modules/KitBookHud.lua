@@ -7,7 +7,8 @@
 -- for every part that wears them: the chat's and the quest tracker's frame (Kit:BookFrame), the action bars'
 -- backdrop (KitBackdrop.lua's "book" look) and the trade window (TradePanel.lua).
 --   Kit.BookHud.On() -> bool                      the art is there
---   BH.Whole(tex, name[, flipU, flipV])           a piece of hud.tga, whole (turned by its coordinates)
+--   BH.Whole(tex, name[, flipU, flipV, turn])     a piece of hud.tga, whole (turned by its coordinates; turn: a
+--                                                  quarter, 1 clockwise, -1 the other way)
 --   BH.AddSheet(file, w, h, pieces)               a further sheet's pieces, drawn the same ways (the chat's parts)
 --   BH.Size(name) -> w, h                         its drawn size in UI units (0: drawn at its use's size)
 --   BH.Px(name) -> w, h                           its px in the file
@@ -18,7 +19,8 @@
 --   BH.Paper(tex, x0, y0, x1, y1)                 the paper the same way (one copy DATA.paper units)
 --   BH.EndWidth(name, h) -> units                 a three-slice piece's end drawn h units tall
 --   BH.NewThree(host, layer, sub) -> g            three regions for a piece cut in three (its ends whole)
---   BH.LayThree(g, name, rel, h[, gx, dy])        laid across rel: h units tall, grown gx a side, dy up
+--   BH.LayThree(g, name, rel, h[, gx, dy, flip])  laid across rel: h units tall, grown gx a side, dy up (flip:
+--                                                  upside down -- a tab's joint turned to the window over it)
 --   BH.LayBanner(g, make, rel, h) -> count       the crimson banner at one height: ends whole, whole middles
 --   BH.ShowThree(g, on)
 --   BH.LayThreeDown(g, name, rel, w)              a piece cut in three down its length, w units wide down rel
@@ -89,7 +91,7 @@ function BH.Piece(name)
 	return nil
 end
 
-function BH.Whole(tex, name, fu, fv)
+function BH.Whole(tex, name, fu, fv, turn)
 	local p, file, aw, ah = BH.Piece(name)
 	tex:SetTexture(file)
 	local u0, u1, v0, v1 = p[1] / aw, p[3] / aw, p[2] / ah, p[4] / ah
@@ -99,7 +101,14 @@ function BH.Whole(tex, name, fu, fv)
 	if fv then
 		v0, v1 = v1, v0
 	end
-	tex:SetTexCoord(u0, u1, v0, v1)
+	-- (a square piece turned a quarter: 1 clockwise -- its top to the right --, -1 the other way)
+	if turn == 1 then
+		tex:SetTexCoord(u0, v1, u1, v1, u0, v0, u1, v0)
+	elseif turn == -1 then
+		tex:SetTexCoord(u1, v0, u0, v0, u1, v1, u0, v1)
+	else
+		tex:SetTexCoord(u0, u1, v0, v1)
+	end
 end
 
 function BH.Size(name)
@@ -153,7 +162,7 @@ function BH.NewThree(host, layer, sub)
 		host:CreateTexture(nil, layer, nil, sub) }
 end
 
-function BH.LayThree(g, name, rel, h, gx, dy)
+function BH.LayThree(g, name, rel, h, gx, dy, flip)
 	local p, file, aw, ah = BH.Piece(name)
 	local ph = p[4] - p[2]
 	local k = h / ph
@@ -161,6 +170,9 @@ function BH.LayThree(g, name, rel, h, gx, dy)
 	gx, dy = gx or 0, dy or 0
 	local l, m, r = g[1], g[2], g[3]
 	local u0, u1, v0, v1 = p[1] / aw, p[3] / aw, p[2] / ah, p[4] / ah
+	if flip then
+		v0, v1 = v1, v0
+	end
 	local ua, ub = (p[1] + a) / aw, (p[3] - b) / aw
 	l:SetTexture(file)
 	m:SetTexture(file)
@@ -177,6 +189,31 @@ function BH.LayThree(g, name, rel, h, gx, dy)
 	m:ClearAllPoints()
 	m:SetPoint("TOPLEFT", l, "TOPRIGHT", 0, 0)
 	m:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT", 0, 0)
+end
+
+-- (2.1.117) a three-part piece on a rel narrower than its two ends together (a list row's light on a short row):
+-- after BH.LayThree, with the width w the caller knows (and LayThree's gx, flip), each end is cut on its inner side
+-- so the two meet, at the piece's own density (never squeezed; the painted outer ends kept) and the middle none;
+-- on a rel as wide as its ends or wider it leaves LayThree's lay. Lay both again when w changes.
+function BH.FitThree(g, name, rel, h, w, gx, flip)
+	local p, _, aw, ah = BH.Piece(name)
+	local k = h / (p[4] - p[2])
+	local a, b = p[7], p[8]
+	local span = w + 2 * (gx or 0)
+	if span <= 0 or span >= (a + b) * k then
+		return false
+	end
+	local la = span * a / (a + b)
+	local rb = span - la
+	local v0, v1 = p[2] / ah, p[4] / ah
+	if flip then
+		v0, v1 = v1, v0
+	end
+	g[1]:SetTexCoord(p[1] / aw, (p[1] + la / k) / aw, v0, v1)
+	g[3]:SetTexCoord((p[3] - rb / k) / aw, p[3] / aw, v0, v1)
+	g[1]:SetWidth(la)
+	g[3]:SetWidth(rb)
+	return true
 end
 
 function BH.ShowThree(g, on)
@@ -251,18 +288,18 @@ function BH.LayBanner(g, make, rel, h)
 	return n
 end
 
--- (2.1.117) a piece cut in three down its length (the trade window's divider: its ends whole), laid down rel, w units
--- wide
+-- (2.1.117) a piece cut in three down its length (the trade window's divider, the window shell's scroll track and
+-- thumb: its ends whole), laid down rel, w units wide (a piece of any sheet: BH.AddSheet's too)
 function BH.LayThreeDown(g, name, rel, w)
-	local p = P[name]
+	local p, file, aw, ah = BH.Piece(name)
 	local pw = p[3] - p[1]
 	local k = w / pw
 	local a, b = p[7], p[8]
 	local t, m, bt = g[1], g[2], g[3]
-	local u0, u1, v0, v1 = p[1] / AW, p[3] / AW, p[2] / AH, p[4] / AH
-	local va, vb = (p[2] + a) / AH, (p[4] - b) / AH
+	local u0, u1, v0, v1 = p[1] / aw, p[3] / aw, p[2] / ah, p[4] / ah
+	local va, vb = (p[2] + a) / ah, (p[4] - b) / ah
 	for i = 1, 3 do
-		g[i]:SetTexture(ATLAS)
+		g[i]:SetTexture(file)
 	end
 	t:SetTexCoord(u0, u1, v0, va)
 	m:SetTexCoord(u0, u1, va, vb)
@@ -815,6 +852,75 @@ do
 		return r
 	end
 end
+-- (2.1.117) what of a round piece's square its ring takes (the square holds DATA.frame.ring_out of the ring more a
+-- side): BH.Part's share for "round_plain", "round_fold" ... (the window shell's coin, KitBookWindow's K.coin)
+BH.ROUND_SHARE = 1 / (1 + 2 * (DATA.frame.ring_out or 0))
+
+--------------------------------------------------------------------------------
+-- (2.1.117) A round or square piece of a further sheet (BH.AddSheet) in its states, laid by the part of it that is
+-- measured: the loot windows' and the window shell's close button, a roll button, an item slot, an emblem
+-- (KitBookLoot.lua, KitBookWindow.lua).
+--   BH.Part(host, kind, share[, layer, sub]) -> r   kind .. "_rest" / "_lit" / "_pressed" / "_off" (a state the
+--                                  sheets have none of is the one at rest; a kind with one picture: its own name);
+--                                  `share`: what of the piece's square its measured part takes
+--     r:Lay(rel, across[, x, y, at])  that part `across` units wide, its middle on rel's middle (moved by x, y) or on
+--                                  rel's point `at` ("TOPLEFT": x from its left, -y under its top)
+--     r:State(hover, pressed, off)    lit under the pointer, pushed in while held, greyed where it cannot be used
+--     r:Wear(kind[, flip, turn])      another kind in the same place, or the piece upside down, or turned a quarter
+--                                  (turn 1: its top to the right; -1: to the left), its states kept
+--     r:SetShown(on), r.tex
+--------------------------------------------------------------------------------
+do
+	local Part = {}
+	Part.__index = Part
+
+	function Part:Lay(rel, across, x, y, at)
+		local side = across / self.share
+		x, y, at = x or 0, y or 0, at or "CENTER"
+		if rel ~= self.rel or side ~= self.side or x ~= self.x or y ~= self.y or at ~= self.at then
+			self.rel, self.side, self.x, self.y, self.at = rel, side, x, y, at
+			self.tex:ClearAllPoints()
+			self.tex:SetPoint("CENTER", rel, at, x, y)
+			self.tex:SetSize(side, side)
+		end
+	end
+
+	function Part:State(hover, pressed, off)
+		self.hover, self.pressed, self.off = hover, pressed, off
+		local state = off and "off" or pressed and "pressed" or hover and "lit" or "rest"
+		local name = self.kind .. "_" .. state
+		if not BH.Piece(name) then
+			name = BH.Piece(self.kind .. "_rest") and self.kind .. "_rest" or self.kind
+		end
+		if name ~= self.state then
+			self.state = name
+			BH.Whole(self.tex, name, nil, self.flip, self.turn)
+		end
+	end
+
+	-- (the window shell's controls) the piece turned upside down (r.flip; a scroll bar's arrow pointing down), or a
+	-- piece of another kind (r.kind) in the same place: worn again at once
+	function Part:Wear(kind, flip, turn)
+		if kind ~= self.kind or (flip or false) ~= (self.flip or false) or turn ~= self.turn then
+			self.kind, self.flip, self.turn, self.state = kind, flip or false, turn, nil
+			self:State(self.hover, self.pressed, self.off)
+		end
+	end
+
+	function Part:SetShown(on)
+		self.tex:SetShown(on and true or false)
+	end
+
+	function BH.Part(host, kind, share, layer, sub)
+		local r = setmetatable({ kind = kind, share = share or 1,
+			tex = host:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0) }, Part)
+		r:State(false, false, false)
+		if Kit.RegisterTexture then
+			Kit:RegisterTexture(r.tex)   -- (Dark Mode's shade)
+		end
+		return r
+	end
+end
 
 --------------------------------------------------------------------------------
 -- (2.1.117; the user, 2026-12-08, of MelloUI's own drawn glyphs on the tracker's coins: "dont ever use icons that are
@@ -955,7 +1061,9 @@ end
 --                                  from the panel's side a corner's cap reaches
 --   BH.SheetPast(width, out) -> units   how far a corner's cap stands out past the frame's outer edge
 --   BH.Sheet(host, layer, sub[, data, file]) -> s   (`data`, `file`: another painting's numbers and file -- the
---                                  minimap's frame, DATA.minimap.frame; `data.row0` its first row in its file)
+--                                  minimap's frame, DATA.minimap.frame; `data.row0` its first row in its file; a
+--                                  `data.cols`: laid at one density, data.unit, its middle cut or repeated across --
+--                                  the shared window shell's, Sheet:LayCols)
 --     s:Lay(rect, out[, bare, w, h]) -> true   (nil while rect has no size); `bare`: without its foot, cut at
 --                                  rect's end (what stands under it is the foot: the minimap's rail plate); `w`, `h`:
 --                                  rect's size where its caller knows it (a rect whose points were just set)
@@ -1024,6 +1132,9 @@ do
 			self:Hide()
 			return nil
 		end
+		if S.cols then
+			return self:LayCols(rect, out, bare, w, h)
+		end
 		local u = Unit(w, out, S)
 		local row0 = S.row0 or 0
 		local x, fw = -out - S.box[1] * u, S.size[1] * u
@@ -1070,8 +1181,140 @@ do
 		return true
 	end
 
+	-- (2.1.117, `data.cols`: the shared window shell's painting, KitBookWindow.lua) a painting laid at ONE density
+	-- (data.unit, units a file px) whatever the window's width: across it, the left column whole, the even middle as
+	-- long as the window needs (cut short, or turned over and back), the right column whole over the middle's end --
+	-- its copy beside the painting (data.cols: c0, c1, the painting's width, the copy's first px, its fading px),
+	-- whose first px fade in, so a middle cut short meets it with no seam. Down it as above. `across`: the pieces
+	-- of the last lay, { x (units from the painting's left), len (units), u0, u1 (file px; u0 over u1: turned over) },
+	-- each sheet's own (s.across: one sheet laid while another is laying -- the client lays a frame again from inside a
+	-- lay when a size is read -- never takes the other's pieces; seen in the VM's game, 2026-12-09: the dialog's left
+	-- half drew its last piece with the card's numbers, the medallion's left half gone)
+	local function Piece(across, n, x, len, u0, u1)
+		local a = across[n]
+		if not a then
+			a = {}
+			across[n] = a
+		end
+		a[1], a[2], a[3], a[4] = x, len, u0, u1
+	end
+
+	-- (data.pairs, the window shell's paintings: the middle past the painting's width turned over and back in pairs,
+	-- each pair ending where the middle ends, so every join is continuous and the last meets the right column where the
+	-- painting does -- a turn that stopped inside the middle met the right column's darker edge with its lighter
+	-- inside: seen on a 472-unit popup's card. Without it, as before: forth, back, forth from the start ...)
+	local function Across(across, S, u, drawn)
+		local c0, c1, cw, x0, cf = S.cols[1], S.cols[2], S.cols[3], S.cols[4], S.cols[5]
+		Piece(across, 1, 0, c0 * u, 0, c0)
+		local n, more = 1, 0
+		local left, span = drawn / u - c0 - (cw - c1), c1 - c0
+		local at, forth = c0, true
+		if S.pairs then
+			if left > 0.01 then
+				local len = math.min(left, span)
+				n, more = n + 1, more + 1
+				Piece(across, n, at * u, len * u, c0, c0 + len)
+				at, left = at + len, left - len
+			end
+			while left > 0.01 and more <= BH.SHEET_MORE do
+				local half = math.min(left / 2, span)
+				n, more = n + 2, more + 2
+				Piece(across, n - 1, at * u, half * u, c1, c1 - half)
+				Piece(across, n, (at + half) * u, half * u, c1 - half, c1)
+				at, left = at + 2 * half, left - 2 * half
+			end
+		end
+		while left > 0.01 and more <= BH.SHEET_MORE do
+			local len = math.min(left, span)
+			n, more = n + 1, more + 1
+			if forth then
+				Piece(across, n, at * u, len * u, c0, c0 + len)
+			else
+				Piece(across, n, at * u, len * u, c1, c1 - len)
+			end
+			at, left, forth = at + len, left - len, not forth
+		end
+		n = n + 1
+		Piece(across, n, (at - cf) * u, (cw - c1 + cf) * u, x0, x0 + cw - c1 + cf)
+		return n
+	end
+
+	local function FootQuad(self, i)
+		local t = self.feet[i]
+		if not t then
+			t = self.host:CreateTexture(nil, self.layer, nil, self.sub + 1)
+			t:SetTexture(self.file)
+			self.feet[i] = t
+		end
+		return t
+	end
+
+	-- the file's rows v0 .. v1 across every piece, `y` units under rect's top, `len` units long; -> the last quad used
+	local function Strip(self, get, q, rect, x, y, len, v0, v1, pieces)
+		local W, H = self.data.size[1], self.data.size[2]
+		local across = self.across
+		for i = 1, pieces do
+			local a = across[i]
+			q = q + 1
+			local t = get(self, q)
+			t:SetTexCoord(a[3] / W, a[4] / W, v0 / H, v1 / H)
+			t:ClearAllPoints()
+			t:SetPoint("TOPLEFT", rect, "TOPLEFT", x + a[1], -y)
+			t:SetSize(math.max(a[2], 0.01), math.max(len, 0.01))
+			t:SetAlpha(self.alpha or 1)
+			t:Show()
+		end
+		return q
+	end
+
+	function Sheet:LayCols(rect, out, bare, w, h)
+		local S = self.data
+		local u = S.unit
+		local row0 = S.row0 or 0
+		local x = -out - S.box[1] * u
+		local pieces = Across(self.across, S, u, w + 2 * out + (S.box[1] + S.cols[3] - S.box[3]) * u)
+		local top = -out - (S.box[2] - row0) * u
+		local last = S.box[2] + (h + 2 * out) / u - (bare and 0 or (S.box[4] - S.foot))
+		local q, f = 0, 0
+		if not bare and last < S.line + S.fade then
+			q = Strip(self, Quad, q, rect, x, top, h + out - top, row0, S.line, pieces)
+		else
+			local body = math.min(last, S.foot)
+			q = Strip(self, Quad, q, rect, x, top, (body - row0) * u, row0, body, pieces)
+			local at, left, down, n = body, last - body, false, 1
+			local span = S.foot - S.mid
+			while left > 0.01 and n <= BH.SHEET_MORE do
+				local len = math.min(left, span)
+				n = n + 1
+				local y = top + (at - row0) * u
+				if down then
+					q = Strip(self, Quad, q, rect, x, y, len * u, S.mid, S.mid + len, pieces)
+				else
+					q = Strip(self, Quad, q, rect, x, y, len * u, S.foot, S.foot - len, pieces)
+				end
+				at, left, down = at + len, left - len, not down
+			end
+			if not bare then
+				f = Strip(self, FootQuad, f, rect, x, top + (last - S.fade - row0) * u, S.foot_rows * u, S.foot_at,
+					S.foot_at + S.foot_rows, pieces)
+			end
+		end
+		for i = q + 1, #self.quads do
+			self.quads[i]:Hide()
+		end
+		for i = f + 1, #self.feet do
+			self.feet[i]:Hide()
+		end
+		self.foot:Hide()
+		self.laid = true
+		return true
+	end
+
 	function Sheet:Hide()
 		for _, t in ipairs(self.quads) do
+			t:Hide()
+		end
+		for _, t in ipairs(self.feet) do
 			t:Hide()
 		end
 		self.foot:Hide()
@@ -1083,12 +1326,15 @@ do
 		for _, t in ipairs(self.quads) do
 			t:SetAlpha(a)
 		end
+		for _, t in ipairs(self.feet) do
+			t:SetAlpha(a)
+		end
 		self.foot:SetAlpha(a)
 	end
 
 	function BH.Sheet(host, layer, sub, data, file)
-		local s = setmetatable({ host = host, layer = layer or "BORDER", sub = sub or 0, quads = {}, laid = false,
-			data = data or SD, file = file or FILE }, Sheet)
+		local s = setmetatable({ host = host, layer = layer or "BORDER", sub = sub or 0, quads = {}, feet = {},
+			across = {}, laid = false, data = data or SD, file = file or FILE }, Sheet)
 		-- (the foot over the body's end: one sublevel up)
 		s.foot = host:CreateTexture(nil, s.layer, nil, s.sub + 1)
 		s.foot:SetTexture(s.file)

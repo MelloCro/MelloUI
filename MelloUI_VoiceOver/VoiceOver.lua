@@ -3315,9 +3315,6 @@ MelloUI:Profile("VoiceOver", "dialog events", eventFrame)
 MelloUI:Profile("VoiceOver", "sound pack load", LoadSoundPacks)
 MelloUI:Profile("VoiceOver", "line lookup + queue", Enqueue)
 
--- the next files, the NPC voice data (NPCVoiceData.lua, NPCVoiceOverrides.lua), timed under their own name
-MelloUI.Perf:Scope("MelloUI_VoiceOver (the NPC voice data)")
-
 -- (2.1.96) the MelloUI narrator's card among Spoken's styles: while the addons load (Spoken first: the TOC's
 -- OptionalDeps), else at the login
 Narr.Register()
@@ -3329,3 +3326,7 @@ if not Narr.registered then
 		Narr.Register()
 	end)
 end
+
+-- the next files, the NPC voice data (NPCVoiceData.lua, NPCVoiceOverrides.lua), timed under their own name (the
+-- file's last line: what runs above is Voice Over's own load time)
+MelloUI.Perf:Scope("MelloUI_VoiceOver (the NPC voice data)")

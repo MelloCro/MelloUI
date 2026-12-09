@@ -178,7 +178,8 @@ L.pages = {
 		-- interface after the tab's own sections -- Core/Config.lua's Lay.Card; the frames' pages link here)
 		cards = { Fonts = { "Unit Frames", "Party & Raid", "Buffs & Debuffs", "Personal Display", "Quest Tracker",
 			"FPS / Latency" }, Textures = { "Bars", "Backgrounds", "Borders" },   -- (2.1.85: Combat Text's size in its own tab)
-			Colours = { "Class Colours", "Power Colours", "NPC Colours" } } },
+			-- (2.1.117: 2.1.54's type border wheels named here too -- their card was made at its first row, last)
+			Colours = { "Class Colours", "Power Colours", "NPC Colours", "Debuff Type Colours" } } },
 	-- (1.0, the user, 2026-10-20: "once you disable MelloUI_OldSchool, the "Window" category disappears from the
 	-- Configurator, but that means that people cant configure their Bag anymore") made with or without
 	-- MelloUI_Oldschool: its picker's `own` windows are the ones MelloUI's own settings belong to (the bag window and
@@ -1214,7 +1215,11 @@ function L.Define(R, Link)
 	-- (2.1.41: MelloUI's own line, in the place of Hide Minimap Coordinates)
 	R("Minimap", "minimap:coords", "General", "Tweaks.minimapCoords")
 	R("Minimap", "minimap:element", "Layout", "MinimapPanel.width")
-	R("Minimap", "minimap:element", "Layout", "MinimapPanel.height", { when = SQUARE })
+	-- (2.1.117: the Book frame is ChatGPT's painting for its map -- its height follows the width while it is worn)
+	R("Minimap", "minimap:element", "Layout", "MinimapPanel.height", { when = { all = { SQUARE, { any = {
+		{ key = "MinimapPanel.squareBorder", notValue = "book" }, { key = "UIModifications.MinimapKit", value = false },
+		{ key = "UIModifications.reskin", value = false } } } },
+		line = "Only for a square map without the Book frame (the Book frame keeps the height to the width)" } })
 	-- (the frame round the square map: only the minimap wears it -- a link on Oldschool > Borders)
 	R("Minimap", "minimap:border", "Look", "MinimapPanel.squareBorder", { picture = true, when = SQUARE })
 	-- (2.1.116: the Chart frame's parchment, its one place on Oldschool > Parchment)
@@ -1260,7 +1265,11 @@ function L.Define(R, Link)
 		when = { key = "Meter.!enabled", value = false, line = "Only for the game's meter (MelloUI's meter off)" } })
 	-- (1.2.4, the user, 2026-10-27: "fix the parchment option") the meter's paper is MelloUI's own part's (the Fight
 	-- History's; Kit.ownParchments): its own row here, live whatever the reskin; Oldschool > Parchment links to it
-	R("BarsMeters", "Damage Meter", "Look", "UIModifications.parchment_meter", { name = "Parchment", free = true })
+	-- (2.1.117) the game's meter wears the Book look in Oldschool, dark only (DamageMeterPanel.lua) and no paper in the
+	-- other looks: the switch lays the Fight History's paper alone, asleep while it has none
+	R("BarsMeters", "Damage Meter", "Look", "UIModifications.parchment_meter", { name = "Parchment", free = true,
+		when = { all = { { key = "Meter.!enabled", value = true }, { key = "Meter.history", value = true } },
+			line = "Only with MelloUI's meter and its Fight History on" } })
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.pins")
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.barWidth")
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.railHeight")   -- (onelook B: Race Bar Thickness, Height's place)
@@ -1745,7 +1754,15 @@ function L.Define(R, Link)
 	-- (0.17.0) money, the other currencies and the names' quality colour
 	R("QualityOfLife", "Gains", "General", "Gains.money")
 	R("QualityOfLife", "Gains", "General", "Gains.currencies")
-	R("QualityOfLife", "Gains", "Look", "Gains.qualityNames")
+	-- (2.1.117; the user, 2026-12-08: "Old school only") reputation and experience: Oldschool's lines, asleep in
+	-- Modern and Default (Gains' DRESS_ONLY: no such line there)
+	local OLDSCHOOL_LINES = { key = "UIModifications.reskin", value = true, line = "Only with the Oldschool skin" }
+	R("QualityOfLife", "Gains", "General", "Gains.reputation", { when = OLDSCHOOL_LINES })
+	R("QualityOfLife", "Gains", "General", "Gains.experience", { when = OLDSCHOOL_LINES })
+	-- (2.1.117; the brain, 2026-12-09: Oldschool's lines draw an item's name in its quality colour, as the concept
+	-- paints it -- MelloUI_Oldschool/Modules/GainsPainted.lua -- so the switch is Modern's and Default's, dimmed there)
+	R("QualityOfLife", "Gains", "Look", "Gains.qualityNames", { when = { key = "UIModifications.reskin", value = false,
+		line = "Only without the Oldschool skin" } })
 	R("QualityOfLife", "Gains", "Behaviour", "Gains.hold")
 
 	-- (2.1.116, MelloUI_DungeonCall; the user, 2026-12-03: on by default, "a easy way to opt in and out of this
@@ -1810,6 +1827,7 @@ function L.Define(R, Link)
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.progress", { card = "Quest Moments" })
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.objective", { card = "Quest Moments" })
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.quest", { card = "Quest Moments" })
+	R("Animations", "Bars & Windows", "Look", "QuestMoments.accepted", { card = "Quest Moments" })   -- (2.1.117)
 	-- (2.1.55; the user, 2026-11-16: the role picker above the character, "A, but make it animated", the pick "B, 4, B")
 	R("Animations", "Bars & Windows", "Look", "RolePicker.motion", { card = "Role Picker" })
 	R("Animations", "Bars & Windows", "Look", "DungeonCall.motion", { card = "Dungeon Call" })   -- (2.1.116: the call's arrival)

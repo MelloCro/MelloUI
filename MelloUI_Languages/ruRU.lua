@@ -35,6 +35,8 @@ Lang:Add("ruRU", {
 	["Poison"] = "Яд", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "Предмет взят", -- draft
+	["Quest Accepted"] = "Задание принято", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "Принятое задание: появляется герб со знаком задания, а под надписью «Задание принято» раскрывается название задания. Если принято несколько сразу, показывается последнее.", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "Игроки MelloUI", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Сообщает другим игрокам MelloUI в вашей группе, что вы тоже пользуетесь MelloUI. Его момент на странице «Анимации» показывается, когда один из них присоединяется к вам.", -- draft
@@ -280,6 +282,8 @@ Lang:Add("ruRU", {
 	["The chat channels window in the kit."] = "Окно каналов чата в наборе.", -- draft
 	["Help window"] = "Окно помощи", -- draft
 	["The help / customer support window in the kit."] = "Окно помощи / поддержки пользователей в наборе.", -- draft
+	["Chat settings"] = "Настройки чата", -- draft
+	["The chat settings window in the Book look."] = "Окно настроек чата в оформлении «Книга».", -- draft
 	["Unit frames"] = "Рамки", -- draft
 	["The player, target, focus, pet and party frames in the painted art."] = "Рамки игрока, цели, фокуса, питомца и группы в рисованной графике.", -- draft
 	["Cast bars"] = "Индикаторы заклинаний", -- draft
@@ -836,6 +840,10 @@ Lang:Add("ruRU", {
 	["A line when you gain money. Gains in a row add up on one line."] = "Строка, когда вы получаете деньги. Получения подряд складываются в одну строку.", -- draft
 	["Currencies"] = "Валюты", -- draft
 	["A line for other currencies you gain: honor, tokens and marks."] = "Строка для других валют: честь, знаки и метки.", -- draft
+	["Reputation"] = "Репутация", -- draft
+	["A line when your reputation with a faction goes up."] = "Строка, когда растёт ваша репутация у фракции.", -- draft
+	["Experience"] = "Опыт", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "Строка, когда вы получаете опыт. Получения подряд складываются в одну строку.", -- draft
 	["Item Names In Quality Colour"] = "Названия предметов в цвете качества", -- draft
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "Названия предметов цветом качества. Выкл.: цветом текста, легче читать на светлом фоне.", -- draft
 	["Lines"] = "Строки", -- draft
@@ -1647,6 +1655,8 @@ Lang:Add("ruRU", {
 	["Channels Kit"] = "Набор каналов", -- draft
 	-- HelpPanel
 	["Help Kit"] = "Набор помощи", -- draft
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "Набор настроек чата", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "Панель профессий", -- draft
 	["The professions window dressed in the painted kit on the game's own layout."] = "Окно профессий в рисованном наборе в раскладке игры.", -- draft
@@ -1689,8 +1699,6 @@ Lang:Add("ruRU", {
 	["Bar Texture, Dark"] = "«Текстура полос», тёмная", -- draft
 	["Bar Background Opacity"] = "Непрозрачность фона полос", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "Непрозрачность фона полос. Меньше — сквозь него виден мир.", -- draft
-	["Red gems"] = "Красные самоцветы", -- draft
-	["Iron gems"] = "Железные самоцветы", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Набор индикаторов заклинаний", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Индикаторы заклинаний в рисованном наборе в раскладке игры.", -- draft
@@ -1700,13 +1708,12 @@ Lang:Add("ruRU", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "Набор панелей команд", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Панели команд, микроменю, панель сумок и индикаторы опыта в рисованном наборе в раскладке игры.", -- draft
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панелей команд: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
+	["Red gems"] = "Красные самоцветы", -- draft
+	["Iron gems"] = "Железные самоцветы", -- draft
 	["Backdrop Background"] = "Фон подложки", -- draft
 	["What shows behind the buttons inside the backdrop."] = "Что видно за кнопками внутри подложки.", -- draft
 	["Button Background"] = "Фон кнопки", -- draft
 	["What an empty button shows."] = "Что показывает пустая кнопка.", -- draft
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки микроменю: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панели сумок: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
 	-- BackpackPanel
 	["Backpack Kit"] = "Набор рюкзака", -- draft
 	["The bag windows dressed in the painted kit on the game's own layout."] = "Окна сумок в рисованном наборе в раскладке игры.", -- draft
@@ -1944,7 +1951,6 @@ Lang:Add("ruRU", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Каждое подземелье и рейд: боссы, их добыча и ваш список желанных предметов.", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Боссы каждого подземелья и их добыча рядом с картой; отметьте звёздочкой нужные предметы — розыгрыш сообщит, когда выпадет.", -- draft
 	["Open Dungeon Info"] = "Открыть сведения о подземельях", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Открывает сведения о подземельях рядом с картой. /dungeoninfo тоже открывает.", -- draft
 	["At A Dungeon's Door"] = "У входа в подземелье", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "У входа в подземелье — строка в колонке виджетов с боссами, вашей добычей там и заданиями.", -- draft
 	-- HealFlight
@@ -2432,6 +2438,7 @@ Lang:Add("ruRU", {
 	["Only with the painted Minimap skin"] = "Только с рисованным обликом мини-карты", -- draft
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "Использовать счетчик урона MelloUI (заменяет игровой)", -- draft
 	["Only for the game's meter (MelloUI's meter off)"] = "Только для счетчика игры (счетчик MelloUI выкл.)", -- draft
+	["Only with MelloUI's meter and its Fight History on"] = "Только с включёнными счетчиком MelloUI и его историей боёв", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "Только при «Полоса гонки показывает: Свой выбор»", -- draft
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "Только с включёнными настройками чата или с расписным чатом (его расписной облик, переоформление включено)", -- draft
 	["Only with the Minimal Chat View"] = "Только с минимальным видом чата", -- draft
@@ -2468,6 +2475,8 @@ Lang:Add("ruRU", {
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
 	["Restock List And Shop"] = "Список пополнения и покупки", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Нужно «Всплывающее окно шёпота» чата или «Минимальный» вид чата", -- draft
+	["Only with the Oldschool skin"] = "Только с обликом «Олдскул»", -- draft
+	["Only without the Oldschool skin"] = "Только без облика «Олдскул»", -- draft
 	["Only with Heal Flight on"] = "Только с включёнными «Эффектами исцеления»", -- draft
 	["XP Bar"] = "Полоса опыта", -- draft
 	["Bag Window"] = "Окно сумок", -- draft
@@ -3009,6 +3018,8 @@ Lang:Add("ruRU", {
 	["In a fight"] = "В бою", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "Маршрут после боя", -- draft
+	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "ЗАДАНИЕ ПРИНЯТО", -- draft
 	-- Core/GroupMoment.lua
 	["%s uses MelloUI too"] = "%s тоже пользуется MelloUI", -- draft
 	["%s and %s use MelloUI too"] = "%s и %s тоже пользуются MelloUI", -- draft
@@ -3196,6 +3207,17 @@ Lang:Add("ruRU", {
 	["This quest has no place on the map."] = "У этого задания нет места на карте.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Все задания этой зоны в отслеживании заданий: щёлкните, чтобы показать их все там или убрать их все", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Все ваши задания в отслеживании заданий: щёлкните, чтобы показать их все там или убрать их все", -- draft
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "Задание выполнено", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "Достигнут %d-й уровень", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "Куплено:", -- draft
+	["You receive:"] = "Вы получаете:", -- draft
+	["Reputation with %s increased by %s."] = "Репутация с фракцией %s повысилась на %s.", -- draft
+	["You gain %s experience."] = "Вы получаете %s опыта.", -- draft
+	["Your skill in %s has increased to %s."] = "Ваш навык «%s» повысился до %s.", -- draft
+	["Your skill in %s has increased."] = "Ваш навык «%s» повысился.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
 	["Inside %s"] = "В подземелье %s", -- draft
@@ -3225,6 +3247,7 @@ Lang:Add("ruRU", {
 	["Dungeon call:"] = "Сбор в подземелье:", -- draft
 	["%s open"] = "свободно: %s", -- draft
 	["click to answer"] = "нажмите, чтобы ответить", -- draft
+	["Dungeon Call reminder"] = "Напоминание о сборе в подземелье", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "Уровни %d–%d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s (%s, уровень %d) ищет:", -- draft
@@ -3274,6 +3297,7 @@ Lang:Add("ruRU", {
 	["translations"] = "переводы", -- draft
 	-- kept: Core/ConfigLayout.lua
 	["The loot window's Discard button and Loot All Key."] = "Кнопка «Выбросить» окна добычи и клавиша «Забрать всё».", -- draft
+	["taken"] = "занято", -- draft
 	-- kept: Core/EditLayoutWindows.lua
 	["Zone objectives"] = "Цели зоны", -- draft
 	["Back to the game's place"] = "Вернуть на место игры", -- draft
@@ -3305,6 +3329,8 @@ Lang:Add("ruRU", {
 	["Level Orb"] = "Сфера уровня", -- draft
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Значок уровня на рамках юнитов и индикаторах здоровья. Уже показанные рамки меняются после /reload.", -- draft
 	["Portrait Ring"] = "Кольцо портрета", -- draft
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "Баннер нового уровня", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "Настройка", -- draft
 	-- kept: MelloUI_Route/Guides.lua
@@ -4065,6 +4091,7 @@ Lang:Add("ruRU", {
 -- stale: ["Opacity of the Dark background."] = "Непрозрачность «Тёмного» фона.", -- draft
 -- stale: ["Open MelloUI"] = "Открыть MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Открывает карту MelloUI: колёсико приближает к курсору, перетаскивание осматривает окрестности, щелчок плавно входит в зону под курсором, правый щелчок выходит обратно. Ваша клавиша карты (M) открывает её, клавиша журнала заданий (L) открывает её с заданиями рядом; /mellomap тоже открывает.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Открывает сведения о подземельях рядом с картой. /dungeoninfo тоже открывает.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Настройки по две в строке, без серых (настройки переключателя за его шестерёнкой); «Вид» хранит каждый шрифт, текстуру полос, фон и кайму.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Параметры по два в строке, без серых (настройки переключателя за его шестерёнкой); «Облик» хранит каждый шрифт, текстуру и рамку; профили точно сохраняют каждую настройку.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Параметры, макросы, раскладка, модификации", -- draft
@@ -4310,9 +4337,12 @@ Lang:Add("ruRU", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "Полосы плавно переходят к новому значению, а не прыгают.", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Индикаторы вашего опыта и отслеживаемой репутации. «Всегда»: никогда не гаснет. «В бою»: гаснет вне боя, возвращается в бою. «При наведении»: погашена всё время, видна, пока вы на неё указываете.", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "Полосы под вашим персонажем и колонка щита рядом (личный дисплей). «В бою» они возвращаются и пока вы произносите заклинание. (Без «При наведении»: указатель проходит сквозь них в мир.) «Всегда»: никогда не гаснет. «В бою»: гаснет вне боя, возвращается в бою.", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панелей команд: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Рамка подложки вокруг панелей команд (и индикаторов опыта и репутации): красные или железные самоцветы по углам или один из стилей рамок из Oldschool > Рамки (толстый, внутренние углы скошены). Подложка каждого элемента включается в «Панелях» (её «Подложка»); включённые элементы, стоящие вместе, делят одну подложку в облике первого из них: панель команд 1, другие панели, микроменю, панель сумок.", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Рамка подложки вокруг панели сумок: красные или железные самоцветы по углам или один из стилей рамок из Oldschool > Рамки (толстый, внутренние углы скошены). Подложка каждого элемента включается в «Панелях» (её «Подложка»); включённые элементы, стоящие вместе, делят одну подложку в облике первого из них: панель команд 1, другие панели, микроменю, панель сумок.", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Рамка подложки вокруг микроменю: красные или железные самоцветы по углам или один из стилей рамок из Oldschool > Рамки (толстый, внутренние углы скошены). Подложка каждого элемента включается в «Панелях» (её «Подложка»); включённые элементы, стоящие вместе, делят одну подложку в облике первого из них: панель команд 1, другие панели, микроменю, панель сумок.", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки панели сумок: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Кайма подложки микроменю: красные или железные самоцветы или стиль каймы. Включите подложку в «Панели».", -- draft
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "Рамка каждой рамки рейда и рамки группы в стиле рейда: одинарная планка (сейчас), одна из тонких окантовок кнопок или подложка с самоцветами в углах цвета подложки панелей команд.", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "Рамка вокруг квадратной карты: рамка окон с самоцветами в углах, одинарная железная планка, тяжёлая рамка панелей команд с красными или железными самоцветами, одна из тонких окантовок кнопок (толще, в размер карты) или нет. Выбирается по картинкам на странице «Мини-карта», в части «Рамка». Рисованным рамкам нужен рисованный облик мини-карты (Oldschool); без него карта носит панель чата.", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "Эффекты, которые вы накладываете на себя со временем восстановления, — «Глухая оборона», «Блок щитом», «Ни шагу назад», «Ускользание», «Ледяная глыба», «Безрассудство», эффект аксессуара — значками над полосой здоровья, время обегает их, секунды на них, самые важные первыми: неуязвимость, затем снижение урона, больше здоровья, блок, уклонение, остальное. По данным заклинаний игры, для каждого класса.", -- draft

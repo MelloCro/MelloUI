@@ -52,6 +52,7 @@ local M = MelloUI:RegisterModule("ColorPickerPanel", {
 local AREA = "dialog"            -- the Dialogs' parchment option (parchment_dialog)
 local SURFACE = "colorpicker"    -- this module's QuestInk surface
 local HEADER_PADDING = 64        -- DialogHeaderTemplate's headerTextPadding
+local SWATCH_RIM = 3             -- the Book look: a swatch's field past its sides, units (its rim seen as above it)
 
 local active = false
 local hooked = false
@@ -542,10 +543,63 @@ end
 --------------------------------------------------------------------------------
 -- Building, the ink, switching on and off
 --------------------------------------------------------------------------------
+-- the Book look (Oldschool's; docs/plans/window-shell.md §13, sheet 4's Color Picker): the picker on ChatGPT's painted
+-- frame at the small panels' density (Kit.BookWindow's "small"), the colour wheel's emblem in the medallion ring
+-- (window_emblem_wheel: an empty ring until it is painted), the title on the crimson cloth (the game's header band and
+-- string faded, the string mirrored), Okay on the crimson plate and Cancel on the dark, the hex box and the swatches
+-- (one field round the two) in the Book's field; on the stone, no card (sheet 4). The wheel, the value and opacity
+-- bars and their thumbs stay the game's. No hook of its own on the picker beyond the module's OnShow (quiet); no
+-- close seat (the picker has no close button: the shell's seatless small frame)
+local function BookOn()
+	local BW = Kit and Kit.BookWindow
+	return BW ~= nil and BW.data.frames.small ~= nil
+end
+
+local function BuildBook(f)
+	local hd = Header(f)
+	local art = GameArt(f)
+	for _, region in ipairs(hd and hd.art or {}) do
+		art[#art + 1] = region
+	end
+	local footer = f.Footer
+	local okay = (footer and footer.OkayButton) or _G.ColorPickerOkayButton
+	local d = Kit.BookWindow.Dress(f, { which = "small", emblem = "wheel", quiet = true, title = hd and hd.text,
+		crimson = { okay }, art = art, label = "DialogueOption" })
+	if not d then
+		return nil
+	end
+	skin = { book = d, reps = {}, swatches = {}, thumbs = {}, sliders = {}, buttons = {} }
+	for _, b in ipairs(Buttons(f)) do
+		pcall(SkinButton, b)
+	end
+	local box = HexBox(f)
+	if box then
+		Kit:BookControl("field", box)
+	end
+	-- a field under each swatch (the new colour over the one it replaces), on a rect of ours SWATCH_RIM wider a side
+	-- than the swatch's (the field's side rim lies on its rect's edge, its upper and lower one past it)
+	skin.swatchFields = {}
+	for _, tex in ipairs(Swatches(f)) do
+		local holder = CreateFrame("Frame", nil, f)
+		holder:EnableMouse(false)
+		holder:SetPoint("TOPLEFT", tex, "TOPLEFT", -SWATCH_RIM, 0)
+		holder:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", SWATCH_RIM, 0)
+		skin.swatchFields[#skin.swatchFields + 1] = holder
+		Kit:BookControl("field", holder, { host = f, layer = "BACKGROUND", sub = 1 })
+	end
+	if active then
+		d:Enable()
+	end
+	return skin
+end
+
 local function Build()
 	local f = Window()
 	if skin or not (f and Kit and Kit.NineSlice) then
 		return skin
+	end
+	if BookOn() then
+		return BuildBook(f)
 	end
 	-- two levels below the picker: the title plate goes between (under the
 	-- picker's own strings, over the rail)
@@ -588,7 +642,7 @@ end
 -- labels, the hex on its plate keep their colours; the selector is never
 -- walked into
 local function InkOn()
-	return active and Kit.ParchmentOn and Kit:ParchmentOn(AREA) or false
+	return active and not (skin and skin.book) and Kit.ParchmentOn and Kit:ParchmentOn(AREA) or false
 end
 
 local surfaceMade = false
@@ -650,7 +704,11 @@ local function Activate()
 		return
 	end
 	active = true
-	skin.nine:Show()
+	if skin.book then
+		skin.book:Enable()
+	else
+		skin.nine:Show()
+	end
 	for _, rep in ipairs(skin.reps) do
 		rep:Enable()
 	end
@@ -670,7 +728,11 @@ local function Deactivate()
 	end
 	active = false
 	if skin then
-		skin.nine:Hide()
+		if skin.book then
+			skin.book:Disable()
+		else
+			skin.nine:Hide()
+		end
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
 		end
@@ -838,8 +900,14 @@ local function DumpParts(f)
 	if not skin then
 		MelloUI:Print("  not dressed yet: the colour picker is dressed the first time it opens")
 	end
-	Found("kit rail + stone", skin and skin.nine, skin and string.format(" shown %s, sheet shown %s, inner panel shown %s", Shown(skin.nine),
-		skin.sheet and Shown(skin.sheet) or "-", skin.dim and Shown(skin.dim) or "-") or " (not built)")
+	if skin and skin.book then
+		local d = skin.book
+		Found("Book frame (small)", d.back, string.format(" on %s, shown %s, emblem %s, swatch fields %s", tostring(d.on),
+			d.back and Shown(d.back) or "-", tostring(d.emblem ~= nil), tostring(skin.swatchFields and #skin.swatchFields or 0)))
+	else
+		Found("kit rail + stone", skin and skin.nine, skin and string.format(" shown %s, sheet shown %s, inner panel shown %s", Shown(skin.nine),
+			skin.sheet and Shown(skin.sheet) or "-", skin.dim and Shown(skin.dim) or "-") or " (not built)")
+	end
 	for _, key in ipairs({ "Border", "NineSlice", "Bg", "Content", "Footer", "Header" }) do
 		local part = f[key]
 		Found("game " .. key, part, part and (" " .. (Kit.faded[part] and "faded" or "not faded")) or nil)

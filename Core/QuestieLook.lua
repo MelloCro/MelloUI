@@ -53,6 +53,9 @@ QL.MARK_ATLAS = "QuestTurnin"   -- the title's icon: the game's quest mark (MapA
 QL.REDO = 0.2                   -- Questie's Update again once its lines took their faces (its own throttle: 0.1)
 
 local S = { on = false, hooked = false, panel = nil, busy = false, redo = false }
+-- (2.1.117, QL.ItemsRight) [Questie's quest item] = the quest's line it stands at the right of; [a quest's line] =
+-- its buttons and where its text ends
+S.righted, S.itemRows = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local owners = setmetatable({}, { __mode = "k" })   -- [Questie's line text] = its line (the hook laid)
 local heads = setmetatable({}, { __mode = "k" })    -- [Questie's text: title, zone] = our text over it
 local glyphs = setmetatable({}, { __mode = "k" })   -- [Questie's + / -, a zone line] = our glyph's holder
@@ -369,7 +372,20 @@ local function Unfollow(base)
 	end
 end
 
-local function HangUnder(base)
+-- (2.1.117; the brain, 2026-12-09) the Book frame's painting over the panel's top: its rails and its brass caps
+-- (Kit.BookMinimap.TrackerRise, as MelloUI's own tracker's Art.PaintRise) -- the column's gap is kept under that paint;
+-- 0 without the painting (the game's look, the parchment off, Questie's title row hidden: QL.BandUp's case)
+function QL.PaintRise(base, panel)
+	local Kit = MelloUI.Kit
+	local BM = Kit and Kit.BookMinimap
+	local header = rawget(_G, "Questie_HeaderFrame")
+	if not (panel and not panel.game and type(BM) == "table" and BM.TrackerRise and header and header:IsShown()) then
+		return 0
+	end
+	return BM.TrackerRise(Number(base:GetWidth()))
+end
+
+local function HangUnder(base, panel)
 	local mp = Unplaced() and MelloUI:GetModule("MinimapPanel")
 	if not (mp and mp.isEnabled and type(mp.ColumnAnchor) == "function") then
 		Unfollow(base)
@@ -383,8 +399,9 @@ local function HangUnder(base)
 		return
 	end
 	-- (a thousandth of a unit: a column that did not move lays the same)
-	-- (under the column by the gap and by what its panel stands up past its frame: QL.BandUp)
-	local y = math.floor((dy / scale - QL.COLUMN_GAP - (S.up or 0)) * 1000 + 0.5) / 1000
+	-- (under the column by the gap, by what its panel stands up past its frame -- QL.BandUp -- and by what the painting
+	--  stands over its panel: QL.PaintRise)
+	local y = math.floor((dy / scale - QL.COLUMN_GAP - (S.up or 0) - QL.PaintRise(base, panel)) * 1000 + 0.5) / 1000
 	local at, rel, relPoint, x0, y0 = base:GetPoint(1)
 	if not (base:GetNumPoints() == 1 and at == "TOPRIGHT" and rel == region and relPoint == point
 		and Number(x0) == 0 and Number(y0) and math.abs(y0 - y) < 0.005) then
@@ -967,7 +984,7 @@ local function ItemsOn(line)
 		if not btn then
 			break
 		end
-		if btn:IsShown() and btn:GetParent() == line then
+		if btn:IsShown() and btn:GetParent() == line and S.righted[btn] ~= line then   -- (one at the row's right: aside)
 			n = n + 1
 			w = w or Number(btn:GetWidth())
 		end
@@ -1417,7 +1434,8 @@ end
 --            flag while Route follows it), hung from Questie's focus slot out into the margin, as big as the quest's
 --            lines leave it; the short rule beside it and the rule under the quest, as there. Questie's own + / - is
 --            out of sight: it comes out of the medallion under the pointer as a coin (the Reminders' way, Anim:Expand)
---            and goes back in when the pointer leaves both. Questie's quest item button stays as Questie lays it.
+--            and goes back in when the pointer leaves both. Questie's quest item buttons stand at the row's right
+--            (QL.ItemsRight), the text clear of them.
 --   a zone:  its name in the standard's TrackerCategory face in the row's middle on the section plate, a small
 --            chevron coin at the right for its fold (a picture: the click is the line's own, Questie's)
 --------------------------------------------------------------------------------
@@ -1491,10 +1509,11 @@ end
 
 -- (2.1.117) The drawing's look: the quests' text starts where the drawing's does (QL.ROW.text of the width in from the
 -- frame's edge), so the medallion has its room left of it. Questie's rows start 10 in and its slots (its focus, voice
--- and quest item buttons) put the text further: where that is short of the drawing's place -- no voice addon, a small
--- text -- its rows stand right by what lacks (its first line's anchor: every other line hangs from it), and its
--- lines end as much earlier (its TrackerLayout.MARGIN_RIGHT). -> true when it changed (Questie's Update then measures
--- its lines again). Both Questie's own again as the look goes (QL.Unshift)
+-- and quest item buttons) put the text elsewhere: its rows stand right or left by the difference (its first line's
+-- anchor: every other line hangs from it; never left of its frame), and its lines end as much earlier (its
+-- TrackerLayout.MARGIN_RIGHT), short of the quest items' column at the right too while one shows (QL.ItemsRight).
+-- -> true when it changed (Questie's Update then measures its lines again). Both Questie's own again as the look goes
+-- (QL.Unshift)
 QL.ROW.text, QL.ROW.shiftMost = 0.21, 32
 local function FirstLine()
 	local pool = Questie("TrackerLinePool")
@@ -1522,19 +1541,128 @@ function QL.Shift()
 	if S.lineX == nil then
 		S.lineX, S.marginR = x, Number(TL.MARGIN_RIGHT)   -- (Questie's own)
 	end
-	-- (the row's content: Questie's quest item's column while one shows, else the quest's text)
-	local start = S.itemLeft or quest
-	local by = math.max(0, math.min(QL.ROW.shiftMost, Round(row.W * QL.ROW.text - QL.RimOut() - (S.lineX + start))))
-	if S.shift == by then
+	-- (the row's content: the quest's text, the same place whether a quest item shows in the list or not -- the item
+	-- stands at the row's right in this look, QL.ItemsRight; Questie's empty item column left of the text is the
+	-- medallion's room. Its rows may stand left of Questie's own start, never left of its frame)
+	local by = math.max(-S.lineX, math.min(QL.ROW.shiftMost,
+		Round(row.W * QL.ROW.text - QL.RimOut() - (S.lineX + quest))))
+	-- (2.1.117; the user, 2026-12-08: "quest items on the quest tracker dislocate the text, put the quest icon on the
+	-- opposite side") while one shows, Questie measures its lines short of the item's column at the right: they end
+	-- before the button (the column from the rules' end, QL.ItemRight, to Questie's own end of its lines)
+	local col = 0
+	local edge = S.itemLeft and S.marginR and QL.ItemRight()
+	local baseR = edge and Number(TL.GetBaseFrame and TL.GetBaseFrame() and TL.GetBaseFrame():GetRight())
+	local size = Number(mg.itemButtonSize)
+	if baseR and size then
+		col = math.max(0, Round(baseR + S.lineX - S.marginR - (edge - size - QL.ITEM.gap)))
+	end
+	if S.shift == by and S.col == col then
 		return false
 	end
-	S.shift = by
+	S.shift, S.col = by, col
 	first:ClearAllPoints()
 	first:SetPoint("TOPLEFT", rel, relPoint, S.lineX + by, y)
 	if S.marginR then
-		TL.MARGIN_RIGHT = S.marginR + by
+		TL.MARGIN_RIGHT = S.marginR + by + col
 	end
 	return true
+end
+
+-- the item column's right edge on the screen: the rules' end between the quests (QL.Medal's), inside the paper; nil
+-- without the panel or its rows' plan
+QL.ITEM = { gap = 4, pair = 2 }   -- the text to the button; one button to the next (Questie's own slot gap)
+function QL.ItemRight()
+	local panel, row = S.panel, S.row
+	local panelR = panel and Number(panel:GetRight())
+	if not (panelR and row and row.ruleEnd) then
+		return nil
+	end
+	return panelR + QL.RimOut() - row.ruleEnd
+end
+
+-- (2.1.117) Questie's quest items at the row's right in the drawing's look: a quest's button (and its second one, left
+-- of it) right-aligned on the rules' end, centred on the quest's name; the quest's name and objectives start where
+-- every row's do (Questie's indent behind a second button undone) and end before the buttons. Laid once after each of
+-- Questie's Updates (it anchors its buttons there, at their left column), out of a fight: Questie's are secure
+-- buttons, and neither its Update nor this lays a thing in one. Their anchor stays Questie's line
+function QL.ItemsRight()
+	local righted = S.righted
+	wipe(righted)
+	local right = QL.ItemRight()
+	local TL = Questie("TrackerLayout")
+	local ok, mg = false, nil
+	if TL and type(TL.GetMargins) == "function" then
+		ok, mg = pcall(TL.GetMargins)
+	end
+	local quest, objective = ok and type(mg) == "table" and Number(mg.quest), ok and type(mg) == "table" and Number(mg.objective)
+	if not (right and quest and objective) or InCombatLockdown() then
+		return
+	end
+	local rows = S.itemRows
+	wipe(rows)
+	for i = 1, 50 do
+		local btn = rawget(_G, "Questie_ItemButton" .. i)
+		if not btn then
+			break
+		end
+		local line = btn:IsShown() and btn:GetParent()
+		if line and rawget(line, "mode") == "quest" and line:IsShown() then
+			local r = rows[line] or {}
+			rows[line] = r
+			if rawget(line, "altButton") == btn then
+				r.second = btn
+			else
+				r.first = btn
+			end
+		end
+	end
+	for line, r in pairs(rows) do
+		local first = r.first or r.second
+		local label = rawget(line, "label")
+		local lineL = Number(line:GetLeft())
+		if label and lineL then
+			-- (centred on the quest's name: its first line where it runs to more)
+			local fontH = Number(select(2, label:GetFont())) or 12
+			local nameH = Number(label:GetHeight()) or fontH
+			local mid = (nameH < 2 * fontH and nameH or fontH) / 2
+			first:ClearAllPoints()
+			first:SetPoint("RIGHT", line, "TOPLEFT", right - lineL, -mid)
+			righted[first] = line
+			local w = Number(first:GetWidth()) or 0
+			if r.second and r.first then
+				r.second:ClearAllPoints()
+				r.second:SetPoint("RIGHT", r.first, "LEFT", -QL.ITEM.pair, 0)
+				righted[r.second] = line
+				w = w + QL.ITEM.pair + (Number(r.second:GetWidth()) or 0)
+				-- (Questie moved the name right behind its second button: back to the row's start)
+				label:ClearAllPoints()
+				label:SetPoint("TOPLEFT", line, "TOPLEFT", quest, 0)
+			end
+			r.edge = right - w - QL.ITEM.gap
+		end
+	end
+	-- each quest's name and objectives end before its buttons
+	local at
+	QL.EachLine(function(line)
+		local mode = rawget(line, "mode")
+		if mode == "quest" then
+			at = rows[line]
+		elseif mode ~= "objective" then
+			at = nil
+		end
+		local label = at and at.edge and rawget(line, "label")
+		if not (label and line:IsShown()) then
+			return
+		end
+		if mode == "objective" and at.second and at.first then
+			label:ClearAllPoints()
+			label:SetPoint("TOPLEFT", line, "TOPLEFT", objective, 0)
+		end
+		local left = Number(label:GetLeft())
+		if left then
+			label:SetWidth(math.max(1, at.edge - left))
+		end
+	end)
 end
 
 function QL.Unshift()
@@ -1552,7 +1680,7 @@ function QL.Unshift()
 			TL.MARGIN_RIGHT = S.marginR
 		end
 	end
-	S.lineX, S.marginR, S.shift = nil, nil, nil
+	S.lineX, S.marginR, S.shift, S.col = nil, nil, nil, nil
 end
 
 local function FanOver()
@@ -1830,10 +1958,10 @@ function QL.Medal(line, focus, id, tracker, Act)
 	end
 	textX = textX - lineL
 	local size, text, h = QL.MedalFit(line)
-	-- (the row's content starts at Questie's quest item's column while one shows in the list, in every row alike, else
-	-- at the quest's text: the short rule and the medallion stand left of it)
+	-- (the row's content starts at the quest's text, in every row alike -- its quest item stands at the row's right,
+	-- QL.ItemsRight: the short rule and the medallion stand left of the text)
 	local barW, ruleH = row.bar or 1, row.rule or 1
-	local ruleX = (S.itemLeft or textX) - row.toText - barW
+	local ruleX = textX - row.toText - barW
 	local right = ruleX - row.toRule
 	local pw = panelR - panelL
 	local page = (BH.SheetPage and BH.SheetPage(pw, QL.RimOut()) or 4) + QL.ROW.pageIn
@@ -1934,6 +2062,7 @@ function QL.PlanRows(width)
 	row.bar = math.max(1, Round(row.W * QL.MEDAL.bar * ppu)) / ppu
 	row.rule = math.max(1, Round(row.W * QL.MEDAL.rule * ppu)) / ppu
 	local moved = QL.Shift()
+	QL.ItemsRight()   -- (its quest items at the rows' right, before the lines' heights are read)
 	QL.Extents()
 	return moved
 end
@@ -2154,6 +2283,7 @@ local function Undress()
 		Unroute(line)   -- (a line that only ever wore the medallion)
 	end
 	QL.Unshift()
+	wipe(S.righted)   -- (its quest items: in its own column again at the Update that follows, QL.Dress)
 end
 
 -- Questie's lines as many as its pool used (its accessors; the line globals named by index as a fallback)
@@ -2272,25 +2402,88 @@ end
 -- tracker's scroll bar (its ScrollFrameTemplate's, the game's MinimalScrollBar) in the Book's groove and knob while the
 -- look is on and Oldschool's controls are: Widgets' BookScrollBar, which follows the look's switch by itself and leaves
 -- a bar of another shape as it is; given back with the rest of the look. Nothing is written on Questie's frames
-function QL.Bar(on)
-	local W = MelloUI.Widgets
-	if type(W.BookScrollBar) ~= "function" then
+-- (2.1.117; the user, 2026-12-09, from their game: "the Questie Tracker and MelloUI Quest Tracker do not have a scroll
+-- bar anymore ... people in the past asked for a fully clickable and functionable scroll bar") Questie hides that bar
+-- once, at its making (TrackerQuestFrame: its own tracker grows with its list), and the template stands it outside the
+-- tracker's right edge (ScrollFrame_OnLoad: TOPLEFT on the frame's TOPRIGHT). MelloUI holds the tracker to its own
+-- height (Apply), so the list can be longer than the panel (seen in the test client's game: a range of 13 units, the
+-- last quest cut off, no bar): while the look dresses the tracker the bar stands inside the panel's right edge, between
+-- the rules' end and the frame (QL.BAR_IN), shown whenever the list is longer than the panel (its scroll range: read at
+-- each dress and told by the scroll frame's OnScrollRangeChanged, a script hook, once) and hidden when it fits; given
+-- back with the look (its own places, hidden, as Questie keeps it). It is the game's own bar, which the template wired:
+-- the wheel, a stepper at each end, a click on its track and its knob dragged all scroll the list
+-- (ScrollUtil.InitScrollFrameWithScrollBar)
+QL.BAR_IN = 5   -- the bar's right edge this far in from the list's (the bar 8 wide: its middle 9 in)
+
+local function BarFit()
+	local bar = S.ownBar
+	local scroll = bar and S.barScroll
+	if not scroll then
 		return
 	end
+	local ok, range = pcall(scroll.GetVerticalScrollRange, scroll)
+	range = ok and Number(range) or 0
+	bar:SetShown(range > 0.5)
+end
+
+local function BarOwn(scroll, bar)
+	if S.ownBar ~= bar then
+		local points = {}
+		for i = 1, bar:GetNumPoints() do
+			points[i] = { bar:GetPoint(i) }
+		end
+		S.ownBar, S.barScroll, S.barPoints = bar, scroll, points
+	end
+	bar:ClearAllPoints()
+	bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -QL.BAR_IN, 0)
+	bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -QL.BAR_IN, 0)
+	if S.barHooked ~= scroll then
+		S.barHooked = scroll
+		scroll:HookScript("OnScrollRangeChanged", function(self)
+			if S.ownBar and S.barScroll == self then
+				BarFit()
+			end
+		end)
+	end
+	BarFit()
+end
+
+local function BarGiveBack()
+	local bar, points = S.ownBar, S.barPoints
+	S.ownBar, S.barScroll, S.barPoints = nil, nil, nil
+	if not bar then
+		return
+	end
+	bar:ClearAllPoints()
+	for _, p in ipairs(points or {}) do
+		bar:SetPoint(unpack(p))
+	end
+	bar:Hide()
+end
+
+function QL.Bar(on)
+	local W = MelloUI.Widgets
 	if not on then
+		BarGiveBack()
 		local bar = S.bar
 		if bar then
 			S.bar = nil
-			W.BookScrollBar(bar, false)
+			if type(W.BookScrollBar) == "function" then
+				W.BookScrollBar(bar, false)
+			end
 		end
 		return
 	end
 	local scroll = rawget(_G, "TrackedQuestsScrollFrame")
 	local bar = type(scroll) == "table" and scroll.ScrollBar or nil
-	if bar and bar ~= S.bar then
+	if not (bar and bar.GetNumPoints) then
+		return
+	end
+	if bar ~= S.bar and type(W.BookScrollBar) == "function" then
 		S.bar = bar
 		W.BookScrollBar(bar)
 	end
+	BarOwn(scroll, bar)
 end
 
 function QL.Dress()
@@ -2348,7 +2541,7 @@ function QL.Dress()
 	end
 	panel:Show()
 	S.up = QL.BandUp(base, panel)   -- (2.1.117: the painting's band over Questie's title row)
-	HangUnder(base)   -- (2.1.52: under MelloUI's minimap column where nobody placed it; then its rim, at that place)
+	HangUnder(base, panel)   -- (2.1.52: under MelloUI's minimap column where nobody placed it; then its rim, there)
 	Seat(base, panel)
 	Opacity(panel)
 	-- (2.1.53) the Quest Tracker's sizes, text and sort written into Questie's: laid by its next Update (S.redo)
@@ -2365,6 +2558,11 @@ function QL.Dress()
 		end
 	else
 		QL.Unshift()
+		if next(S.righted) then
+			-- (its quest items stood at the rows' right: Questie's next Update lays them in its own column again)
+			wipe(S.righted)
+			S.redo = true
+		end
 	end
 	Lines(DressLine)
 	for i = 1, 25 do
@@ -2972,7 +3170,9 @@ local ICON_KEYS = { mapPins = true, objectiveMarks = true, objectiveMinimap = tr
 -- the Blizzard Default Map and Quest Log, it should open our Custom map if its enabled"). While MelloUI's map is on
 -- (the game's map and quest log keys are its own then: MelloUI_Map/Map.lua), Questie's quest log opener
 -- (TrackerUtils:ShowQuestLog: a quest line's click, its menu's) opens the quest's page in MelloUI's map's quest log,
--- as MelloUI's own tracker's click does (QuestActs.Open), and its map opener (QuestieCompat.OpenWorldMap: Show on Map,
+-- as MelloUI's own tracker's click does (QuestActs.Open; 2.1.117: the quest's letter in the Oldschool book's Quest Log
+-- first, while the book stands in -- LogOurs, the line's own click kept by TrackerQuestLogButton.Attach), and its map
+-- opener (QuestieCompat.OpenWorldMap: Show on Map,
 -- its icons' clicks, its focus button) opens MelloUI's map on that zone (MelloUI.Map:Show). Lua wrappers put in
 -- Questie's own module tables once at login: Questie calls both through those tables, and neither ever yields (not
 -- hooksecurefunc: no C function in its call). Its own function runs while MelloUI's map is off, in the Gamepad UI
@@ -3014,6 +3214,33 @@ local function OursOpen()
 	return MapOurs() and not MelloUI.Safe.GamepadUI()
 end
 
+-- (2.1.117) MelloUI opens a quest's log: the Oldschool book stands in for the quest log (MelloUI_Book: Book.OpenQuest)
+-- or MelloUI's map is on; never in the Gamepad UI
+local function LogOurs()
+	if MelloUI.Safe.GamepadUI() then
+		return false
+	end
+	local book = rawget(MelloUI, "Book")
+	if type(book) == "table" and book.standing and type(book.Active) == "function" then
+		local ok, on = pcall(book.Active)
+		if ok and on then
+			return true
+		end
+	end
+	return MapOurs()
+end
+
+-- (2.1.117; the user, 2026-12-09: a click on a quest in the tracker "opens my MelloUI and the Normal map, and spoken
+-- "Place Story" at the same time ... clicking on the quest should open that quest in our own Book Quest Log") Questie
+-- 12.18 on Forever opens a quest line's log through a secure button of its own laid over the hovered line
+-- (TrackerQuestLogButton: its PreClick opens the quest's map through QuestieCompat.OpenWorldMap -- MelloUI's map here,
+-- the wrapper below -- and has the button click the quest's title in the game's map's quest log, or the header of its
+-- block in the game's hidden tracker: the game's map opened beside MelloUI's, MelloUI's map's place story with it),
+-- never through TrackerUtils:ShowQuestLog. While MelloUI opens quests (LogOurs) that button is not laid over a line
+-- (Attach answered by Questie's own Detach): the click falls on the line itself, Questie's own OnClick, which runs
+-- every shortcut as Questie binds it (link, share, untrack, TomTom, the menu) and its "open quest log" through
+-- ShowQuestLog, wrapped here: the quest's letter in the book's Quest Log (QuestActs.Open: the book, else MelloUI's
+-- map's quest page, else the game's).
 local function WrapOpeners()
 	local TU = Questie("TrackerUtils")
 	local own = TU and rawget(TU, "ShowQuestLog")
@@ -3021,11 +3248,21 @@ local function WrapOpeners()
 		TU.ShowQuestLog = function(self, quest, ...)
 			local id = type(quest) == "table" and Number(rawget(quest, "Id")) or nil
 			local Act = rawget(MelloUI, "QuestActs")
-			if id and OursOpen() and type(Act) == "table" and type(Act.Open) == "function" then
+			if id and LogOurs() and type(Act) == "table" and type(Act.Open) == "function" then
 				Act.Open(id, "log")
 				return
 			end
 			return own(self, quest, ...)
+		end
+	end
+	local QB = Questie("TrackerQuestLogButton")
+	local attach, detach = QB and rawget(QB, "Attach"), QB and rawget(QB, "Detach")
+	if type(attach) == "function" and type(detach) == "function" then
+		QB.Attach = function(line, ...)
+			if LogOurs() then
+				return detach()
+			end
+			return attach(line, ...)
 		end
 	end
 	local QC = Questie("QuestieCompat")

@@ -18,9 +18,10 @@
 --              listed dungeon's range; not in a group, a dungeon, a battleground or a fight; your class can take a
 --              role still open; not on your ignore list; not the same caller again after Not Now for T.NOT_NOW.
 --              Nothing is shown to a player who does not fit.
--- The call     a small notice near the top (DungeonCallNotice.lua; its arrival A, its sound each look's own), gone
---              by itself after T.HOLD; a click opens the call card (DungeonCallCard.lua): the dungeon, its levels, the
---              caller and their role, the open roles; a role, then Join, or Not Now. A call lives T.LIFE.
+-- The call     a small notice (DungeonCallNotice.lua; its arrival A, its sound each look's own) that stays while the
+--              call lives, above the chat (2.1.117, the reminder: up to three, kept per character over a /reload); a
+--              click opens the call card (DungeonCallCard.lua): the dungeon, its levels, the caller and their role,
+--              the open roles; a role, then Join, or Not Now. A call lives T.LIFE.
 --
 -- Messages (prefix T.PREFIX, "," between the parts; version 1):
 --   C,1,<id>,<activities a/b/c>,<lowest level>,<highest>,<the caller's role letter>,<open: three digits, how many
@@ -53,7 +54,7 @@ local T = {
 	PREFIX = "MelloUICall",
 	VERSION = "1",
 	LIFE = 15 * 60,       -- seconds a call lives (its card's Join after it: "This call has ended")
-	HOLD = 20,            -- seconds the notice stays before it goes by itself
+	HOLD = 20,            -- seconds the notice stays at the top before it goes above the chat (the reminder's arrival A)
 	AGAIN = 120,          -- seconds before Call Again may send the call once more
 	NOT_NOW = 10 * 60,    -- seconds a caller's calls stay away after your Not Now
 	PER_SENDER = 6,       -- messages a minute taken from one sender
@@ -655,18 +656,19 @@ function events.GROUP_ROSTER_UPDATE()
 	end
 end
 
-function events.PLAYER_REGEN_DISABLED()
-	if D.HideNotice then
-		D.HideNotice()
-	end
-end
-
 local OnEvent = Shared("OnEvent on Dungeon Call", function(_, event, ...)
 	local fn = events[event]
 	if fn then
 		fn(...)
 	end
 end, "script")
+
+-- (2.1.117) the calls kept for this character back above the chat after a /reload or a relog: never in a group
+D.Restore = Shared("Dungeon Call: the kept calls back", function()
+	if M.isEnabled and not Grouped() and D.RestoreCalls then
+		D.RestoreCalls()
+	end
+end, "timer")
 
 local function Heard(prefix, msg, kind, sender)
 	D.Receive(prefix, msg, kind, sender)
@@ -730,6 +732,7 @@ function M:OnEnable(db)
 	Channel.Want("DungeonCall", true)
 	S.seen = nil
 	C_Timer.After(2, LookAtListing)
+	C_Timer.After(2, D.Restore)
 	MelloUI:Fire("dungeoncall", true)
 end
 

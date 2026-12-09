@@ -1938,6 +1938,14 @@ function M:SetLookFill(group, file, gain, colours)
 	end
 end
 
+-- (2.1.117) the look's own fill a group's bars wear now (its file as the look handed it in), or nil: decided by this
+-- module's own state, never by reading a bar's texture back (the client answers an addon file's GetTexture as a file
+-- id, not as the path set). Tweaks' Quest XP lays the glass painted for Oldschool's fill by it.
+function M.LookFillOf(group)
+	local look = M.isEnabled and M.db and LookWorn(group)
+	return look and look.file or nil
+end
+
 --------------------------------------------------------------------------------
 -- The Configurator's unit frame preview (0.15.0, Core/ConfigPreview.lua):
 -- what this module puts on the bars, for SAMPLE bars the preview makes. Pure:

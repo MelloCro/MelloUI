@@ -416,7 +416,7 @@ local TEXT = {
 	ready_ = "Ready", timedLabel = "Timed Quests", timedLine = "Timed quest",
 	summonLabel = "Summons", summons = "%s summons you", summonLine = "to %s", someone = "Someone",
 	accept = "Accept", decline = "Decline", summonAccept = "Go to %s.", summonDecline = "Stay where you are.",
-	resLabel = "Resurrect Offers", resurrects = "%s resurrects you", resLine = "Accept to come back here",
+	resLabel = "Resurrect Offers", resKind = "Resurrect", resurrects = "%s resurrects you", resLine = "Accept to come back here",
 	resAccept = "Come back where you died.", resDecline = "Stay dead for now.",
 	readyLabel = "Ready Checks", readyTitle = "Ready check", readyLine = "from %s", readyHint = "Click: Ready. Point at it for Not Ready.",
 	readyYes = "Ready", readyYesDesc = "Tell the group you are ready.", readyNo = "Not Ready",
@@ -426,14 +426,14 @@ local TEXT = {
 	threatEase = "Ease off", threatAggro = "Aggro", threatLoose = "%d mobs not on you", threatLooseOne = "1 mob not on you",
 	threatOn = "%s \226\134\146 %s", threatList = "Threat", threatListDesc = "The group's threat on your target.",
 	threatTank = "%s (tank)", threatYou = "You", threatFoot = "On %s", threatNone = "Nobody on its list yet",
-	whisperLabel = "Whispers", whisperNew = "New whisper", reply = "Reply", replyDesc = "Opens their whisper window.",
+	whisperLabel = "Whispers", whisperKind = "Whisper", whisperNew = "New whisper", reply = "Reply", replyDesc = "Opens their whisper window.",
 	petLabel = "Hunter Pet", petTitle = "%s, your pet", petContent = "Content: feed it soon", petUnhappy = "Unhappy: feed it now",
 	feed = "Feed Pet", feedDesc = "Then click a food in your bags that your pet eats.",
 	auctionLabel = "Auction House", outbid = "Outbid: %s", sold = "Sold: %s", won = "Won: %s", expired = "Expired: %s",
 	anItem = "an item", auctionFoot = "Click one: the way to a mailbox",
 	auctionHint = "Click: the way to the nearest mailbox",
 	craftLabel = "Crafting", crafting = "Crafting %d of %d", craftLeft = "%s left", stop = "Stop", stopDesc = "Stops after this one.",
-	cdLabel = "Profession Cooldowns", cdReady = "%s ready", cdLine = "%s: the cooldown is over", cdLineItem = "The cooldown is over",
+	cdLabel = "Profession Cooldowns", cdKind = "Cooldown", cdReady = "%s ready", cdLine = "%s: the cooldown is over", cdLineItem = "The cooldown is over",
 	bagsLabel = "Bags Almost Full", bags = "Bags: %d free slots", bagsOne = "Bags: 1 free slot", bagsFull = "Bags: full",
 	bagsHint = "Click: the way to the nearest vendor",
 	talentsLabel = "Talent Points", talents = "Talent points: %d to spend", talentsHint = "Open your talents to spend them.",
@@ -475,7 +475,7 @@ local TEXT = {
 	picksYou = "You", picksGroup = "Group", picksOr = "or %s", picksNone = "Your class has no buffs these reminders check.",
 	qiLabel = "Quest Items", qiUse = "Click to use", qiHint = "Click: use it.", qiBags = "%d in your bags",
 	qiFor = "For %s",
-	healerLabel = "Healer Drinking", healerOne = "%s is drinking", healerTwo = "%s and %s are drinking",
+	healerLabel = "Healer Drinking", healerKind = "Healer", healerOne = "%s is drinking", healerTwo = "%s and %s are drinking",
 	healerMany = "%d healers are drinking", healerLine = "Wait for them before the next pull",
 	healerWhy = "The game keeps party mana hidden from addons: this shows while they drink.",
 	-- the preview's samples (Core/Preview.lua)
@@ -1374,13 +1374,13 @@ local TIMED = {
 -- Summons, resurrect offers, ready checks
 --------------------------------------------------------------------------------
 
-local summon = { at = nil, total = nil, who = nil, where = nil }
+local summon = { at = nil, total = nil, who = nil, where = nil, unit = nil }
 local res = { at = nil, total = nil, who = nil }
 local ready = { at = nil, total = nil, who = nil }
 
 local function SummonRead()
 	local S = C_SummonInfo
-	summon.at, summon.total, summon.who, summon.where = nil, nil, nil, nil
+	summon.at, summon.total, summon.who, summon.where, summon.unit = nil, nil, nil, nil, nil
 	if not S then
 		return
 	end
@@ -1391,6 +1391,29 @@ local function SummonRead()
 	summon.at, summon.total = GetTime(), left
 	summon.who = Text((Ask(S.GetSummonConfirmSummoner)))
 	summon.where = Text((Ask(S.GetSummonConfirmAreaName)))
+	summon.unit = summon.Unit(summon.who)
+end
+
+-- (2.1.117) the summoner's unit in your group: the one member whose full name is the summoner's (first names are not
+-- one character's on Forever: a first name alone, or two members with the name, is no one) -> unit, or nil
+function summon.Unit(name)
+	if not name or name == "" then
+		return nil
+	end
+	local raid = Ask(_G.IsInRaid) == true
+	local n = Num((Ask(_G.GetNumGroupMembers))) or 0
+	local found
+	for i = 1, raid and math.min(n, 40) or math.min(n - 1, 4) do
+		local unit = (raid and "raid" or "party") .. i
+		local full = MelloUI:UnitNameAs(unit, "both")
+		if not Secret(full) and full == name and full:find(" ", 1, true) then
+			if found then
+				return nil
+			end
+			found = unit
+		end
+	end
+	return found
 end
 
 local function Live(t)
@@ -1409,6 +1432,11 @@ local SUMMON = {
 		return summon.where and M.F(TEXT.summonLine, summon.where) or ""
 	end,
 	icon = "Interface\\Icons\\Spell_Shadow_Twilight",
+	-- (2.1.117: a dress that lays its rows as its concept draws them -- WGT0: the summoner in the ring, when one of
+	-- your group)
+	person = function()
+		return summon.unit
+	end,
 	progress = function()
 		if summon.at and summon.total then
 			return summon.at, summon.total
@@ -1433,7 +1461,7 @@ local SUMMON = {
 }
 
 local RESURRECT = {
-	key = "resurrect", column = true, label = TEXT.resLabel, priority = "now",
+	key = "resurrect", column = true, label = TEXT.resLabel, kind = TEXT.resKind, priority = "now",
 	check = function()
 		return Live(res)
 	end,
@@ -1667,6 +1695,21 @@ local THREAT = {
 		end
 		return Coloured(threat.state, threat.state == "aggro" and TEXT.threatAggro or TEXT.threatEase)
 	end,
+	-- (2.1.117: what a dress that lays its rows as its concept draws them asks -- Oldschool's Book look, WGT0:
+	-- "Threat" on the plate, the target under it, the share at the right, the state as the line; a tank's as its
+	-- time and text)
+	value = function()
+		if threat.tank or not threat.fraction then
+			return nil
+		end
+		return Coloured(threat.state, Percent(threat.fraction) .. "%")
+	end,
+	line = function()
+		if threat.tank or not threat.fraction then
+			return nil
+		end
+		return Coloured(threat.state, threat.state == "aggro" and TEXT.threatAggro or TEXT.threatEase)
+	end,
 	count = function()
 		return threat.tank and threat.loose > 1 and threat.loose or nil
 	end,
@@ -1727,7 +1770,7 @@ end
 
 local WHISPER = {
 	key = "whisper", column = true, label = TEXT.whisperLabel, onClick = function() Reply() end, hint = TEXT.replyDesc,
-	priority = "wait", combat = false,
+	priority = "wait", combat = false, kind = TEXT.whisperKind,
 	check = function()
 		return whisper.unread > 0 and whisper.key ~= nil
 	end,
@@ -1742,6 +1785,11 @@ local WHISPER = {
 	text = function()
 		local c = whisper.key and whisper.byKey[whisper.key]
 		return (c and c.last) and ('"' .. c.last .. '"') or TEXT.whisperNew
+	end,
+	-- (2.1.117: a dress that lays its rows as its concept draws them -- WGT0: the words without quote marks, leaning)
+	line = function()
+		local c = whisper.key and whisper.byKey[whisper.key]
+		return (c and c.last) or TEXT.whisperNew
 	end,
 	icon = "Interface\\Icons\\INV_Letter_18",
 	count = function()
@@ -2214,7 +2262,8 @@ local function CdSalt()
 end
 
 local COOLDOWN = {
-	key = "cooldown", column = true, label = TEXT.cdLabel, dismiss = "session", priority = "wait", combat = false,
+	key = "cooldown", column = true, label = TEXT.cdLabel, kind = TEXT.cdKind, dismiss = "session", priority = "wait",
+	combat = false,
 	check = function()
 		return CdReady() ~= nil
 	end,
@@ -5173,7 +5222,7 @@ function healer.Read()
 end
 
 local HEALER = {
-	key = "healer", column = true, label = TEXT.healerLabel, combat = false,
+	key = "healer", column = true, label = TEXT.healerLabel, kind = TEXT.healerKind, combat = false,
 	check = function()
 		return healer.Read()
 	end,
@@ -5458,6 +5507,22 @@ function rare.Way()
 	pcall(R.SetDestinationTo, R, c, r.name, true)
 end
 
+-- the way to the rare as words: its distance ("120 yd") and its bearing, or nil (its line, a dress's value)
+function rare.Where()
+	local r, R = rare.now, Route()
+	if not (r and r.mapID and R and type(R.DistanceTo) == "function") then
+		return nil
+	end
+	local c = rare.c
+	c.mapID, c.x, c.y = r.mapID, r.x, r.y
+	local ok, d = pcall(R.DistanceTo, R, c, true)
+	d = ok and Num(d) or nil
+	if not d then
+		return nil
+	end
+	return type(R.YardsText) == "function" and R:YardsText(d) or (floor(d) .. " yd"), Bearing(r.mapID, r.x, r.y)
+end
+
 local RARE = {
 	key = "rare", column = true, label = TEXT.rareLabel, priority = "now",
 	when = { "where" },   -- (how far, again as the player moves)
@@ -5480,22 +5545,22 @@ local RARE = {
 		local r = rare.now
 		local what = r and r.kind == "rareelite" and TEXT.rareElite or TEXT.rare
 		local where = TEXT.rareNear
-		local R = Route()
-		if r and r.mapID and R and type(R.DistanceTo) == "function" then
-			local c = rare.c
-			c.mapID, c.x, c.y = r.mapID, r.x, r.y
-			local ok, d = pcall(R.DistanceTo, R, c, true)
-			d = ok and Num(d) or nil
-			if d then
-				where = type(R.YardsText) == "function" and R:YardsText(d) or (floor(d) .. " yd")
-				local dir = Bearing(r.mapID, r.x, r.y)
-				if dir then
-					where = M.F(TEXT.rareFar, where, dir)
-				end
-			end
+		local yards, dir = rare.Where()
+		if yards then
+			where = dir and M.F(TEXT.rareFar, yards, dir) or yards
 		end
 		return M.F(TEXT.rareLine, what, where)
 	end,
+	-- (2.1.117: what a dress that lays its rows as its concept draws them asks -- Oldschool's Book look, WGT0:
+	-- "Rare" on the plate, the name under it, the distance at the right, no line)
+	kind = function()
+		local r = rare.now
+		return r and r.kind == "rareelite" and TEXT.rareElite or TEXT.rare
+	end,
+	value = function()
+		return (rare.Where())
+	end,
+	line = "",
 	model = function()
 		return rare.now and rare.now.npc
 	end,
@@ -5988,7 +6053,8 @@ local PV = {
 		check = PvWanted("questItem"), onClick = PvClick,
 		title = function() return TEXT.pvQiName end,
 		text = function() return TEXT.pvQiLine end,
-		icon = function() return "Interface\\Icons\\INV_Misc_Bundle_01" end,
+		-- (INV_Misc_Bundle_01 is not in this client: an empty ring, seen 2026-12-09)
+		icon = function() return "Interface\\Icons\\INV_Misc_Bag_10" end,
 		count = function() return 5 end,
 		fraction = function() return 3 / 8 end,
 		time = function() return M.Tr(TEXT.qiUse) end },

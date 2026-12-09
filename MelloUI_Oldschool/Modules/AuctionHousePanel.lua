@@ -108,6 +108,7 @@ local rowState = setmetatable({}, { __mode = "k" })     -- [row] = { plate, hove
 local listKind = setmetatable({}, { __mode = "k" })     -- [scroll box] = "category" | "list": hooked
 local listRows = setmetatable({}, { __mode = "k" })     -- [scroll box] = rows dressed, for the dump
 local headerHooked = setmetatable({}, { __mode = "k" }) -- [item list] = true
+local BookHeaderOf                                       -- (the Book's column headers: its section below)
 local tabReps = {}        -- the tabs' cards { rep, region } (kept hidden while the kit is off)
 local fadedArt = {}       -- art faded with no piece of its own standing in (the money inset)
 local rimHolders = {}     -- holders (MelloUI.Kept.repOf[holder] = the rim): the square item rims, for the Button Border registry (strong: it is weak)
@@ -600,9 +601,11 @@ local function SkinHeaders(list)
 	if not (type(container) == "table" and container.GetChildren) then
 		return
 	end
+	-- (2.1.117) in the Book's look each header the shell's (its band across the row laid first), else the kit's plate
+	local each = BookHeaderOf and BookHeaderOf(container) or SkinHeader
 	for _, child in ipairs({ container:GetChildren() }) do
 		if child:GetObjectType() == "Button" then
-			SkinHeader(child)
+			each(child)
 		end
 	end
 end
@@ -1076,6 +1079,368 @@ local function Scan(f)
 	end)
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's job of 2026-12-09, docs/plans/windows-sheet3.md: concept sheet 3's Auction House window) The
+-- Book's look, in the kit's place (Build below: the kit's dress stays for a client without the Book's art): the window
+-- on the shared painted shell (Kit.BookWindow -- its frame, the gavel in its ring over the auctioneer (faded), the
+-- page's name on the cloth, the painted close), its parts on the shell's pieces by what they are (one walk, as the
+-- kit's Scan): every box (the categories, the results, the forms, your auctions and bids) on the dark list panel
+-- (inset), each list row's highlight, selection and a category's grey plate standing in for the shell's row light (lit
+-- under the pointer and while the game shows the row selected; a row whose text the game draws in its BACKGROUND
+-- layer keeps the game's own: the light would cover it), the search and price boxes on the field, the
+-- dropdowns (the Filter) on the drop, the check boxes on the tick, the scroll bars on the shell's, the text buttons on
+-- the dark plates (Buyout and Buy on the crimson: the concept's), the favourites / refresh buttons on the square; the
+-- goods' parchment money plate on the money box, the amounts in ink; the bottom tabs the shell's text tabs (the dress
+-- made before them), the column headers on the shell's band (BookHeaderOf). The item slots keep the game's
+-- round art. Nothing of the game's moved, sized or re-scripted; the lists' rows are lit from our own callback key.
+--------------------------------------------------------------------------------
+local Book = { faded = {}, inked = {}, done = setmetatable({}, { __mode = "k" }), rows = setmetatable({}, { __mode = "k" }),
+	lists = setmetatable({}, { __mode = "k" }), headers = setmetatable({}, { __mode = "k" }), owner = {} }
+
+function Book.On()
+	return Kit.BookWindow ~= nil and Kit.BookGoods ~= nil
+end
+
+-- the game's art faded while the look is on
+function Book.Fade(obj)
+	if obj and not Book.faded[obj] then
+		Book.faded[obj] = true
+		Book.faded[#Book.faded + 1] = obj
+		if Book.active then
+			Kit:Fade(obj)
+		end
+	end
+end
+
+-- the textures among a frame's regions (a vararg walk: no region table)
+-- the game's textures of a frame (the kit's one walk, Kit:OtherTextures); none for a missing frame
+local function BookTextures(frame)
+	return frame and frame.GetRegions and Kit:OtherTextures(frame) or {}
+end
+
+-- one of the shell's controls on a part of the game's, once
+local function BookControl(kind, obj, o)
+	if obj and not Book.done[obj] then
+		Book.done[obj] = true
+		Kit:BookControl(kind, obj, o)
+	end
+end
+
+-- a text on the parchment plate in ink (its colour watched: the game's own back on disable)
+local function BookInk(fs)
+	local QI = MelloUI.QuestInk
+	if QI and fs and fs.GetObjectType and fs:GetObjectType() == "FontString" and not Book.inked[fs] then
+		Book.inked[fs] = true
+		Book.inked[#Book.inked + 1] = fs
+		QI.WatchColour(fs)
+		if Book.active then
+			QI.Ink(fs, "auto")
+		end
+	end
+end
+
+-- the buy pages' buyout buttons: the concept's Buyout on the crimson plate (Bid stays on the dark)
+local function BuyoutButtons(f)
+	local item, commodity = f.ItemBuyFrame, f.CommoditiesBuyFrame
+	return List(item and item.BuyoutFrame and item.BuyoutFrame.BuyoutButton or nil,
+		commodity and commodity.BuyDisplay and commodity.BuyDisplay.BuyButton or nil)
+end
+
+-- a row's name as drawn: the item cell's text in the game's table (the cell with the item's icon beside its text; the
+-- builder lays the cells again when the columns change: asked at each light), else a category's own text
+local function RowInk(row)
+	local cells = row.cells
+	if type(cells) == "table" then
+		local first
+		for _, cell in ipairs(cells) do
+			local text = type(cell) == "table" and cell.Text
+			if text and cell.Icon then
+				return text
+			end
+			first = first or text or nil
+		end
+		if first then
+			return first
+		end
+	end
+	return row.Text
+end
+
+-- a list row (pooled): lit under the pointer and while the game shows its selection; the light as strong as keeps
+-- the row's name at 4.5 : 1 on it (the shell's o.ink; the brain, 2026-12-09: the selected row's name must read)
+local function BookRowLight(row)
+	local e = Book.rows[row]
+	if not e then
+		return
+	end
+	local selected = false
+	if e.sel then
+		local ok, shown = pcall(e.sel.IsShown, e.sel)
+		selected = ok and not Secret(shown) and shown == true
+	end
+	e.o.ink = RowInk(row)
+	e.c:Light(Book.active and MouseOver(row), selected)
+end
+
+local function BookRowEnterLeave(self)
+	BookRowLight(self)
+end
+
+-- a text of the row drawn in its BACKGROUND layer (your auctions' summary rows): the shell's light (BACKGROUND 2)
+-- would cover it -- such a row keeps the game's own highlight and selection
+local function TextUnderLight(...)
+	for i = 1, select("#", ...) do
+		local region = select(i, ...)
+		if region.GetObjectType and region:GetObjectType() == "FontString" and region:GetDrawLayer() == "BACKGROUND" then
+			return true
+		end
+	end
+	return false
+end
+
+-- a row's highlight, its selection and a category's grey plate stand in for the shell's light (each row once; its
+-- look then follows the game's selection texture)
+local function BookRow(row, kind)
+	if Book.rows[row] ~= nil then
+		BookRowLight(row)
+		return
+	end
+	if not (row and row.GetRegions) then
+		return
+	end
+	if TextUnderLight(row:GetRegions()) then
+		Book.rows[row] = false
+		return
+	end
+	local fade = RowHighlights(row)
+	local sel = RowSelection(row)
+	local plate = RowPlateArt(row, kind)
+	for _, t in ipairs(List(sel, plate)) do
+		fade[#fade + 1] = t
+	end
+	local o = { hover = fade, ink = RowInk(row) }
+	local c = Kit:BookControl("light", row, o)   -- (on a short row the shell meets its two ends)
+	Book.rows[row] = c and { c = c, sel = sel, o = o } or false
+	if not c then
+		return
+	end
+	Perf.HookScript(row, "OnEnter", BookRowEnterLeave)
+	Perf.HookScript(row, "OnLeave", BookRowEnterLeave)
+	if sel then
+		local function Again()
+			BookRowLight(row)
+		end
+		hooksecurefunc(sel, "Show", Again)
+		hooksecurefunc(sel, "Hide", Again)
+		hooksecurefunc(sel, "SetShown", Again)
+	end
+	BookRowLight(row)
+end
+
+local function BookWalkRows(box, kind)
+	if not (box and box.ForEachFrame) or (box.HasView and not box:HasView()) then
+		return
+	end
+	pcall(box.ForEachFrame, box, function(row)
+		BookRow(row, kind)
+		-- (nothing returned: a value would stop the iteration)
+	end)
+end
+
+-- a list's rows as the game initialises them, under our own owner key (no listener of the game's displaced)
+local function BookList(box, kind)
+	if Book.lists[box] then
+		return
+	end
+	Book.lists[box] = kind
+	local add = ScrollUtil and (ScrollUtil.AddInitializedFrameCallback or ScrollUtil.AddAcquiredFrameCallback)
+	if add then
+		add(box, function(_, row)
+			if Book.active then
+				BookRow(row, kind)
+			end
+		end, Book.owner, false)
+	end
+	BookWalkRows(box, kind)
+end
+
+-- the categories' list or another (a scroll box's box: a parent or grandparent)
+local function ListKind(f, box)
+	local p = box:GetParent()
+	for _ = 1, 3 do
+		if not p then
+			break
+		end
+		if p == f.CategoriesList then
+			return "category"
+		end
+		p = p:GetParent()
+	end
+	return "list"
+end
+
+-- Every part of the window by what it is (parents before children; a list's rows are the list's): the pages come
+-- and go with the display mode, so the walk is made again on each refresh (each part once)
+function Book.Scan(f)
+	Walk(f, function(child)
+		local parent = child:GetParent()
+		if Book.done[child] or done[child] or (parent and Book.headers[parent]) then
+			return
+		end
+		local kind = child:GetObjectType()
+		if IsTab(child) then
+			SkinTab(child)   -- (Kit:SkinPanelTab asks for the Book's text tab: the dress is made before the walk)
+		elseif IsBox(child) then
+			Book.done[child] = true
+			Book.Fade(child.Background)
+			Kit:BookControl("inset", child)
+			if child.HeaderContainer then
+				Book.headers[child.HeaderContainer] = true
+				SkinHeaders(child)   -- (the shell's band and headers: BookHeaderOf)
+				HookHeaders(child)
+			end
+		elseif IsScrollBox(child) then
+			BookList(child, ListKind(f, child))
+		elseif kind == "EditBox" then
+			BookControl("field", child)
+		elseif kind == "CheckButton" then
+			BookControl("tick", child)
+		elseif type(child.Track) == "table" and type(child.Track.Thumb) == "table" and IsTexture(child.Track.Middle) then
+			BookControl("scroll", child)
+		elseif (kind == "Button" or kind == "DropdownButton") and IsTexture(child.Background) and child.Text then
+			BookControl("drop", child)
+		elseif kind == "Button" and IsTexture(child.Left) and IsTexture(child.Middle) and IsTexture(child.Right) then
+			BookControl("button", child)
+		elseif kind == "Button" and not child.IconBorder and IsSquare(child) then
+			BookControl("square", child)
+		end
+	end)
+end
+
+-- the column headers on the shell's band: the row's band once (Kit:BookControl "headrow"), each header the shell's
+-- (its grooves, the game's column art and arrow faded, our arrow); the table builder's pool hands out headers as it
+-- lays the list, so SkinHeaders asks again each time it lays them (BookControl answers nil for one dressed)
+function Book.Header(h)
+	Kit:BookControl("header", h)
+end
+
+BookHeaderOf = function(container)
+	if not Book.dress then
+		return nil
+	end
+	Kit:BookControl("headrow", container)
+	return Book.Header
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	-- the window: the shell, the gavel in its ring, the page's name on the cloth; the game's stone and rails faded
+	local art = List(f.NineSlice, f.Bg, f.TopTileStreaks, f.TitleContainer)
+	local d = Kit.BookWindow.Dress(f, { which = "standard", emblem = "auction", portrait = Portrait(f),
+		close = f.CloseButton, title = f.TitleContainer and f.TitleContainer.TitleText or nil,
+		tabs = List(f.BuyTab, f.SellTab, f.AuctionsTab), art = art, crimson = BuyoutButtons(f), label = "ButtonLabel" })
+	if not d then
+		Book.built = false
+		return
+	end
+	Book.dress = d
+	-- the money: the goods' plate on the money box (its gold edge and the inset behind it faded), the amounts in ink
+	local inset, border = f.MoneyFrameInset, f.MoneyFrameBorder
+	if inset then
+		Book.Fade(inset.Bg)
+		for _, t in ipairs(BookTextures(inset.NineSlice)) do
+			Book.Fade(t)
+		end
+	end
+	if border then
+		for _, t in ipairs(BookTextures(border)) do
+			Book.Fade(t)
+		end
+		Book.money = { plate = Kit.BookGoods.Money(border, "BACKGROUND", 2), box = border }
+		local mf = border.MoneyFrame
+		for _, key in ipairs({ "GoldDisplay", "SilverDisplay", "CopperDisplay" }) do
+			local display = mf and mf[key]
+			BookInk(display and display.Text or nil)
+		end
+	end
+	-- the parts (the kit's cards and header plates made in its own skin, on and off with this look)
+	skin = skin or { reps = {}, followers = {}, eyePanels = setmetatable({}, { __mode = "k" }) }
+	Book.Scan(f)
+end
+
+-- (the plate again a frame later: the game lays the window after its show)
+local BookLater = Perf.Shared("Book's plate a frame later", function()
+	if Book.active then
+		Book.Refresh(true)
+	end
+end, "timer")
+
+function Book.Refresh(later)
+	local f = Window()
+	if not (Book.active and f) then
+		return
+	end
+	if not later then
+		Kit:NextFrame(Book, BookLater)
+	end
+	Book.Scan(f)
+	for box, kind in pairs(Book.lists) do
+		BookWalkRows(box, kind)
+	end
+	if Book.money then
+		Book.money.plate:Lay(Book.money.box)
+	end
+	GuardTabs()
+end
+
+function Book.Activate(f)
+	Book.Build(f)
+	if not Book.dress then
+		return false
+	end
+	Book.active = true
+	for _, obj in ipairs(Book.faded) do
+		Kit:Fade(obj)
+	end
+	if Book.money then
+		Book.money.plate:SetShown(true)
+	end
+	for _, rep in ipairs(skin and skin.reps or {}) do
+		rep:Enable()
+	end
+	Book.dress:Enable()
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+	Book.Refresh()
+	return true
+end
+
+function Book.Deactivate()
+	Book.active = false
+	if not (Book.built and Book.dress) then
+		return
+	end
+	Book.dress:Disable()
+	if Book.money then
+		Book.money.plate:SetShown(false)
+	end
+	for _, rep in ipairs(skin and skin.reps or {}) do
+		rep:Disable()
+	end
+	for _, obj in ipairs(Book.faded) do
+		Kit:Unfade(obj)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+end
+
 local function Build()
 	local f = Window()
 	if not f then
@@ -1101,6 +1466,10 @@ end
 -- since (pooled rows, headers, a page shown for the first time), the
 -- followers' state, the portrait and the title once the window is laid out.
 local function Refresh()
+	if Book.active then
+		Book.Refresh()   -- (2.1.117: the Book's look)
+		return
+	end
 	local f = Window()
 	if not (active and skin and f) then
 		return
@@ -1129,6 +1498,14 @@ local function Activate()
 	if active or not Window() then
 		return
 	end
+	if Book.On() then
+		-- (2.1.117) the Book's look in the kit's place
+		active = true
+		if Book.Activate(Window()) then
+			return
+		end
+		active = false
+	end
 	Build()
 	if not skin then
 		return
@@ -1153,6 +1530,11 @@ local function Deactivate()
 		return
 	end
 	active = false
+	if Book.active then
+		Book.Deactivate()
+		GuardTabs()
+		return
+	end
 	if skin then
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
@@ -1180,7 +1562,7 @@ end
 -- (the OnShow hook below), in that same frame, so it never draws undressed.
 local function Sync()
 	local f = Window()
-	if M.isEnabled and f and ((skin and skin.built) or f:IsShown()) then
+	if M.isEnabled and f and ((skin and skin.built) or Book.built or f:IsShown()) then
 		Activate()
 	else
 		Deactivate()

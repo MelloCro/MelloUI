@@ -223,7 +223,346 @@ function SetBar.All()
 	end
 end
 
-local function SkinCastBar(bar, known)
+--------------------------------------------------------------------------------
+-- (2.1.117) The Book look (the design overhaul's CB0; the user, 2026-12-09: "Cast bar concept is the look"): the
+-- player's bar (both Edit Mode looks), the overlay one and the pet's on ChatGPT's CB1 pieces, used as made (cut by
+-- Tools/make_book_cast.py into Media/Cast, their numbers Media/CastBook.lua: ns.CastBookData). The target's and focus'
+-- bars hang under their unit frames, which this overhaul leaves alone: they keep the frame set's painting (SetBar),
+-- and so does the Personal Display's bar (its own file; the user: "No").
+-- The bar's own rect is the painting's trough: the painting stands round it (the spell's window at its left, the band
+-- with the name and the time over it, the brass caps at its right), three textures of the bar's BACKGROUND (its ends
+-- whole, its plain middle drawn out: Kit.BookHud's LayThree). The game's border, background, text box, shield, flash
+-- and fill faded; over the fill our tint-map fill in the cast's colour (the Design Standard's cast fills), clipped
+-- by a frame whose right edge is the game's own fill's: it follows the value with no Lua. The fill is the Bar
+-- Textures module's to pick (Modules/BarTextures.lua): ours only while the cast bars follow the Shared Bar Texture,
+-- as a look's fill stands there (BarTextures' SetLookFill); a picture picked for the Cast Bars, or the game's art,
+-- wins -- then the game's fill shows in our trough (looked at again at every cast). The colour is picked
+-- when the game sets its fill (SetStatusBarTexture: casting, channelling, done, interrupted; failed from the
+-- unit's own event); the spark rides on the game's spark, the shield follows the game's, the spell's picture is
+-- the game's (Icon:SetTexture, as the game sets it on every cast), the name and the time the game's own texts moved
+-- into the band (put back as the game had them when the look goes). Nothing per frame, nothing at login.
+--------------------------------------------------------------------------------
+local CB = { list = {}, DATA = ns.CastBookData, on = false }
+CB.KIND = { player = "big", overlay = "big", pet = "small" }
+if CB.DATA and Kit.BookHud then
+	Kit.BookHud.AddSheet("Interface\\AddOns\\MelloUI_Oldschool\\Media\\Cast\\parts", CB.DATA.sheet[1], CB.DATA.sheet[2],
+		CB.DATA.parts)
+end
+-- the game's own font objects for the bar's text, by its look (CastingBarMixin:SetLook): put back by name
+CB.FONT = { CLASSIC = "GameFontHighlightSmall", UNITFRAME = "SystemFont_Shadow_Small", OVERLAY = "GameFontNormalLarge" }
+CB.TIME_FONT = "GameFontHighlightLarge"
+-- the game's fill atlases (CastingBarTypeInfo) to the Design Standard's cast fills
+CB.FILLS = {
+	{ "channel", "Channelled spell" },
+	{ "interrupted", "Interrupted cast" },
+	{ "full%-", "Completed cast" },
+}
+
+function CB.Ready()
+	return CB.DATA and Kit.BookHud and MelloUI.Design and true or false
+end
+
+local Plain = MelloUI.Safe.Finite   -- (a size the game handed out: plain and finite, or nil)
+
+local function ReadSize(obj)
+	local okW, w = pcall(obj.GetWidth, obj)
+	local okH, h = pcall(obj.GetHeight, obj)
+	return okW and Plain(w), okH and Plain(h)
+end
+
+-- the fill's colour: the state the game last set, failed told apart by the unit's event
+function CB.Paint(e)
+	local name = e.state or "Normal casting"
+	if name == "Interrupted cast" and e.failed then
+		name = "Failed cast"
+	end
+	local r, g, b = MelloUI.Design:Fill("cast", name)
+	for i = 1, 3 do
+		e.fill[i]:SetVertexColor(r or 1, g or 1, b or 1)
+	end
+end
+
+-- ours or the one the player picked (above): the Book's while the cast bars follow the shared texture
+function CB.OwnFill()
+	local textures = MelloUI:GetModule("BarTextures")
+	local db = textures and textures.isEnabled and textures.db
+	return not db or db.castbarsTexture == nil or db.castbarsTexture == "shared"
+end
+
+function CB.ShowFill(e)
+	local own = CB.on and e.laid and CB.OwnFill() or false
+	e.clip:SetShown(own)
+	if e.status then
+		if own then
+			Kit:Fade(e.status)
+		else
+			Kit:Unfade(e.status)
+		end
+	end
+end
+
+-- the game set its fill: its atlas read for the state (a secret keeps the cast's gold; a picture that is not one of
+-- the game's cast bar atlases -- Bar Textures putting its own back -- changes nothing)
+function CB.OnFill(e, atlas)
+	if not CB.on then
+		return
+	end
+	local state = "Normal casting"
+	if type(atlas) == "string" and not Secret(atlas) then
+		if not atlas:find("^ui%-castingbar") then
+			return
+		end
+		for _, f in ipairs(CB.FILLS) do
+			if atlas:find(f[1]) then
+				state = f[2]
+				break
+			end
+		end
+	end
+	e.state = state
+	CB.Paint(e)
+	CB.ShowFill(e)
+end
+
+-- ours follow the game's spark and shield (shown or not, read whole or taken as hidden)
+local function Shown(region)
+	local ok, shown = pcall(region.IsShown, region)
+	return ok and not Secret(shown) and shown and true or false
+end
+
+function CB.Follow(e)
+	if not CB.on then
+		return
+	end
+	e.spark:SetShown(e.bar.Spark and Shown(e.bar.Spark) or false)
+	e.shield:SetShown(e.bar.BorderShield and Shown(e.bar.BorderShield) or false)
+end
+
+-- the game's texts into the band: the name at its left, the time at its right, in the standard's roles; their own
+-- anchors read first (after the game's SetLook), to be put back
+function CB.Texts(e, k)
+	local d, bar = CB.DATA[e.kind], e.bar
+	local band = d.band
+	local y = -(band[2] + band[4]) / 2 * k
+	local right = -(d.w - band[3]) * k   -- (the band's right end from the painting's: its middle is drawn out)
+	local text, time = bar.Text, bar.CastTimeText
+	if text then
+		e.textPoints = e.textPoints or MelloUI.Safe.Points(text)
+		e.textWidth = e.textWidth or Plain(select(2, pcall(text.GetWidth, text)))
+		text:ClearAllPoints()
+		text:SetPoint("LEFT", e.span, "TOPLEFT", band[1] * k, y)
+		text:SetPoint("RIGHT", e.span, "TOPRIGHT", right - d.time * k, y)
+		text:SetJustifyH("LEFT")
+		MelloUI.Design:Text(text, "CastBarSpellName", "DS", "PrimaryText")
+	end
+	if time then
+		e.timePoints = e.timePoints or MelloUI.Safe.Points(time)
+		time:ClearAllPoints()
+		time:SetPoint("RIGHT", e.span, "TOPRIGHT", right, y)
+		time:SetJustifyH("RIGHT")
+		MelloUI.Design:Text(time, "CastBarTime", "DS", "PrimaryText")
+	end
+end
+
+function CB.PutBack(e)
+	local bar = e.bar
+	local text, time = bar.Text, bar.CastTimeText
+	if text and e.textPoints then
+		text:ClearAllPoints()
+		for _, pt in ipairs(e.textPoints) do
+			text:SetPoint(unpack(pt, 1, 5))
+		end
+		if e.textWidth then
+			text:SetWidth(e.textWidth)
+		end
+		text:SetJustifyH("CENTER")
+		local look = bar.look
+		text:SetFontObject(CB.FONT[(not Secret(look)) and look or "CLASSIC"] or CB.FONT.CLASSIC)
+	end
+	if time and e.timePoints then
+		time:ClearAllPoints()
+		for _, pt in ipairs(e.timePoints) do
+			time:SetPoint(unpack(pt, 1, 5))
+		end
+		time:SetJustifyH("LEFT")
+		time:SetFontObject(CB.TIME_FONT)
+	end
+	e.textPoints, e.textWidth, e.timePoints = nil, nil, nil
+end
+
+function CB.ShowPaint(e, on)
+	for i = 1, 3 do
+		e.frame[i]:SetShown(on)
+	end
+end
+
+-- the painting laid round the bar at the bar's height (its trough the bar's rect), the parts on it
+function CB.Lay(e)
+	local bar = e.bar
+	if not CB.on then
+		CB.ShowPaint(e, false)
+		e.clip:Hide()
+		e.top:Hide()
+		e.icon:Hide()
+		if e.laid then
+			e.laid = nil
+			CB.PutBack(e)
+		end
+		return
+	end
+	local d = CB.DATA[e.kind]
+	local w, h = ReadSize(bar)
+	h = h or (e.known and e.known.h)
+	w = w or (e.known and e.known.w)
+	if not (w and h and h > 0) then
+		return
+	end
+	local t = d.trough
+	local k = h / (t[4] - t[2])            -- UI units a drawn unit of the piece at this bar's height
+	e.span:ClearAllPoints()
+	e.span:SetPoint("TOPLEFT", bar, "TOPLEFT", -t[1] * k, t[2] * k)
+	e.span:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", (d.w - t[3]) * k, -(d.h - t[4]) * k)
+	Kit.BookHud.LayThree(e.frame, d.piece, e.span, d.h * k)
+	CB.ShowPaint(e, true)
+	-- the spell's window
+	local ic = d.icon
+	e.icon:ClearAllPoints()
+	e.icon:SetPoint("TOPLEFT", e.span, "TOPLEFT", ic[1] * k, -ic[2] * k)
+	e.icon:SetPoint("BOTTOMRIGHT", e.span, "TOPLEFT", ic[3] * k, -ic[4] * k)
+	e.icon:Show()
+	-- the fill over the trough, clipped at the game's fill's right edge
+	Kit.BookHud.LayThree(e.fill, "cast_fill", e.fillHost, h)
+	-- the spark and the shield
+	local sp = CB.DATA.spark
+	e.spark:SetSize(sp[1] * h, sp[2] * h)
+	local sh = d.shield
+	e.shield:ClearAllPoints()
+	e.shield:SetPoint("CENTER", e.span, "TOPLEFT", sh[1] * k, -sh[2] * k)
+	e.shield:SetSize(sh[3] * k, sh[3] * k * CB.DATA.shield_aspect)
+	e.top:Show()
+	CB.Texts(e, k)
+	e.laid = true
+	CB.Paint(e)
+	CB.ShowFill(e)
+	CB.Follow(e)
+end
+
+function CB.Make(bar, kind, known)
+	Replace(bar.Border, { as = "CastBarFX" })
+	Replace(bar.Background, { as = "CastBarFX" })
+	Replace(bar.TextBorder, { as = "CastBarFX" })
+	Replace(bar.BorderShield, { as = "CastBarFX" })
+	Replace(bar.Flash, { as = "CastBarFX" })
+	Replace(bar.DropShadow, { as = "CastBarFX" })
+	local BH = Kit.BookHud
+	local e = { bar = bar, kind = kind, known = known, frame = {}, fill = {} }
+	-- the painting: the bar's own regions, under its fill (span: the painting's rect, for anchors only)
+	e.span = CreateFrame("Frame", nil, bar)
+	e.span:EnableMouse(false)
+	for i = 1, 3 do
+		e.frame[i] = bar:CreateTexture(nil, "BACKGROUND", nil, 2)
+	end
+	-- the spell's picture in the window, as the game sets it
+	e.icon = bar:CreateTexture(nil, "ARTWORK", nil, 1)
+	e.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	if bar.Icon then
+		local ok, tex = pcall(bar.Icon.GetTexture, bar.Icon)
+		if ok and tex then
+			pcall(e.icon.SetTexture, e.icon, tex)
+		end
+		hooksecurefunc(bar.Icon, "SetTexture", function(_, file)
+			pcall(e.icon.SetTexture, e.icon, file)
+		end)
+	end
+	-- the fill: a frame clipped at the game's fill's right edge, our fill on the bar's whole rect inside it
+	local status = bar:GetStatusBarTexture()
+	e.clip = CreateFrame("Frame", nil, bar)
+	e.clip:EnableMouse(false)
+	e.clip:SetClipsChildren(true)
+	e.clip:SetPoint("TOPLEFT", bar, "TOPLEFT")
+	e.clip:SetPoint("BOTTOMRIGHT", status or bar, "BOTTOMRIGHT")
+	e.fillHost = CreateFrame("Frame", nil, e.clip)
+	e.fillHost:SetAllPoints(bar)
+	for i = 1, 3 do
+		e.fill[i] = e.fillHost:CreateTexture(nil, "ARTWORK")
+	end
+	e.status = status
+	-- the spark and the shield over the fill
+	e.top = CreateFrame("Frame", nil, bar)
+	e.top:EnableMouse(false)
+	e.top:SetAllPoints(bar)
+	e.spark = e.top:CreateTexture(nil, "OVERLAY")
+	BH.Whole(e.spark, "cast_spark")
+	if bar.Spark then
+		e.spark:SetPoint("CENTER", bar.Spark, "CENTER")
+	end
+	e.spark:SetBlendMode("ADD")
+	e.shield = e.top:CreateTexture(nil, "OVERLAY", nil, 1)
+	BH.Whole(e.shield, "cast_shield")
+	for _, f in ipairs({ e.clip, e.top }) do
+		f:SetFrameLevel(bar:GetFrameLevel() + 1)
+	end
+	e.top:SetFrameLevel(bar:GetFrameLevel() + 2)
+	CB.ShowPaint(e, false)
+	e.clip:Hide()
+	e.top:Hide()
+	e.icon:Hide()
+	CB.list[#CB.list + 1] = e
+	-- the game's state: its fill picture, the unit's failed cast, its spark and shield shown or hidden
+	hooksecurefunc(bar, "SetStatusBarTexture", function(_, atlas)
+		CB.OnFill(e, atlas)
+	end)
+	e.events = CreateFrame("Frame")
+	e.events:SetScript("OnEvent", function(_, event)
+		e.failed = event == "UNIT_SPELLCAST_FAILED"
+		if CB.on then
+			CB.Paint(e)
+		end
+	end)
+	for _, region in ipairs({ bar.Spark, bar.BorderShield }) do
+		hooksecurefunc(region, "Show", function() CB.Follow(e) end)
+		hooksecurefunc(region, "Hide", function() CB.Follow(e) end)
+		hooksecurefunc(region, "SetShown", function() CB.Follow(e) end)
+	end
+	local function Again()
+		e.textPoints, e.textWidth, e.timePoints = nil, nil, nil   -- (the game laid its texts again: read them anew)
+		CB.Lay(e)
+	end
+	if bar.SetLook then
+		hooksecurefunc(bar, "SetLook", Again)
+	end
+	Perf.HookScript(bar, "OnShow", function()
+		if CB.on and not e.laid then
+			CB.Lay(e)
+		end
+	end)
+	return e
+end
+
+-- the look on or off for every Book bar: the game's fill and spark faded or back, the unit's events heard or not
+function CB.All()
+	for _, e in ipairs(CB.list) do
+		local unit = e.bar.unit
+		if CB.on then
+			if e.bar.Spark then
+				Kit:Fade(e.bar.Spark)
+			end
+			if type(unit) == "string" and not Secret(unit) then
+				for _, ev in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_START",
+					"UNIT_SPELLCAST_CHANNEL_START" }) do
+					e.events:RegisterUnitEvent(ev, unit)
+				end
+			end
+		else
+			Kit:Unfade(e.bar.Spark)
+			e.events:UnregisterAllEvents()
+		end
+		CB.Lay(e)
+		CB.ShowFill(e)
+	end
+end
+
+local function SkinCastBar(bar, known, which)
 	if not bar or skin.bars[bar] then
 		return
 	end
@@ -232,14 +571,21 @@ local function SkinCastBar(bar, known)
 	end
 	skin.bars[bar] = true
 	local first = #skin.reps + 1
+	-- (2.1.117) the Book look's bars: ChatGPT's CB1 painting round them (CB.Make); every effect faded as below
+	local book = CB.Ready() and CB.KIND[which]
+	if book then
+		CB.Make(bar, book, known)
+	end
 	-- the frame set's painting round the bar: its Border and Background faded there (SetBar.Make). No kit piece of
 	-- the bar's own: its rep false, so the kit's sweep passes the bar by
-	if Kit.Sets and Kit.Sets.Data() then
+	if not book and Kit.Sets and Kit.Sets.Data() then
 		SetBar.Make(bar, known)
 	end
 	repOf[bar] = false
-	Replace(bar.Flash, { as = "ui-castingbar-full-glow-standard" })
-	Replace(bar.DropShadow, { as = "castbar_shadow_embedded" })
+	if not book then
+		Replace(bar.Flash, { as = "ui-castingbar-full-glow-standard" })
+		Replace(bar.DropShadow, { as = "castbar_shadow_embedded" })
+	end
 	for _, key in ipairs(FX_KEYS) do
 		Replace(bar[key], { as = "CastBarFX" })
 	end
@@ -258,7 +604,7 @@ local function SkinCastBar(bar, known)
 	end
 	-- T1: the text box's lower part (from the bar's bottom to the box's
 	-- bottom) as the header plate, following the game's show / hide of the box
-	if bar.TextBorder then
+	if bar.TextBorder and not book then
 		local sizer = CreateFrame("Frame", nil, bar)
 		sizer:EnableMouse(false)
 		sizer:SetPoint("TOPLEFT", bar, "BOTTOMLEFT")
@@ -297,7 +643,7 @@ local function Build()
 		end
 	end
 	for key, getter in pairs(BARS) do
-		SkinCastBar(getter(), KNOWN[key])
+		SkinCastBar(getter(), KNOWN[key], key)
 	end
 end
 
@@ -314,6 +660,8 @@ local function Activate()
 		entry.rep:SetShown(entry.region:IsShown())
 	end
 	SetBar.All()   -- (2.1.0: the frame set's pieces)
+	CB.on = CB.Ready()
+	CB.All()       -- (2.1.117: the Book look's bars)
 	Kit:Cover("castbar")
 end
 
@@ -326,6 +674,8 @@ local function Deactivate()
 		rep:Disable()
 	end
 	SetBar.All()   -- (2.1.0: the frame set's pieces put away, the bars' widths back)
+	CB.on = false
+	CB.All()       -- (2.1.117: the Book look's pieces put away, the game's texts back where the game had them)
 	Kit:Uncover("castbar")
 end
 

@@ -15,8 +15,9 @@
 -- fixed ends with a repeated middle (ends cut at their middle, never squeezed, when a plate is shorter than both).
 --
 -- The slots: the book's slot frame round each item; its rim (the frame with its well cut out) lies OVER the icon, so the
--- icon's edge is always under the rim, never past it; the quality's edge, the search's dim, the cooldown and the
--- highlight lie on the well's own rect. A special bag's slots wear the pale rim in their bag's colour.
+-- icon's edge is always under the rim, never past it; the search's dim, the cooldown and the highlight lie on the well's
+-- own rect; the item's quality is light from behind the frame (Book.Quality, BookQuality.lua: the character page's
+-- too), the game's own border set aside. A special bag's slots wear the pale rim in their bag's colour.
 -- The buttons (clean up, Discard, settings), Sell Junk and the close stay the window's own (their clicks, tooltips and
 -- the pad's focus unchanged): their own art set aside while this look shows, the painted states in its place.
 --
@@ -57,6 +58,9 @@ local HOLE_W, HOLE_H = (HOLE[3] - HOLE[1]) * SLOT_K, (HOLE[4] - HOLE[2]) * SLOT_
 -- the frame's middle from the button's, so the hole's middle is the item's
 local FRAME_DX = SLOT[5] / 2 - (HOLE[1] + HOLE[3]) / 2 * SLOT_K
 local FRAME_DY = -(SLOT[6] / 2 - (HOLE[2] + HOLE[4]) / 2 * SLOT_K)
+-- the brass's own edge in the frame piece (px of its 87 x 85: the clear round it left, top, right, bottom) and its
+-- corners' cut (px; measured 2026-12-09): where the quality glow lies (Book.Quality)
+local RIM_CLEAR, RIM_CHAMFER = { 2, 1, 1, 0 }, 7
 
 -- the side ribbons: the Spellbook's (spellbook_states.tga), turned to hang on the left, their inner end under the rail
 local RIBBONS, RIB_SIZE, RIB_K = MEDIA .. "spellbook_states.tga", 256, 0.42
@@ -332,7 +336,7 @@ end
 -- the item slots
 --------------------------------------------------------------------------------
 
-local slots = setmetatable({}, weak)   -- [item button] = { well, rim, base, on }
+local slots = setmetatable({}, weak)   -- [item button] = { well, rim, base, on, q (its glow's frame) }
 local tints = setmetatable({}, weak)   -- [item button] = its special bag's colour
 
 local function FrameAt(t, b, base)
@@ -374,6 +378,109 @@ local ICON_EDGE = 0.07
 local ICON_U = (0.5 - ICON_EDGE) * 37 / HOLE_W
 local ICON_V = (0.5 - ICON_EDGE) * 37 / HOLE_H
 
+-- the quality glow (Book.Quality, the user's pick C of 2026-12-09: light from behind the frame) in place of the game's
+-- IconBorder: shown and hidden with it, from the game's own call (SetItemButtonQuality; the border set aside, never
+-- written back)
+local function QualityFrame(base)
+	local k = base / 37
+	local hw, hh, c = SLOT[5] * k / 2, SLOT[6] * k / 2, SLOT_K * k
+	local pw, ph = SLOT[3] - SLOT[1], SLOT[4] - SLOT[2]
+	return { out = { hw - FRAME_DX * k - RIM_CLEAR[1] * c - base / 2, hh + FRAME_DY * k - RIM_CLEAR[2] * c - base / 2,
+		hw + FRAME_DX * k - RIM_CLEAR[3] * c - base / 2, hh - FRAME_DY * k - RIM_CLEAR[4] * c - base / 2 },
+		band = { (HOLE[1] - RIM_CLEAR[1]) * c, (HOLE[2] - RIM_CLEAR[2]) * c, (pw - HOLE[3] - RIM_CLEAR[3]) * c,
+			(ph - HOLE[4] - RIM_CLEAR[4]) * c },
+		chamfer = RIM_CHAMFER * c }
+end
+
+-- (the glow's room: its neighbours' frames in the grid, the bag window's gap between buttons in a button's own units;
+-- every side until the layout says which face a slot: QualitySides)
+local function QualityRoom(q)
+	local g = Bag.BW and Bag.BW.G
+	local gap = g and g.GAP and g.SCALE and g.SCALE > 0 and g.GAP / g.SCALE
+	if gap then
+		local o = q.out
+		local across, down = math.max(0, gap - o[1] - o[3]), math.max(0, gap - o[2] - o[4])
+		q.room = { across, down, across, down }
+		q.reach = { across, down, across, down }
+	end
+	return q
+end
+
+-- (the user, 2026-12-09: "Wider glow") after each layout: a side of a slot that faces another slot of its kind's grid
+-- keeps the room to it, a side with none (the grid's edge: a heading, a seam, the window's edge) is free, its glow as
+-- made. The places are the bag window's own for this layout (BW.Move.at: x, y of the content, a glide's end); a slot's
+-- glow laid again only when its sides changed.
+local here = {}   -- (reused) [x][y] = true: a slot placed there now (content px, rounded)
+local function Taken(x, y)
+	x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+	for dx = -1, 1 do
+		local col = here[x + dx]
+		if col and (col[y - 1] or col[y] or col[y + 1]) then
+			return true
+		end
+	end
+	return false
+end
+
+local function QualitySides()
+	local BW = Bag.BW
+	local at, g = BW and BW.Move and BW.Move.at, BW and BW.G
+	local pitch = g and g.PITCH
+	if not (at and pitch) then
+		return
+	end
+	for _, col in pairs(here) do
+		wipe(col)
+	end
+	for b, s in pairs(slots) do
+		local p = s.on and b:IsShown() and at[b]
+		if p then
+			local x, y = math.floor(p[1] + 0.5), math.floor(p[2] + 0.5)
+			here[x] = here[x] or {}
+			here[x][y] = true
+		end
+	end
+	for b, s in pairs(slots) do
+		local p, q = s.on and b:IsShown() and at[b], s.q
+		if p and q and s.scale ~= g.SCALE then   -- (Item Size another: the room in a button's units again, laid again)
+			s.scale = g.SCALE
+			QualityRoom(q)
+			q.laidFor = nil
+		end
+		local room, reach = q and q.room, q and q.reach
+		if p and room and reach then
+			local x, y = p[1], p[2]
+			local l = Taken(x - pitch, y) and room[1] or nil
+			local t = Taken(x, y - pitch) and room[2] or nil
+			local r = Taken(x + pitch, y) and room[3] or nil
+			local d = Taken(x, y + pitch) and room[4] or nil
+			if not q.laidFor or reach[1] ~= l or reach[2] ~= t or reach[3] ~= r or reach[4] ~= d then
+				reach[1], reach[2], reach[3], reach[4] = l, t, r, d
+				q.laidFor = true
+				Book.Quality.Attach(b, b:GetParent(), q)
+			end
+		end
+	end
+end
+
+local function Quality_On(b, quality)
+	local s = slots[b]
+	local border = b.IconBorder
+	if s and s.on and border then
+		Book.Quality.Set(b, border:IsShown() and quality or nil)
+	end
+end
+
+-- (a slot dressed) what its border shows now: the item's quality while the game shows the border
+local function QualityNow(b)
+	local border, get = b.IconBorder, C_Container and C_Container.GetContainerItemInfo
+	if not (border and border:IsShown() and get and b.GetBagID) then
+		return nil
+	end
+	local ok, info = pcall(get, b:GetBagID(), b:GetID())
+	return ok and type(info) == "table" and info.quality or nil
+end
+
 local function DressSlot(b)
 	local s = slots[b]
 	if not s then
@@ -382,12 +489,21 @@ local function DressSlot(b)
 		FrameAt(s.well, b, s.base)
 		FrameAt(s.rim, b, s.base)
 		slots[b] = s
+		if b.SetItemButtonQuality then
+			hooksecurefunc(b, "SetItemButtonQuality", Quality_On)
+		end
 	end
 	if s.on then
 		return
 	end
 	s.on = true
-	-- (the icon fills the button; the rim covers its edge: what shows of it, its quality's edge, the dims, the cooldown
+	if b.IconBorder then
+		b.IconBorder:SetAlpha(0)
+	end
+	s.q, s.scale = QualityRoom(QualityFrame(s.base)), Bag.BW and Bag.BW.G and Bag.BW.G.SCALE
+	Book.Quality.Attach(b, b:GetParent(), s.q)
+	Book.Quality.Set(b, QualityNow(b))
+	-- (the icon fills the button; the rim covers its edge: what shows of it, the dims, the cooldown
 	-- and the light all in the hole)
 	local x, y = (s.base - HOLE_W * s.base / 37) / 2, (s.base - HOLE_H * s.base / 37) / 2
 	InHole(b.IconBorder, b, x, y)
@@ -414,12 +530,14 @@ local function UndressSlot(b, s)
 	s.on = false
 	s.well:Hide()
 	s.rim:Hide()
+	Book.Quality.Detach(b)
 	local border = b.IconBorder
 	if border then
 		-- (the template's: its size on the button's middle)
 		border:ClearAllPoints()
 		border:SetPoint("CENTER", b, "CENTER", 0, 0)
 		border:SetSize(s.base, s.base)
+		border:SetAlpha(1)
 	end
 	Whole(b.searchOverlay, b)
 	Whole(b.ItemContextOverlay, b)
@@ -857,6 +975,7 @@ function Bag:Lay(win, G)
 		a.divider:SetPoint("RIGHT", win.money, "LEFT", -6, 0)
 	end
 	a.divider:SetShown(left and win.money and true or false)
+	QualitySides()   -- (the quality glow's free sides for this layout)
 end
 
 -- handed to the bag window (MelloUI's own module, loaded before this addon)

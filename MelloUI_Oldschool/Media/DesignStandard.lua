@@ -252,6 +252,7 @@ Design.Register({
 		PanelHeading = { "N600", 13, "t", 0, "C", "M" },
 		PartyMemberName = { "N600", 12, "o", 0, "L", "M" },
 		PercentageValue = { "N600", 13, "o", 0, "R", "M" },
+		PopupQuestion = { "A600", 16, "o", 3, "C", "T" },
 		PrimaryButtonLabel = { "N600", 15, "o", 0, "C", "M" },
 		ProfessionAbility = { "N600", 13, "o", 1, "L", "M" },
 		ProfessionDescription = { "A400", 15, "o", 2, "L", "T" },

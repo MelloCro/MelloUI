@@ -18,6 +18,9 @@
 --       upper, the extra line spacing, "L" "C" "R", "T" "M" "B"; nil for a role the standard does not have.
 --       `text`: what the role is to show -- a face without Cyrillic letters (Cinzel) hands a text with such
 --       letters to its stand-in (the standard's 1.6: Alegreya of the same weight, for the whole text)
+--   Design:StandIn(role) -> face, size      the whole path of the stand-in of a role's face (1.6: Alegreya of the
+--       same weight for Cinzel) and the role's size; nil for a role whose face has none. (2.1.117: a moment's banner
+--       words in the concept's letter case, which Cinzel has no small letters for)
 --   Design:Type(fs, role[, flags, object, text]) -> ok    the role's face, size and line spacing on a text
 --       (MelloUI:SetFace: its other alphabets stay); `flags` the font flag ("" by default: the material's is
 --       Design:Flag's); `text` as above
@@ -138,6 +141,16 @@ function Design:Role(role, text)
 		return nil
 	end
 	return face, r[2], r[3], r[4], r[5], r[6]
+end
+
+function Design:StandIn(role)
+	local r = data and data.roles[role]
+	local other = r and data.standin and data.standin[r[1]]
+	local face = other and Face(other)
+	if not face then
+		return nil
+	end
+	return face, r[2]
 end
 
 local worn = setmetatable({}, { __mode = "k" })   -- [a text Design:Write dressed] = the face, size and flags on it

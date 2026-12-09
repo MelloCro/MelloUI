@@ -12,6 +12,8 @@ Book.lua
 BookFight.lua
 BookTurn.lua
 BookStats.lua
+Media\QualityBook.lua
+BookQuality.lua
 BookCharacter.lua
 BookLists.lua
 BookFlyout.lua

@@ -86,6 +86,11 @@ local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local skin = nil          -- { reps = { every replacement }, followers = {}, built, ring, portrait }
 local active = false
+
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- and its controls -- only once it stands whole in the simulator; until then the kit's dress below (SHARED-FOLDER §4).
+-- On (2026-12-09, the brain's word): seen whole in the simulator with the shell's title / above / keep / foot (§9.3)
+local BOOK_READY = true
 local hooked = false
 
 -- what this module made or looked at, kept OFF the game's frames (weak keys)
@@ -400,6 +405,15 @@ local function SkinDescription(f)
 		region:SetColorTexture(0, 0, 0, 0)
 		pieceOf[region] = true
 	end
+	-- (2.1.117) a Book window: the description on the Book's dark list panel, the gold border faded with it
+	local c = skin.book and Kit:BookControl("inset", rect, { under = scroll })
+	if c then
+		for _, t in ipairs(List(tl, unpack(fade))) do
+			c:Also(t)
+		end
+		found.description = string.format("on the Book's list panel (%d game pieces faded with it)", #fade + (tl and 1 or 0))
+		return
+	end
 	local rep = Replace(region, { as = "common-insideframe", parent = f, rect = rect, level = 1, body = true,
 		noFade = tl == nil, alsoFade = fade })
 	found.description = string.format("gold border %s, L1 box %s (%d game pieces faded with it), dim %s",
@@ -426,6 +440,16 @@ local function SkinSocketBox(f)
 	rect:EnableMouse(false)
 	rect:SetPoint("TOPLEFT", left, "TOPLEFT")
 	rect:SetPoint("BOTTOMRIGHT", right or left, "BOTTOMRIGHT")
+	-- (2.1.117) a Book window: the sockets' bed on the Book's dark list panel, both halves faded
+	local c = skin.book and Kit:BookControl("inset", rect)
+	if c then
+		c:Also(left)
+		if right then
+			c:Also(right)
+		end
+		found.socketBox = "on the Book's list panel"
+		return
+	end
 	local rep = Replace(left, { as = "common-insideframe", parent = f, rect = rect, level = 1, body = true, alsoFade = List(right) })
 	found.socketBox = string.format("L1 box %s on %s%s", rep and "dressed" or "NOT dressed", Label(left), right and (" + " .. Label(right)) or "")
 end
@@ -481,6 +505,16 @@ local function SkinSocket(socket)
 	end
 	local ring = RingOf(socket)
 	local extra = Filigree(socket)
+	-- (2.1.117) a Book window: the socket on the Book's brass square round it (an item button's: the gem icon over
+	-- its inner part), the socket's ring and the filigree faded; its colour bed and brackets stay the game's
+	local c = skin.book and Kit:BookControl("square", socket, { around = true })
+	if c then
+		for _, t in ipairs(List(ring, unpack(extra))) do
+			c:Also(t)
+		end
+		repOf[socket] = repOf[socket] or false
+		return
+	end
 	for _, t in ipairs(List(socket.GetPushedTexture and socket:GetPushedTexture(), socket.GetHighlightTexture and socket:GetHighlightTexture())) do
 		extra[#extra + 1] = t
 	end
@@ -549,7 +583,15 @@ local function Build()
 
 	-- the shell: outer rail, one page stone, the ring with the item, the
 	-- title plate on the rail, the close button
-	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = Portrait(f), bg = "UI-Background-Rock" })
+	-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the item's icon in its ring, Apply (the
+	-- window's main action) on the crimson plate; the window's own title (an unnamed OVERLAY string the game writes
+	-- "Item Socketing" into, its title container empty) on the cloth
+	local holder = Container(f)
+	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = Portrait(f), bg = "UI-Background-Rock",
+		book = BOOK_READY and { face = Portrait(f), crimson = { holder and holder.ApplySocketsButton },
+			-- (foot: the bottom row sat on the bottom rail's inner line: 3 units of painting under it, its gap
+			-- at the sides' own)
+			title = (TitleStrings(f))[1], foot = 3 } or nil })
 	found.shell = string.format("NineSlice %s, page stone (Bg) %s, title container %s, close %s", tostring(f.NineSlice ~= nil),
 		tostring(f.Bg ~= nil), tostring(f.TitleContainer ~= nil), tostring(f.CloseButton ~= nil))
 	SkinPortrait(f, ring)

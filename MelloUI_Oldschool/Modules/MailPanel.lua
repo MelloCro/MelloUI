@@ -98,7 +98,7 @@ local RED_PLATES = { ["UI-Panel-Button-Up"] = true, ["_128-RedButton-Center"] = 
 local TEXT_BUTTONS = { "OpenAllMail", "SendMailMailButton", "SendMailCancelButton", "OpenMailReplyButton", "OpenMailDeleteButton",
 	"OpenMailCancelButton", "OpenMailReportSpamButton" }
 local RADIOS = { "SendMailSendMoneyButton", "SendMailCODButton" }
-local ARROWS = { { "InboxPrevPageButton", "UI-SpellbookIcon-PrevPage-Up" }, { "InboxNextPageButton", "UI-SpellbookIcon-NextPage-Up" } }
+local ARROW_ART = { "UI-SpellbookIcon-PrevPage-Up", "UI-SpellbookIcon-NextPage-Up" }   -- Prev, Next (Pagers' order)
 -- a title string a layout of these windows may write its title into instead
 -- of the title container's TitleText
 local EXTRA_TITLES = { MailFrame = { "InboxTitleText", "SendMailTitleText", "MailFrameTitleText" },
@@ -123,6 +123,9 @@ local fadedArt = {}                                     -- game art faded with n
 local itemRims = {}                                     -- { button, host, icon, rep, row, square }
 local arrowReps = {}                                    -- { rep, button }
 local tabReps = {}                                      -- the tabs' cards { rep, region }
+-- the Book's look (its section is over BuildShell): on once a window wore the Book's shell; the inbox rows' cards
+-- { row, card }, the money plate, the coins it inks
+local Book = { on = false, cards = {}, inked = {}, letters = {} }
 local oldTabTexts = setmetatable({}, { __mode = "k" })  -- [text] = { game = its last point, steadyFn }: an older tab's text
 local radios = {}                                       -- { button, rep }
 local labelLayers = setmetatable({}, { __mode = "k" })  -- [label] = { layer, sublevel }: a plate's label raised over it
@@ -1308,7 +1311,7 @@ local function MarkRedButtons(root, depth)
 end
 
 --------------------------------------------------------------------------------
--- Prev / Next (InboxPrevPageButton / NextPageButton: the spell book's page
+-- Prev / Next (the inbox's PrevPageButton / NextPageButton, Pagers: the spell book's page
 -- arrows as file art, their "Prev" / "Next" labels beside them): the kit's
 -- arrows at the button's height by that art's existing rule, the button's
 -- other textures faded. The arrows have no disabled look: a disabled arrow
@@ -1330,13 +1333,22 @@ local function ArrowLook(entry)
 	end
 end
 
+-- the inbox's page buttons, Prev and Next: this client's are the inbox's keys (no global names); an older one's by
+-- name (the kit's look and the Book's alike)
+local function Pagers(inbox)
+	inbox = inbox or _G.InboxFrame
+	return (inbox and inbox.PrevPageButton) or _G.InboxPrevPageButton,
+		(inbox and inbox.NextPageButton) or _G.InboxNextPageButton
+end
+
 local function SkinArrows()
-	for _, a in ipairs(ARROWS) do
-		local b = _G[a[1]]
+	local pagers = { Pagers() }
+	for i, art in ipairs(ARROW_ART) do
+		local b = pagers[i]
 		local normal = b and b.GetNormalTexture and b:GetNormalTexture()
 		if normal and not done[b] then
 			done[b] = true
-			local rep = Replace(normal, { as = a[2], button = b, rect = b, alsoFade = Kit:OtherTextures(b, normal) })
+			local rep = Replace(normal, { as = art, button = b, rect = b, alsoFade = Kit:OtherTextures(b, normal) })
 			if rep then
 				local entry = { rep = rep, button = b }
 				arrowReps[#arrowReps + 1] = entry
@@ -1767,16 +1779,307 @@ end
 --------------------------------------------------------------------------------
 
 -- The shell every mail window shares: rail, page stone, ring, title, close.
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's batch 2, docs/plans/windows-sheet3.md §8) The Book's look, in the kit's place (BuildShell
+-- below: the kit's dress stays for a client without the Book's art): each window on the shared painted shell
+-- (Kit:SkinWindowShell's `book`: its frame, the game's mail icon -- the letter's stationery icon -- IN its ring, the
+-- title on the cloth, the painted close, the mailbox's two tabs on the Book's text tabs under it), on the painting's
+-- stone (the game's insets, the inbox's paper and its ruled lines faded): every inbox row on the goods' item card
+-- (Kit.BookGoods: dark stone in its brass edge, the sender and subject on it), its item and every attachment on the
+-- brass square, the page arrows on the Book's arrow box (their words faded: the concept draws the arrows alone, as the
+-- merchant's); Send Mail's fields, its radio buttons on the Book's tick, the money on the goods' parchment plate (its
+-- coins in ink), the bars between its blocks faded; the letter being written and the one being read on the game's own
+-- stationery in the game's own ink; each page's main action on the crimson plate -- Send, and Reply on an open letter
+-- (Delete / Return, Close and Cancel dark) -- the other text buttons on the dark ones; the scroll bars the Book's (the
+-- sweep). Nothing of the game's moved, sized or re-scripted.
+--------------------------------------------------------------------------------
+-- a button's own words faded (the page buttons' "Prev" / "Next": XML text the game never writes again)
+local function BookFadeWords(button)
+	for i = 1, select("#", button:GetRegions()) do
+		local region = select(i, button:GetRegions())
+		if region:GetObjectType() == "FontString" then
+			FadeArt(region)
+		end
+	end
+end
+
+-- a frame's game textures faded where `keep(region)` allows (the kit's one walk, Kit:OtherTextures)
+local function BookFadeEach(frame, keep)
+	for _, region in ipairs(frame and frame.GetRegions and Kit:OtherTextures(frame) or {}) do
+		if not keep or keep(region) then
+			FadeArt(region)
+		end
+	end
+end
+
+-- an inset's art (its marble and frame): faded, the painting's stone under it
+local function BookFadeInset(inset)
+	if not inset then
+		return
+	end
+	FadeArt(inset.Bg)
+	BookFadeEach(inset.NineSlice)
+end
+
+-- an item button on the brass square (an inbox row's, an attachment's, the letter's money and letter buttons): its
+-- empty-slot picture (its BACKGROUND art) faded under the square; `own`: the button's normal texture IS its icon (Send
+-- Mail's attachments: the game sets the item's picture as it, SetNormalTexture) and stays
+local function BookSquare(b, own)
+	if not b or done[b] then
+		return
+	end
+	done[b] = true
+	local icon = b.Icon or b.icon
+	BookFadeEach(b, function(region)
+		return region ~= icon and region:GetDrawLayer() == "BACKGROUND"
+	end)
+	Kit:BookControl("square", b, { around = true, icon = own or nil })
+end
+
+-- an inbox row: the item card under its texts, the game's borders and rule faded, its item on the brass square
+function Book.Row(row)
+	if not row or done[row] then
+		return
+	end
+	done[row] = true
+	BookFadeEach(row)
+	BookSquare(RowButton(row))
+	local G = Kit.BookGoods
+	if G then
+		-- (at the layer's bottom: the row's sender and subject are BACKGROUND strings of the template, seen covered at
+		-- sublevel 1 in the simulator 2026-12-09)
+		local card = G.Card(row, "BACKGROUND", -8)
+		card:SetShown(active)
+		Book.cards[#Book.cards + 1] = { row = row, card = card }
+	end
+end
+
+-- the cards and the money plate laid again (the rows' height is the game's)
+function Book.Lay()
+	for _, e in ipairs(Book.cards) do
+		local ok, h = pcall(e.row.GetHeight, e.row)
+		h = ok and not Secret(h) and h or nil
+		if h and h > 0 then
+			e.card:Lay(e.row, h)
+		end
+	end
+	if Book.money then
+		Book.money:Lay(Book.moneyBox)
+	end
+	for _, letter in ipairs(Book.letters) do
+		letter.Lay()
+	end
+end
+
+-- (2026-12-09, the user in their game, of Send Mail: "copper coloring is does not fit the rest in the mail") a letter's
+-- page under the Book: the game's stationery -- Interface/Stationery/stationerytest1 and 2, a red-pink band down its
+-- left edge and a torn orange right one, the brightest surface of the window -- faded (the game sets it again per
+-- letter; the fade stays), the family's parchment card on the letter's rect, the scroll frame's (the game sizes it at
+-- each update): the question dialog's painting, Kit.BookWindow's card, laid whole at its one density -- no concept
+-- sheet draws a mail window. The game's ink stays on it.
+local LETTER_MEDIA = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Window\\"
+
+function Book.Letter(prefix, scroll)
+	local BH = Kit.BookHud
+	local data = ns.WindowBookData and ns.WindowBookData.frames and ns.WindowBookData.frames.card
+	if not (scroll and BH and BH.Sheet and data) or done[scroll] then
+		return
+	end
+	done[scroll] = true
+	for _, half in ipairs(Stationery(prefix)) do
+		FadeArt(half)
+	end
+	-- (the card on the scroll frame's BACKGROUND over the faded stationery's sublevel, under the letter's text; its
+	-- rect a frame of ours on the scroll frame's, laid again when the game sizes it and when it shows)
+	local rect = CreateFrame("Frame", nil, scroll)
+	rect:EnableMouse(false)
+	rect:SetAllPoints(scroll)
+	local card = BH.Sheet(scroll, "BACKGROUND", 1, data, LETTER_MEDIA .. data.file)
+	local letter = { rect = rect, card = card }
+	function letter.Lay()
+		if active then
+			card:Lay(rect, 0)
+		else
+			card:Hide()
+		end
+	end
+	rect:SetScript("OnSizeChanged", letter.Lay)
+	rect:SetScript("OnShow", letter.Lay)
+	Book.letters[#Book.letters + 1] = letter
+	letter.Lay()
+end
+
+-- (one rep in skin.reps: the cards, the money plate, the letters' cards and the ink on and off with the dress)
+local BookRep = { key = "MailBook" }
+
+function BookRep.Enable()
+	for _, e in ipairs(Book.cards) do
+		e.card:SetShown(true)
+	end
+	if Book.money then
+		Book.money:SetShown(true)
+	end
+	Book.Lay()
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+end
+
+function BookRep.Disable()
+	for _, e in ipairs(Book.cards) do
+		e.card:SetShown(false)
+	end
+	if Book.money then
+		Book.money:SetShown(false)
+	end
+	for _, letter in ipairs(Book.letters) do
+		letter.card:Hide()
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+end
+
+function BookRep.SetShown()
+	-- (the windows' own show and hide carry the pieces)
+end
+
+-- the money to send's box: the parchment plate on the game's coin bar (its own edge faded), the coins in ink
+function Book.Money()
+	local G, bar = Kit.BookGoods, _G.SendMailMoneyBg
+	if not (G and bar) or Book.money then
+		return
+	end
+	for _, key in ipairs({ "Left", "Middle", "Right" }) do
+		FadeArt(Part(bar, key, key))
+	end
+	BookFadeInset(_G.SendMailMoneyInset)
+	Book.money, Book.moneyBox = G.Money(bar, "BACKGROUND", 1), bar
+	Book.money:SetShown(active)
+	local mf, QI = _G.SendMailMoneyFrame, MelloUI.QuestInk
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = mf and (mf[key] or _G["SendMailMoneyFrame" .. key])
+		local fs = b and b.GetFontString and b:GetFontString()
+		if fs and QI then
+			Book.inked[#Book.inked + 1] = fs
+			QI.WatchColour(fs)
+		end
+	end
+end
+
+-- the mailbox: its tabs, the inbox (rows, arrows, the paper faded), Send Mail (fields, radios, attachments, money)
+function Book.Mail(f)
+	for _, tab in ipairs(Tabs(f)) do
+		Kit:BookControl("ptab", tab)
+	end
+	BookFadeInset(f.Inset)
+	local inbox = _G.InboxFrame
+	if inbox then
+		FadeArt(InboxPaperArt(inbox))
+		BookFadeEach(inbox, IsLine)
+		for _, row in ipairs(Rows()) do
+			Book.Row(row)
+		end
+		local prev, next = Pagers(inbox)
+		for _, b in ipairs({ prev or false, next or false }) do
+			if b then
+				Kit:BookControl("arrow", b, { turn = b == prev and -1 or 1 })
+				BookFadeWords(b)
+			end
+		end
+	end
+	if _G.SendMailFrame then
+		-- (the money to send's three boxes too: they wore the game's input border alone -- the user's picture, 2026-12-09)
+		for _, ename in ipairs({ "SendMailNameEditBox", "SendMailSubjectEditBox", "SendMailMoneyGold", "SendMailMoneySilver",
+			"SendMailMoneyCopper" }) do
+			if _G[ename] then
+				Kit:BookControl("field", _G[ename])
+			end
+		end
+		Book.Letter("Send", _G.SendMailScrollFrame)
+		for _, rname in ipairs(RADIOS) do
+			if _G[rname] then
+				Kit:BookControl("tick", _G[rname])
+			end
+		end
+		for i = 1, ATTACH_MAX do
+			BookSquare(_G["SendMailAttachment" .. i], true)
+		end
+		Book.Money()
+	end
+end
+
+-- the open letter: its inset faded, its attachments and the letter's money and letter buttons on the brass square
+function Book.Open(of)
+	BookFadeInset(of.Inset)
+	for i = 1, ATTACH_MAX do
+		BookSquare(_G["OpenMailAttachmentButton" .. i])
+	end
+	BookSquare(_G.OpenMailLetterButton)
+	BookSquare(_G.OpenMailMoneyButton)
+	Book.Letter("Open", _G.OpenMailScrollFrame)
+end
+
+-- a window on the Book: what the kit's FinishWindow does for the Book (the bars faded, the sweep for the rest)
+function Book.Finish(frame)
+	for _, bname in ipairs(BARS) do
+		local bar = _G[bname]
+		if bar and IsUnder(bar, frame) then
+			FadeArt(bar)
+			local parent = bar:GetParent()
+			for i = 1, parent and select("#", parent:GetRegions()) or 0 do
+				local region = select(i, parent:GetRegions())
+				if region ~= bar and region:GetObjectType() == "Texture" and region:GetNumPoints() > 0
+					and select(2, region:GetPoint(1)) == bar then
+					FadeArt(region)
+				end
+			end
+		end
+	end
+	if not Book.rep then
+		Book.rep = BookRep
+		skin.reps[#skin.reps + 1] = BookRep
+		if active then
+			BookRep.Enable()
+		end
+	end
+	Kit:SweepControls(frame, Replace, skin)
+end
+
+-- (Pass under the Book: the rows the game made since, the cards and plate laid again)
+function Book.Pass()
+	if _G.MailFrame and skin.windows[_G.MailFrame] then
+		for _, row in ipairs(Rows()) do
+			Book.Row(row)
+		end
+	end
+	Book.Lay()
+end
+
 local function BuildShell(frame)
-	local win = { frame = frame, followers = skin.followers, titleMoved = {}, titleFaded = {}, papers = {}, spans = {}, stoneRects = {} }
+	-- (reps: the Book's shell adds its dress to the module's list through the shell's skin, `win` here)
+	local win = { frame = frame, followers = skin.followers, reps = skin.reps, titleMoved = {}, titleFaded = {}, papers = {},
+		spans = {}, stoneRects = {} }
 	skin.windows[frame] = win
 	win.portrait = PortraitOf(frame)
 	local first = #skin.reps + 1
 	-- (0.20.1, as the merchant -- the user's pick "Mixed": windows whose rows and slots fill them to their edges wear
 	-- the double rail round them, `outward`; the mailbox's tabs down with its bottom rail. The open letter stands 46
 	-- right of the mailbox: the two rails laid outward keep ~10 between them)
+	-- (2.1.117) on the Book list: the shared painted shell, the mail icon in its ring, the mailbox's tabs under it,
+	-- each page's main action crimson: Send, and Reply on an open letter (the Book's section above)
+	-- the mailbox's painting laid higher (`above`, the shell holding the close button on its seat): Send Mail's "To:"
+	-- stood under the ring's brass edge otherwise (the brain's pick A, 2026-12-09); nothing of the game's moved here
 	win.ring = Kit:SkinWindowShell(frame, Replace, win, { portrait = win.portrait, bg = frame.Bg and STONE_KEY or nil,
-		outward = true, below = frame == _G.MailFrame and { _G.MailFrameTab1 } or nil })
+		outward = true, below = frame == _G.MailFrame and { _G.MailFrameTab1 } or nil,
+		book = { face = win.portrait, tabs = frame == _G.MailFrame and Tabs(frame) or nil,
+			crimson = { _G.SendMailMailButton, _G.OpenMailReplyButton }, above = frame == _G.MailFrame or nil } })
+	if win.book then
+		Book.on = true
+		return win
+	end
 	for i = first, #skin.reps do
 		local rep = skin.reps[i]
 		if rep.key == "TitleBar" then
@@ -1823,6 +2126,11 @@ end
 
 local function BuildMail(f)
 	local win = BuildShell(f)
+	if win.book then
+		Book.Mail(f)
+		Book.Finish(f)
+		return
+	end
 	win.tabs = Tabs(f)
 	for _, tab in ipairs(win.tabs) do
 		SkinTab(tab)
@@ -1870,6 +2178,11 @@ end
 
 local function BuildOpen(of)
 	local win = BuildShell(of)
+	if win.book then
+		Book.Open(of)
+		Book.Finish(of)
+		return
+	end
 	local scroll = _G.OpenMailScrollFrame
 	local sheets = Stationery("Open", scroll)
 	if #sheets > 0 then
@@ -1959,6 +2272,10 @@ end
 
 local function Pass()
 	if not (active and skin) then
+		return
+	end
+	if Book.on then
+		Book.Pass()
 		return
 	end
 	for _, entry in ipairs(skin.followers) do
@@ -2074,6 +2391,10 @@ local function Activate()
 	for _, obj in ipairs(fadedArt) do
 		Kit:Fade(obj)
 	end
+	if Book.on then
+		Refresh()
+		return
+	end
 	RaiseLabels(true)
 	for _, entry in pairs(oldTabTexts) do
 		if entry.steadyFn then
@@ -2090,12 +2411,17 @@ local function Deactivate()
 		return
 	end
 	active = false
-	PagerLabels(false)
+	if not Book.on then
+		PagerLabels(false)
+	end
 	for _, rep in ipairs(skin.reps) do
 		rep:Disable()
 	end
 	for _, obj in ipairs(fadedArt) do
 		Kit:Unfade(obj)
+	end
+	if Book.on then
+		return
 	end
 	-- the tabs' cards hidden for good while off (the rings' onDisable put the
 	-- portraits back, the title plates' the titles' points and font)

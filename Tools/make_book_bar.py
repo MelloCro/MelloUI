@@ -9,6 +9,8 @@ action bar):
   bar_frame_cross_take1   the same frame in the shape of a cross: how the rail turns round an inner corner (bars
                           snapped together give the outline inner corners), one of each direction
   bar_slots_take1         a button's slot, five in a row: empty, the edge alone, lit, pressed, checked
+  bar_slot_pressed_face_take1   the pressed slot again with its face (2026-12-08): the sheet's pressed brass and a
+                          translucent black face, a third darker -- the pressed piece cut from it
   bar_xp_take1            the experience bar: the empty trough with its pointed brass ends, the fill in a neutral grey
                           (the game colours it), the trough with ten ticks (ChatGPT: the plain one is the default)
 
@@ -18,6 +20,8 @@ another piece (the frame's blocks over its strips, the strips' inner edge over t
   Media/Bar/frame.tga   the frame's four corner blocks whole and one stretch of each side between two rivets' middles
   Media/Bar/stone.tga   the frame's stone, its even middle: one copy, laid turned over (the engine's MIRROR wrap)
   Media/Bar/parts.tga   the five slots, the trough, the ticked trough
+  Media/Bar/swipe.tga   a cooldown's swipe on a slot: the edge's opening as its alpha (the face in its shape, the
+                        brass left clear), cut from the edge alone's own alpha
   Media/Bar/fill.tga    the experience bar's fill, the neutral strip whole (its light line, its dark edges, its
                         rounded ends): a status bar's fill is one whole file, which the bar cuts at its value
   Media/BarBook.lua     their numbers (ns.BarBookData, read by Modules/KitBookBar.lua)
@@ -76,6 +80,14 @@ SLOT_ROWS = (379, 649)
 SLOT_NAMES = ("empty", "edge", "lit", "pressed", "checked")
 SLOT_SIDE = 276                        # a slot's square in the master (its edge 272 and its soft outline)
 SLOT_STORE = 138                       # ... and in the file: 3 px a unit on a 45-unit button
+SWIPE_SOLID = 250                      # the edge's alpha from which a px is the brass itself (the face ends there)
+# The pressed slot with its face (2026-12-08; the user of the game's light over the button: "the pressed action bar
+# button ... looks awfull"): the sheet's pressed slot only dims the brass, its face delivered clear, so a pressed
+# button barely changed. ChatGPT's answer to "the pressed slot again ... now with its FACE painted": the sheet's own
+# pressed brass, px for px, with a translucent black face (a third darker, deeper along the inner edges). Its slot's
+# square lies at PRESSED_AT in that file (matched on the brass against the sheet's pressed square)
+PRESSED = "bar_slot_pressed_face_take1"
+PRESSED_AT = (24, 20)
 
 # ------------------------------------------------------------------------------------------------ the experience bar
 XP = "bar_xp_take1"
@@ -157,6 +169,14 @@ def slots():
     for name, (xa, xb) in zip(SLOT_NAMES, SLOT_RUNS):
         cx = (xa + xb) / 2
         a = m[round(cy - h):round(cy - h) + SLOT_SIDE, round(cx - h):round(cx - h) + SLOT_SIDE]
+        if name == "pressed":
+            # (the pressed slot with its face, at the same square: its brass must be the sheet's where it lies)
+            x0, y0 = PRESSED_AT
+            face = master(PRESSED)[y0:y0 + SLOT_SIDE, x0:x0 + SLOT_SIDE]
+            brass = a[..., 3] > 200
+            off = np.abs((face[..., 3] > 200).astype(int) - brass.astype(int)).sum() / brass.sum()
+            assert off < 0.02, "the pressed face's brass is not the sheet's at PRESSED_AT (%.3f off)" % off
+            a = face
         P["bslot_" + name] = (bleed(resize(a, SLOT_STORE, SLOT_STORE)),)
     # the edge's opening and the brass's outer edge, shares of the square from each side: read along the square's two
     # middle lines of the edge alone, outward from the middle
@@ -177,6 +197,21 @@ def slots():
     (xa, xb), (ya, yb) = span(full[mid], False), span(full[:, mid], False)
     outer = (xa / SLOT_STORE, ya / SLOT_STORE, 1 - (xb + 1) / SLOT_STORE, 1 - (yb + 1) / SLOT_STORE)
     return P, opening, outer
+
+
+def swipe(edge):
+    """a cooldown's swipe on the slot's face only, in its shape: white where the edge alone is clear inside its brass
+    (the opening, its notched corners and the soft fall of the inner bevel as painted), nothing on the brass or past it.
+    `edge`: the edge alone's cut (its alpha is all this reads)"""
+    from scipy import ndimage
+    a = edge[..., 3]
+    # the face: every px reached from the middle without crossing the brass (the ring is solid all round)
+    inside, _ = ndimage.label(a < SWIPE_SOLID)
+    face = inside == inside[SLOT_STORE // 2, SLOT_STORE // 2]
+    out = np.zeros(edge.shape, np.float32)
+    out[..., :3] = 255
+    out[..., 3] = np.where(face, 255 - a, 0)
+    return out
 
 
 def xp():
@@ -213,6 +248,7 @@ def build():
     for name in ("bxp_trough", "bxp_ticks"):
         pb[name] = list(pb[name][:4]) + [0, 0, tip, tip]
     files[os.path.join(OUT_DIR, "parts.tga")] = tga(patlas)
+    files[os.path.join(OUT_DIR, "swipe.tga")] = tga(swipe(S["bslot_edge"][0]))
     strip, grey = fill()
     files[os.path.join(OUT_DIR, "fill.tga")] = tga(strip)
     data = {
@@ -253,6 +289,8 @@ HEADER = """--------------------------------------------------------------------
 --                           and 8th number: its pointed ends' px, BH.LayThree)
 --   slot                    opening, outer = { l, t, r, b }: the edge's opening and its brass's outer edge, shares
 --                           of the slot's square from each side; px = the square's side in the file
+--                           Media/Bar/swipe.tga: a cooldown's swipe over the slot's square, white on the face alone
+--                           (the edge's opening in its shape, nothing on the brass)
 --   xp                      tip = a pointed end's px, high = the trough's px; open = { l, t, r, b }: the trough's
 --                           opening inside its brass, shares of the trough's HEIGHT from each side
 --     fill                  Media/Bar/fill.tga (its size): the fill strip whole, a neutral grey the game colours.

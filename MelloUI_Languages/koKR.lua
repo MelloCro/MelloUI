@@ -35,6 +35,8 @@ Lang:Add("koKR", {
 	["Poison"] = "독", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "아이템 집기", -- draft
+	["Quest Accepted"] = "퀘스트 수락", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "퀘스트를 수락하면 퀘스트 표식이 있는 문장이 내려앉고, '퀘스트 수락' 아래에 퀘스트 제목이 펼쳐집니다. 여러 개를 한꺼번에 수락하면 가장 최근 것을 보여 줍니다.", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "MelloUI 플레이어", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "파티의 다른 MelloUI 플레이어에게 당신도 MelloUI를 쓴다는 것을 알립니다. 애니메이션 페이지의 순간 연출은 그중 한 명이 합류할 때 표시됩니다.", -- draft
@@ -280,6 +282,8 @@ Lang:Add("koKR", {
 	["The chat channels window in the kit."] = "대화 채널 창에 키트 적용.", -- draft
 	["Help window"] = "도움말 창", -- draft
 	["The help / customer support window in the kit."] = "도움말 / 고객지원 창에 키트 적용.", -- draft
+	["Chat settings"] = "채팅 설정", -- draft
+	["The chat settings window in the Book look."] = "책 모양의 채팅 설정 창입니다.", -- draft
 	["Unit frames"] = "개체창", -- draft
 	["The player, target, focus, pet and party frames in the painted art."] = "플레이어, 대상, 주시 대상, 소환수, 파티 개체창을 그림 아트로.", -- draft
 	["Cast bars"] = "시전바", -- draft
@@ -836,6 +840,10 @@ Lang:Add("koKR", {
 	["A line when you gain money. Gains in a row add up on one line."] = "돈을 얻을 때 한 줄. 연속 획득은 한 줄로 합칩니다.", -- draft
 	["Currencies"] = "화폐", -- draft
 	["A line for other currencies you gain: honor, tokens and marks."] = "다른 화폐 획득 시 한 줄: 명예, 주화, 표식.", -- draft
+	["Reputation"] = "평판", -- draft
+	["A line when your reputation with a faction goes up."] = "진영 평판이 오르면 한 줄.", -- draft
+	["Experience"] = "경험치", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "경험치를 얻을 때 한 줄. 연속 획득은 한 줄로 합칩니다.", -- draft
 	["Item Names In Quality Colour"] = "품질 색 아이템 이름", -- draft
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "아이템 이름을 등급 색으로. 끄면: 글자 색으로, 밝은 배경에서 더 읽기 쉽습니다.", -- draft
 	["Lines"] = "줄", -- draft
@@ -1647,6 +1655,8 @@ Lang:Add("koKR", {
 	["Channels Kit"] = "채널 키트", -- draft
 	-- HelpPanel
 	["Help Kit"] = "도움말 키트", -- draft
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "채팅 설정 키트", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "전문 기술 패널", -- draft
 	["The professions window dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 전문 기술 창.", -- draft
@@ -1689,8 +1699,6 @@ Lang:Add("koKR", {
 	["Bar Texture, Dark"] = "막대 질감, 어두움", -- draft
 	["Bar Background Opacity"] = "막대 배경 불투명도", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "바 배경의 불투명도. 낮을수록 세상이 비쳐 보입니다.", -- draft
-	["Red gems"] = "빨간 보석", -- draft
-	["Iron gems"] = "철 보석", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "시전바 키트", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 시전바.", -- draft
@@ -1700,13 +1708,12 @@ Lang:Add("koKR", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "행동 단축바 키트", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 행동 단축바, 마이크로 메뉴, 가방 바, 경험치 막대.", -- draft
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "행동 단축바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
+	["Red gems"] = "빨간 보석", -- draft
+	["Iron gems"] = "철 보석", -- draft
 	["Backdrop Background"] = "배경판 바탕", -- draft
 	["What shows behind the buttons inside the backdrop."] = "배경 안 버튼 뒤에 보이는 것.", -- draft
 	["Button Background"] = "버튼 배경", -- draft
 	["What an empty button shows."] = "빈 버튼에 보이는 것.", -- draft
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "마이크로 메뉴 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "가방 바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
 	-- BackpackPanel
 	["Backpack Kit"] = "소지품 키트", -- draft
 	["The bag windows dressed in the painted kit on the game's own layout."] = "게임의 배치 그대로 페인팅 키트를 입힌 가방 창.", -- draft
@@ -1944,7 +1951,6 @@ Lang:Add("koKR", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "모든 던전과 공격대: 우두머리, 전리품, 내 관심 아이템 목록.", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "지도 옆에 각 던전 우두머리와 전리품; 원하는 아이템에 별표하면 떨어질 때 주사위가 알려 줍니다.", -- draft
 	["Open Dungeon Info"] = "던전 정보 열기", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "지도 옆에 던전 정보를 엽니다. /dungeoninfo로도 엽니다.", -- draft
 	["At A Dungeon's Door"] = "던전 입구에서", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "던전 입구에서 위젯 열에 우두머리, 그곳의 내 전리품, 퀘스트를 보여 주는 줄.", -- draft
 	-- HealFlight
@@ -2432,6 +2438,7 @@ Lang:Add("koKR", {
 	["Only with the painted Minimap skin"] = "페인팅 미니맵 스킨에서만", -- draft
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "MelloUI 피해량 측정기 사용(게임의 것을 대신함)", -- draft
 	["Only for the game's meter (MelloUI's meter off)"] = "게임 측정기에서만(MelloUI 측정기 꺼짐)", -- draft
+	["Only with MelloUI's meter and its Fight History on"] = "MelloUI 측정기와 전투 기록이 켜져 있을 때만", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "경주 막대 표시가 직접 선택일 때만", -- draft
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "채팅 조정을 켜거나 채색된 채팅(채색 스킨, 리스킨 켜짐)일 때만", -- draft
 	["Only with the Minimal Chat View"] = "미니멀 채팅 보기에서만", -- draft
@@ -2468,6 +2475,8 @@ Lang:Add("koKR", {
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
 	["Restock List And Shop"] = "재보충 목록과 상점", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "대화의 귓속말 팝업 창 또는 최소 대화 보기가 필요합니다", -- draft
+	["Only with the Oldschool skin"] = "올드스쿨 스킨에서만", -- draft
+	["Only without the Oldschool skin"] = "올드스쿨 스킨이 아닐 때만", -- draft
 	["Only with Heal Flight on"] = "치유 효과가 켜져 있을 때만", -- draft
 	["XP Bar"] = "경험치 바", -- draft
 	["Bag Window"] = "가방 창", -- draft
@@ -3009,6 +3018,8 @@ Lang:Add("koKR", {
 	["In a fight"] = "전투 중", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "전투 후 경로", -- draft
+	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "퀘스트 수락", -- draft
 	-- Core/GroupMoment.lua
 	["%s uses MelloUI too"] = "%s님도 MelloUI를 씁니다", -- draft
 	["%s and %s use MelloUI too"] = "%s님과 %s님도 MelloUI를 씁니다", -- draft
@@ -3196,6 +3207,17 @@ Lang:Add("koKR", {
 	["This quest has no place on the map."] = "이 퀘스트는 지도에 위치가 없습니다.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "퀘스트 추적기에 이 지역의 모든 퀘스트 표시: 클릭하면 모두 표시하거나 모두 제거합니다", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "퀘스트 추적기에 모든 퀘스트 표시: 클릭하면 모두 표시하거나 모두 제거합니다", -- draft
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "퀘스트 완료", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "%d 레벨 달성", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "구입:", -- draft
+	["You receive:"] = "획득:", -- draft
+	["Reputation with %s increased by %s."] = "%s 평판이 %s만큼 올랐습니다.", -- draft
+	["You gain %s experience."] = "경험치를 %s 획득했습니다.", -- draft
+	["Your skill in %s has increased to %s."] = "%s 숙련도가 %s(으)로 올랐습니다.", -- draft
+	["Your skill in %s has increased."] = "%s 숙련도가 올랐습니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
 	["Inside %s"] = "%s 안", -- draft
@@ -3225,6 +3247,7 @@ Lang:Add("koKR", {
 	["Dungeon call:"] = "던전 소집:", -- draft
 	["%s open"] = "%s 빈자리", -- draft
 	["click to answer"] = "클릭해서 응답", -- draft
+	["Dungeon Call reminder"] = "던전 소집 알림", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "레벨 %d~%d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s (%s, 레벨 %d)님이 찾는 중:", -- draft
@@ -3274,6 +3297,7 @@ Lang:Add("koKR", {
 	["translations"] = "번역", -- draft
 	-- kept: Core/ConfigLayout.lua
 	["The loot window's Discard button and Loot All Key."] = "전리품 창의 버리기 단추와 모두 줍기 키.", -- draft
+	["taken"] = "마감", -- draft
 	-- kept: Core/EditLayoutWindows.lua
 	["Zone objectives"] = "지역 목표", -- draft
 	["Back to the game's place"] = "게임 위치로 되돌리기", -- draft
@@ -3305,6 +3329,8 @@ Lang:Add("koKR", {
 	["Level Orb"] = "레벨 구슬", -- draft
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "개체창과 이름표의 레벨 배지. 이미 표시된 개체창은 /reload 후 바뀝니다.", -- draft
 	["Portrait Ring"] = "초상화 고리", -- draft
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "레벨 상승 배너", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "구성", -- draft
 	-- kept: MelloUI_Route/Guides.lua
@@ -4065,6 +4091,7 @@ Lang:Add("koKR", {
 -- stale: ["Opacity of the Dark background."] = "어두운 배경의 불투명도.", -- draft
 -- stale: ["Open MelloUI"] = "MelloUI 열기", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "MelloUI의 지도를 엽니다: 휠은 커서 쪽으로 확대하고, 끌면 둘러보고, 클릭하면 커서 아래 지역으로 미끄러져 들어가며, 오른쪽 클릭하면 다시 나옵니다. 지도 키(M)로 열고, 퀘스트 목록 키(L)로 열면 퀘스트가 옆에 나옵니다. /mellomap 으로도 엽니다.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "지도 옆에 던전 정보를 엽니다. /dungeoninfo로도 엽니다.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "한 줄에 옵션 둘, 회색 처리 없음(스위치 설정은 톱니바퀴 뒤); 외관에 모든 글꼴, 바 텍스처, 배경, 테두리.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "옵션은 한 줄에 둘씩, 회색 처리 없음(스위치의 설정은 톱니바퀴 뒤에); 외형에 모든 글꼴, 텍스처, 테두리; 프로필은 모든 설정을 정확히 유지.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "설정, 매크로, 편집 모드, 애드온 목록", -- draft
@@ -4310,9 +4337,12 @@ Lang:Add("koKR", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "막대가 뛰지 않고 새 값으로 미끄러집니다.", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "경험치와 주시하는 평판의 막대. 항상: 흐려지지 않음. 전투 중: 전투 밖에서 흐려지고 전투 때 돌아옴. 마우스를 올리면: 늘 흐리고 가리키는 동안 보임.", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "캐릭터 아래의 막대와 옆의 보호막 열(개인 표시기). 전투 중이면 시전하는 동안에도 돌아옵니다. (마우스를 올리면 없음: 포인터가 이를 통과해 세상을 가리킵니다.) 항상: 흐려지지 않음. 전투 중: 전투 밖에서 흐려지고 전투 때 돌아옴.", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "행동 단축바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "행동 단축바(와 경험치 및 평판 막대) 둘레 배경판의 테두리: 모서리의 빨간 또는 철 보석, 또는 Oldschool > 테두리의 테두리 스타일 중 하나(두껍게, 안쪽 모서리 사선). 각 요소의 배경판은 바(그 배경판)에서 켭니다. 함께 놓인 켜진 요소는 배경판 하나를 나누며, 첫 요소의 외형을 따릅니다: 행동 단축바 1, 다른 바, 마이크로 메뉴, 가방 바.", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "가방 바 둘레 배경판의 테두리: 모서리의 빨간 또는 철 보석, 또는 Oldschool > 테두리의 테두리 스타일 중 하나(두껍게, 안쪽 모서리 사선). 각 요소의 배경판은 바(그 배경판)에서 켭니다. 함께 놓인 켜진 요소는 배경판 하나를 나누며, 첫 요소의 외형을 따릅니다: 행동 단축바 1, 다른 바, 마이크로 메뉴, 가방 바.", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "마이크로 메뉴 둘레 배경판의 테두리: 모서리의 빨간 또는 철 보석, 또는 Oldschool > 테두리의 테두리 스타일 중 하나(두껍게, 안쪽 모서리 사선). 각 요소의 배경판은 바(그 배경판)에서 켭니다. 함께 놓인 켜진 요소는 배경판 하나를 나누며, 첫 요소의 외형을 따릅니다: 행동 단축바 1, 다른 바, 마이크로 메뉴, 가방 바.", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "가방 바 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "마이크로 메뉴 배경의 테두리: 붉은 보석, 철 보석, 또는 테두리 스타일. 바 페이지에서 배경을 켜세요.", -- draft
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "각 공격대 창과 공격대 형태 파티 창의 테두리: 현재 쓰는 단일 레일, 버튼에 쓰이는 얇은 테두리 중 하나, 또는 배경판(모서리 보석은 행동 단축바 배경판 색).", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "사각 지도 둘레의 테두리: 보석 모서리가 있는 창 테두리, 단일 철 레일, 빨간 또는 철 보석이 있는 행동 단축바의 두꺼운 테두리, 버튼에 쓰이는 얇은 테두리 중 하나(지도 크기에 맞게 더 굵게), 또는 없음. 미니맵 페이지의 테두리 부분에서 그림으로 고릅니다. 페인팅 테두리는 페인팅 미니맵 스킨이 필요하며(Oldschool), 없으면 지도는 대화 패널을 씁니다.", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "재사용 대기시간이 있는 자기 강화 효과 -- 방패의 벽, 방패 막기, 최후의 저항, 회피, 얼음 방패, 무모한 희생, 장신구의 것 -- 를 생명력 막대 위 아이콘으로, 시간이 그 둘레를 돌고 초가 그 위에, 가장 중요한 것부터: 면역, 그다음 받는 피해 감소, 생명력 증가, 방어, 회피, 나머지. 게임의 주문 데이터로, 모든 직업에.", -- draft

@@ -115,6 +115,11 @@ local skin = nil          -- { reps, followers, built, ring, portrait, page (the
 local active = false
 local hooked = false
 
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- and its controls -- only once it stands whole in the simulator; until then the kit's dress below (SHARED-FOLDER §4).
+-- On (2026-12-09, the brain's word): seen whole in the simulator with the shell's title / above / keep / foot (§9.3)
+local BOOK_READY = true
+
 -- what this module made or looked at, kept OFF the game's frames (weak keys)
 local done = setmetatable({}, { __mode = "k" })         -- [frame / region] = true: looked at once
 local titleMoved = setmetatable({}, { __mode = "k" })   -- [fs] = its points while on the plate
@@ -431,6 +436,11 @@ local function SkinTab(tab)
 		plainTex, openTex = tab.Left, tab.LeftActive
 		Kit:SkinPanelTab(tab, Replace, skin)
 		kind = "TB6 (Left / LeftActive)"
+	elseif skin.book and Kit:BookControl("ptab", tab) then
+		-- (2.1.117) a Book window's tab under the window, an older template's too
+		found.tabs = found.tabs or {}
+		found.tabs[tab] = "the Book's tab plate"
+		return
 	else
 		plainTex, openTex = Part(tab, "Left", "Left"), Part(tab, "LeftDisabled", "LeftDisabled")
 		if not (plainTex and openTex) or repOf[tab] ~= nil then
@@ -497,6 +507,18 @@ local function SkinSlot(slot)
 		return
 	end
 	done[slot] = true
+	-- (2.1.117) a Book window's slot: its own frame art faded, the brass square round it under its full-size icon (the
+	-- bank's and the merchant's slots, o.around); the quality border kept on the icon
+	if skin.book then
+		local frameArt = slot.BorderFrame and Kit:FirstTexture(slot.BorderFrame)
+		local named = Part(slot, nil, "Frame")
+		for _, t in ipairs(List(frameArt, IsTexture(named) and named ~= slot.icon and named or nil)) do
+			FadeArt(t)
+		end
+		local c = Kit:BookControl("square", slot, { around = true })
+		slotList[#slotList + 1] = { slot = slot, rim = c ~= nil, art = frameArt or named }
+		return
+	end
 	local art
 	if slot.BorderFrame then
 		art = Kit:FirstTexture(slot.BorderFrame)
@@ -581,6 +603,15 @@ local function SkinModel(f)
 	local quads = Quadrants(model)
 	local present = List(quads[1], quads[2], quads[3], quads[4])
 	local faded = "none found"
+	-- (2.1.117) a Book window: the game's own landscape stays (the model's picture); the inset under the model on the
+	-- Book's list panel
+	local inset = f.Inset or _G.InspectFrameInset
+	if skin.book then
+		local c = inset and Kit:BookControl("inset", inset, { under = model })
+		found.model = string.format("%s (%s): landscape the game's (%d quadrants), %s", Label(model), tostring(model:GetObjectType()),
+			#present, c and "the inset on the Book's list panel" or "no inset")
+		return
+	end
 	if #present > 0 then
 		local union = model
 		if quads[1] and quads[4] then
@@ -593,7 +624,6 @@ local function SkinModel(f)
 		local rep = Replace(first, { as = "ModelSceneBackground", parent = model, rect = union, level = 0, alsoFade = present })
 		faded = string.format("%d quadrants %s", #present + 1, rep and "faded" or "NOT faded")
 	end
-	local inset = f.Inset or _G.InspectFrameInset
 	local frame
 	if inset then
 		Kit:SkinInset(inset, Replace, f)
@@ -647,7 +677,11 @@ local function SkinControls(f)
 			done[b] = true
 			local icon = b.Icon or b.icon
 			local normal = (b.GetNormalTexture and b:GetNormalTexture()) or b.bg or b.Bg
-			local rep
+			-- (2.1.117) a Book window's: the brass square (its glyph over it)
+			local rep = skin.book and Kit:BookControl("square", b) or nil
+			if rep then
+				normal = nil
+			end
 			if normal and icon and normal ~= icon then
 				rep = Replace(normal, { as = "UI-SquareButton-Up", button = b, alsoFade = Kit:OtherTextures(b, icon) })
 			elseif normal then
@@ -776,6 +810,15 @@ local function Discover(f)
 	for _, tab in ipairs(Tabs(f)) do
 		SkinTab(tab)
 	end
+	-- (2.1.117) a Book window's side tabs (Camelot's ModeTabs, LargeSideTabButtonTemplate) on the Book's tab piece
+	if skin.book then
+		for _, tab in ipairs(f.ModeTabs and f.ModeTabs.Tabs or {}) do
+			if not done[tab] then
+				done[tab] = true
+				Kit:BookControl("tab", tab)
+			end
+		end
+	end
 	SkinSlots(f)
 	SkinControls(f)
 	for _, page in ipairs(Pages(f)) do
@@ -809,8 +852,10 @@ local function Build()
 	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: the slot columns under the double rail's sides): the window
 	-- is filled to its edges, so the rail wraps it ("Mixed"); its side tabs' frame (ModeTabs, on its top right) go
 	-- out with the right rail
+	-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the inspected player's portrait in its ring;
+	-- the painting laid higher (`above`: the level line hangs right under the title and touched the cloth)
 	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, bg = f.Bg and "UI-Background-Rock" or nil,
-		outward = true, right = { f.ModeTabs } })
+		outward = true, right = { f.ModeTabs }, book = BOOK_READY and { face = portrait, above = true } or nil })
 	found.shell = string.format("NineSlice %s, page stone (Bg) %s, title container %s, close %s", tostring(f.NineSlice ~= nil),
 		tostring(f.Bg ~= nil), tostring(f.TitleContainer ~= nil), tostring(f.CloseButton ~= nil))
 	if not f.NineSlice then
@@ -823,7 +868,10 @@ local function Build()
 	-- tabs, slots and controls, the character art, the sweep
 	SkinModel(f)
 	Discover(f)
-	MakeDim(f)
+	-- (the Book's painting has its own dark stone: no dim over it)
+	if not skin.book then
+		MakeDim(f)
+	end
 end
 
 -- Refresh's pass a frame later, once the game's own layout has run (made

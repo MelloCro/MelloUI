@@ -1050,7 +1050,13 @@ Lint workflow) fails when a copy is added and names the system to use.
   game's character-window tab kit, the Play of Custom Sounds' Window Tab
   row); Dungeon Call's arrival, "dungeon_call" (2.1.116: each look its own,
   `skinned` -- Modern's file, Oldschool's `oldschool` file, the Default
-  skin's game kit -- on the Master channel). A new sound is one row of Core's SOUNDS
+  skin's game kit -- on the Master channel); the book's Talents page's
+  "talent_spend", "talent_refund", "talent_apply", "talent_done",
+  "talent_spec" (2.1.116: the game's own talent sounds, as its talent
+  window plays them: a rank learned, one taken back, Apply Changes, the
+  change done, another spec activated); the book's page turn "book_turn",
+  "book_riffle2", "book_riffle3" (2.1.116: one leaf, then two or three
+  leaves of a far jump, each slap on its leaf's landing). A new sound is one row of Core's SOUNDS
   table; Custom Sounds is asked first and its PlaySound hook swaps a game
   kit as it does any game click.
 - **Secret values: `MelloUI.Safe`.** Bound plainly at load, `local Secret =

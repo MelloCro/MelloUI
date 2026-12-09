@@ -38,6 +38,10 @@
 --       drawn out from its middle under it, `sub` smaller under the rule in
 --       the body text's colour; held and faded as any line, its sound
 --       info's. Sent to the chat instead: the two as one line.
+--   MelloUI:AnnounceMomentOf(kind, value, text[, sub])
+--       (2.1.117) AnnounceMoment's line that says what it is ("level" with
+--       the level, "standing" with the faction's name), so a look may dress
+--       it as its own (MelloUI.NoticeDress, at Moment.Dress below).
 --   MelloUI:AskReload(text)
 --       (fr-16) a change a /reload finishes: `text` said once a session --
 --       Announce's info line, and in the chat too (the line fades, the chat
@@ -433,6 +437,32 @@ function Moment.Step(_, share)
 	Moment.rule:SetWidth(math.max(1, Moment.full * share))
 end
 
+-- (2.1.117) a look's own dress of a moment's line: a provider, as Quest Moments' Q.dress is. MelloUI_Oldschool's
+-- Modules/MomentLinePainted.lua sets it (Oldschool's banner); none set, or not on: the line as this file draws it.
+--   MelloUI.NoticeDress = { On(m) -> bool       asked at each moment's line (m: Moment.line -- kind, "level" |
+--                                               "standing" | nil (AnnounceMoment's); value, the level or the
+--                                               faction's name; text, the line; sub, its second line or nil)
+--                           Show(host, m) -> w  its pieces on the notice's frame (`host`: they follow its place, its
+--                                               hold and its fade), laid and played; the width it takes (the grab)
+--                           Hide() }            its pieces put away (any other line)
+-- Dressed, the line's own text, rule, second line and band stand down; the frame, its place, mover, hold, fade and
+-- sound stay the notice's.
+function Moment.Dress(m)
+	local d = rawget(MelloUI, "NoticeDress")
+	local use = m ~= nil and type(d) == "table" and d.On(m) == true
+	local was = Moment.dressed
+	if was and (not use or was ~= d) then
+		was.Hide()
+	end
+	Moment.dressed, Moment.dressW = use and d or nil, nil
+	text:SetAlpha(use and 0 or 1)
+	frame.shade:SetShown(not use)
+	if use then
+		Moment.group:Hide()
+		Moment.dressW = Num(d.Show(frame, m))
+	end
+end
+
 -- the frame as wide as its text and shade (the mover's grab, the keep-on-
 -- screen); the shade follows the text by its anchors, needing none of this
 -- (a held line's badge and bar: their group, Loader.Fit)
@@ -447,6 +477,12 @@ local function Measure()
 		w = MAX_TEXT
 	end
 	w = w or GUESS_WIDTH
+	if Moment.dressed then
+		-- (2.1.117) a dressed moment: the dress's own width
+		w = Moment.dressW or w
+		frame:SetWidth(w > MIN_WIDTH and w or MIN_WIDTH)
+		return
+	end
 	if state.bar then
 		w = Loader.Fit(w)
 	elseif state.moment then
@@ -507,9 +543,10 @@ local function Put(msg, kind, held, moment)
 	state.waitSource, state.waitOpts = nil, nil
 	Loader.Lay(held)
 	Moment.Lay(moment)
+	Moment.Dress(moment)
 	Paint()
 	Measure()
-	if moment then
+	if moment and not Moment.dressed then
 		Moment.Step(nil, 0)
 		Anim:Drive(Moment, Moment.Step, Moment.RULE, "outCubic")
 	end
@@ -576,7 +613,7 @@ MelloUI:On("language", function()
 		local source, moment, sub, kind, args = state.message, state.moment, state.momentSub, state.kind, state.messageArgs
 		local translated = moment and MomentText(source, args) or Tr(source)
 		if moment then
-			Moment.line.sub = MomentSub(sub)
+			Moment.line.sub, Moment.line.text = MomentSub(sub), translated
 			Put(translated, "moment", nil, Moment.line)
 			state.message, state.moment, state.momentSub, state.messageArgs = source, true, sub, args
 		else
@@ -646,8 +683,9 @@ function MelloUI:AnnounceMoment(msg, sub, ...)
 	if Setting("noticeToChat") then
 		self:Print(translatedSub and (msg .. " \194\183 " .. translatedSub) or msg)
 	else
-	Moment.line.sub = translatedSub
-		Put(msg, "moment", nil, Moment.line)
+		local line = Moment.line
+		line.sub, line.text, line.kind, line.value = translatedSub, msg, Moment.kind, Moment.value
+		Put(msg, "moment", nil, line)
 		state.message, state.moment, state.momentSub, state.messageArgs = source, true, sub, args
 		state.holds = state.holds + 1
 		C_Timer.After(HOLD, Fade)
@@ -655,6 +693,16 @@ function MelloUI:AnnounceMoment(msg, sub, ...)
 	if Setting("noticeSounds") then
 		self:PlayUISound(SOUND.moment)
 	end
+end
+
+-- (2.1.117) a moment's line that says what it is -- kind "level" (value: the level) or "standing" (value: the
+-- faction's name) -- so a look may dress it as its own (Moment.Dress, MelloUI.NoticeDress); shown, held, faded and
+-- sent to the chat as AnnounceMoment's
+function MelloUI:AnnounceMomentOf(kind, value, msg, sub, ...)
+	Moment.kind = type(kind) == "string" and kind or nil
+	Moment.value = not Secret(value) and value or nil
+	self:AnnounceMoment(msg, sub, ...)
+	Moment.kind, Moment.value = nil, nil
 end
 
 -- A line held while its caller waits (see the top): no hold timer, no
@@ -748,9 +796,37 @@ end
 -- The game keeps its colours (they tell friendly, hostile, contested,
 -- sanctuary), its places, its sizes and its fading.
 --
+-- (2.1.117) A look's own dress of the big texts, a provider as the moment's
+-- line has (MelloUI.NoticeDress): Oldschool's take 4 of the zone text
+-- (MelloUI_Oldschool/Modules/CentreTextBook.lua). While it is on, the band
+-- and the gold rule stand down on every line it dresses -- the zone text's
+-- and the centre texts' alike (Core/CentreText.lua) -- and it lays the
+-- text's face and shadow, and marks of its own beside a line (the PvP
+-- lines' flourishes). None set, or not on: the look below.
+--   MelloUI.CentreDress = {
+--     On() -> bool                  asked at each styling
+--     Text(rec, fs, kind) -> bool   the text's face, flags and shadow; kind
+--                                   "zone" | "pvp" | "subzone" (the zone
+--                                   lines: rec.size their font object's size)
+--                                   or "error" | "raid" (the centre texts);
+--                                   rec.object the font object the game gave
+--                                   it. false: not dressed (the look below)
+--     Marks(line, shown)            a zone line's marks shown or hidden
+--                                   (line.fs, line.holder, line.kind)
+--     Ink(line)                     (optional) a dressed zone line's own
+--                                   colour, laid after the game's (its
+--                                   handler has run) and as the dress goes
+--                                   on; never the game's read back }
+-- MelloUI.CentreLook.Again() styles every made text again (a dress's switch
+-- or its faces changed).
+--
 -- Setting: Tweaks textShade, Text Shade (on), read when used like
--- the notice's. Off is the game's own look: the bands hidden, each line back
--- on its font object, with its colour, shadow and width.
+-- the notice's: the soft band, shadow and rule under an undressed line. Off,
+-- and no look's dress on, is the game's own look: the bands hidden, each line
+-- back on its font object, with its colour, shadow and width. (2.1.117, the
+-- user's game: "Not Working, i only see the Default one") a look's dress is
+-- the look's own (its switch the look's), so it stands in with Text Shade off
+-- too: Look.Wanted().
 --
 -- Hooks only, never a script set on the game's frames: OnShow of
 -- ZoneTextFrame and SubZoneTextFrame (the first show builds the bands), the
@@ -775,16 +851,17 @@ do
 	-- the band's padding above and below is Shade:LinePadY of that size (the
 	-- stacked lines' rule, as the centre texts': 13, 9, 10, 9)
 	local LINES = {
-		{ name = "ZoneTextString", frame = "ZoneTextFrame", font = "ZoneTextFont", size = 32 },
-		{ name = "PVPInfoTextString", frame = "ZoneTextFrame", font = "PVPInfoTextFont", size = 22 },
-		{ name = "SubZoneTextString", frame = "SubZoneTextFrame", font = "SubZoneTextFont", size = 26 },
-		{ name = "PVPArenaTextString", frame = "SubZoneTextFrame", font = "PVPInfoTextFont", size = 22 },
+		{ name = "ZoneTextString", frame = "ZoneTextFrame", font = "ZoneTextFont", size = 32, kind = "zone" },
+		{ name = "PVPInfoTextString", frame = "ZoneTextFrame", font = "PVPInfoTextFont", size = 22, kind = "pvp" },
+		{ name = "SubZoneTextString", frame = "SubZoneTextFrame", font = "SubZoneTextFont", size = 26, kind = "subzone" },
+		{ name = "PVPArenaTextString", frame = "SubZoneTextFrame", font = "PVPInfoTextFont", size = 22, kind = "pvp" },
 	}
 	for i = 1, #LINES do
 		LINES[i].padY = math.floor(MelloUI.Shade:LinePadY(LINES[i].size) + 0.5)
 	end
 	local zoneFrame, subFrame = _G.ZoneTextFrame, _G.SubZoneTextFrame
 	local built, styled = false, false
+	local dressed = false   -- (2.1.117) a look's dress on the lines: no band, no rule
 	-- the rule: a StatusBar of ours a holder (made with the bands), laid under its line from its left to its right end
 	-- (anchors only, as the bands: no size read), its fill from the middle out (Center), K of it at full; GAP under
 	-- the line, H tall; the one shown now
@@ -809,8 +886,47 @@ do
 	--   Look.Shadow(fs)    the soft shadow's colour from the palette as it is
 	--   Look.Setting(key)  a setting of the notice's (Tweaks' db, defaults
 	--       when missing)
-	local Look = { Setting = Setting }
+	--   (2.1.117) Look.On(rec, fs, kind) asks the look's dress first
+	--       (MelloUI.CentreDress, above): dressed, rec.dressed is true and the
+	--       caller's band stands down. Look.Again() styles every made text
+	--       again (each user of the core adds its own to Look.again)
+	local Look = { Setting = Setting, again = {} }
 	MelloUI.CentreLook = Look
+
+	-- the look's dress while it is on, else nil
+	function Look.Dress()
+		local d = rawget(MelloUI, "CentreDress")
+		if type(d) == "table" and d.On() == true then
+			return d
+		end
+		return nil
+	end
+
+	-- the texts styled at all: Text Shade on, or a look's dress on (Text Shade
+	-- is the shade under an undressed text, never the look's own switch)
+	function Look.Wanted()
+		return Setting("textShade") and true or Look.Dress() ~= nil
+	end
+
+	function Look.Again()
+		for _, again in pairs(Look.again) do
+			again()
+		end
+	end
+
+	-- the text back on its font object, its own colour kept across (the
+	-- object's colour would replace the game's: a zone line's PvP status, a
+	-- message's kind)
+	local function OnObject(rec, fs)
+		local r, g, b, a = Call(fs, "GetTextColor")
+		r, g, b, a = Num(r), Num(g), Num(b), Num(a)
+		if rec.object then
+			fs:SetFontObject(rec.object)
+		end
+		if r and g and b then
+			fs:SetTextColor(r, g, b, a or 1)
+		end
+	end
 
 	-- the line has text; a secret one is asked about first (even comparing it
 	-- is refused) and counts as text
@@ -828,7 +944,7 @@ do
 			local line = LINES[i]
 			local band = line.band
 			if band then
-				local want = styled and HasText(line.fs) or false
+				local want = styled and not line.dressed and Setting("textShade") and HasText(line.fs) or false
 				if band:IsShown() ~= want then
 					band:SetShown(want)
 				end
@@ -836,8 +952,42 @@ do
 		end
 	end
 
-	-- the soft shadow's colour, from the palette as it is now
-	function Look.Shadow(fs)
+	-- (2.1.117) the dress's marks beside the lines: shown while dressed and the line has text (a dress no longer on
+	-- takes its marks away)
+	local function Marks()
+		local d = rawget(MelloUI, "CentreDress")
+		if not (type(d) == "table" and d.Marks) then
+			return
+		end
+		for i = 1, #LINES do
+			local line = LINES[i]
+			if line.fs and line.holder then
+				d.Marks(line, styled and line.dressed and HasText(line.fs) or false)
+			end
+		end
+	end
+
+	-- (2.1.117) the dress's own colours on its dressed lines, after the game's: its handler has laid them (the zone
+	-- frame's OnEvent, after it) or the dress just went on. A line the dress has no ink for keeps the game's
+	local function Inks()
+		local d = rawget(MelloUI, "CentreDress")
+		if not (type(d) == "table" and d.Ink) then
+			return
+		end
+		for i = 1, #LINES do
+			local line = LINES[i]
+			if line.fs and line.dressed then
+				d.Ink(line)
+			end
+		end
+	end
+
+	-- the soft shadow's colour, from the palette as it is now (a dressed
+	-- text's shadow is its dress's: rec given, left alone)
+	function Look.Shadow(fs, rec)
+		if rec and rec.dressed then
+			return
+		end
 		local s = MelloUI.Palette.innerPanel   -- look-ok: the zone text's shadow (a dressing of the game's text, Text Shade's own switch)
 		fs:SetShadowColor(s[1], s[2], s[3], SHADOW_ALPHA)
 	end
@@ -854,7 +1004,7 @@ do
 		for i = 1, #LINES do
 			local fs = LINES[i].fs
 			if fs then
-				Look.Shadow(fs)
+				Look.Shadow(fs, LINES[i])
 			end
 		end
 	end
@@ -925,8 +1075,24 @@ do
 		rec.sx, rec.sy = Num(x), Num(y)
 	end
 
-	-- the notice's look on a text (again: the outline may have changed)
-	function Look.On(rec, fs)
+	-- the notice's look on a text (again: the outline may have changed); a
+	-- look's dress first (kind: what the text is, for the dress)
+	function Look.On(rec, fs, kind)
+		local d = Look.Dress()
+		if d and d.Text(rec, fs, kind) == true then
+			rec.dressed = true
+			return
+		end
+		if not Setting("textShade") then
+			-- (styled for a dress that did not take this text: the game's own)
+			Look.Off(rec, fs)
+			return
+		end
+		if rec.dressed then
+			-- (the dress went: its face off the text first)
+			rec.dressed = false
+			OnObject(rec, fs)
+		end
 		if rec.object and MelloUI.StyleFont then
 			MelloUI:StyleFont(fs, nil, rec.object, nil, nil, Setting("noticeOutline"))
 		end
@@ -942,17 +1108,9 @@ do
 		if MelloUI.StyleFont then
 			MelloUI:StyleFont(fs)   -- out of Font Style's list
 		end
-		-- back on its font object; that puts the object's colour on the text
-		-- too, and the text's own colour is the game's (a zone line's PvP
-		-- status, a message's kind): kept across
-		local r, g, b, a = Call(fs, "GetTextColor")
-		r, g, b, a = Num(r), Num(g), Num(b), Num(a)
-		if rec.object then
-			fs:SetFontObject(rec.object)
-		end
-		if r and g and b then
-			fs:SetTextColor(r, g, b, a or 1)
-		end
+		rec.dressed = false
+		-- back on its font object, its own colour kept across
+		OnObject(rec, fs)
 		local sh = rec.shadow
 		if sh then
 			fs:SetShadowColor(sh[1], sh[2], sh[3], sh[4])
@@ -971,7 +1129,7 @@ do
 	-- the rule under the lowest line with text while the look is on (play: drawn out again), else away
 	function Rule.Lay(play)
 		local low
-		if styled then
+		if styled and not dressed and Setting("textShade") then
 			for i = #LINES, 1, -1 do
 				local line = LINES[i]
 				if line.fs and line.holder and HasText(line.fs) then
@@ -1009,11 +1167,14 @@ do
 			if fs then
 				Look.Keep(line, fs, _G[line.font])
 				fs:SetWidth(0)
-				Look.On(line, fs)
+				Look.On(line, fs, line.kind)
 			end
 		end
 		styled = true
+		dressed = LINES[1].dressed == true
+		Inks()
 		Bands()
+		Marks()
 		Rule.Lay(false)
 	end
 
@@ -1028,13 +1189,15 @@ do
 				fs:SetWidth(ZONE_WIDTH)
 			end
 		end
+		dressed = false
 		Bands()
+		Marks()
 		Rule.Lay(false)
 	end
 
 	-- the look as the setting wants it; again = style it again while on
 	local function Sync(again)
-		if Setting("textShade") then
+		if Look.Wanted() then
 			if not built then
 				ZoneBuild()
 			end
@@ -1042,6 +1205,7 @@ do
 				ZoneOn()
 			else
 				Bands()
+				Marks()
 			end
 		elseif styled then
 			ZoneOff()
@@ -1059,11 +1223,14 @@ do
 	-- the lines' texts changed (the game's handler has run, or cleared them): the rule drawn out again
 	local function OnZoneTexts()
 		if styled then
+			Inks()
 			Bands()
+			Marks()
 			Rule.Lay(true)
 		end
 	end
 	MelloUI.ZoneRule = Rule   -- (the tests')
+	MelloUI.ZoneLines = LINES   -- (2.1.117: the tests', the dress's)
 
 	local hooked = type(zoneFrame) == "table" and type(zoneFrame.HookScript) == "function"
 		and type(subFrame) == "table" and type(subFrame.HookScript) == "function"
@@ -1085,6 +1252,9 @@ do
 			return
 		end
 		Sync(true)
+	end
+	Look.again.zone = function()
+		ZoneRefresh(false)
 	end
 end
 

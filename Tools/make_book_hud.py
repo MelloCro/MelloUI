@@ -50,9 +50,7 @@ MelloUI_Oldschool/Media/HudBook.lua:
    rails.tga)
   glow.tga     the "accepted" light round a side's panel, nine slices
   bar_preview.tga   the configurator's tile of the bars' "Book" backdrop (128 px)
-  minimap_sheet.tga   the minimap's frame WHOLE (ChatGPT's minimap_frame_empty_take1, its opening cut out), its foot
-               once more, and Services' rail plate whole (minimap_pieces_take1)
-  minimap_preview.tga   the configurator's tile of the minimap's "Book frame" (128 px)
+  (the minimap's "Book frame" is Tools/make_book_minimap.py's, Media/Minimap)
 
     python Tools/make_book_hud.py             write them
     python Tools/make_book_hud.py --check     exit 1 unless every file is up to date
@@ -218,6 +216,8 @@ SHEET_PAGE = 26            # the page's edge from the rail's outer edge, px (the
 SHEET_GAP = 8              # file rows between the painting and its foot
 SHEET_CAP = 84             # a corner's cap reaches this far in from the rail's outer edge, px
 SHEET_PAST = 13            # ... and stands this far out past it
+SHEET_RISE_A = 16          # a stored px's alpha from which it counts as painted (the caps' first row: `rise`;
+                           # the minimap's paintings measure their reach the same: make_book_minimap.py REACH_A)
 
 
 def sheet():
@@ -235,6 +235,11 @@ def sheet():
     at = whole.shape[0] + SHEET_GAP
     assert at + foot.shape[0] <= fh, "the foot does not fit under the painting"
     out[at:at + foot.shape[0], :foot.shape[1]] = foot
+    # (2.1.117, the brain 2026-12-09: a tracker hung under the minimap column keeps the column's gap under its
+    # painting, not under its frame) how far the painting's top caps rise over the rails' outer edge: the first row
+    # painted above the box's top
+    painted = np.flatnonzero((out[:whole.shape[0], :, 3] > SHEET_RISE_A).any(axis=1))
+    rise = G_BOX[1] * k - int(painted[0])
     data = {
         "size": SHEET_FILE,
         # the rails' outer edges (left, top, right, bottom), the band's rows, its lower line's end, where the even
@@ -242,7 +247,7 @@ def sheet():
         "box": tuple(r3(v * k) for v in G_BOX),
         "band": tuple(r3(v * k) for v in SHEET_BAND),
         "line": r3(SHEET_LINE * k), "mid": r3(SHEET_MID * k), "foot": r3(SHEET_FOOT * k), "fade": r3(SHEET_FADE * k),
-        "page": r3(SHEET_PAGE * k), "cap": r3(SHEET_CAP * k), "past": r3(SHEET_PAST * k),
+        "page": r3(SHEET_PAGE * k), "cap": r3(SHEET_CAP * k), "past": r3(SHEET_PAST * k), "rise": r3(rise),
         # the foot's copy: its first row in the file (the fade's start) and its rows
         "foot_at": at, "foot_rows": foot.shape[0],
     }
@@ -631,197 +636,9 @@ def icon_set(sheet=G_ICONS, names=G_ICON_NAMES):
     return out
 
 
-# --------------------------------------------------------------------------------------- the minimap, as painted
-# ChatGPT's minimap for the build (masters/gilded_chronicle/production; the user, 2026-12-08, of the tracker built this
-# way: "It looks good now, start on the minimap"): the frame WHOLE (minimap_frame_empty_take1, 1254 x 1254: the iron
-# rail, the brass caps, the crimson cloth with the parchment label and the time plate, as one picture), Services' rail
-# plate (minimap_pieces_take1) and the round buttons whole (below). Nothing of it is redrawn: the frame's opening,
-# painted a flat grey for the map to stand in, is cut out (the shade the frame throws on it kept, as a shade), the
-# rest only resized.
-# minimap_sheet.tga holds the frame, its foot once more (fading in, as the tracker's) and the plate (whole: with
-# Services on it, it is the frame's foot, as the concept has it -- the frame is then laid without its own).
-M_FRAME = "minimap_frame_empty_take1"
-M_PIECES = "minimap_pieces_take1"
-M_ROWS = (1, 3, 3, 3)                      # the pieces: the plate; the rings middle, large, small (rest, lit, pressed)
-M_FILE = (512, 1024)
-M_BOX = (61.5, 57.5, 1190.5, 1189.5)       # the rails' outer edges (master px; the caps stand out past them)
-M_OPEN = (92.5, 202.5, 1160.5, 1160.5)     # the opening: the middle of the black line round it
-M_GREY = 43.0                              # the opening's grey beside the frame's shade
-M_SHADE = (10, 14)                         # the shade reaches this far in; cut fading out to here
-M_MID, M_FOOT, M_FADE = 300, 1085, 40      # the even side rails from here to the foot; the foot's first row; its fade
-M_LABEL = (197, 94, 850, 179)              # the parchment label and the time plate
-M_TIME = (924, 95, 1146, 179)
-M_GAP = 8
-M_PLATE_IN, M_PLATE_END = 19, 115          # the plate's inside: its rows under its rim's upper edge (its px)
-M_MID_PX = 48                                           # the middle ring's stored square
-M_PREVIEW = 128
-
-
-def minimap_frame():
-    """the frame's painting with its opening cut out: the grey gone, the frame's shade on it kept as black"""
-    from scipy import ndimage
-    m = gilded(M_FRAME).copy()
-    h, w = m.shape[:2]
-    L = lum(m)
-    sat = m[..., :3].max(-1) - m[..., :3].min(-1)
-    flat = (L >= 24) & (L <= 50) & (sat < 10) & (m[..., 3] > 200)
-    lab, _ = ndimage.label(flat)
-    inside = lab == lab[h // 2, w // 2]
-    ys, xs = np.where(inside)
-    got = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-    if max(abs(a - b) for a, b in zip(got, M_OPEN)) > 4:
-        raise SystemExit("%s: the opening found %s is not the one measured %s" % (M_FRAME, got, M_OPEN))
-    dist = ndimage.distance_transform_edt(inside)
-    key = np.clip(1 - L / M_GREY, 0, 1)
-    alpha = np.where(inside, key * np.clip((M_SHADE[1] - dist) / (M_SHADE[1] - M_SHADE[0]), 0, 1), -1)
-    # (the two px between the grey and the black line: the line's own soft edge)
-    edge = ndimage.binary_dilation(inside, iterations=2) & ~inside & (L < 30) & (sat < 20)
-    alpha = np.where(edge, key, alpha)
-    cut = alpha >= 0
-    m[cut, :3] = 0
-    m[cut, 3] = alpha[cut] * 255
-    return m
-
-
-def minimap_sheet():
-    """(the file's picture, its numbers in file px, the picker's picture)"""
-    m = minimap_frame()
-    h, w = m.shape[:2]
-    fw, fh = M_FILE
-    k = fw / w
-    out = np.zeros((fh, fw, 4), np.float32)
-    whole = resize(m, fw, round(h * k))
-    out[:whole.shape[0]] = whole
-    foot = m[M_FOOT - M_FADE:].copy()
-    foot[:M_FADE, :, 3] *= (np.arange(M_FADE, dtype=np.float32) / M_FADE)[:, None]
-    foot = resize(foot, fw, round(foot.shape[0] * k))
-    at = whole.shape[0] + M_GAP
-    out[at:at + foot.shape[0]] = foot
-    frame = {
-        "size": M_FILE, "row0": 0,
-        "box": tuple(r3(v * k) for v in M_BOX),
-        "line": r3(M_OPEN[1] * k), "mid": r3(M_MID * k), "foot": r3(M_FOOT * k), "fade": r3(M_FADE * k),
-        "foot_at": at, "foot_rows": foot.shape[0],
-    }
-    # the plate WHOLE: its rim as wide as the frame's rails, at their place across the file
-    gp = gilded(M_PIECES)
-    rows = sheet_parts(gp, M_ROWS, M_PIECES)
-    a = box(gp, rows[0][0])
-    solid = a[..., 3] > 128
-    cols = np.flatnonzero(solid[a.shape[0] // 2])
-    rws = np.flatnonzero(solid[:, a.shape[1] // 2])
-    rim = (cols.min(), rws.min(), cols.max() + 1, rws.max() + 1)        # the rim's outer edges, px of the cut
-    kp = (M_BOX[2] - M_BOX[0]) * k / (rim[2] - rim[0])
-    plate = resize(a, round(a.shape[1] * kp), round(a.shape[0] * kp))
-    px = int(round(M_BOX[0] * k - rim[0] * kp))
-    py = at + foot.shape[0] + M_GAP
-    assert px >= 0 and px + plate.shape[1] <= fw and py + plate.shape[0] <= fh, "the plate does not fit in the file"
-    out[py:py + plate.shape[0], px:px + plate.shape[1]] = plate
-    data = {
-        "frame": frame,
-        # the plate's picture, its rim's outer edges, and its inside's rows (what the buttons stand in)
-        "plate": {
-            "pic": (px, py, px + plate.shape[1], py + plate.shape[0]),
-            "rim": (r3(px + rim[0] * kp), r3(py + rim[1] * kp), r3(px + rim[2] * kp), r3(py + rim[3] * kp)),
-            "inside": (r3(py + (rim[1] + M_PLATE_IN) * kp), r3(py + (rim[1] + M_PLATE_END) * kp)),
-        },
-        # px of the file: the opening, the label, the time plate
-        "open": tuple(r3(v * k) for v in M_OPEN),
-        "label": tuple(r3(v * k) for v in M_LABEL),
-        "time": tuple(r3(v * k) for v in M_TIME),
-    }
-    # the picker's picture: the frame as painted, its opening dark
-    pm = gilded(M_FRAME)
-    side = max(pm.shape[:2])
-    sq = np.zeros((side, side, 4), np.float32)
-    sq[:pm.shape[0], :pm.shape[1]] = pm
-    return out, data, resize(sq, M_PREVIEW, M_PREVIEW), rows
-
-
-# The round buttons, as the concept has them (the user, 2026-12-08, of the build that put the icons sheet's glyphs on
-# the pieces sheet's rings: "The buttons are too small on the edges of the map and the service bar buttons are not 1-1
-# the same"): each button WHOLE -- ring, stone and glyph one picture -- out of ChatGPT's concept itself
-# (masters/gilded_chronicle/request7_8/minimap_tracker_concept_take1, 1122 x 1402), a disc cut at its ring's outer
-# edge, nothing of it redrawn. The circles are the brass's outer edge, fitted on the master (centre and radius, px).
-# A button is stored twice, as a glyph is (icon_b_<name>, icon_b_<name>_s: Kit.BookHud's Icon draws either, its Button
-# lights it). The buttons the concept does not show are ChatGPT's second sheet, painted to stand on the same rail
-# (minimap_buttons_take1, 1536 x 1024 on transparency, 4 x 2: horn, envelope, bed, gavel, chest, hammer and tongs,
-# helmet, crosshair -- each whole; its ring's outer edge is its own alpha's). The crosshair, the concept's own button
-# in the map's lower right, has no job in the game and is not stored. A Services button of a kind neither shows keeps
-# its own picture in a plain ring: the middle ring of the pieces sheet's second picture (_B), whose rings are as heavy
-# as the concept's.
-M_CONCEPT = os.path.join(MASTERS, "gilded_chronicle", "request7_8", "minimap_tracker_concept_take1.png")
-M_BUTTONS = (
-    ("wing", 251.3, 651.1, 33.7, "rail"), ("pouch", 340.0, 651.1, 33.7, "rail"),
-    ("anvil", 429.7, 651.1, 33.7, "rail"), ("book", 519.4, 651.1, 33.7, "rail"),
-    ("horseshoe", 608.1, 651.1, 33.7, "rail"), ("mirror", 697.9, 651.1, 33.7, "rail"),
-    ("scroll", 787.5, 651.1, 33.7, "rail"), ("gear", 877.3, 651.1, 33.7, "rail"),
-    ("magnifier", 175.2, 77.3, 50.2, "corner"), ("compass", 938.1, 75.5, 48.7, "corner"),
-    ("plus", 902.2, 187.6, 22.6, "zoom"), ("minus", 902.2, 264.9, 22.6, "zoom"),
-)
-M_BUTTON_OUT = 0.05                        # a button's square: its ring and this share of the ring more a side
-M_BUTTON_LINE, M_BUTTON_SOFT = 1.5, 1.2    # the disc: the ring's dark outer line kept; its edge fading over this (px)
-M_BUTTON_PX = {"rail": (48, 28), "corner": (80,), "zoom": (46, 26)}        # stored: large, small (the atlas is full)
-M_MORE = "minimap_buttons_take1"
-M_MORE_ROWS = (4, 4)
-M_MORE_NAMES = ("horn", "envelope", "bed", "gavel", "chest", "tongs", "helmet", "crosshair")
-M_MORE_SKIP = ("crosshair",)
-M_RINGS = "minimap_pieces_take1_B"
-M_RING_KINDS = (("mm_mid", 1, M_MID_PX),)                                   # (the sheet's row, its stored square)
-
-
-def minimap_buttons():
-    """name -> a concept button on its square at a stored size (icon_b_<name>, icon_b_<name>_s)"""
-    with Image.open(M_CONCEPT) as im:
-        m = np.asarray(im.convert("RGBA")).astype(np.float32)
-    out = {}
-    for name, cx, cy, r, kind in M_BUTTONS:
-        side = int(round(2 * r * (1 + 2 * M_BUTTON_OUT)))
-        x0, y0 = int(round(cx - side / 2)), int(round(cy - side / 2))
-        if x0 < 0 or y0 < 0 or x0 + side > m.shape[1] or y0 + side > m.shape[0]:
-            raise SystemExit("the concept's button %s runs over the master's edge" % name)
-        sq = m[y0:y0 + side, x0:x0 + side].copy()
-        ys, xs = np.mgrid[0:side, 0:side].astype(np.float32) + 0.5
-        d = np.hypot(xs - (cx - x0), ys - (cy - y0))
-        sq[..., 3] = 255 * np.clip((r + M_BUTTON_LINE - d) / M_BUTTON_SOFT + 0.5, 0, 1)
-        for suffix, px in zip(("", "_s"), M_BUTTON_PX[kind]):
-            out["icon_b_" + name + suffix] = bleed(resize(sq, px, px))
-    return out
-
-
-def more_buttons():
-    """name -> a button of ChatGPT's second sheet on its square at a stored size, as minimap_buttons()"""
-    m = gilded(M_MORE)
-    boxes = [b for row in sheet_parts(m, M_MORE_ROWS, M_MORE) for b in row]
-    out = {}
-    for name, b in zip(M_MORE_NAMES, boxes):
-        a = m[b[1]:b[3], b[0]:b[2]]
-        ys, xs = np.where(a[..., 3] > 128)
-        w, h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
-        if abs(w - h) > 0.03 * max(w, h):
-            raise SystemExit("%s: the button %s is not round (%d x %d)" % (M_MORE, name, w, h))
-        cx, cy = b[0] + (xs.min() + xs.max() + 1) / 2, b[1] + (ys.min() + ys.max() + 1) / 2
-        side = int(round(max(w, h) * (1 + 2 * M_BUTTON_OUT)))
-        x0, y0 = int(round(cx - side / 2)), int(round(cy - side / 2))
-        if x0 < 0 or y0 < 0 or x0 + side > m.shape[1] or y0 + side > m.shape[0]:
-            raise SystemExit("%s: the button %s runs over the sheet's edge" % (M_MORE, name))
-        if name in M_MORE_SKIP:
-            continue
-        sq = m[y0:y0 + side, x0:x0 + side]
-        for suffix, px in zip(("", "_s"), M_BUTTON_PX["rail"]):
-            out["icon_b_" + name + suffix] = bleed(resize(sq, px, px))
-    return out
-
-
-def minimap_pieces(P):
-    """the concept's buttons, ChatGPT's further ones, and the plain ring into the atlas"""
-    for name, a in list(minimap_buttons().items()) + list(more_buttons().items()):
-        P[name] = (a, None, None)
-    gp = gilded(M_RINGS)
-    rows = sheet_parts(gp, M_ROWS, M_RINGS)
-    for kind, row, px in M_RING_KINDS:
-        for state, a in zip(ROUND_ROWS, round_set(gp, rows[row], px)):
-            P[kind + "_" + state] = (a, None, None)
+# a round button WHOLE (ring, stone and glyph one picture: Tools/make_book_minimap.py's, Kit.BookHud's BH.Button): its
+# square holds this share of its ring more a side (frame.button_out, BH.ButtonSide)
+BUTTON_OUT = 0.05
 
 
 # -------------------------------------------------------------------------------------------------------- assemble
@@ -1103,8 +920,6 @@ REPORT = []    # what the last build measured (printed after the files)
 def build():
     files = {}
     P = pieces()
-    msh, minimap_data, mprev, _ = minimap_sheet()
-    minimap_pieces(P)
     inset = book_inset_outline.cut(INSET_SRC)
     for nm, c in inset["corners"].items():
         P["inset_" + nm] = (c, (c.shape[1] / inset["px"], c.shape[0] / inset["px"]), None)
@@ -1122,8 +937,6 @@ def build():
     files[os.path.join(OUT_DIR, "paper.tga")] = tga(pp)
     sh, sheet_data = sheet()
     files[os.path.join(OUT_DIR, "tracker_sheet.tga")] = tga(sh)
-    files[os.path.join(OUT_DIR, "minimap_sheet.tga")] = tga(msh)
-    files[os.path.join(OUT_DIR, "minimap_preview.tga")] = tga(mprev)
     files[os.path.join(OUT_DIR, "bar_preview.tga")] = tga(bar_preview(P, sc, strips, rc_canvas, rails, st))
     tf = trade_frame()
     tw, th = tf.shape[1], tf.shape[0]
@@ -1146,12 +959,11 @@ def build():
         #  piece's square holds round its ring, a share of the ring; button_out: the same of a whole button's)
         "frame": {"U": r3(FRAME_U), "line": n, "radius": IN_RADIUS,
                   "cap_out": {k: (r3(v[0]), r3(v[1])) for k, v in CAP_OUT.items()},
-                  "ring_out": G_RING_OUT, "button_out": M_BUTTON_OUT},
+                  "ring_out": G_RING_OUT, "button_out": BUTTON_OUT},
         "bar": {"band": 37, "corner_band": 37, "share": r3(BAR_BAND), "trough_fill": TROUGH_FILL},
         "stone": STONE_UNITS,
         "paper": r3(paper_units),
         "sheet": sheet_data,
-        "minimap": minimap_data,
         # a trade side's panel: its paper `paper` units in from its box (hidden under the outline on every side and
         # round every corner), an edge's one repeat across and down, and the units one copy of strips.tga's width
         # and of rails.tga's height stand for
@@ -1192,16 +1004,8 @@ HEADER = """--------------------------------------------------------------------
 --                                      page = the page's edge in from the rail's outer edge, mid = from here the
 --                                      page is even down its length, foot = the foot's first row; and the foot once
 --                                      more under the painting, fading in over `fade` rows: foot_at = its first row
---                                      in the file, foot_rows = how many
---   minimap                            Media/Hud/minimap_sheet.tga: the minimap's frame WHOLE, ChatGPT's painting, and
---                                      Services' rail plate under it -- `frame` a sheet as above (row0 = its
---                                      first row in the file); `plate` the plate whole: pic = its picture's box, rim
---                                      = its rim's outer edges, inside = the rows its buttons stand in (first, one
---                                      past the last); open, label, time = the opening's, the parchment label's and
---                                      the time plate's boxes (px of the file: left, top, right, bottom). The round
---                                      buttons WHOLE (out of the concept, and ChatGPT's further ones) are pieces
---                                      icon_b_<name> (and _s), their square frame.button_out of the ring more a
---                                      side; the plain ring for a button without one: mm_mid_rest / _lit / _pressed
+--                                      in the file, foot_rows = how many; rise = how far the top caps' paint
+--                                      stands over the box's top (measured: the first row of alpha over 16)
 --   inset                              a trade side's panel (the paper inside ChatGPT's inset outline: the pieces
 --                                      inset_tl .. inset_br, the strips inset_top / inset_bottom, the rails
 --                                      inset_left / inset_right): paper = how far in the paper starts, across /

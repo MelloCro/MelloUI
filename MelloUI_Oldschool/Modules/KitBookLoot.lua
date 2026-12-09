@@ -101,45 +101,10 @@ function Frame:SetAlpha(a)
 end
 
 --------------------------------------------------------------------------------
--- A round or square piece in its states
+-- A round or square piece in its states (Kit.BookHud's part: BH.Part)
 --------------------------------------------------------------------------------
-local Round = {}
-Round.__index = Round
-
-function Round:Lay(rel, across, x, y, at)
-	local side = across / self.share
-	x, y, at = x or 0, y or 0, at or "CENTER"
-	if rel ~= self.rel or side ~= self.side or x ~= self.x or y ~= self.y or at ~= self.at then
-		self.rel, self.side, self.x, self.y, self.at = rel, side, x, y, at
-		self.tex:ClearAllPoints()
-		self.tex:SetPoint("CENTER", rel, at, x, y)
-		self.tex:SetSize(side, side)
-	end
-end
-
-function Round:State(hover, pressed, off)
-	local state = off and "off" or pressed and "pressed" or hover and "lit" or "rest"
-	if not BH.Piece(self.kind .. "_" .. state) then
-		state = "rest"
-	end
-	if state ~= self.state then
-		self.state = state
-		BH.Whole(self.tex, self.kind .. "_" .. state)
-	end
-end
-
-function Round:SetShown(on)
-	self.tex:SetShown(on and true or false)
-end
-
 function BL.Round(host, kind, share, layer, sub)
-	local r = setmetatable({ kind = kind, share = DATA.share[share] or 1,
-		tex = host:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0) }, Round)
-	r:State(false, false, false)
-	if Kit.RegisterTexture then
-		Kit:RegisterTexture(r.tex)   -- (Dark Mode's shade)
-	end
-	return r
+	return BH.Part(host, kind, DATA.share[share] or 1, layer, sub)
 end
 
 --------------------------------------------------------------------------------

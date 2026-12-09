@@ -375,6 +375,13 @@ end
 -- the frame (38 on the 28 header, its caps' paint from 1 px down), inside
 -- the gap, so its paint stays clear of the column's too.
 local COLUMN_GAP = 8
+-- (2.1.117; the brain, 2026-12-09) Oldschool's Book frame is ChatGPT's painting, standing over the tracker's top by its
+-- rails and its brass caps: the gap is kept under that paint (Kit.BookMinimap.TrackerRise, its own measures), so the
+-- tracker hangs that much lower. -> units of the tracker `width` units wide; 0 without the painting. Set below, with
+-- the looks (Art.PaintRise)
+local PaintRise = function()
+	return 0
+end
 
 -- The layout fit's own place (user, 2026-09-26: the tracker must never sit
 -- on the Services row): the installer's fit hangs the game's tracker right
@@ -468,7 +475,7 @@ local function ColumnDrop(f, scale, set)
 	if cr <= right - width or cl >= right or ct <= top then
 		return 0
 	end
-	local drop = cb - COLUMN_GAP * s - top
+	local drop = cb - (COLUMN_GAP + PaintRise(width / s)) * s - top
 	if drop >= 0 then
 		return 0
 	end
@@ -524,7 +531,7 @@ end
 -- point and the y offset in the tracker's own units at `scale`; nil where
 -- the column cannot be read plainly (Place then keeps it clear of the
 -- column as before: ColumnDrop)
-local function Glue(scale)
+local function Glue(scale, width)
 	local mp = MelloUI:GetModule("MinimapPanel")
 	if not (mp and mp.isEnabled and mp.ColumnAnchor) then
 		return nil
@@ -538,7 +545,7 @@ local function Glue(scale)
 		return nil
 	end
 	-- (a thousandth of a unit: a column that did not move lays the same)
-	return region, point, math.floor((dy / (us * scale) - COLUMN_GAP) * 1000 + 0.5) / 1000
+	return region, point, math.floor((dy / (us * scale) - COLUMN_GAP - PaintRise(width)) * 1000 + 0.5) / 1000
 end
 
 -- Only a drag takes it off the glue (D11): a size change alone in Edit
@@ -552,7 +559,8 @@ end
 local GLUE_EPS = 2
 
 local function OnGlue(scale)
-	local region, point, gy = Glue(scale)
+	local okW, width = pcall(frame.GetWidth, frame)
+	local region, point, gy = Glue(scale, okW and Plain(width) or nil)
 	if not region then
 		return false
 	end
@@ -632,7 +640,7 @@ local function LayFrame(home)
 	-- follows the map's width (Glue), else clear of the column
 	local glue, glueP, glueY = nil, nil, nil
 	if followW and not (px and py) and Unplaced(f) then
-		glue, glueP, glueY = Glue(scale)
+		glue, glueP, glueY = Glue(scale, set)
 	end
 	local drop = 0
 	if not (px and py) and not glue then
@@ -1899,6 +1907,24 @@ function Art.BookOn(k)
 	return (k and header and not k.game and Kit and Kit.BookTracker) and true or false
 end
 
+-- the painting's rise over the tracker's top while the Book frame is its frame (PaintRise, above; 0 docked on Questie's)
+function Art.PaintRise(width)
+	local BM = MelloUI.Kit and MelloUI.Kit.BookMinimap
+	if Dock.base or not (Art.BookOn(looks.kit) and type(BM) == "table" and BM.TrackerRise) then
+		return 0
+	end
+	return BM.TrackerRise(width)
+end
+PaintRise = Art.PaintRise
+-- (for LayoutFit's model of the hang: Inputs' tracker.rise) the same as a line, rise = a + k x width; nil without it
+function M.PaintRiseLine()
+	local BM = MelloUI.Kit and MelloUI.Kit.BookMinimap
+	if Dock.base or not (Art.BookOn(looks.kit) and type(BM) == "table" and BM.TrackerRiseLine) then
+		return nil
+	end
+	return BM.TrackerRiseLine()
+end
+
 function Art.HeadLay(book, quiet)
 	if not (header and clip) then
 		return
@@ -1966,6 +1992,13 @@ function Art.Book(k)
 	if QI and QI.noInk and header then
 		QI.noInk[header.text] = laid or nil
 	end
+	-- (the painting's rise came or went with the look or the parchment: hung under the column again -- PaintRise)
+	local rise = frame and Art.PaintRise(Plain(frame:GetWidth())) or 0
+	if Art.rise ~= nil and Art.rise ~= rise then
+		Art.rise = rise
+		Place()
+	end
+	Art.rise = rise
 	return laid
 end
 

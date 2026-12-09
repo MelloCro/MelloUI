@@ -79,6 +79,7 @@ local WINDOWS = {
 		portraits = { "PetitionFramePortrait" },
 		titles = { "PetitionFrameNpcNameText" },
 		buttons = { "PetitionFrameSignButton", "PetitionFrameRequestButton", "PetitionFrameRenameButton", "PetitionFrameCancelButton" },
+		main = "PetitionFrameSignButton",   -- (the Book's crimson plate: the window's main action)
 		-- the page's strings (regions of the window itself)
 		strings = { "PetitionFrameCharterTitle", "PetitionFrameCharterName", "PetitionFrameMasterTitle", "PetitionFrameMasterName",
 			"PetitionFrameMemberTitle", "PetitionFrameInstructions" },
@@ -91,6 +92,7 @@ local WINDOWS = {
 		portraits = { "GuildRegistrarFramePortrait" },
 		titles = { "GuildRegistrarFrameNpcNameText" },
 		buttons = { "GuildRegistrarFramePurchaseButton", "GuildRegistrarFrameCancelButton", "GuildRegistrarFrameGoodbyeButton" },
+		main = "GuildRegistrarFramePurchaseButton",
 		-- its two pages (full-window frames over the one parchment)
 		pages = { "GuildRegistrarGreetingFrame", "GuildRegistrarPurchaseFrame" },
 		edit = "GuildRegistrarFrameEditBox",
@@ -101,6 +103,11 @@ local WINDOWS = {
 
 local skin = nil          -- { reps, followers, windows = { [frame] = win } }
 local active = false
+
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- and its controls -- only once it stands whole in the simulator; until then the kit's dress below (SHARED-FOLDER §4).
+-- On (2026-12-09, the brain's word): seen whole in the simulator with the shell's title / above / keep / foot (§9.3)
+local BOOK_READY = true
 local surfaceMade = false
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
@@ -218,9 +225,57 @@ end
 -- page's edge, under the page's own frames' text: the quest dialogs' way).
 -- Without a page on the kit's parchment the inset gets its stone under the
 -- inner panel, so no text is on plain brown (2e).
+-- (2.1.117) a Book window's game art the painting stands in for (the inset's frame and marble, the rock): faded with
+-- the dress, one rep in the module's list per window, made right after the dress (so enabled after it). Both windows
+-- lay their parchment page on the template's `Bg` key (PetitionFrame.xml, GuildRegistrarFrame.xml: QuestBG-Parchment):
+-- the shell leaves it standing (book.keep), the game's own page on the painting's stone
+local function BookRep(win)
+	if win.bookFade then
+		return
+	end
+	win.bookFade = {}
+	skin.reps[#skin.reps + 1] = {
+		key = "CharterBook",
+		Enable = function()
+			for _, r in ipairs(win.bookFade) do
+				Kit:Fade(r)
+			end
+		end,
+		Disable = function()
+			for _, r in ipairs(win.bookFade) do
+				Kit:Unfade(r)
+			end
+		end,
+		SetShown = function() end,
+	}
+	if active then
+		skin.reps[#skin.reps]:Enable()
+	end
+end
+
+local function BookFade(win, t)
+	if IsTexture(t) and not pieceOf[t] then
+		BookRep(win)
+		win.bookFade[#win.bookFade + 1] = t
+		if active then
+			Kit:Fade(t)
+		end
+	end
+end
+
 local function DressInset(win, frame)
 	local inset = frame.Inset
 	if not inset or repOf[inset] ~= nil then
+		return
+	end
+	-- (2.1.117) a Book window: the inset's frame and marble faded with the dress (the game's own parchment page on
+	-- the painting's stone, as the Book's letters window: ItemTextPanel)
+	if win.book then
+		repOf[inset] = false
+		BookFade(win, inset.Bg)
+		for _, t in ipairs(inset.NineSlice and Kit:OtherTextures(inset.NineSlice) or {}) do
+			BookFade(win, t)
+		end
 		return
 	end
 	local extra = { inset.Bg }
@@ -523,6 +578,11 @@ local function SkinEdit(win, box)
 	if QI then
 		QI.noInk[box] = true
 	end
+	-- (2.1.117) a Book window: the guild name's box on the Book's field
+	if win.book and Kit:BookControl("field", box) then
+		win.edit = box
+		return
+	end
 	local left, right = EditPieces(box)
 	if not (left and right) then
 		repOf[box] = false
@@ -666,7 +726,9 @@ local function OnWindowShown(frame)
 end
 
 local function BuildWindow(frame, def)
-	local win = { frame = frame, def = def, unit = def.unit, followers = skin.followers, titleMoved = {}, titleFaded = {} }
+	-- (reps: the Book's shell adds its dress to the module's list through the shell's skin, `win` here)
+	local win = { frame = frame, def = def, unit = def.unit, followers = skin.followers, reps = skin.reps, titleMoved = {},
+		titleFaded = {} }
 	skin.windows[frame] = win
 	win.page = FindPage(frame, def)
 	win.rock = FindRock(frame, win.page)
@@ -679,19 +741,34 @@ local function BuildWindow(frame, def)
 	if win.rock then
 		body = false
 	end
-	win.ring = Kit:SkinWindowShell(frame, Replace, win, { portrait = (pc and pc.portrait) or portraits[1], body = body })
+	-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the picture the game draws (the NPC, the
+	-- charter's seal) in its ring, the window's main action -- Sign, Purchase -- on the crimson plate; the painting
+	-- has its own stone (no rock over it)
+	win.ring = Kit:SkinWindowShell(frame, Replace, win, { portrait = (pc and pc.portrait) or portraits[1], body = body,
+		book = BOOK_READY and { face = portraits[1] or (pc and pc.portrait), crimson = { def.main and _G[def.main] },
+			title = def.titles and _G[def.titles[1]] or nil,   -- (the name on the cloth: the NPC's, the petition's)
+			keep = { win.page == frame.Bg and win.page or nil },   -- (the game's parchment page on `Bg` stands)
+			-- (foot: the bottom row sat on the bottom rail's inner line: 3 units of painting under it, its gap
+			-- at the sides' own)
+			foot = 3 } or nil })
 	for i = first, #skin.reps do
 		if skin.reps[i].key == "TitleBar" then
 			win.title = skin.reps[i]
 		end
 	end
-	if win.rock then
+	if win.book then
+		BookRep(win)
+	end
+	if win.rock and win.book then
+		BookFade(win, win.rock)
+	elseif win.rock then
 		win.rockRep = Replace(win.rock, { as = "UI-Background-Rock", parent = frame, rect = frame, inset = Kit:OuterRailInset() })
 	end
 	if win.ring then
 		SkinPortrait(win, frame)
 	end
-	if win.page then
+	-- (a Book window: the game's own parchment page, in the game's own colours for it)
+	if win.page and not win.book then
 		win.pageRep = Replace(win.page, { as = "QuestDetailsBackgrounds" })
 		win.paper = win.pageRep ~= nil
 	end

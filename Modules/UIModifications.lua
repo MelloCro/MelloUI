@@ -623,6 +623,12 @@ for _, name in ipairs(GW and GW.BAG_WINDOWS or {}) do
 end
 
 local function FadeOnShow(self)
+	-- (2.1.117) a window its own OnShow closed again -- the social window while its system is off: Reset's
+	-- HideUIPanel -- is never shown again by the fade: each show hid it and the fade showed it, nested, to a stack
+	-- overflow (found in the simulator, 2026-12-09; f124/fadeloop)
+	if not self:IsShown() then
+		return
+	end
 	if M.isEnabled and M.db and M.db.fadeWindows and MelloUI.Anim
 		and not (self.IsForbidden and self:IsForbidden()) then
 		MelloUI.Anim:FadeIn(self, 0.2)

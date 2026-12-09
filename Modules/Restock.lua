@@ -1576,6 +1576,9 @@ local PANEL_W, PAD, HEAD, ROW_H, FOOT, MAX_ROWS = 320, 12, 36, 26, 74, SHOP_ROWS
 -- (2.1.50, the pick A) a tick box at each row's start: the panel wider by its column, the rest as it was; an unticked
 -- row dimmed; a note a line (the bags or the gold, the ticks', what was not offered), the panel taller by each past one
 Pick.COL, Pick.SIZE, Pick.DIM, Pick.NOTE_H, Pick.NOTE_PX = 24, 23, 0.38, 16, 10
+-- (2.1.117, the Book's dress) the gap to the merchant's painting, the list panel past the rows, the ring's stand-in
+-- (the module's own icon, the game's art) until a restock emblem is cut
+Pick.BOOK_GAP, Pick.LIST_OUT, Pick.FACE = 30, 4, "Interface\\Icons\\INV_Drink_07"
 PANEL_W = PANEL_W + Pick.COL
 local PANEL_AREA = "config"   -- the panel's look: the reskin's, as MelloUI's own windows (Kit.Areas)
 
@@ -1666,6 +1669,25 @@ end
 local function PanelLook(f)
 	local Kit = MelloUI.Kit
 	local on = Kit and Kit.IsOn and Kit:IsOn(PANEL_AREA) and true or false
+	-- (2.1.117) in Oldschool the Book's small panel (the reminders' one dress, Rem:BookPanel) in place of the kit's
+	-- box; the title then on the banner, the hint where the title stood
+	local book = f.book
+	if book then
+		f:SetKit(false)
+		if on then
+			book:Enable()
+		else
+			book:Disable()
+		end
+		f.hint:ClearAllPoints()
+		if on then
+			f.hint:SetPoint("LEFT", f.title, "LEFT", 0, 0)
+		else
+			f.hint:SetPoint("LEFT", f.title, "RIGHT", 10, 0)
+		end
+		f.hint:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
+		return
+	end
 	-- (W.TrayBox's SetKit is handed the kit while its look is on)
 	if f:SetKit(on and Kit or false) and not f.shaded then
 		f.shaded = true
@@ -1688,7 +1710,6 @@ local function BuildPanel()
 	f:SetWidth(PANEL_W)
 	f:EnableMouse(true)
 	f:Hide()
-	PanelLook(f)
 	MelloUI:On("look:" .. PANEL_AREA, function()
 		PanelLook(f)
 	end, "Restock panel")
@@ -1722,6 +1743,18 @@ local function BuildPanel()
 	f.notNow:SetPoint("RIGHT", f.buy, "LEFT", -8, 0)
 	f.edit = W.Button(f, "Edit list", 80, nil, { onClick = EditClick })
 	f.edit:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, 10)
+	-- (2.1.117) the Book's dress (Oldschool): the rows' area a frame of ours under the rows (the dark list panel on
+	-- it), its foot on the last row shown (ShopRefresh)
+	local area = CreateFrame("Frame", nil, f)
+	area:SetPoint("TOPLEFT", shop.rows[1], "TOPLEFT", -Pick.LIST_OUT, Pick.LIST_OUT)
+	area:SetPoint("BOTTOMRIGHT", shop.rows[1], "BOTTOMRIGHT", Pick.LIST_OUT, -Pick.LIST_OUT)
+	area:SetFrameLevel(f:GetFrameLevel())
+	area:EnableMouse(false)
+	f.listArea = area
+	local Rem = MelloUI.Reminders
+	f.book = Rem and Rem.BookPanel and Rem:BookPanel(f, { title = f.title, face = Pick.FACE, list = area,
+		art = { f.fill, f.edges[1], f.edges[2], f.edges[3], f.edges[4] } }) or nil
+	PanelLook(f)
 	shop.frame = f
 	return f
 end
@@ -1736,8 +1769,28 @@ end
 local function Place(f)
 	local mf = MerchantFrame
 	f:ClearAllPoints()
-	if mf then
-		f:SetPoint("TOPLEFT", mf, "TOPRIGHT", 12, 0)
+	-- (2.1.117) the Book's banner and ring stand above the panel: kept on the screen with it
+	local Finite = MelloUI.Safe.Finite
+	local above = 0
+	if f.book and f.book.on then
+		local _, ry, _, brass = f.book.dress:Ring()
+		above = math.max(0, (Finite(brass) or 0) - (Finite(ry) or 0))
+	end
+	f:SetClampedToScreen(true)
+	f:SetClampRectInsets(0, 0, above, 0)
+	-- (2.1.117) the Talk Scroll's shop veils the game's window (a thousandth of its size): beside it the offer stood
+	-- in a corner of the screen. The offer then takes the window's own place on the screen, measured (the game lays
+	-- the veiled window where it stands at its own size: its offsets in its shrunk units; seen in the test client,
+	-- 2026-12-09), never beside the scroll (by a nameplate the scroll is a restricted region, neither measured nor
+	-- clamped)
+	local veil = mf and (Finite(mf:GetEffectiveScale()) or 1) < 0.01
+	f.veiled = veil and true or false
+	local left, top = veil and Finite(mf:GetLeft()), veil and Finite(mf:GetTop())
+	if left and top then
+		local k = Finite(mf:GetEffectiveScale()) / (Finite(f:GetEffectiveScale()) or 1)
+		f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * k, top * k - above)
+	elseif mf then
+		f:SetPoint("TOPLEFT", mf, "TOPRIGHT", (f.book and f.book.on) and Pick.BOOK_GAP or 12, 0)
 	else
 		f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 	end
@@ -1860,6 +1913,9 @@ local function Fill(f)
 		f.total:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
 	end
 	f:SetHeight(HEAD + shown * ROW_H + FOOT + (n - 1) * Pick.NOTE_H)
+	if f.listArea then
+		f.listArea:SetPoint("BOTTOMRIGHT", shop.rows[max(1, shown)], "BOTTOMRIGHT", Pick.LIST_OUT, -Pick.LIST_OUT)
+	end
 	if f.totalWas ~= plan.total or f.moneyWas ~= plan.money then
 		f.totalWas, f.moneyWas = plan.total, plan.money
 		local text = W.Tr("Total:") .. " " .. CoinText(plan.total)
@@ -1877,12 +1933,26 @@ end
 local function ShowPanel()
 	local f = shop.frame or BuildPanel()
 	Fill(f)
+	-- (2.1.117) the veil going (the scroll's "Buy back" opens the game's window) or coming: placed again
+	if MerchantFrame and not Pick.scaleHooked then
+		Pick.scaleHooked = true
+		hooksecurefunc(MerchantFrame, "SetScale", function()
+			local p = shop.frame
+			if p and p:IsShown() and p.veiled ~= ((MelloUI.Safe.Finite(MerchantFrame:GetEffectiveScale()) or 1) < 0.01) then
+				Place(p)
+			end
+		end)
+	end
 	if not f:IsShown() then
 		Place(f)
 		if MelloUI.Anim then
 			MelloUI.Anim:FadeIn(f, 0.12)
 		else
 			f:Show()
+		end
+		-- (the Book's dress is laid at its first show: its ring measured only then)
+		if f.book and f.book.on and select(3, f:GetClampRectInsets()) == 0 then
+			Place(f)
 		end
 	end
 end

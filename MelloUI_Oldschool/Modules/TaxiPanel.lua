@@ -63,6 +63,12 @@ local M = MelloUI:RegisterModule("TaxiPanel", {
 local TITLE_H = 20       -- BasicFrameTemplate's title bar: the rock starts 21 px down, the title tile is 20 px tall
 
 local active = false
+
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- round the map, the map itself and its routes the game's -- only once it stands whole in the simulator; until then
+-- the kit's dress below (SHARED-FOLDER §4). On (2026-12-09, the brain's word): the compass in the ring (the window has
+-- no portrait of its own), the window's own title string on the cloth (book.title), the painting laid higher (§9.3)
+local BOOK_READY = true
 local skins = setmetatable({}, { __mode = "k" })         -- [window] = { reps = {}, followers = {}, kind = "taxi" | "flight", ... }
 local hooked = setmetatable({}, { __mode = "k" })        -- [window] = true once its OnShow is hooked
 local titleHome = setmetatable({}, { __mode = "k" })     -- [title string] = the frame it belongs to, while it rides our plate's band
@@ -218,6 +224,23 @@ local function BuildTaxi(tf)
 	local s = NewSkin(tf, "taxi")
 	local R = s.Replace
 	s.map = MapTexture(tf)
+	-- (2.1.117) on the Book list: ChatGPT's painted shell round the map (its painting a level under the window, so
+	-- the map, a region of the window, lies over it, never covered); the window's loose border, title strip and rock
+	-- faded with the dress (they stand over the painting), the map never among them (BorderArt keeps it out)
+	if BOOK_READY then
+		-- (the painting laid higher, `above`: the map starts at the window's top and covered the cloth's lower half)
+		Kit:SkinWindowShell(tf, R, s, { noRing = true, book = { emblem = "compass", title = TitleString(tf), above = true } })
+		if s.book then
+			s.bookArt = BorderArt(tf)
+			s.bookArt[#s.bookArt + 1] = tf.TitleBg
+			if active then
+				for _, region in ipairs(s.bookArt) do
+					Kit:Fade(region)
+				end
+			end
+			return s
+		end
+	end
 	-- the shell parts the kit knows by key: the rock as the page stone (ONE
 	-- picture for the window, inside the outer rail; a region of the window
 	-- in the rock's layer, BACKGROUND -1, so the map at BACKGROUND 1 stays
@@ -338,6 +361,9 @@ local function EnableSkin(s)
 	for _, entry in ipairs(s.followers) do
 		entry.rep:SetShown(entry.region:IsShown())
 	end
+	for _, region in ipairs(s.bookArt or {}) do
+		Kit:Fade(region)
+	end
 	LendTitle(s, true)
 	if s.portrait and s.ring then
 		Kit:FitPortrait(s.portrait, s.ring)
@@ -347,6 +373,9 @@ end
 local function DisableSkin(s)
 	for _, rep in ipairs(s.reps) do
 		rep:Disable()
+	end
+	for _, region in ipairs(s.bookArt or {}) do
+		Kit:Unfade(region)
 	end
 	LendTitle(s, false)
 	if s.portrait then

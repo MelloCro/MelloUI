@@ -564,8 +564,12 @@ local function SkinIgnoreList(ignore)
 		return
 	end
 	skin.ignore = true
-	Kit:SkinWindowShell(ignore, Replace, skin, { noRing = true, bg = "UI-Background-Rock" })
-	if ignore.Inset then
+	-- (2.1.117) on the Book list with the Friends window: the shell's small painting (a window of its own beside it,
+	-- 273 x 292), the friends' emblem, the list on the shell's dark list panel; the Unignore button by the sweep
+	local book = skin.friendsBook and { emblem = "friends", frame = "small" } or nil
+	Kit:SkinWindowShell(ignore, Replace, skin, { noRing = true, bg = "UI-Background-Rock", book = book })
+	skin.book = skin.friendsBook
+	if ignore.Inset and not (book and Kit:BookControl("inset", ignore.Inset, { under = ignore.ScrollBox })) then
 		Kit:SkinInset(ignore.Inset, Replace, ignore, true)
 	end
 	if ignore.ScrollBox then
@@ -595,12 +599,73 @@ local function SkinRaidGroups()
 	end
 end
 
+-- (2.1.117) on the Book list with the Friends window: the raid info window (a window of its own beside the raid
+-- page, 345 x 250) on the shell's small painting, as Ready Check and the Colour Picker: the friends' emblem in the
+-- ring (it is the Friends window's), the title on the cloth (the header band's string mirrored), the close button on
+-- the seat, the two column labels on the Book's header grooves; the game's dark border, header band, header and
+-- footer art and the labels' tabs faded. Its rows, the Extend button and the scroll bar as the Friends window's.
+local RAID_LABELS = { "RaidInfoInstanceLabel", "RaidInfoIDLabel" }
+
+local function BookRaidInfo(info)
+	local BW = Kit.BookWindow
+	if not (skin.friendsBook and BW and BW.data.frames.small) then
+		return false
+	end
+	local art = {}
+	for _, region in ipairs({ info.Border or false, info.Header or false, _G.RaidInfoDetailHeader or false,
+		_G.RaidInfoDetailFooter or false }) do
+		if region then
+			art[#art + 1] = region
+		end
+	end
+	for _, name in ipairs(RAID_LABELS) do
+		for _, part in ipairs({ "Left", "Middle", "Right" }) do
+			if _G[name .. part] then
+				art[#art + 1] = _G[name .. part]
+			end
+		end
+	end
+	local hd = info.Header
+	local d = BW.Dress(info, { which = "small", emblem = "friends", quiet = true, title = hd and hd.Text,
+		close = _G.RaidInfoCloseButton, art = art })
+	if not d then
+		return false
+	end
+	skin.reps[#skin.reps + 1] = d
+	if active then
+		d:Enable()
+	end
+	-- the header band across the two labels (a frame of ours one level under them), the groove between them (the
+	-- second label's; the first stands at the band's start, as sheet 3's first column)
+	local first, second = _G[RAID_LABELS[1]], _G[RAID_LABELS[2]]
+	if first and second then
+		local band = CreateFrame("Frame", nil, info)
+		band:EnableMouse(false)
+		band:SetPoint("TOPLEFT", first, "TOPLEFT")
+		band:SetPoint("BOTTOMRIGHT", second, "BOTTOMRIGHT")
+		local ok, level = pcall(first.GetFrameLevel, first)
+		if ok and type(level) == "number" then
+			band:SetFrameLevel(math.max(level - 1, 0))
+		end
+		Kit:BookControl("headrow", band)
+		Kit:BookControl("header", second)
+	end
+	return true
+end
+
 -- The raid info popup: column headers GC1, rows' hover, header and footer
 local function SkinRaidInfo(info)
 	if skin.raidInfo then
 		return
 	end
 	skin.raidInfo = true
+	if BookRaidInfo(info) then
+		if info.ScrollBox then
+			rowBoxes[info.ScrollBox] = true
+			Kit:HookScrollBoxRows(info.ScrollBox, SkinListRow, IsActive, true)
+		end
+		return
+	end
 	for _, name in ipairs({ "RaidInfoInstanceLabel", "RaidInfoIDLabel" }) do
 		local label = _G[name]
 		local middle = label and _G[name .. "Middle"]
@@ -759,7 +824,9 @@ local function SkinSocialContent(cf)
 	for _, key in ipairs({ "TopDivider", "BottomDivider" }) do
 		local line = cf[key]
 		if line and repOf[line] == nil then
-			repOf[line] = Replace(line, { as = "perks-divider-short", rect = line }) or false
+			-- (2.1.117: on the Book list, the window shell's painted rule)
+			repOf[line] = (Kit.BookControl and Kit:BookControl("rule", line))
+				or Replace(line, { as = "perks-divider-short", rect = line }) or false
 		end
 	end
 	local box = cf.ScrollBox
@@ -788,8 +855,14 @@ local function SkinSocialIgnore(ignore)
 		return
 	end
 	skin.socialIgnore = true
-	Kit:SkinWindowShell(ignore, Replace, skin, { noRing = true, bg = "UI-Background-Rock" })
-	if ignore.Inset then
+	-- (2.1.117) on the Book list with the social window: the shell's small painting (320 x 292 at the game's scale),
+	-- the friends' emblem, the list on the shell's dark list panel; Block / Remove by the sweep
+	local BW = Kit.BookWindow
+	local book = BW and BW.dressOf[_G.SocialUIFrame] and BW.data.frames.small and { emblem = "friends", frame = "small" } or nil
+	local keep = skin.book
+	Kit:SkinWindowShell(ignore, Replace, skin, { noRing = true, bg = "UI-Background-Rock", book = book })
+	skin.book = keep
+	if ignore.Inset and not (book and Kit:BookControl("inset", ignore.Inset, { under = ignore.ScrollBox })) then
 		Kit:SkinInset(ignore.Inset, Replace, ignore, true)
 	end
 	if ignore.ScrollBox then
@@ -798,7 +871,104 @@ local function SkinSocialIgnore(ignore)
 	end
 end
 
+-- (2.1.117) the social window's raid info on the Book list: the small painting standing over its top (o.above: the
+-- column labels lie at its very top), its title ours (the game's box has none: RAID_INFO), the close seat on its
+-- close; its rock bands, their metal edges, the black fill and the border faded: its two column labels (its own
+-- texts) on the painting's stone under the banner (a band of ours would be a frame over them: the window's regions lie
+-- under its children; seen in the VM's game, turn 14), the list on the dark list panel (a frame of ours between the
+-- two bands, under the rows)
+local function BookSocialRaidInfo(info)
+	local BW = Kit.BookWindow
+	if skin.socialRaidBook ~= nil then
+		return skin.socialRaidBook
+	end
+	skin.socialRaidBook = false
+	if not (BW and BW.dressOf[_G.SocialUIFrame] and BW.data.frames.small) then
+		return false
+	end
+	local art = { info.Border }
+	for i = 1, select("#", info:GetRegions()) do
+		local region = select(i, info:GetRegions())
+		if region:IsObjectType("Texture") then
+			art[#art + 1] = region
+		end
+	end
+	local d = BW.Dress(info, { which = "small", emblem = "friends", quiet = true, above = true,
+		titleText = _G.RAID_INFO, close = info.CloseButton, art = art })
+	if not d then
+		return false
+	end
+	skin.socialRaidBook = true
+	skin.reps[#skin.reps + 1] = d
+	if active then
+		d:Enable()
+	end
+	local top, bottom = info.TopInset, info.BottomInset
+	if top and bottom and info.ScrollBox then
+		local list = CreateFrame("Frame", nil, info)
+		list:EnableMouse(false)
+		list:SetPoint("TOPLEFT", top, "BOTTOMLEFT")
+		list:SetPoint("BOTTOMRIGHT", bottom, "TOPRIGHT")
+		Kit:BookControl("inset", list, { under = info.ScrollBox })
+	end
+	return true
+end
+
+-- (2.1.117) the social window's two Battle.net notices (the broadcast's field; the "Battle.net unavailable" note:
+-- dialog-bordered layout frames beside it) on its side windows' small painting, as the ignore list: the friends'
+-- emblem (the note's own icon faded under it), their heading on the banner (the game's faded), the broadcast's field
+-- on the Book's field (the game's input border faded with the rest, back with the look), Update / Cancel by the sweep.
+-- The note's heading is a sentence the small cloth cuts (seen in the VM's game, turn 15) and its text's first line
+-- says it again: the cloth carries the game's short "Blizzard Services" (BATTLENET_OPTIONS_LABEL) instead
+local NOTICE_INPUT = { "TopLeftBorder", "TopRightBorder", "TopBorder", "BottomLeftBorder", "BottomRightBorder",
+	"BottomBorder", "LeftBorder", "RightBorder", "MiddleBorder" }
+
+local function SkinSocialNotice(notice)
+	skin.socialNotice = skin.socialNotice or {}
+	if skin.socialNotice[notice] ~= nil then
+		return
+	end
+	skin.socialNotice[notice] = false
+	local BW = Kit.BookWindow
+	if not (BW and BW.dressOf[_G.SocialUIFrame] and BW.data.frames.small) then
+		return
+	end
+	local header = notice.Header
+	local title = notice.Title or (header and header.HeaderText)
+	local holder = header and header.IconHolder
+	local art = {}
+	for _, region in ipairs({ notice.Border or false, title or false, holder and holder.Icon or false }) do
+		if region then
+			art[#art + 1] = region
+		end
+	end
+	local e = notice.EditBox
+	for _, key in ipairs(e and NOTICE_INPUT or {}) do
+		if e[key] then
+			art[#art + 1] = e[key]
+		end
+	end
+	local short = header and _G.BATTLENET_OPTIONS_LABEL
+	-- (the broadcast's Update is its main action: on the crimson plate, as New Channel's Okay -- the brain, 2026-12-09;
+	-- the plates' words ours in the standard's serif, not the game's yellow: the overhaul review)
+	local d = BW.Dress(notice, { which = "small", emblem = "friends", quiet = true, title = not short and title or nil,
+		titleText = short or nil, art = art, crimson = notice.UpdateButton and { notice.UpdateButton } or nil,
+		label = "DialogueOption" })
+	if not d then
+		return
+	end
+	skin.socialNotice[notice] = true
+	skin.reps[#skin.reps + 1] = d
+	if active then
+		d:Enable()
+	end
+	if e then
+		Kit:BookControl("field", e)
+	end
+end
+
 local function SkinSocialRaidInfo(info)
+	BookSocialRaidInfo(info)
 	if info.ScrollBox and not rowBoxes[info.ScrollBox] then
 		rowBoxes[info.ScrollBox] = true
 		Kit:HookScrollBoxRows(info.ScrollBox, SkinListRow, IsActive, true)
@@ -813,7 +983,9 @@ local function BuildSocial(sf)
 	openedAt = GetTime()
 	local first = #skin.reps + 1
 	local pc = sf.PortraitContainer
-	Kit:SkinWindowShell(sf, Replace, skin, { portrait = pc and pc.portrait, bg = "UI-Background-Rock" })
+	-- (2.1.117) on the Book list, as the old window above (no bottom tabs here: its tabs stand at its side)
+	Kit:SkinWindowShell(sf, Replace, skin, { portrait = pc and pc.portrait, bg = "UI-Background-Rock",
+		book = { emblem = "friends" } })
 	for i = first, #skin.reps do
 		if skin.reps[i].key == "NineSlicePanelTemplate" then
 			socialRail = skin.reps[i]
@@ -826,6 +998,10 @@ local function BuildSocial(sf)
 	if bar then
 		FadeArt(bar.Background)
 		local controls = bar.ControlsContainer
+		-- (2.1.117) the menu button on the window shell's brass square (its status dropdown by the sweep)
+		if controls and controls.BattleNetMenuButton and Kit.BookControl then
+			Kit:BookControl("square", controls.BattleNetMenuButton)
+		end
 		local band = controls and controls.BattleNetBackground
 		if band and repOf[band] == nil then
 			local rep = Replace(band, { as = "battlenet-friends-main", rect = band })
@@ -841,8 +1017,8 @@ local function BuildSocial(sf)
 	end
 	Page(sf.IgnoreListFrame, 1, SkinSocialIgnore)
 	Page(sf.RaidInfoFrame, 1, SkinSocialRaidInfo)
-	Page(sf.BattleNetBroadcastFrame, 1)
-	Page(sf.BattleNetUnavailableNoticeFrame, 1)
+	Page(sf.BattleNetBroadcastFrame, 1, SkinSocialNotice)
+	Page(sf.BattleNetUnavailableNoticeFrame, 1, SkinSocialNotice)
 	SweepShown(sf, 0)
 	LaySocialEdges()
 end
@@ -861,7 +1037,16 @@ local function Build()
 	end
 	skin.built = true
 	openedAt = GetTime()
-	local ring = Kit:SkinWindowShell(ff, Replace, skin, { portrait = FriendsFrameIcon, bg = "UI-Background-Rock" })
+	-- (2.1.117) on the Book list: the shared window shell on ChatGPT's painting (sheet 6's Friends List: its emblem in
+	-- the ring, the list on stone), the bottom tabs standing on its stone; no ring rep then (the painting has its own)
+	local tabs = {}
+	for _, name in ipairs(BOTTOM_TABS) do
+		tabs[#tabs + 1] = _G[name]
+	end
+	local ring = Kit:SkinWindowShell(ff, Replace, skin, { portrait = FriendsFrameIcon, bg = "UI-Background-Rock",
+		book = { emblem = "friends", tabs = tabs } })
+	-- (the windows of its own beside it -- the ignore list, the raid info -- go on the shell with it)
+	skin.friendsBook = skin.book
 	if ring and FriendsFrameIcon then
 		-- 2b: the icons the game swaps in per tab (the two heads, the raid
 		-- helm) at the class medallion's size, on the dark disc, as every

@@ -92,7 +92,7 @@ SHARED = ["Core/GameLook.lua", "Core/Widgets.lua", "Modules/KitWindow.lua", "Cor
 # MelloUI's own parts, by feature ("<folder>/*": every Lua file a feature addon's TOC lists)
 OWN = {
     "Widget column, reminders, widgets": ["Core/Reminders.lua", "Modules/Reminders.lua", "Modules/Widgets.lua"],
-    "Widget panel": ["MelloUI_Oldschool/Modules/WidgetPanel.lua"],
+    "Widget panel": ["MelloUI_Oldschool/Modules/WidgetPanel.lua", "MelloUI_Oldschool/Modules/WidgetRowPainted.lua"],
     "Voice Over": ["MelloUI_VoiceOver/VoiceOver.lua"],
     "Damage meter": ["Modules/Meter.lua", "Modules/MeterBar.lua", "Modules/MeterHistory.lua", "Modules/MeterRaid.lua"],
     "Combat Text": ["MelloUI_CombatText/CombatText.lua", "Core/Feed.lua"],
@@ -261,6 +261,8 @@ CEILINGS = {
     "cover:Modules/Restock.lua": 2,
     "cover:Modules/Services.lua": 5,
     "cover:MelloUI_Oldschool/Modules/WidgetPanel.lua": 2,
+    # (2.1.117) the widget rows' Book dress, in Oldschool's folder: its On() the core's own switch for the rows' kit
+    "cover:MelloUI_Oldschool/Modules/WidgetRowPainted.lua": 1,
     # hygiene
     "hygiene:Core/CentreText.lua": 1,
     "hygiene:Core/Config.lua": 2,

@@ -1760,6 +1760,21 @@ function M:SetChatStandard(face)
 	end
 end
 
+-- (2.1.117) Does a look's own title face stand (the Design Standard's window title on Oldschool's painted windows,
+-- KitBookWindow.lua)? Yes while the Titles & headers face is nobody's choice -- its default, or one of Fredoka's cuts
+-- (the default style's), or this module off; any other face, the game's own among them, is the player's own pick and
+-- wins.
+function M:TitleStandardOn()
+	if not (self.isEnabled and self.db) then
+		return true
+	end
+	local value = self.db.fontTitle
+	if value == nil or value == TITLE_DEFAULT then
+		return true
+	end
+	return type(value) == "string" and value:find("\\Fredoka\\", 1, true) ~= nil
+end
+
 -- Is the look's chat face the one in force: one handed over, this module on, and no chat face of the player's own?
 function M:ChatStandardOn()
 	if not (self.isEnabled and self.db and M.chatStandard) then

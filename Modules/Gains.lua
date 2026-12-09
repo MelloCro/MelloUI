@@ -115,6 +115,14 @@
 --             a plain positive change, while Currencies is on): "+15 <icon>
 --             Honor Points", the currency's own icon and name
 --             (C_CurrencyInfo.GetCurrencyInfo), one line per currency
+--   reputation  (2.1.117, the user's answer "As concept" to concept sheet 5's feed, 2026-12-08) a faction's
+--             standing that rose (C_Reputation: every faction the list shows, read again by its id once known, so a
+--             header collapsed later still counts; UPDATE_FACTION, the pass on the next frame): "+250 Thorium
+--             Brotherhood  Reputation" (the game's word), one line per faction that sums while it shows. A faction
+--             seen for the first time is only noted; a secret or missing standing keeps what was known
+--   experience  (2.1.117, the same) the character's experience that rose (UnitXP, PLAYER_XP_UPDATE; across a new
+--             level the rest of the old one counts too): "+18,750 Experience" (the game's word), ONE line that sums
+--             while it shows. A secret read is skipped, the next plain one compared with the last plain one
 -- Stacks gained together sum: the counts are compared, not the stacks.
 -- Item Names In Quality Colour (0.17.0, off): an item's name in the game's
 -- quality colour beside its gem (else the palette's text colour; the
@@ -145,7 +153,16 @@
 --
 -- Settings (this page): the module's switch (on), Skill Ups, Show Skill
 -- Values, Looted & Received Items, Bought Items, Junk Items, Money,
--- Currencies, Item Names In Quality Colour, Show For.
+-- Currencies, Reputation, Experience, Item Names In Quality Colour, Show For.
+--
+-- (2.1.117) A look's dress for the lines: M.dress, put by a look (Oldschool's GainsPainted.lua), asked at each line:
+--   dress.On() -> bool         it dresses the lines now
+--   dress.Pitch() -> units     one line's slot while it does
+--   dress.Fill(row)            what the line says, in its own parts (made once per pooled line, on its first dressed
+--                              fill); the row's fields: kind, id, count, label, quality, rank, cap, icon, plain
+--   dress.Bare(row)            its parts on that line hidden
+-- While a dress is on, the line's own texts, gem and band stand down. No dress, or one that is off: every line as
+-- before. M.Redress() lays the lines shown again (the dress calls it when its look switches).
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -196,11 +213,12 @@ local TEXT = MelloUI.Shade.TEXT
 local PAD_X, FEATHER = TEXT.padX, TEXT.feather
 local PAD_Y = MelloUI.Shade:LinePadY(SIZE)
 
--- Edit Layout's sample lines, top to bottom (English, as the notice's)
+-- Edit Layout's sample lines, top to bottom (English, as the notice's); `icon` is the item's picture, for a look's
+-- dress that shows one (2.1.117: a sample's id is its place in this list, no item's)
 local SAMPLES = {
 	{ kind = "skill", count = 1, name = "Defense", rank = 57, cap = 80 },
-	{ kind = "item", count = 3, name = "Linen Cloth", quality = 1 },
-	{ kind = "bought", count = 5, name = "Refreshing Spring Water", quality = 1 },
+	{ kind = "item", count = 3, name = "Linen Cloth", quality = 1, icon = "Interface\\Icons\\INV_Fabric_Linen_01" },
+	{ kind = "bought", count = 5, name = "Refreshing Spring Water", quality = 1, icon = "Interface\\Icons\\INV_Drink_07" },
 	{ kind = "money", count = 25734 },
 }
 
@@ -223,6 +241,8 @@ local M = MelloUI:RegisterModule("Gains", {
 		junk = true,
 		money = true,
 		currencies = true,
+		reputation = true,    -- (2.1.117)
+		experience = true,    -- (2.1.117)
 		qualityNames = false,
 		hold = HOLD_DEFAULT,
 	},
@@ -242,6 +262,10 @@ local M = MelloUI:RegisterModule("Gains", {
 		  desc = "A line when you gain money. Gains in a row add up on one line." },
 		{ type = "toggle", key = "currencies", name = "Currencies",
 		  desc = "A line for other currencies you gain: honor, tokens and marks." },
+		{ type = "toggle", key = "reputation", name = "Reputation", new = "2.1.117",
+		  desc = "A line when your reputation with a faction goes up." },
+		{ type = "toggle", key = "experience", name = "Experience", new = "2.1.117",
+		  desc = "A line when you gain experience. Gains in a row add up on one line." },
 		{ type = "toggle", key = "qualityNames", name = "Item Names In Quality Colour",
 		  desc = "Item names in their quality colour. Off: in the text colour, easier to read on bright ground." },
 		{ type = "header", name = "Lines" },
@@ -362,6 +386,7 @@ local S = {
 	started = false, skillsOn = false, itemsOn = false, moneyOn = false, currenciesOn = false, preview = false,
 	merchant = false, bank = false, money = nil, spentAt = nil,
 	itemsQueued = false, skillsQueued = false, skillRetry = false, slotRetry = false, nRetry = 0, nWait = 0,
+	repOn = false, repQueued = false, xpOn = false, xp = nil, xpMax = nil, xpLevel = nil,   -- (2.1.117)
 }
 
 local function Hold()
@@ -492,11 +517,80 @@ local function NameColour(row)
 	row.name:SetTextColor(r, g, b)
 end
 
+-- (2.1.117) the look's dress while it dresses the lines, else nil
+local function Dressed()
+	local dress = M.dress
+	if type(dress) == "table" and dress.On() then
+		return dress
+	end
+	return nil
+end
+
+-- one line's slot: the dress's while it dresses them
+local function LinePitch()
+	local dress = Dressed()
+	return dress and Num(dress.Pitch()) or PITCH
+end
+
+-- the line in the dress's parts, or back in its own: its texts, gem and band stand down while dressed, and stand
+-- again (with the dress's parts hidden) when it is not. row.dressed: the dress that dressed it (a pooled line keeps
+-- its parts, hidden, by the dress that made them -- put away by that dress, even one taken off since)
+local function Dress(row)
+	local dress = Dressed()
+	local was = row.dressed
+	if dress then
+		if was and was ~= dress then
+			was.Bare(row)
+		end
+		if not was then
+			row.plus:Hide()
+			row.name:Hide()
+			row.tail:Hide()
+			row.gem:Hide()
+			row.band:SetShown(false)
+		end
+		row.dressed = dress
+		row:SetHeight(LinePitch())
+		dress.Fill(row)
+		return true
+	end
+	if was then
+		row.dressed = nil
+		row.plus:Show()
+		row.name:Show()
+		row.tail:Show()
+		row.band:SetShown(true)
+		row:SetHeight(PITCH)
+		was.Bare(row)
+	end
+	return false
+end
+
+-- a big number as the game writes it (18,750), for the kinds that count high
+local function Big(n)
+	local f = _G.BreakUpLargeNumbers
+	return (type(f) == "function" and Text(Ask(f, n))) or tostring(n)
+end
+
+-- (2.1.117) the words the new kinds stand by: the game's own, in the player's language
+local function RepTail()
+	return "  " .. (Text(_G.REPUTATION) or "Reputation")
+end
+
+local function XpName()
+	return Text(_G.COMBAT_XP_GAIN) or "Experience"
+end
+
 -- what a line says, from its row's fields
 local function Fill(row)
+	if Dress(row) then
+		return
+	end
 	local kind = row.kind
 	if kind == "money" then
 		row.plus:SetText("+")
+	elseif kind == "reputation" or kind == "experience" then
+		row.plus:SetText("+" .. Big(row.count))
 	else
 		row.plus:SetText("+" .. row.count)
 	end
@@ -513,6 +607,8 @@ local function Fill(row)
 	end
 	if kind == "money" then
 		name:SetText(MoneyText(row.count))
+	elseif kind == "experience" then
+		name:SetText(XpName())
 	else
 		name:SetText(row.label)
 	end
@@ -522,6 +618,8 @@ local function Fill(row)
 		gem:Hide()
 		if kind == "skill" and M.db and M.db.values ~= false and row.rank and row.cap and row.cap > 0 then
 			row.tail:SetText(format(TAIL_VALUE, row.rank, row.cap))
+		elseif kind == "reputation" then
+			row.tail:SetText(RepTail())
 		else
 			row.tail:SetText("")
 		end
@@ -538,20 +636,9 @@ end
 
 local Preview   -- (below)
 
--- a line's fields and texts: a new one counts from 0; a sample shows as
--- the kind it stands for
-local function Apply(row, new, count, label, quality, rank, cap)
-	if new then
-		row.count = 0
-	end
-	local sample = row.kind == "sample"
-	if sample then
-		row.count = count
-	else
-		row.count = row.count + count
-	end
-	row.label, row.quality, row.rank, row.cap = label, quality, rank, cap
-	if sample then
+-- a line's texts again from its fields; a sample as the kind it stands for
+local function Refill(row)
+	if row.kind == "sample" then
 		row.kind = SAMPLES[row.id].kind
 		Fill(row)
 		row.kind = "sample"
@@ -560,10 +647,56 @@ local function Apply(row, new, count, label, quality, rank, cap)
 	end
 end
 
+-- a line's fields and texts: a new one counts from 0. (2.1.117) `icon` a picture of what was gained where the game
+-- has one beside its name (a currency's), `plain` its name without it -- for a look's dress
+local function Apply(row, new, count, label, quality, rank, cap, icon, plain)
+	if new then
+		row.count = 0
+	end
+	if row.kind == "sample" then
+		row.count = count
+	else
+		row.count = row.count + count
+	end
+	row.label, row.quality, row.rank, row.cap, row.icon, row.plain = label, quality, rank, cap, icon, plain
+	Refill(row)
+end
+
+-- (2.1.117; the user, 2026-12-08: "Old school only") the kinds only a look's dress draws: their lines show while a
+-- dress is on (Oldschool's), none in Modern and Default, which show exactly the lines they did before (the standings
+-- and the experience are still followed, so a look switched on later reads its first rise right)
+local DRESS_ONLY = { reputation = true, experience = true }
+
 -- a line for a skill or item: a new one on top, or the one it has added to,
--- raised to the top with its hold started again
-local function Put(kind, id, count, label, quality, rank, cap, hold)
-	return feed:Put(kind, id, hold or Hold(), Apply, count, label, quality, rank, cap)
+-- raised to the top with its hold started again (in the slot the look's lines take)
+local function Put(kind, id, count, label, quality, rank, cap, hold, icon, plain)
+	if DRESS_ONLY[kind] and not Dressed() then
+		return nil
+	end
+	feed:SetPitch(LinePitch())
+	return feed:Put(kind, id, hold or Hold(), Apply, count, label, quality, rank, cap, icon, plain)
+end
+
+-- (2.1.117) the lines shown laid again in the look's dress or their own (the dress calls it when its look switches);
+-- a dress taken off takes its own kinds' lines with it
+function M.Redress()
+	feed:SetPitch(LinePitch())
+	local lines = feed.ui and feed.ui.lines
+	if not lines then
+		return
+	end
+	if not Dressed() then
+		for i = #lines, 1, -1 do
+			local row = lines[i]
+			if DRESS_ONLY[row.kind] then
+				feed:Drop(row)   -- (out of the list and back with the spares, then hidden: its OnHide finds it free)
+				row:Hide()
+			end
+		end
+	end
+	for i = 1, #lines do
+		Refill(lines[i])   -- (a spare is laid again when it is taken: Fill asks the dress each time)
+	end
 end
 
 -- the sample lines while Edit Layout shows, so the place can be dragged on
@@ -577,7 +710,7 @@ Preview = function()
 	if want then
 		for i = #SAMPLES, 1, -1 do
 			local s = SAMPLES[i]
-			Put("sample", i, s.count, s.name, s.quality, s.rank, s.cap, SAMPLE_HOLD)
+			Put("sample", i, s.count, s.name, s.quality, s.rank, s.cap, SAMPLE_HOLD, s.icon)
 		end
 	elseif feed.ui then
 		local map = feed:Rows("sample")
@@ -601,7 +734,7 @@ local function OnPreview(beat)
 	if beat == "kill" and MelloUI.Preview and MelloUI.Preview:Plays("gains") then
 		for _, i in ipairs(KILL_SAMPLES) do
 			local s = SAMPLES[i]
-			Put("sample", i, s.count, s.name, s.quality, s.rank, s.cap)
+			Put("sample", i, s.count, s.name, s.quality, s.rank, s.cap, nil, s.icon)
 		end
 	elseif beat == "stop" and feed.ui and not S.preview then
 		local map = feed:Rows("sample")
@@ -1262,7 +1395,136 @@ local function CurrencyGained(id, change)
 	end
 	local icon = Num(info.iconFileID)
 	local label = icon and ("|T" .. icon .. ":0|t " .. name) or name
-	Put("currency", id, change, label)
+	Put("currency", id, change, label, nil, nil, nil, nil, icon, name)
+end
+
+--------------------------------------------------------------------------------
+-- Reputation and experience (2.1.117). The game's documentation declares no
+-- secret answer for C_Reputation's faction data or UnitXP; read through
+-- MelloUI.Safe all the same: a secret or missing number keeps what was known.
+--------------------------------------------------------------------------------
+
+local repStanding, repName, repSeen = {}, {}, {}   -- [factionID] = its standing / its name / listed in this pass
+
+local function Yes(v)
+	return not Secret(v) and v == true
+end
+
+-- a faction's id, name and standing from the game's answer (C_Reputation's table; an older client's
+-- GetFactionInfo list), nil for a header without a standing of its own
+local function FactionOf(d)
+	if type(d) ~= "table" then
+		return nil
+	end
+	if Yes(d.isHeader) and not Yes(d.isHeaderWithRep) then
+		return nil
+	end
+	return Num(d.factionID), Text(d.name), Num(d.currentStanding)
+end
+
+local function FactionAt(i)
+	local f = Api("C_Reputation", "GetFactionDataByIndex")
+	if f then
+		return FactionOf(Ask(f, i))
+	end
+	if type(_G.GetFactionInfo) ~= "function" then
+		return nil
+	end
+	local ok, name, _, _, _, _, value, _, _, header, _, hasRep, _, _, id = pcall(_G.GetFactionInfo, i)
+	if not ok or (Yes(header) and not Yes(hasRep)) then
+		return nil
+	end
+	return Num(id), Text(name), Num(value)
+end
+
+local function FactionById(id)
+	local f = Api("C_Reputation", "GetFactionDataByID")
+	if f then
+		return FactionOf(Ask(f, id))
+	end
+	if type(_G.GetFactionInfoByID) ~= "function" then
+		return nil
+	end
+	local ok, name, _, _, _, _, value = pcall(_G.GetFactionInfoByID, id)
+	if not ok then
+		return nil
+	end
+	return id, Text(name), Num(value)
+end
+
+-- a faction's standing as it is now: a rise a line (`report`), a faction seen the first time only noted
+local function NoteFaction(id, name, standing, report)
+	if not (id and standing) then
+		return
+	end
+	if name and name ~= "" then
+		repName[id] = name
+	end
+	local last = repStanding[id]
+	repStanding[id] = standing
+	if report and last and standing > last and S.repOn and repName[id] then
+		Put("reputation", id, standing - last, repName[id])
+	end
+end
+
+-- every faction the list shows, then the ones known that it does not (under a header collapsed since)
+local function ReadFactions(report)
+	local n = Num(Ask(Api("C_Reputation", "GetNumFactions") or _G.GetNumFactions)) or 0
+	wipe(repSeen)
+	for i = 1, n do
+		local id, name, standing = FactionAt(i)
+		if id then
+			repSeen[id] = true
+			NoteFaction(id, name, standing, report)
+		end
+	end
+	for id in pairs(repStanding) do
+		if not repSeen[id] then
+			local _, name, standing = FactionById(id)
+			NoteFaction(id, name, standing, report)
+		end
+	end
+end
+
+local function FactionsPass()
+	S.repQueued = false
+	if S.repOn then
+		ReadFactions(true)
+	end
+end
+
+local function QueueFactions()
+	if not S.repQueued then
+		S.repQueued = true
+		Later("Gains reputation", FactionsPass)
+	end
+end
+
+-- the character's experience, its level's whole and its level, each nil when not plain
+local function ReadXp()
+	return Num(Ask(_G.UnitXP, "player")), Num(Ask(_G.UnitXPMax, "player")), Num(Ask(_G.UnitLevel, "player"))
+end
+
+-- experience that rose: within the level, or past its end (what was left of the old level and what the new one
+-- holds; the level's own number may come a moment later and is then only noted)
+local function XpChanged()
+	local xp, max, level = ReadXp()
+	if not xp then
+		return
+	end
+	local last, lastMax = S.xp, S.xpMax
+	local gain
+	if last then
+		if xp >= last and (level == S.xpLevel or not level) then
+			gain = xp - last
+		elseif xp < last and lastMax and lastMax >= last then
+			gain = lastMax - last + xp
+		end
+	end
+	S.xp, S.xpMax, S.xpLevel = xp, max or lastMax, level or S.xpLevel
+	if gain and gain > 0 and S.xpOn then
+		Put("experience", "xp", gain, XpName())
+	end
 end
 
 local function OnEvent(_, event, a1, a2, a3)
@@ -1294,6 +1556,10 @@ local function OnEvent(_, event, a1, a2, a3)
 		if S.currenciesOn and id and change and change > 0 then
 			CurrencyGained(id, change)
 		end
+	elseif event == "UPDATE_FACTION" then
+		QueueFactions()
+	elseif event == "PLAYER_XP_UPDATE" then
+		XpChanged()
 	elseif event == "MERCHANT_SHOW" then
 		Flush()
 		S.merchant, S.spentAt = true, nil
@@ -1423,6 +1689,27 @@ local function Sync()
 		S.currenciesOn = false
 		events:UnregisterEvent("CURRENCY_DISPLAY_UPDATE")
 	end
+	-- (2.1.117) reputation: the standings taken silently, then UPDATE_FACTION's pass on the next frame
+	local wantRep = db.reputation ~= false
+	if wantRep and not S.repOn then
+		S.repOn = true
+		wipe(repStanding)
+		ReadFactions(false)
+		events:RegisterEvent("UPDATE_FACTION")
+	elseif not wantRep and S.repOn then
+		S.repOn = false
+		events:UnregisterEvent("UPDATE_FACTION")
+	end
+	-- experience: where it stands now, then each PLAYER_XP_UPDATE of the character's
+	local wantXp = db.experience ~= false
+	if wantXp and not S.xpOn then
+		S.xpOn = true
+		S.xp, S.xpMax, S.xpLevel = ReadXp()
+		events:RegisterUnitEvent("PLAYER_XP_UPDATE", "player")
+	elseif not wantXp and S.xpOn then
+		S.xpOn = false
+		events:UnregisterEvent("PLAYER_XP_UPDATE")
+	end
 	if not (S.skillRetry or S.nRetry > 0 or S.slotRetry) then
 		events:UnregisterEvent("PLAYER_REGEN_ENABLED")
 	end
@@ -1443,6 +1730,7 @@ end
 
 local function Stop()
 	S.started, S.skillsOn, S.itemsOn, S.moneyOn, S.currenciesOn = false, false, false, false, false
+	S.repOn, S.xpOn, S.repQueued = false, false, false
 	S.merchant, S.bank, S.spentAt, S.skillRetry, S.nRetry, S.slotRetry = false, false, nil, false, 0, false
 	if events then
 		events:UnregisterAllEvents()
@@ -1500,7 +1788,8 @@ end
 
 function M:OnSettingChanged(key, _, db)
 	self.db = db
-	if key == "skills" or key == "items" or key == "bought" or key == "money" or key == "currencies" then
+	if key == "skills" or key == "items" or key == "bought" or key == "money" or key == "currencies"
+			or key == "reputation" or key == "experience" then
 		Sync()
 	elseif key == "values" then
 		Tails()

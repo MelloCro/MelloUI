@@ -1226,13 +1226,6 @@ Kit.Replacements = {
 	["minimal-scrollbar-arrow-returntobottom"] = { kind = "flat", flat = "arrow", dir = "down" },   -- (0.19.1) flat: scroll-to-bottom (was the kit's arrow)
 	-- the chat tabs (ChatTabTemplate Left / ActiveLeft, keyed by hand) reuse the TB6 tab rules `uiframe-tab-left` / `uiframe-activetab-left`; the edit box reuses `UI-ChatInputBorder-Mid2`
 
-	-- The damage meter (DamageMeterPanel, 2026-09-21; user's pick D1 = P1 from kit_raw/dpsmeter_catalog.png)
-	["ui-damagemeters-bar-shadowbg"]          = { kind = "bar", bar = "frame", capOut = true },   -- an entry's shadow band under its status bar (+ BackgroundEdge, faded): P1, the bracket as the bar's regions above the fill, the trough under it; the caps OUTSIDE the bar's rect (a StatusBar's fill cannot be re-anchored, so the bar is set in by the arms and the fill ends under the gems — user, 2026-09-21: the fill overflowed the caps)
-	["ui-damagemeters-header-bar"]            = { kind = "strip", base = "lists/header", owner = true },   -- a session window's header band: the header plate as its regions, the game's timer / dropdowns / buttons on it
-	["damagemeters-background"]               = { kind = "frame" },   -- a session window's body (MinimizeContainer.Background, alpha = the transparency setting): L1 as the container's child at its level, its alpha following the setting
-	["DamageMeterSourceBackground"]           = { kind = "frame" },   -- the source / spell breakdown window's Background (common-dropdown-bg, keyed by hand): L1 the same
-	["DamageMeterSettingsIcon"]               = { kind = "flat", flat = "cog" },   -- (0.19.9, the user's pick 0A) the NewUI2 cog plate in place of the game's gear (0.19.1: a bare flat plate; was K2)
-
 	-- The social window (SocialPanel, 2026-09-21): fixed looks; the raid pane's group box per the user's G pick
 	["FriendsRowHighlight"]                   = { kind = "strip", base = "lists/plate", state = "hover", owner = true, layer = "BACKGROUND", sublevel = 1 },   -- a friend / ignore / raid-info row's highlight (UI-QuestLogTitleHighlight file art, keyed by hand): the plate's hover look, shown on hover only
 	["FriendsPendingHeader"]                  = { kind = "strip", base = "lists/catplate", state = "closed", owner = true },   -- a pending-invite header (UI-Background-Rock BG + arrows, keyed by hand): the category plate, the game's arrows on it
@@ -4394,6 +4387,9 @@ function Kit:SkinScrollBar(bar, replace)
 		Kit.repOf[bar] = false
 		return nil
 	end
+	if self.BookControl and self:BookControl("scroll", bar) then
+		return nil
+	end
 	local reps = {}
 	reps[#reps + 1] = replace(track.Middle, { as = "minimal-scrollbar-track-middle", rect = track, alsoFade = { track.Begin, track.End } })
 	reps[#reps + 1] = replace(thumb.Middle, { as = "minimal-scrollbar-small-thumb-middle", rect = thumb, button = thumb, alsoFade = { thumb.Begin, thumb.End } })
@@ -5007,8 +5003,10 @@ end
 -- A PortraitFrameTemplate / ButtonFrameTemplate window's shell: the outer
 -- rail with gem corners, the streak band, the ring on the portrait corner,
 -- the title plate, the close button and the maximize / minimize pair.
---   Kit:SkinWindowShell(frame, replace, skin, { portrait = , noRing = , streaks = , outward = , below = , right = })
--- Returns the ring rep (skin.ring) when made.
+--   Kit:SkinWindowShell(frame, replace, skin, { portrait = , noRing = , streaks = , outward = , below = , right = ,
+--     book = })
+-- Returns the ring rep (skin.ring) when made. `book` (2.1.117): a window on the Book list wears ChatGPT's painted
+-- shell instead, the shared window shell (Kit:BookShell, KitBookWindow.lua; docs/plans/window-shell.md).
 -- `outward` (0.20.1, the user: the game's combined bag window -- "Bags by Kind" off -- its items, laid by the game
 -- edge to edge, under the double rail): a window whose content runs to its edge wears a rail that lies over the
 -- content (railOver) OUTSIDE its sides and bottom by the rail's own depth (Kit:OuterRailInset), the rail's inner edge
@@ -5097,6 +5095,10 @@ end
 
 function Kit:SkinWindowShell(frame, replace, skin, opts)
 	opts = opts or {}
+	-- (2.1.117) a window on the Book list: ChatGPT's painted shell instead (KitBookWindow.lua, Kit:BookShell)
+	if opts.book and self.BookShell then
+		return self:BookShell(frame, skin, opts)
+	end
 	local rect = opts.rect or frame
 	if opts.outward and frame.NineSlice then
 		rect = self:OutwardWrap(frame) or rect
@@ -5663,8 +5665,11 @@ do
 	for _, k in ipairs(before) do
 		Kit:AddBorderKind(k, nil, "round")
 	end
+	-- (2.1.117) "book", the Book's brass rings round your buffs and debuffs (Modules/KitBookAuras.lua puts the value
+	-- first in Kit.auraLooks): the rows that cannot wear it keep Thin (Auras' AuraLook). The default since its check in the
+	-- test client's game (the brain, 2026-12-09: "CHECK buffs B holds: set Aura Border's default back to "book"")
 	Kit:AddBorderKind(
-		{ kind = "aura", key = "auraBorder", default = "thin", name = "Aura Border", values = Kit.auraLooks, preview = "rim",
+		{ kind = "aura", key = "auraBorder", default = "book", name = "Aura Border", values = Kit.auraLooks, preview = "rim",
 		  desc = "The rim around MelloUI's buff and debuff icons. Debuff colours stay." }, "round")
 end
 
@@ -5730,6 +5735,10 @@ function Kit:SkinSideTab(tab, replace, checked)
 	if not (tab and tab.Background) or Kit.repOf[tab] ~= nil then
 		return tab and Kit.repOf[tab] or nil
 	end
+	-- (2.1.117) a tab of a window on the Book list: the window shell's own (KitBookWindow.lua)
+	if self.BookControl and self:BookControl("tab", tab) then
+		return Kit.repOf[tab]
+	end
 	Kit.repOf[tab] = replace(tab.Background, { as = "common-sidetab", button = tab, parent = tab, icon = tab.Icon,
 		checked = checked or function() return tab.SelectedTexture and tab.SelectedTexture:IsShown() end,
 		alsoFade = { tab.SelectedTexture, tab.TabGlow, tab.HighlightTexture } }) or false
@@ -5764,6 +5773,9 @@ function Kit:SkinSearchBox(search, replace, beside)
 	local art = search and (search.Middle or (not search.Left and search.Background))
 	if not art or Kit.repOf[search] ~= nil then
 		return search and Kit.repOf[search] or nil
+	end
+	if self.BookControl and self:BookControl("field", search) then
+		return Kit.repOf[search]
 	end
 	-- (0.19.1: the field flat, the Configurator's search box -- the game's
 	-- glass stays inside it and the text where the game has it; the S1 strip
@@ -5822,6 +5834,9 @@ function Kit:SkinRedButton(button, replace, opts)
 	if not button or Kit.repOf[button] ~= nil then
 		return button and Kit.repOf[button] or nil
 	end
+	if (button.Center or button.Middle) and self.BookControl and self:BookControl("button", button) then
+		return Kit.repOf[button]
+	end
 	opts = opts or {}
 	local anchor, key, extra
 	if button.Center then
@@ -5850,6 +5865,9 @@ end
 function Kit:SkinCheckButton(cb, replace, key)
 	if not (cb and cb.GetNormalTexture and cb:GetNormalTexture()) or Kit.repOf[cb] ~= nil then
 		return cb and Kit.repOf[cb] or nil
+	end
+	if self.BookControl and self:BookControl("tick", cb, { key = key }) then
+		return Kit.repOf[cb]
 	end
 	local normal = cb:GetNormalTexture()
 	-- the states the button has, gap-free: a radio has no pushed texture, and
@@ -5922,12 +5940,20 @@ end)
 -- the text held where the plate wants it (below)
 local function PanelTab_Steady(tab, st)
 	local rep, open, text = st.rep, st.open, st.text
-	if Kit.steadyingOf[tab] or not (rep.object:IsShown() or (open and open.object:IsShown())) then
+	if Kit.steadyingOf[tab] then
+		return
+	end
+	-- (the Book's text tab, Kit:BookControl "ptab": its plate centred on the tab, the text on its middle while it is on)
+	if st.book then
+		if not st.book.on or st.book.missing then
+			return
+		end
+	elseif not (rep.object:IsShown() or (open and open.object:IsShown())) then
 		return
 	end
 	Kit.steadyingOf[tab] = true
 	local dy = 0
-	if rep.strip then
+	if rep and rep.strip then
 		local mid = PIECES[StripName(rep.strip.base, "mid", rep.strip.state)]
 		if mid and mid.box then
 			dy = (mid.h / 2 - (mid.box[2] + mid.box[4]) / 2) * (rep.strip.scale or Kit.scale)
@@ -5955,6 +5981,20 @@ end)
 -- (Waiting_OnUpdate).
 function Kit:SkinPanelTab(tab, replace, skin)
 	if not (tab and tab.Left and tab.LeftActive) or Kit.repOf[tab] ~= nil then
+		return
+	end
+	-- (2.1.117) a tab of a window in the Book's dress: the Book's text tab (KitBookWindow.lua), its text held on the
+	-- plate's middle by the same steadying as the cards'
+	local book = self.BookControl and self:BookControl("ptab", tab)
+	if book then
+		local text = tab.Text
+		if text then
+			local st = { book = book, text = text }
+			panelTabs[tab] = st
+			panelTabOf[text] = tab
+			hooksecurefunc(text, "SetPoint", PanelTab_OnTextPoint)
+			PanelTab_Steady(tab, st)
+		end
 		return
 	end
 	Kit.repOf[tab] = false
@@ -6056,9 +6096,12 @@ function Kit:SweepControls(root, replace, skin, skip, depth, shownOnly)
 			local key = normal and self:ArtKey(normal)
 			self:SkinCheckButton(child, replace, (key and self:RuleFor(key)) and key or "UI-CheckBox-Up")
 		elseif child.Background and child.Arrow and child.Text and Kit.repOf[child] == nil then
-			Kit.repOf[child] = replace(child.Background, { as = "common-dropdown-textholder", rect = child, button = child, alsoFade = { child.Arrow } }) or false
+			-- (2.1.117: a dropdown of a window on the Book list, the window shell's own)
+			Kit.repOf[child] = (self.BookControl and self:BookControl("drop", child))
+				or replace(child.Background, { as = "common-dropdown-textholder", rect = child, button = child, alsoFade = { child.Arrow } }) or false
 		elseif child.Background and child.Text and self:ArtKey(child.Background) == "common-dropdown-b-button" and Kit.repOf[child] == nil then
-			Kit.repOf[child] = replace(child.Background, { as = "common-dropdown-b-button", rect = child, button = child, parent = child }) or false
+			Kit.repOf[child] = (self.BookControl and self:BookControl("drop", child))
+				or replace(child.Background, { as = "common-dropdown-b-button", rect = child, button = child, parent = child }) or false
 		elseif child.NineSlice and child.Bg and (child.layoutType == "InsetFrameTemplate" or child.NineSlice.layoutType == "InsetFrameTemplate"
 			or (child.NineSlice.TopLeftCorner and tostring(self:ArtKey(child.NineSlice.TopLeftCorner)):find("^UI%-Frame%-Inner"))) then
 			self:SkinInset(child, replace, root)

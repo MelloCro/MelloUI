@@ -189,8 +189,65 @@ do
 	-- the game's icons carry a dark border of their own; the concept's stand in the slot edge to edge: that share of
 	-- the picture trimmed a side while the slot is on (the game never sets an action icon's coordinates itself)
 	local TRIM = 0.07
+	-- (the user, 2026-12-08: "the action bar cooldown swipe ... it looks awfull") the button's cooldowns swipe the
+	-- slot's face alone, in its shape: the cooldown on the icon's own rect, Media/Bar/swipe.tga's part of the slot's
+	-- square that the icon covers (its texture range: OPENING, the icon's), white on the edge's opening with its notched
+	-- corners, nothing on the brass. The template's swipe is a square 3 px inside the icon: the icon's own rim stayed
+	-- bright round it (and Cooldown Text sizes its number by the cooldown's width: the face's now). GAME:
+	-- ActionButtonTemplate.xml's own swipe colours and inset, put back when the slot goes; a colour written again after
+	-- the texture (SetSwipeTexture leaves the swipe white), after which Cooldown Text's darkness follows as it follows
+	-- the game's own writes. Laid once a switch, never in a fight (Kit:WhenOutOfCombat)
+	local SWIPE, SOLID = MEDIA .. "swipe", "Interface\\Buttons\\WHITE8X8"
+	local GAME = { cooldown = { 0, 0, 0, 0.64 }, lossOfControlCooldown = { 0.17, 0, 0, 0.64 }, inset = 3 }
+	local FACE = { low = { x = OPENING[1], y = OPENING[2] }, high = { x = 1 - OPENING[3], y = 1 - OPENING[4] } }
+	local WHOLE = { low = { x = 0, y = 0 }, high = { x = 1, y = 1 } }
 	local Slot = {}
 	Slot.__index = Slot
+	-- (ActionButtons.lua's Light While Pressed stands down on a slot that paints its own pressed state)
+	Slot.paintsPress = true
+
+	local function Sweeps(s)
+		local on = s.on and true or false
+		if s.swept == on then
+			return
+		end
+		if InCombatLockdown() then
+			Kit:WhenOutOfCombat(function()
+				Sweeps(s)
+			end, s)
+			return
+		end
+		s.swept = on
+		local b = s.button
+		for _, key in ipairs({ "cooldown", "lossOfControlCooldown" }) do
+			local cd, c = b[key], GAME[key]
+			if type(cd) == "table" and cd.SetSwipeTexture and cd.SetSwipeColor then
+				cd:ClearAllPoints()
+				local icon = type(b.icon) == "table" and b.icon or nil
+				local range = cd.SetTexCoordRange
+				if on and icon and range then
+					cd:SetAllPoints(icon)
+					cd:SetSwipeTexture(SWIPE)
+					range(cd, FACE.low, FACE.high)
+				elseif on then
+					cd:SetAllPoints(s.rim)   -- (no texture range: the slot's square, the mask whole)
+					cd:SetSwipeTexture(SWIPE)
+				else
+					if icon then
+						cd:SetPoint("TOPLEFT", icon, "TOPLEFT", GAME.inset, -GAME.inset)
+						cd:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -GAME.inset, GAME.inset)
+					else
+						cd:SetAllPoints(b)
+					end
+					cd:SetSwipeTexture(SOLID)
+					if range then
+						range(cd, WHOLE.low, WHOLE.high)
+					end
+				end
+				cd:SetSwipeColor(c[1], c[2], c[3], c[4])
+			end
+		end
+	end
 
 	function Slot:SetShown(on)
 		self.shown = on and true or false
@@ -294,11 +351,13 @@ do
 				s:SetShown(rim:IsShown())
 			end
 			Stone(s, background)
+			Sweeps(s)
 		elseif s and s.on then
 			s.on = false
 			s.grounded = false
 			s:SetShown(false)
 			Stone(s, background)
+			Sweeps(s)
 			if rim.standIn == s then
 				rim.standIn = nil
 			end

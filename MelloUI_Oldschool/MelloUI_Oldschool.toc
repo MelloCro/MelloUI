@@ -4,7 +4,7 @@
 ## Author: Mello
 ## Version: 2.1.116
 ## Dependencies: MelloUI
-## X-MelloUI-Feature: CharacterPanel DialogPanel MacroPanel EditModePanel AddonListPanel OptionsPanel QuestDialogPanel MerchantPanel AuctionHousePanel TrainerPanel TabardPanel TaxiPanel MailPanel BankPanel GuildBankPanel TradePanel LootPanel ItemTextPanel CharterPanel InspectPanel DressUpPanel BarberShopPanel SocketingPanel StablePanel PvPPanel BattlefieldMapPanel ReadyPanel StackSplitPanel ColorPickerPanel CalendarPanel ClockPanel ChannelPanel HelpPanel ProfessionsPanel SpellBookPanel LegacyPanel QuestLogPanel GuildPanel GroupFinderPanel CollectionsPanel UnitFramePanel CastBarPanel RaidFramePanel ActionBarPanel BackpackPanel MinimapKit TrackerPanel SocialPanel ChatPanel DamageMeterPanel TooltipPanel ChatBubblePanel NameplatePanel TalkScroll
+## X-MelloUI-Feature: CharacterPanel DialogPanel MacroPanel EditModePanel AddonListPanel OptionsPanel QuestDialogPanel MerchantPanel AuctionHousePanel TrainerPanel TabardPanel TaxiPanel MailPanel BankPanel GuildBankPanel TradePanel LootPanel ItemTextPanel CharterPanel InspectPanel DressUpPanel BarberShopPanel SocketingPanel StablePanel PvPPanel BattlefieldMapPanel ReadyPanel StackSplitPanel ColorPickerPanel CalendarPanel ClockPanel ChannelPanel HelpPanel ChatConfigPanel ProfessionsPanel SpellBookPanel LegacyPanel QuestLogPanel GuildPanel GroupFinderPanel CollectionsPanel UnitFramePanel CastBarPanel RaidFramePanel ActionBarPanel BackpackPanel MinimapKit TrackerPanel SocialPanel ChatPanel DamageMeterPanel TooltipPanel ChatBubblePanel NameplatePanel TalkScroll
 ## X-MelloUI-Package: separate
 ## X-Curse-Project-ID: 1754359
 ## IconTexture: Interface\AddOns\MelloUI_Oldschool\Media\LogoIcon.tga
@@ -29,6 +29,54 @@ Media\BarBook.lua
 # (2.1.117) the loot window and the Loot Rolls window as ChatGPT painted them (Tools/make_book_loot.py; ns.LootBookData,
 # read by Modules/KitBookLoot.lua)
 Media\LootBook.lua
+# (2.1.117) the shared window shell as ChatGPT painted it (Tools/make_book_window.py; ns.WindowBookData, read by
+# Modules/KitBookWindow.lua)
+Media\WindowBook.lua
+# (2.1.117) the game's damage meter as ChatGPT painted it (Tools/make_book_meter.py; ns.MeterBookData, read by
+# Modules/KitBookMeter.lua)
+Media\MeterBook.lua
+# (2.1.117) the widget column's rows as ChatGPT painted them (Tools/make_book_widget.py; ns.WidgetBookData, read by
+# Modules/KitBookWidget.lua)
+Media\WidgetBook.lua
+# (2.1.117) the calendar's day cells, today's frame and the ring's emblem as ChatGPT painted them (CAL1, CAL2:
+# Tools/make_book_calendar.py; ns.CalendarBookData, read by Modules/CalendarPanel.lua)
+Media\CalendarBook.lua
+# (2.1.117) the cast bars' and the stopwatch's pieces as ChatGPT painted them (CB1: Tools/make_book_cast.py;
+# ns.CastBookData, read by Modules/CastBarPanel.lua and Modules/ClockPanel.lua)
+Media\CastBook.lua
+# (2.1.117) the role medallions as ChatGPT painted them for the Dungeon Call card (DCC1: Tools/make_book_roles.py;
+# ns.RolesBookData, read by Modules/KitBookWidget.lua's Kit:BookRole)
+Media\RolesBook.lua
+# (2.1.117) the moments' banners and medallions as ChatGPT painted them (Tools/make_book_moments.py;
+# ns.MomentsBookData, read by Modules/KitBookMoments.lua)
+Media\MomentsBook.lua
+# (2.1.117) the minimap's Book frame as ChatGPT painted it (Tools/make_book_minimap.py; ns.MinimapBookData, read by
+# Modules/KitBookMinimap.lua)
+Media\MinimapBook.lua
+# (2.1.117) the trade, merchant, bank and auction house windows' own pieces as ChatGPT painted them
+# (Tools/make_book_goods.py; ns.GoodsBookData, read by Modules/KitBookGoods.lua)
+Media\GoodsBook.lua
+# (2.1.117) the brass rings of your buffs and debuffs as ChatGPT painted them (Tools/make_book_auras.py;
+# ns.AurasBookData, read by Modules/KitBookAuras.lua)
+Media\AurasBook.lua
+# (2.1.117) the zone text's PvP-line flourishes (Tools/make_book_zone.py: Media/Zone; ns.ZoneBookData, read by
+# Modules/CentreTextBook.lua)
+Media\ZoneBook.lua
+# (2.1.117) the mirror timers' plate and fill (Tools/make_book_timers.py: Media/Timers; ns.TimersBookData, read by
+# Modules/MirrorTimerBook.lua)
+Media\TimersBook.lua
+# (2.1.117) Edit Layout's dock and box (Tools/make_book_editlayout.py: Media/EditLayout; ns.EditLayoutBookData,
+# read by Modules/EditLayoutBook.lua)
+Media\EditLayoutBook.lua
+# (2.1.117) the durability figure's knight, his worn and broken pieces, sword and shield
+# (Tools/make_book_durability.py: Media/Durability; ns.DurabilityBookData, read by Modules/DurabilityBook.lua)
+Media\DurabilityBook.lua
+# (2.1.117) the talking head's panel, ring and name plate (Tools/make_book_talkinghead.py: Media/TalkingHead;
+# ns.TalkingHeadBookData, read by Modules/TalkingHeadBook.lua)
+Media\TalkingHeadBook.lua
+# (2.1.117) the battleground parts: capture bar, fills, marker, score panel, encounter bar, queue ring and eye
+# (Tools/make_book_battle.py: Media/Battle; ns.BattleBookData, read by Modules/BattleBook.lua)
+Media\BattleBook.lua
 # (2.1.117) the Design Standard as data: the type roles, the colours per material, the game's palettes
 # (Tools/make_design_standard.py from docs/DESIGN-STANDARD.md), handed to MelloUI.Design (Core/Design.lua)
 Media\DesignStandard.lua
@@ -46,6 +94,13 @@ Modules\KitBookHud.lua
 Modules\KitBookChat.lua
 Modules\KitBookBar.lua
 Modules\KitBookLoot.lua
+Modules\KitBookWindow.lua
+Modules\KitBookGoods.lua
+Modules\KitBookMeter.lua
+Modules\KitBookWidget.lua
+Modules\KitBookMoments.lua
+Modules\KitBookMinimap.lua
+Modules\KitBookAuras.lua
 Modules\KitBackdrop.lua
 # (2.1.58) the three frame sets: their numbers (Tools/make_oldschool_sets.py), then what lays them
 Media\FrameSets.lua
@@ -55,8 +110,24 @@ Modules\DarkModePainted.lua
 Modules\QuestInkPainted.lua
 # (2.1.59) the quest moments in the frame set: its ring, its plaque and its plate (MelloUI.QuestMoments' provider)
 Modules\QuestMomentsPainted.lua
+# (2.1.117) the notice's level line and a new standing on the painted banner (MelloUI.NoticeDress)
+Modules\MomentLinePainted.lua
+# (2.1.117) the zone text and the centre texts in the Book's style (MelloUI.CentreDress, Core/Notice.lua)
+Modules\CentreTextBook.lua
+# (2.1.117) the mirror timers in the Book's style (ChatGPT's plate, the game's bar in its channel)
+Modules\MirrorTimerBook.lua
+Modules\EditLayoutBook.lua
+Modules\DurabilityBook.lua
+# (2.1.117) the talking head in the Book's style (ChatGPT's panel, the face in its ring, the name on its plate)
+Modules\TalkingHeadBook.lua
+# (2.1.117) the battleground parts in the Book's style: the capture bar, the scores, the encounter bar, the queue eye
+Modules\BattleBook.lua
+# (2.1.117) Gains' lines on the painted band, as concept sheet 5 draws them (Gains' dress)
+Modules\GainsPainted.lua
 # (2.1.61) the loot roll window in the frame set: its window frame, its rings (MelloUI.LootRollWindow's dress)
 Modules\LootRollWindowPainted.lua
+# (2.1.117) the widget column's rows on the painted frame, ring, plate and coins (the core's row dress)
+Modules\WidgetRowPainted.lua
 Modules\CharacterPanel.lua
 Modules\DialogPanel.lua
 Modules\MacroPanel.lua
@@ -90,6 +161,7 @@ Modules\CalendarPanel.lua
 Modules\ClockPanel.lua
 Modules\ChannelPanel.lua
 Modules\HelpPanel.lua
+Modules\ChatConfigPanel.lua
 Modules\ProfessionsPanel.lua
 Modules\SpellBookPanel.lua
 Modules\LegacyPanel.lua

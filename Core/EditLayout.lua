@@ -926,6 +926,20 @@ local function MakePill(parent, onClick)
 	return p
 end
 
+-- (2.1.117) a look's own dress of the dock and the box, a provider as the centre texts' (MelloUI.CentreDress):
+-- Oldschool's (MelloUI_Oldschool/Modules/EditLayoutBook.lua, the user's picks "4. Edit Layout dock: 1" and "4. Edit
+-- Layout box: 3").
+--   MelloUI.EditLayoutDress = { Dress(kind, frame) }   kind "dock" | "box", called once as the frame is made; the
+--   dress keeps it in its look from then on (its own bus listeners), standing today's surface down while it draws
+--   (the dock's bar.plate, the box's panelFill and panelEdges). The controls, the plates and every place stay
+--   Edit Layout's.
+local function Dress(kind, frame)
+	local d = rawget(MelloUI, "EditLayoutDress")
+	if type(d) == "table" and type(d.Dress) == "function" then
+		d.Dress(kind, frame)
+	end
+end
+
 local function MakeBar()
 	bar = CreateFrame("Frame", "MelloUIEditLayoutBar", UIParent)
 	bar:Hide()
@@ -939,6 +953,7 @@ local function MakeBar()
 	bar.plate = W.RoundPlate(bar, { shape = "bottom", radius = DOCK.radius, fill = "mainWindow", edge = "trim" })
 	local Kit = MelloUI.Kit
 	Kit:ShadeElement(bar, "windows"):Add(bar, SQUARE_SHADE)
+	Dress("dock", bar)
 	-- the main row
 	local row = CreateFrame("Frame", nil, bar)
 	row:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
@@ -1497,6 +1512,7 @@ local function MakeBox()
 	W.Panel(box, { on = true })
 	local Kit = MelloUI.Kit
 	Kit:ShadeElement(box, "windows"):Add(box, SQUARE_SHADE)
+	Dress("box", box)
 	box.header = W.Header(box, 6, "")
 	Kit:TitleFont(box.header.label, true)
 	box.note = W.Text(box, "GameFontHighlight", nil, "text")

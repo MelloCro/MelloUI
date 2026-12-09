@@ -496,7 +496,9 @@ local function MakeWindow()
 	Perf.SetScript(win, "OnHide", Win_OnHide)
 	B.win = win
 	-- (take D: no ring and no title plate -- the seal and LEVEL UP stand in that corner)
-	B.shell = MelloUI.Kit:OwnWindow(win, { area = "copy", close = true, calm = true })
+	-- (cover: Oldschool's Book look stands in for the kit's dressing where MelloUI_Oldschool's Book shell is there --
+	-- BookLook, 2.1.117)
+	B.shell = MelloUI.Kit:OwnWindow(win, { area = "copy", close = true, calm = true, cover = true })
 	B.statsPanel = W.Panel(win)
 	B.trainPanel = W.Panel(win)
 	B.statsHead = W.Text(B.statsPanel, "GameFontNormal", Tr("Stats gained"), "selectedTrim")
@@ -674,12 +676,82 @@ end
 -- the content laid out in the window: the header, the panes with their rows and icons, the spells' names, the talent
 -- line, the footer; the window's width and height from them (an-07: every height and width measured from the texts
 -- as drawn, nothing cut and nothing crossing: the header over the panes)
+--------------------------------------------------------------------------------
+-- (2.1.117) Oldschool's Book look (the design overhaul's sheet 4 and LV1: docs/plans/calendar-levelup-book.md). While
+-- the kit's look is on under Oldschool with MelloUI_Oldschool's Book shell, LV1's bare painting (Kit.BookWindow
+-- "small_bare": the iron rail, the brass corner brackets, the dark stone; cut by the shell) stands in for the kit's
+-- dressing (the shell covered: shell:Cover); the panes on the Book's dark list panel (a well of ours under each, a
+-- level under the panes: Kit:BookControl "inset"; the W.Panel's own paint stood down meanwhile), Set a route on the
+-- dark plate (the W.Button asks the dress: W.FlatShell), the close on the Book's crimson ring at the top right (the
+-- dress wears it where it is put). The seal, LEVEL UP and the words stay MelloUI's own. Made at the first lay that
+-- wants it, never at login.
+--------------------------------------------------------------------------------
+local Book = { TOP = 10, CLOSE = 28, CLOSE_IN = -4, wells = {} }   -- (the close over the rail's corner, as sheet 4)
+
+local function BookWanted()
+	local Kit = MelloUI.Kit
+	local skin = MelloUI.Skin and MelloUI.Skin.Current and MelloUI.Skin.Current()
+	return (B.shell.kit and skin == "oldschool" and Kit and Kit.BookWindow and Kit.BookControl) and true or false
+end
+
+-- the look in use: the Book's made at its first want, switched on or off with the kit's look; true while on
+local function BookLook()
+	local Kit, shell, win = MelloUI.Kit, B.shell, B.win
+	local want = BookWanted()
+	if want and not Book.d then
+		Book.d = Kit.BookWindow.Dress(win, { which = "small_bare", close = shell.close })
+		for i, pane in ipairs(Book.d and { B.statsPanel, B.trainPanel } or {}) do
+			local well = CreateFrame("Frame", nil, win)
+			well:SetAllPoints(pane)
+			well:SetFrameLevel(win:GetFrameLevel())
+			Kit:BookControl("inset", well)
+			Book.wells[i] = well
+		end
+	end
+	want = want and Book.d ~= nil
+	if want ~= (Book.on or false) then
+		Book.on = want
+		shell:Cover(want)
+		for _, pane in ipairs({ B.statsPanel, B.trainPanel }) do
+			if pane.panelFill then
+				pane.panelFill:SetShown(not want)
+			end
+			for _, e in ipairs(pane.panelEdges or {}) do
+				e:SetShown(not want)
+			end
+		end
+		if want then
+			Book.d:Enable()
+		else
+			Book.d:Disable()
+		end
+		if W.FlatShell then
+			W.FlatShell(B.link)
+		end
+	end
+	return want
+end
+
 local function Fill()
 	local shell, win = B.shell, B.win
 	-- the shell's side inset in its look; the header's top: under the painted rail (Oldschool), under the game
-	-- window's title bar (the Default skin), the window's own top (the modern look)
+	-- window's title bar (the Default skin), the window's own top (the modern look); the Book's: in from its stone page
 	local edge = shell:Inset(Card.PAD, -Card.KIT_TOP)
 	local top = shell.kit and Card.KIT_TOP or shell:PortraitFoot()
+	local pl, pt, pr = nil, nil, nil
+	if BookLook() then
+		pl, pt, pr = Book.d:Page()
+	end
+	if pl then
+		edge = math.max(pl, pr) + Card.PAD
+		top = pt + Book.TOP
+		local close = shell.close
+		if close then
+			close:SetSize(Book.CLOSE, Book.CLOSE)
+			close:ClearAllPoints()
+			close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -(pr + Book.CLOSE_IN), -(pt + Book.CLOSE_IN))
+		end
+	end
 	B.edge = edge
 	local IN, COL, ICON, IGAP = Card.IN, Card.COL, Card.ICON, Card.ICON_GAP
 	-- the rows: the gains above 0, with the totals where they read plain

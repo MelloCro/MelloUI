@@ -243,6 +243,7 @@ line spacing in px; Align = horizontal / vertical (L C R / T M B).
 | LiteraryDescription | A400 | 15 | Original | 2 | L/T |
 | DialogueSpeaker | A700 | 18 | Original | 0 | L/M |
 | DialogueText | A400 | 16 | Original | 3 | L/T |
+| PopupQuestion | A600 | 16 | Original | 3 | C/T |
 | DialogueOption | A600 | 15 | Original | 2 | L/T |
 | DialogueOptionKey | N600 | 11 | Original | 0 | R/M |
 | NPCInteractionLabel | N600 | 13 | Original | 0 | L/M |

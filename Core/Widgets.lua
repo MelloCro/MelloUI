@@ -2972,6 +2972,7 @@ do
 	local flatGold = setmetatable({}, weakKeys)    -- [button] = true: the main action's
 	local flatFilled = setmetatable({}, weakKeys)  -- [button] = true: (1.2.4) its gold filled, not outlined
 	local flatPlain = setmetatable({}, weakKeys)   -- [button] = true: (2.1.116) never the Book's plate (a chip)
+	local flatHeld = setmetatable({}, weakKeys)    -- [button] = true: (2.1.117) on Oldschool's window shell (W.FlatShell)
 	local flatDown = setmetatable({}, weakKeys)    -- [button] = true while the mouse is down on it (the Book's plate)
 	local CLOSE = 22                               -- the close button
 	local closeDown = setmetatable({}, weakKeys)   -- [close button] = true while the mouse is down on it
@@ -3081,8 +3082,53 @@ do
 		BK.Shade(g, down and BK.LIT.pressed or 1)
 	end
 
+	-- (2.1.117) a button the window shell holds: its own parts stand down (the flat plate, its edge, the Book's brass
+	-- plate, the game's slices) while the shell's window plate stands in their place
+	local function FlatStandDown(b)
+		b.melloFill:Hide()
+		for i = 1, #b.melloEdges do
+			b.melloEdges[i]:Hide()
+		end
+		local plate = b.melloBookPlate
+		if plate and plate.shown then
+			plate.shown = false
+			KC.Book.Shown(plate, false)
+		end
+		local g = b.melloSkinParts
+		if g then
+			for i = 1, 3 do
+				g.plate[i]:Hide()
+				g.lit[i]:Hide()
+			end
+		end
+	end
+
 	local function FlatLook(b, edges)
 		local on = b:IsEnabled() and true or false
+		-- (2.1.117) held by Oldschool's window shell: a W.Button inside a Book dress that is on wears the dress's window
+		-- plate (W.FlatShell, set by MelloUI_Oldschool's KitBookWindow.lua: true while it holds the button); back to
+		-- its own look when the shell lets it go
+		local shell = W.FlatShell
+		if shell and not flatPlain[b] then
+			if shell(b) then
+				if not flatHeld[b] then
+					flatHeld[b] = true
+					FlatStandDown(b)
+				end
+				local fs = b:GetFontString()
+				if fs then
+					W.Paint(fs, on and "text" or "mutedText", "text")
+				end
+				return
+			elseif flatHeld[b] then
+				flatHeld[b] = nil
+				b.melloFill:Show()
+				for i = 1, #b.melloEdges do
+					b.melloEdges[i]:Show()
+				end
+				edges = true
+			end
+		end
 		local alpha = on and 1 or FLAT_OFF
 		local gold = flatGold[b]
 		local lit = on and flatHover[b]
@@ -4446,6 +4492,8 @@ end
 --       "square"; laid over region (default the button: the border's rect),
 --       out units past each side; called again to switch the shape live (a
 --       call that changes nothing sets nothing: a layout pass may call it)
+--   W.SquareLight(t) -> t   the square light's file and blend on a texture of
+--       the caller's own (its layer, place and showing the caller's)
 --------------------------------------------------------------------------------
 
 do
@@ -4509,6 +4557,15 @@ do
 			b.hoverRegion, b.hoverOut = region, out
 		end
 		return hl
+	end
+
+	-- (2026-12-09) W.SquareLight(t) -> t: the square light on a texture of the caller's own -- its layer, place, size
+	-- and when it shows the caller's (a HIGHLIGHT layer's mouseover, a light shown for a state): the file and its
+	-- additive blend, as the square hover light wears them (the Book's slots, rows and icons; hoverlight H12)
+	function W.SquareLight(t)
+		t:SetTexture(LIGHT.square)
+		t:SetBlendMode("ADD")
+		return t
 	end
 
 	-- (1.2.4) W.RoundGlow(t) -> t: the round light on `t` (sized and blended by its caller) -- a state's light round

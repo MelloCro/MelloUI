@@ -754,6 +754,396 @@ end
 --------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's job of 2026-12-09, docs/plans/windows-sheet3.md: concept sheet 2 A's Merchant window) The
+-- Book's look, in the kit's place (Build below: the kit's dress stays for a client without the Book's art): the window
+-- on the shared painted shell (Kit.BookWindow -- its frame, the vendor's portrait IN its ring, the vendor's name on the
+-- cloth, the painted close, the painting's foot under the tabs), its controls on the shell's pieces (Kit:BookControl
+-- -- each item's button, the buyback's and the four repair / junk buttons on the brass square, the page arrows on the
+-- arrow box turned, the filter on the dropdown), and the goods pieces (Kit.BookGoods, Media/Goods):
+--   the item cards   each item's label plate -> the item card (dark stone in its brass) from its slot to its end, lit
+--                    under the pointer; the names in the standard's compact item face (the shell's o.wear)
+--   the money        the parchment plate on the money box and the extra currencies' box; their amounts in ink
+-- The window's stone is the painting's: the game's list inset, its buyback wash and its foot art faded. The tabs are
+-- the shell's text tabs (the dress made before them: Kit:SkinPanelTab asks for the Book's tab). Nothing of the game's moved,
+-- sized or re-scripted (the shell fits the vendor's portrait in its ring and puts it back on disable).
+--------------------------------------------------------------------------------
+local Book = { faded = {}, inked = {}, cards = {}, money = {}, names = {}, prices = {}, words = {} }
+local BOOK_ITEM_ROLE = "ItemNameCompact"   -- the item names on their cards (the standard's compact item name)
+-- (the brain's corrections of 2026-12-09, by concept sheet 2 A measured on its first card: 111 px high, a name's
+-- letters 22 px from cap to descender -- its size 0.215 of the card -- on ONE line, and the price line's middle at
+-- 0.72 of the card from its top; the name's middle stands at 0.27 where the game lays it, the concept's 0.29)
+local BOOK_NAME_EM, BOOK_PRICE_MID = 0.215, 0.72
+
+function Book.On()
+	return Kit.BookWindow ~= nil and Kit.BookGoods ~= nil
+end
+
+-- the game's art faded while the look is on
+function Book.Fade(obj)
+	if obj and not Book.faded[obj] then
+		Book.faded[obj] = true
+		Book.faded[#Book.faded + 1] = obj
+		if Book.active then
+			Kit:Fade(obj)
+		end
+	end
+end
+
+local function BookFadeAll(list)
+	for _, obj in ipairs(list) do
+		Book.Fade(obj)
+	end
+end
+
+-- a frame's own textures in one draw layer (all of them: nil); none of ours
+-- the game's textures of a frame (the kit's one walk, Kit:OtherTextures), those in `layer` where one is named; none
+-- for a missing frame
+local function BookTextures(frame, layer)
+	local list = {}
+	for _, t in ipairs(frame and frame.GetRegions and Kit:OtherTextures(frame) or list) do
+		local ok, l = pcall(t.GetDrawLayer, t)
+		if layer == nil or (ok and l == layer) then
+			list[#list + 1] = t
+		end
+	end
+	return list
+end
+
+-- a card lit while the pointer is on its item
+local function BookPointer(card, button)
+	Perf.HookScript(button, "OnEnter", function()
+		card:Lit(Book.active)
+	end)
+	Perf.HookScript(button, "OnLeave", function()
+		card:Lit(false)
+	end)
+end
+
+-- an item's card under its name, the brass square on its button (MerchantItemTemplate, MerchantBuyBackItem); its
+-- name and (on the merchant's items) its price line laid by the card (Book.Lay)
+local function BookItem(G, item, price)
+	local button = item and Part(item, "ItemButton", "ItemButton")
+	if not button then
+		return
+	end
+	local plate = Part(item, "NameFrame", "NameFrame")
+	BookFadeAll(List(Part(item, "SlotTexture", "SlotTexture"), plate))
+	local card = G.Card(item, "BACKGROUND", -2)   -- (under the item's name and price)
+	Book.cards[#Book.cards + 1] = { card = card, item = item }
+	BookPointer(card, button)
+	-- (the square's brass round the button, under its full-size item icon: o.around)
+	Kit:BookControl("square", button, { around = true })
+	local name = Part(item, "Name", "Name")
+	if name then
+		Book.names[#Book.names + 1] = { fs = name, item = item }
+	end
+	local money = price and Part(item, "MoneyFrame", "MoneyFrame")
+	if money and plate then
+		Book.prices[#Book.prices + 1] = { item = item, money = money, plate = plate }
+	end
+end
+
+local BookNum = MelloUI.Safe.Number
+
+-- an item's name on ONE line at the concept's size for its card, in the face the shell gives the standard's compact
+-- item name (the player's own pick: Kit.BookWindow.Face / Wear -> MelloUI:SetFace); its own width (the game's, 100)
+-- ends at the card's inner rim, so a long name is cut there
+local function BookName(e)
+	local BW, Design = Kit.BookWindow, MelloUI.Design
+	local fs, item = e.fs, e.item
+	local ok, h = pcall(item.GetHeight, item)
+	h = ok and BookNum(h)
+	if not (h and h > 0 and BW.Face and BW.Wear and Design) then
+		return
+	end
+	local w = BW.wornOf[fs]
+	local face, size = BW.Face(BOOK_ITEM_ROLE, MelloUI.Safe.Text(fs:GetText()), (w and rawget(_G, w.name)) or fs)
+	local _, roleSize, _, gap = Design:Role(BOOK_ITEM_ROLE)
+	if not (face and size and roleSize and roleSize > 0) then
+		return
+	end
+	size = size * BOOK_NAME_EM * h / roleSize
+	if e.face ~= face or e.size ~= size then
+		e.face, e.size = face, size
+		BW.Wear(fs, face, size, "", gap)
+	end
+	if e.wrap == nil then
+		local okW, wrap = pcall(fs.GetWordWrap, fs)
+		e.wrap = not (okW and wrap == false)   -- (the game's own: wrapping, unless it says it is not)
+		fs:SetWordWrap(false)
+	end
+end
+
+-- an item's price line with its middle at the concept's share of the card: the game anchors the price (and a
+-- currency price alone) to the item's name plate, faded here (MerchantItemTemplate: the plate's BOTTOMLEFT + 31;
+-- the game never anchors that plate again) -- that one faded plate moved up or down, once, put back on disable
+local function BookPrice(e)
+	if e.place then
+		return
+	end
+	local item, money, plate = e.item, e.money, e.plate
+	local okT, top = pcall(item.GetTop, item)
+	local okH, h = pcall(item.GetHeight, item)
+	local okA, a = pcall(money.GetTop, money)
+	local okB, b = pcall(money.GetBottom, money)
+	top, h, a, b = okT and BookNum(top), okH and BookNum(h), okA and BookNum(a), okB and BookNum(b)
+	if not (top and h and h > 0 and a and b) then
+		return   -- (not laid yet: the next refresh)
+	end
+	local ok, point, rel, relPoint, x, y = pcall(plate.GetPoint, plate, 1)
+	if not (ok and type(point) == "string" and not Secret(relPoint)) then
+		return
+	end
+	x, y = BookNum(x), BookNum(y)
+	if not (x and y) then
+		return
+	end
+	e.place = { point, rel, relPoint, x, y }
+	plate:ClearAllPoints()
+	plate:SetPoint(point, rel, relPoint, x, y + (top - BOOK_PRICE_MID * h) - (a + b) / 2)
+end
+
+-- the page words: the concept has the arrows alone, and "Page 1 of 2" in the pale ink of dark stone (the standard's
+-- DS SecondaryText). The game never writes the words (XML text; it shows and hides their buttons per update) nor the
+-- page line's colour (its text only): the words faded (Kit:Fade, alpha), the line painted, its own colour back on disable
+local function BookWordsOf(list, ...)
+	for i = 1, select("#", ...) do
+		local region = select(i, ...)
+		if region:GetObjectType() == "FontString" then
+			list[#list + 1] = region
+		end
+	end
+	return list
+end
+
+local function BookPageInk(on)
+	local fs, Design = _G.MerchantPageText, MelloUI.Design
+	if not (fs and Design) then
+		return
+	end
+	if on then
+		if not Book.pageInk then
+			local r, g, b, a = fs:GetTextColor()
+			local c = { r, g, b, a }
+			if fs.GetShadowColor and fs.GetShadowOffset then
+				c[5], c[6], c[7], c[8] = fs:GetShadowColor()
+				c[9], c[10] = fs:GetShadowOffset()
+			end
+			Book.pageInk = c
+		end
+		Design:Paint(fs, "DS", "SecondaryText")
+	elseif Book.pageInk then
+		local c = Book.pageInk
+		Book.pageInk = nil
+		fs:SetTextColor(c[1], c[2], c[3], c[4])
+		if c[9] then
+			fs:SetShadowColor(c[5], c[6], c[7], c[8])
+			fs:SetShadowOffset(c[9], c[10])
+		end
+	end
+end
+
+-- the amounts on a parchment plate: the money's three, each currency's count (made by the game as the vendor wants
+-- them: read again at each refresh)
+local function BookInkMoney()
+	local QI = MelloUI.QuestInk
+	if not QI then
+		return
+	end
+	local list = {}
+	local mf = _G.MerchantMoneyFrame
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = mf and (mf[key] or _G["MerchantMoneyFrame" .. key])
+		list[#list + 1] = b and b.GetFontString and b:GetFontString()
+	end
+	for i = 1, 3 do
+		local token = _G["MerchantToken" .. i]
+		list[#list + 1] = token and (token.Count or _G["MerchantToken" .. i .. "Count"])
+	end
+	for _, fs in pairs(list) do
+		if fs and not Book.inked[fs] then
+			Book.inked[fs] = true
+			Book.inked[#Book.inked + 1] = fs
+			QI.WatchColour(fs)
+			if Book.active then
+				QI.Ink(fs, "auto")
+			end
+		end
+	end
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	local G = Kit.BookGoods
+	-- the window: the shell, the vendor in its ring, the vendor's name on the cloth; the game's stone under it faded
+	-- (the item names worn here, by their cards: BookName)
+	local art = List(f.NineSlice, f.Bg, f.TopTileStreaks, f.TitleContainer, _G.BuybackBG, _G.MerchantFrameBottomLeftBorder)
+	for _, region in ipairs(InsetArt(f.Inset or _G.MerchantFrameInset)) do
+		art[#art + 1] = region
+	end
+	local d = Kit.BookWindow.Dress(f, { which = "standard", face = Portrait(f), close = f.CloseButton or _G.MerchantFrameCloseButton,
+		title = TitleText(f), tabs = Tabs(f), art = art })
+	if not d then
+		Book.built = false
+		return
+	end
+	Book.dress = d
+	-- the items and the buyback
+	for i = 1, ITEM_SLOTS do
+		BookItem(G, _G["MerchantItem" .. i], true)
+	end
+	BookItem(G, _G.MerchantBuyBackItem)
+	-- the repair and junk buttons: their icons on the brass square (the empty slot under each faded)
+	for _, bname in ipairs(TOOL_BUTTONS) do
+		local b = _G[bname]
+		if b then
+			BookFadeAll(BookTextures(b, "BACKGROUND"))
+			Kit:BookControl("square", b)
+		end
+	end
+	-- the page arrows, the filter
+	Kit:BookControl("arrow", _G.MerchantPrevPageButton, { turn = -1 })
+	Kit:BookControl("arrow", _G.MerchantNextPageButton, { turn = 1 })
+	for _, bname in ipairs({ "MerchantPrevPageButton", "MerchantNextPageButton" }) do
+		local b = _G[bname]
+		if b then
+			BookFadeAll(BookWordsOf(Book.words, b:GetRegions()))
+		end
+	end
+	Kit:BookControl("drop", f.FilterDropdown)
+	-- the money: the plate on each box (the boxes' own art faded)
+	for _, pair in ipairs({ { "MerchantMoneyInset", "MerchantMoneyBg" }, { "MerchantExtraCurrencyInset", "MerchantExtraCurrencyBg" } }) do
+		local box = _G[pair[1]]
+		if box then
+			BookFadeAll(InsetArt(box))
+			BookFadeAll(BookTextures(_G[pair[2]]))
+			Book.money[#Book.money + 1] = { plate = G.Money(box, "BACKGROUND", 2), box = box }
+		end
+	end
+	-- the tabs: the shell's text tabs (Kit:SkinPanelTab asks for the Book's tab, the dress made above); a tab of an
+	-- older template keeps the kit's card, made in the kit's own skin and switched with the look
+	skin = skin or { reps = {}, followers = {} }
+	local first = #skin.reps + 1
+	for _, tab in ipairs(Tabs(f)) do
+		SkinTab(tab)
+	end
+	Book.tabReps = {}
+	for i = first, #skin.reps do
+		Book.tabReps[#Book.tabReps + 1] = skin.reps[i]
+	end
+end
+
+-- (the cards and plates again a frame later: the game lays the window after its show)
+local BookLater = Shared("Book's cards a frame later", function()
+	if Book.active then
+		Book.Refresh()
+	end
+end, "timer")
+
+function Book.Refresh(soon)
+	if not Book.active then
+		return
+	end
+	if soon then
+		Kit:NextFrame(Book, BookLater)
+	end
+	for _, e in ipairs(Book.cards) do
+		local ok, h = pcall(e.item.GetHeight, e.item)
+		h = ok and MelloUI.Safe.Number(h)
+		if h and h > 0 then
+			e.card:Lay(e.item, h)
+		end
+	end
+	for _, m in ipairs(Book.money) do
+		m.plate:Lay(m.box)
+	end
+	for _, e in ipairs(Book.names) do
+		BookName(e)
+	end
+	for _, e in ipairs(Book.prices) do
+		BookPrice(e)
+	end
+	BookPageInk(true)
+	BookInkMoney()
+	GuardTabs()
+end
+
+local function BookShowOwn(on)
+	for _, e in ipairs(Book.cards) do
+		e.card:SetShown(on)
+	end
+	for _, m in ipairs(Book.money) do
+		m.plate:SetShown(on)
+	end
+end
+
+function Book.Activate(f)
+	Book.Build(f)
+	if not Book.dress then
+		return false
+	end
+	Book.active = true
+	for _, obj in ipairs(Book.faded) do
+		Kit:Fade(obj)
+	end
+	BookShowOwn(true)
+	for _, rep in ipairs(Book.tabReps) do
+		rep:Enable()
+	end
+	Book.dress:Enable()
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+	Book.Refresh(true)
+	return true
+end
+
+function Book.Deactivate()
+	Book.active = false
+	if not (Book.built and Book.dress) then
+		return
+	end
+	Book.dress:Disable()
+	BookShowOwn(false)
+	for _, rep in ipairs(Book.tabReps) do
+		rep:Disable()
+	end
+	for _, obj in ipairs(Book.faded) do
+		Kit:Unfade(obj)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+	-- the names on the game's own font objects and wrap, the prices' plates where the game anchored them, the page
+	-- line's own colour
+	local BW = Kit.BookWindow
+	for _, e in ipairs(Book.names) do
+		if BW.Unwear then
+			BW.Unwear(e.fs)
+		end
+		e.face, e.size = nil, nil
+		if e.wrap ~= nil then
+			e.fs:SetWordWrap(e.wrap)
+			e.wrap = nil
+		end
+	end
+	for _, e in ipairs(Book.prices) do
+		local p = e.place
+		if p then
+			e.place = nil
+			e.plate:ClearAllPoints()
+			e.plate:SetPoint(p[1], p[2], p[3], p[4], p[5])
+		end
+	end
+	BookPageInk(false)
+end
+
 local function Build()
 	local f = Window()
 	if not f then
@@ -819,6 +1209,10 @@ end, "timer")
 -- plate, the cards' tints, the arrows' and tools' states, the followers).
 local function Refresh()
 	local f = Window()
+	if Book.active then
+		Book.Refresh(true)   -- (2.1.117: the Book's look)
+		return
+	end
 	if not (active and skin and f) then
 		return
 	end
@@ -850,6 +1244,14 @@ local function Activate()
 	if active or not Window() then
 		return
 	end
+	if Book.On() then
+		-- (2.1.117) the Book's look in the kit's place (on first: the tabs' kit cards follow `active`)
+		active = true
+		if Book.Activate(Window()) then
+			return
+		end
+		active = false
+	end
 	Build()
 	if not skin then
 		return
@@ -872,6 +1274,11 @@ local function Deactivate()
 		return
 	end
 	active = false
+	if Book.active then
+		Book.Deactivate()
+		GuardTabs()
+		return
+	end
 	if skin then
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
@@ -896,7 +1303,7 @@ end
 -- the module comes on (a reload with it open) at once. Once made, the skin
 -- stays for the session and is only switched on and off.
 local function Built()
-	return skin ~= nil and skin.built == true
+	return (skin ~= nil and skin.built == true) or Book.built == true
 end
 
 local function Sync()
