@@ -15,6 +15,12 @@
 --   MelloUI     the guild's MelloUI players' own places, heard on the guild's addon messages (prefix MelloUIGuild)
 --   GuildMap    its global guild_map_pins ({ title, wp = { mapID, x, y }, remainingData = { className,
 --               targetLevel } }) while its own icons are on; a player hidden by its Stealth (map 1458 at 0, 0) never
+-- (the user, 2026-12-08: "Lets prefer in-memory but if a player does not have an addon, monitor that addon's channel")
+-- GuildMap or OneForAll not installed here: their players' own messages to the guild heard directly instead, read
+-- only, never sent (Wire below): GuildMap's prefix GuildMapEx1 ("name,rank,level,CLASS,race,x,y,mapID,..."; its class
+-- STEALTH: gone; its Stealth place: no place), OneForAll's OFAGuildPos ("P\tmap\tx\ty\tCLASS\tlevel\ttoken", x and
+-- y in ten-thousandths; "I\t..." in a dungeon and "X": gone) and OpenMap's OpenMapLoc ("L1\tmap\tx\ty\tCLASS\tlevel",
+-- x and y 0..1; "L0": gone), forgotten as the addons themselves forget them. Installed: its own list read, as above.
 -- A member more than one has: OneForAll's place, then MelloUI's, then GuildMap's; the tooltip names every source.
 -- Your group's members are left to the map's own marks. Each a dot in its class colour (the user: "the class icons
 -- dont look great on the map, lets remove them, lets also add an option for dot scale, as well as a checkbox to scale
@@ -42,6 +48,22 @@
 --   Guild.Tick(t)                       the window's OnUpdate
 --   Guild.ShareChanged()                guildShare switched
 --   Guild.There() -> bool               anything to show: a source loaded or you in a guild
+--   Guild.InGuild() -> bool             you are in a guild (the map's rail shows its Guild button)
+--
+-- (the user, 2026-12-08: "When multiple players are on top of each other, its hard to see who is there ... Ideally we
+-- can group players close enough together (based on zoom)") dots that touch on the screen are held as one with a
+-- count (MapAddonPins' layer merge, its reach the dots' size): its tooltip lists each member, a click zooms in until
+-- they part, a right click whispers or invites any of them.
+--
+-- The Guild page (the user, 2026-12-08: "add a 'Guild' icon in the map sidebar", "guild display opens to the right and
+-- lists all players by last-online with currently online at the top. clicking a name jumps the map view to that player
+-- on the map"): the column beside the map (MapQuestLog's mode "guild") lists the whole roster, online first, then by
+-- when each was last on; a name on the map glides the map there (MelloUI.Map:GoTo). The game lists offline members
+-- only while its guild window's Show Offline Members is ticked: while the page shows it is held ticked, given back
+-- when it closes.
+--   Guild.Page(pane, width, Head) -> h  the page's rows laid on `pane` (Head(parent): a heading's look), its height
+--   Guild.PageShown(on)                 the page shown or not (the roster's offline members held for it)
+--   Guild.onChange                      called when the roster or the places changed while the page shows
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -73,8 +95,16 @@ local T = {
 	-- (guildZoomScale) the dots' size by the canvas's zoom (canvas.z: a zone filling the view about 19, a continent below
 	-- 2.5, the world about 1): as set from ZOOM_NEAR in, up to ZOOM_MAX times at ZOOM_FAR and out
 	ZOOM_NEAR = 10, ZOOM_FAR = 1, ZOOM_MAX = 1.8,
+	MERGE = 0.9,           -- the dots held as one within this share of their size (on the screen)
+	PAGE_ROW = 24, PAGE_LEVEL = 24, PAGE_OFF_ALPHA = 0.6,   -- the Guild page: a member's row, the level's room
 	ATLAS = "PlayerPartyBlip", ICON = "Interface\\AddOns\\OneForAll\\Assets\\gem_fill",
 	DAY = 86400,
+	-- (the addons' own messages, heard while they are not installed: their prefixes, how long a place is kept)
+	WIRE = {
+		gm = { prefix = "GuildMapEx1", addon = "GuildMap", forget = 30 },    -- (it sends every 4 to 6 s)
+		ofa = { prefix = "OFAGuildPos", addon = "OneForAll", forget = 180 },   -- (OneForAll's FORGET)
+		om = { prefix = "OpenMapLoc", addon = "OneForAll", forget = 150 },     -- (OneForAll's OPENMAP_FORGET)
+	},
 }
 Guild.T = T
 
@@ -82,12 +112,17 @@ local S = {
 	db = nil, on = false,
 	keys = {}, found = {},   -- [short name] = { name, map, x, y, cls, lvl, ofa, mello, gm, offline, at }
 	live = {},               -- [short name] = { name, map, x, y, cls, lvl, t }: the MelloUI players heard
+	wire = { gm = {}, ofa = {}, om = {} },   -- the same, heard on GuildMap's, OneForAll's and OpenMap's own messages
+	wired = {},              -- [prefix] = true: listened to now (that addon not installed)
 	online = nil,            -- [short name] = true: online by the roster; anyone not in it is offline (the roster lists
 	                         -- offline members only while the guild window's Show Offline Members is ticked)
 	next = 0, ticker = nil,
 	mine = { map = nil, x = 0, y = 0, t = -1000 }, told = false,   -- my last place sent; told: the guild has one
 	remembered = 0, rostered = -1000, asked = -1000, askAt = nil,
 	out = {}, sending = false,
+	roster = {},             -- (the Guild page) every member the roster lists: { key, name, lvl, cls, zone, rank, online,
+	                         -- hours (since last online; nil online) }
+	page = false, heldOffline = nil,   -- the page shows; the guild window's Show Offline Members as it was
 	tellAt = {},             -- [short name] = at: an offline place to tell, waiting
 	answerAt = nil, heard = {},   -- an answer waiting; [short name] = at others told meanwhile
 }
@@ -261,6 +296,10 @@ local function GuildMap()
 end
 
 -- (GuildMap or OneForAll loaded, or you in a guild: MelloUI's own players) the Guild members row has a use
+function Guild.InGuild()
+	return InGuild()
+end
+
 function Guild.There()
 	local fn = C_AddOns and C_AddOns.IsAddOnLoaded
 	if fn then
@@ -307,6 +346,17 @@ local function Live(found)
 					and not (type(mine) == "table" and t - (Finite(mine.t) or 0) <= T.FORGET) and not InGroup(name) then
 					Put(found, key, name, m.map, m.x, m.y, m.cls, m.lvl, "ofa")
 				end
+			end
+		end
+	end
+	-- (the addons not installed here: their members heard on their own messages; the source named the same)
+	for kind, list in pairs(S.wire) do
+		local forget = T.WIRE[kind].forget
+		for key, m in pairs(list) do
+			if t - m.t > forget then
+				list[key] = nil
+			elseif not IsMe(key) and not InGroup(m.name) then
+				Put(found, key, m.name, m.map, m.x, m.y, m.cls, m.lvl, kind == "gm" and "gm" or "ofa")
 			end
 		end
 	end
@@ -365,13 +415,27 @@ local function ReadRoster()
 		return   -- (not read yet: the last kept)
 	end
 	local was, now = S.online, {}
+	local roster = {}
+	local last = rawget(_G, "GetGuildRosterLastOnline")
 	for i = 1, n do
-		local okI, name, _, _, _, _, _, _, _, online = pcall(get, i)
+		local okI, name, rank, _, lvl, _, zone, _, _, online, _, cls = pcall(get, i)
 		local key = okI and Short(Text(name))
 		if key and not Secret(online) and online then
 			now[key] = true
 		end
+		if key and not IsMe(key) then
+			local r = { key = key, name = Text(name), lvl = Finite(lvl), cls = Text(cls), zone = Text(zone),
+				rank = Text(rank), online = (not Secret(online) and online) and true or false }
+			if not r.online and last then
+				local okL, y, mo, d, h = pcall(last, i)
+				if okL then
+					r.hours = (((Finite(y) or 0) * 12 + (Finite(mo) or 0)) * 30 + (Finite(d) or 0)) * 24 + (Finite(h) or 0)
+				end
+			end
+			roster[#roster + 1] = r
+		end
 	end
+	S.roster = roster
 	if next(now) == nil then
 		return   -- (nothing read, not even you: the last kept, no one taken for offline)
 	end
@@ -382,6 +446,9 @@ local function ReadRoster()
 				Tell(key)   -- (just gone offline: their last place to the guild)
 			end
 		end
+	end
+	if S.page and Guild.onChange then
+		Guild.onChange()
 	end
 end
 
@@ -582,6 +649,96 @@ local function Heard(_, msg, kind, sender)
 end
 
 --------------------------------------------------------------------------------
+-- The other addons' own messages, heard while they are not installed (read only: nothing is ever sent on them)
+--------------------------------------------------------------------------------
+
+local function Wired(kind, sender, map, x, y, cls, lvl)
+	local who = Short(sender)
+	if not who or IsMe(who) then
+		return
+	end
+	local list = S.wire[kind]
+	if map == nil then
+		list[who] = nil   -- (gone: stopped sharing, in a dungeon, or hidden)
+		return
+	end
+	map, x, y, cls = Place(map, x, y, cls)
+	if map then
+		list[who] = { name = sender, map = map, x = x, y = y, cls = cls, lvl = Finite(tonumber(lvl)), t = GetTime() }
+	end
+end
+
+local function HeardGuildMap(_, msg, kind, sender)
+	if kind ~= "GUILD" or type(msg) ~= "string" or type(sender) ~= "string" then
+		return
+	end
+	local lvl, cls, x, y, map = msg:match("^[^,]*,[^,]*,([^,]*),([^,]*),[^,]*,([^,]*),([^,]*),([^,]*)")
+	if cls == "STEALTH" then
+		Wired("gm", sender, nil)
+		return
+	end
+	map, x, y = tonumber(map), tonumber(x), tonumber(y)
+	if map == T.STEALTH_MAP and x == 0 and y == 0 then
+		Wired("gm", sender, nil)   -- (its Stealth: no place)
+		return
+	end
+	Wired("gm", sender, map, x, y, type(cls) == "string" and cls:upper() or nil, lvl)
+end
+
+local function HeardOneForAll(_, msg, kind, sender)
+	if kind ~= "GUILD" or type(msg) ~= "string" or type(sender) ~= "string" then
+		return
+	end
+	local what = msg:sub(1, 1)
+	if what == "X" or what == "I" then
+		Wired("ofa", sender, nil)
+	elseif what == "P" then
+		local map, x, y, cls, lvl = msg:match("^P\t(%d+)\t(%d+)\t(%d+)\t(%u*)\t(%d+)")
+		if map then
+			Wired("ofa", sender, map, tonumber(x) / 10000, tonumber(y) / 10000, cls, lvl)
+		end
+	end
+end
+
+local function HeardOpenMap(_, msg, kind, sender)
+	if kind ~= "GUILD" or type(msg) ~= "string" or type(sender) ~= "string" then
+		return
+	end
+	if msg == "L0" then
+		Wired("om", sender, nil)
+		return
+	end
+	local map, x, y, cls, lvl = msg:match("^L1\t(%d+)\t(%d+%.?%d*)\t(%d+%.?%d*)\t(%u*)\t(%d+)$")
+	if map then
+		Wired("om", sender, map, x, y, cls, lvl)
+	end
+end
+
+local HEARD = { gm = HeardGuildMap, ofa = HeardOneForAll, om = HeardOpenMap }
+
+local function Loaded(folder)
+	local fn = C_AddOns and C_AddOns.IsAddOnLoaded or rawget(_G, "IsAddOnLoaded")
+	local ok, on = pcall(fn, folder)
+	return ok and on == true
+end
+
+-- each addon's messages listened to while it is not installed here (and its switch on the Addons page is on), let go
+-- when it is or MelloUI's guild members stop
+local function Wire(on)
+	for kind, w in pairs(T.WIRE) do
+		local want = on and Used(w.addon) and not Loaded(w.addon) or false
+		if want ~= (S.wired[w.prefix] == true) then
+			S.wired[w.prefix] = want or nil
+			Channel().Listen(w.prefix, want and HEARD[kind] or nil)
+		end
+		if not want then
+			wipe(S.wire[kind])
+		end
+	end
+end
+Guild.Wire = Wire
+
+--------------------------------------------------------------------------------
 -- Remembering
 --------------------------------------------------------------------------------
 
@@ -683,33 +840,112 @@ function Guild.Tip(key)
 	return who, body .. "\n|cff66ccff" .. line .. "|r"
 end
 
+-- a member's whisper and invite on a menu (or a submenu of one)
+local function Acts(menu, name)
+	local W = MelloUI.Widgets
+	menu:CreateButton(W.Tr("Whisper"), function()
+		local CF = rawget(_G, "ChatFrameUtil")
+		local tell = (CF and CF.SendTell) or rawget(_G, "ChatFrame_SendTell")
+		if tell then
+			tell(name)
+		end
+	end)
+	menu:CreateButton(W.Tr("Invite"), function()
+		local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or rawget(_G, "InviteUnit")
+		if invite then
+			invite(name)
+		end
+	end)
+end
+
+local function ShortName(name)
+	return Ambiguate and Ambiguate(name, "guild") or name
+end
+
 -- (a right click: whisper or invite, as GuildMap's own pins had)
+local function Menu(name)
+	local MU = rawget(_G, "MenuUtil")
+	if not (MU and MU.CreateContextMenu and name) then
+		return
+	end
+	MU.CreateContextMenu(UIParent, function(_, root)
+		root:CreateTitle(ShortName(name))
+		Acts(root, name)
+	end)
+end
+
 function Guild.Click(key, button)
 	local m = S.found[key]
 	if button ~= "RightButton" or type(m) ~= "table" or m.offline then
+		return
+	end
+	Menu(m.name)
+end
+
+-- the members a merged dot holds, online first, then by name
+local function Sorted(keys)
+	local list = {}
+	for _, key in ipairs(keys) do
+		local m = S.found[key]
+		if type(m) == "table" then
+			list[#list + 1] = m
+		end
+	end
+	sort(list, function(a, b)
+		if (a.offline and true or false) ~= (b.offline and true or false) then
+			return not a.offline
+		end
+		return tostring(a.name) < tostring(b.name)
+	end)
+	return list
+end
+
+local function ClassText(m, text)
+	local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.cls]
+	if c and c.colorStr then
+		return "|c" .. c.colorStr .. text .. "|r"
+	end
+	return text
+end
+
+-- (a merged dot) each member on a line: level, name in their class colour, offline ones grey
+function Guild.TipMany(keys)
+	local list = Sorted(keys)
+	local lines = {}
+	for _, m in ipairs(list) do
+		local line = tostring(Finite(m.lvl) or "?") .. "  " .. ClassText(m, ShortName(m.name))
+		if m.offline then
+			line = line .. "  |cff999999" .. Lang.T("(offline)") .. "|r"
+		end
+		lines[#lines + 1] = line
+	end
+	lines[#lines + 1] = "|cff66ccff" .. Lang.T("Click: zoom in until they part. Right-click: whisper or invite.") .. "|r"
+	return Lang.F("%d guild members", #list), concat(lines, "\n")
+end
+
+-- (a merged dot's right click) a submenu for each online member
+function Guild.ClickMany(keys, button)
+	if button ~= "RightButton" then
 		return
 	end
 	local MU = rawget(_G, "MenuUtil")
 	if not (MU and MU.CreateContextMenu) then
 		return
 	end
-	local name = m.name
-	local W = MelloUI.Widgets
+	local list = {}
+	for _, m in ipairs(Sorted(keys)) do
+		if not m.offline then
+			list[#list + 1] = m
+		end
+	end
+	if #list == 0 then
+		return
+	end
 	MU.CreateContextMenu(UIParent, function(_, root)
-		root:CreateTitle(Ambiguate and Ambiguate(name, "guild") or name)
-		root:CreateButton(W.Tr("Whisper"), function()
-			local CF = rawget(_G, "ChatFrameUtil")
-			local tell = (CF and CF.SendTell) or rawget(_G, "ChatFrame_SendTell")
-			if tell then
-				tell(name)
-			end
-		end)
-		root:CreateButton(W.Tr("Invite"), function()
-			local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or rawget(_G, "InviteUnit")
-			if invite then
-				invite(name)
-			end
-		end)
+		root:CreateTitle(Lang.F("%d guild members", #keys))
+		for _, m in ipairs(list) do
+			Acts(root:CreateButton(ShortName(m.name)), m.name)
+		end
 	end)
 end
 
@@ -740,6 +976,7 @@ local function Pin(key, m, k)
 	local atlas = HasAtlas(T.ATLAS) and T.ATLAS or nil
 	return API():AddPin(T.OWNER, key, m.map, m.x, m.y, {
 		size = T.SIZE * k, show = "guild", tip = Guild.Tip, click = Guild.Click, right = true,
+		tipMany = Guild.TipMany, clickMany = Guild.ClickMany,
 		alpha = m.offline and T.OFFLINE_ALPHA or nil,
 		atlas = atlas, icon = not atlas and T.ICON or nil, rgb = c and { c.r, c.g, c.b } or nil,
 	})
@@ -794,10 +1031,264 @@ function Guild.Lay()
 	end
 	local k = DotScale()
 	S.scale = k
+	local AP = ns.AddonPins
+	if AP and AP.GuildMerge then
+		AP.GuildMerge(floor(T.SIZE * k * T.MERGE + 0.5))   -- (the dots that touch held as one)
+	end
 	for key, m in pairs(found) do
 		if Pin(key, m, k) then
 			S.keys[key] = true
 		end
+	end
+	if S.page and Guild.onChange then
+		Guild.onChange()   -- (the page's names on the map or not)
+	end
+end
+
+--------------------------------------------------------------------------------
+-- The Guild page (the column beside the map: MapQuestLog's mode "guild")
+--------------------------------------------------------------------------------
+
+local P = { rows = {}, heads = {}, empty = nil, unplacedOpen = false }
+
+local function LastOn(hours)
+	if not hours then
+		return ""
+	elseif hours < 1 then
+		return Lang.T("under an hour ago")
+	elseif hours < 24 then
+		return Lang.F("%d h ago", hours)
+	end
+	return Lang.F("%d days ago", floor(hours / 24))
+end
+
+local function RowEnter(self)
+	local W = MelloUI.Widgets
+	local r = self.member
+	if not r then
+		return
+	end
+	local title, body
+	if S.found[r.key] then
+		title, body = Guild.Tip(r.key)
+		body = body .. "\n" .. W.Tr("Click: show them on the map")
+	else
+		local cname = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[r.cls]) or r.cls or ""
+		title = ClassText(r, ShortName(r.name))
+		body = (rawget(_G, "LEVEL") or "Level") .. " " .. tostring(r.lvl or "?") .. " " .. cname
+		if r.rank then
+			body = body .. "\n" .. r.rank
+		end
+		if r.online then
+			body = body .. (r.zone and ("\n" .. r.zone) or "")
+		else
+			body = body .. "\n|cff999999" .. W.Tr("Offline") .. ", " .. LastOn(r.hours) .. "|r"
+		end
+		body = body .. "\n|cff999999" .. W.Tr("Not on the map: no place known.") .. "|r"
+	end
+	W.ShowTooltip(self, title, body)
+end
+
+local function RowClick(self, button)
+	local r = self.member
+	if not r then
+		return
+	end
+	if button == "RightButton" then
+		if r.online then
+			Menu(r.name)
+		end
+		return
+	end
+	local A = API()
+	if S.found[r.key] and A and A:GoTo(T.OWNER, r.key) then
+		MelloUI:PlayUISound("click")
+	end
+end
+
+local function Row(pane, i)
+	local W = MelloUI.Widgets
+	local row = P.rows[i]
+	if row then
+		return row
+	end
+	row = CreateFrame("Button", nil, pane)
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	row:SetHeight(T.PAGE_ROW)
+	row.lvl = W.Text(row, "GameFontHighlightSmall", nil, "mutedText")
+	row.lvl:SetPoint("LEFT", row, "LEFT", 2, 0)
+	row.lvl:SetWidth(T.PAGE_LEVEL)
+	row.lvl:SetJustifyH("RIGHT")
+	row.name = W.Text(row, "GameFontHighlight", nil, "text")
+	row.name:SetPoint("LEFT", row.lvl, "RIGHT", 8, 0)
+	row.name:SetWordWrap(false)
+	row.right = W.Text(row, "GameFontHighlightSmall", nil, "mutedText")
+	row.right:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+	row.right:SetJustifyH("RIGHT")
+	row.right:SetWordWrap(false)
+	row.name:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+	row:SetScript("OnEnter", RowEnter)
+	row:SetScript("OnLeave", W.TipLeave)
+	row:SetScript("OnClick", RowClick)
+	row.plate = W.RowPlate(row)
+	P.rows[i] = row
+	return row
+end
+
+-- (the user, 2026-12-08: "lets move all the players we don't have a location for to a group at the bottom that is
+-- collapsed by default") a heading; the last group's opens and closes with a click (this session)
+local function HeadClick(self)
+	if not self.folds then
+		return
+	end
+	MelloUI:PlayUISound("click")
+	P.unplacedOpen = not P.unplacedOpen
+	if Guild.onChange then
+		Guild.onChange()
+	end
+end
+
+local function HeadEnter(self)
+	if self.folds then
+		MelloUI.Widgets.ShowTooltip(self, self.label:GetText() or "", MelloUI.Widgets.Tr("Click: show or hide them"))
+	end
+end
+
+local function Head(pane, i, Look)
+	local h = P.heads[i]
+	if not h then
+		h = Look(CreateFrame("Button", nil, pane))
+		h:RegisterForClicks("LeftButtonUp")
+		h.toggle = h:CreateTexture(nil, "ARTWORK")
+		h.toggle:SetSize(14, 14)
+		h.toggle:SetPoint("RIGHT", h, "RIGHT", -4, 0)
+		h.toggle:SetPoint("BOTTOM", h.label, "BOTTOM", 0, -1)
+		h:SetScript("OnClick", HeadClick)
+		h:SetScript("OnEnter", HeadEnter)
+		h:SetScript("OnLeave", MelloUI.Widgets.TipLeave)
+		P.heads[i] = h
+	end
+	return h
+end
+
+-- online first (by name), then by when last online, the latest first
+local function ByLastOn(a, b)
+	if a.online ~= b.online then
+		return a.online
+	end
+	if not a.online and (a.hours or 1e9) ~= (b.hours or 1e9) then
+		return (a.hours or 1e9) < (b.hours or 1e9)
+	end
+	return tostring(a.name) < tostring(b.name)
+end
+
+function Guild.Page(pane, width, Look)
+	local W = MelloUI.Widgets
+	local list = {}
+	for _, r in ipairs(S.roster) do
+		list[#list + 1] = r
+	end
+	sort(list, ByLastOn)
+	for _, row in ipairs(P.rows) do
+		row:Hide()
+		row.member = nil
+	end
+	for _, h in ipairs(P.heads) do
+		h:Hide()
+	end
+	if not P.empty then
+		P.empty = W.Text(pane, "GameFontHighlight", nil, "mutedText")
+		P.empty:SetJustifyH("LEFT")
+		P.empty:SetWordWrap(true)
+	end
+	P.empty:Hide()
+	if #list == 0 then
+		P.empty:SetText(W.Tr(InGuild() and "Reading your guild's roster..." or "You are not in a guild."))
+		P.empty:ClearAllPoints()
+		P.empty:SetPoint("TOPLEFT", pane, "TOPLEFT", 4, -8)
+		P.empty:SetWidth(width - 8)
+		P.empty:Show()
+		return 40
+	end
+	-- the groups: online, offline (each with a place on the map), then everyone without one (folded)
+	local groups = { { text = "Online: %d" }, { text = "Offline: %d" }, { text = "No location known: %d", folds = true } }
+	for _, r in ipairs(list) do
+		local g = S.found[r.key] == nil and groups[3] or (r.online and groups[1] or groups[2])
+		g[#g + 1] = r
+	end
+	local y, nh, nr = 0, 0, 0
+	for _, g in ipairs(groups) do
+		if #g > 0 then
+			nh = nh + 1
+			local h = Head(pane, nh, Look)
+			h.folds = g.folds
+			h.label:SetText(W.Tr(g.text):format(#g))
+			h.toggle:SetShown(g.folds and true or false)
+			if g.folds then
+				W.Icon(h.toggle, P.unplacedOpen and "btn_collapse" or "btn_expand")
+			end
+			h:EnableMouse(g.folds and true or false)
+			h:ClearAllPoints()
+			h:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
+			h:SetWidth(width)
+			h:Show()
+			y = y + (Finite(h:GetHeight()) or 28) + 2
+			if not g.folds or P.unplacedOpen then
+				for _, r in ipairs(g) do
+					nr = nr + 1
+					local row = Row(pane, nr)
+					row.member = r
+					row:ClearAllPoints()
+					row:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -y)
+					row:SetWidth(width)
+					row.lvl:SetText(r.lvl and tostring(r.lvl) or "")
+					row.name:SetText(ClassText(r, ShortName(r.name)))
+					row.right:SetText(r.online and (r.zone or "") or LastOn(r.hours))
+					row:SetAlpha((r.online and not g.folds) and 1 or T.PAGE_OFF_ALPHA)
+					row:Show()
+					y = y + T.PAGE_ROW
+				end
+			end
+		end
+	end
+	return y + 4
+end
+
+-- (the pad) the page's first name
+function Guild.FirstRow()
+	local row = P.rows[1]
+	return row and row:IsShown() and row or nil
+end
+
+-- the game's roster lists offline members only while its guild window's Show Offline Members is ticked: held so while
+-- the page shows, given back after
+local function HoldOffline(on)
+	local get, set = rawget(_G, "GetGuildRosterShowOffline"), rawget(_G, "SetGuildRosterShowOffline")
+	if not (get and set) then
+		return
+	end
+	if on and S.heldOffline == nil then
+		local ok, was = pcall(get)
+		if ok and not Secret(was) and not was then
+			S.heldOffline = false
+			pcall(set, true)
+		end
+	elseif not on and S.heldOffline ~= nil then
+		S.heldOffline = nil
+		pcall(set, false)
+	end
+end
+
+function Guild.PageShown(on)
+	on = on and true or false
+	if on == S.page then
+		return
+	end
+	S.page = on
+	HoldOffline(on)
+	if on then
+		AskRoster(true)
+		ReadRoster()
 	end
 end
 
@@ -847,8 +1338,9 @@ local function OnEvent(_, event, arg)
 	elseif event == "PLAYER_GUILD_UPDATE" then
 		S.online = nil
 		AskRoster(true)
-	elseif event == "ADDON_LOADED" and arg == "GuildMap" then
+	elseif event == "ADDON_LOADED" and (arg == "GuildMap" or arg == "OneForAll") then
 		Stealth()
+		Wire(S.on)   -- (loaded after all: its own list read, its messages let go)
 	end
 end
 
@@ -864,6 +1356,7 @@ function Guild.Start(db)
 	end
 	S.on = true
 	Channel().Listen(T.PREFIX, Heard)
+	Wire(true)   -- (GuildMap's and OneForAll's own messages, while they are not installed)
 	if not frame then
 		frame = CreateFrame("Frame")
 		frame:SetScript("OnEvent", OnEvent)
@@ -894,6 +1387,7 @@ function Guild.Stop()
 	S.on = false
 	Stealth()   -- (given back: MelloUI no longer holds it)
 	Channel().Listen(T.PREFIX, nil)
+	Wire(false)
 	if frame then
 		frame:UnregisterAllEvents()
 	end

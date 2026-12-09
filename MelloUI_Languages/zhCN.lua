@@ -2524,7 +2524,9 @@ Lang:Add("zhCN", {
 	["The people who help keep MelloUI going."] = "帮助 MelloUI 持续发展的人们。", -- draft
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "新功能：GuildMap 和 OneForAll 可与 MelloUI 配合使用。即使只有公会成员安装了插件，他们也会显示在 MelloUI 地图上。", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，缩小地图时圆点可以变大。", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "新功能：地图旁的公会按钮按最后上线时间列出你的公会；点击名字即可找到他们。靠得很近的成员会合成一个带数字的点。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -3222,6 +3224,21 @@ Lang:Add("zhCN", {
 	["Last known place (MelloUI)"] = "最后已知位置（MelloUI）", -- draft
 	["Guild member (%s)"] = "公会成员（%s）", -- draft
 	["Invite"] = "邀请", -- draft
+	["(offline)"] = "（离线）", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "点击：放大直到他们分开。右键：密语或邀请。", -- draft
+	["%d guild members"] = "%d 名公会成员", -- draft
+	["under an hour ago"] = "不到一小时前", -- draft
+	["%d h ago"] = "%d 小时前", -- draft
+	["%d days ago"] = "%d 天前", -- draft
+	["Click: show them on the map"] = "点击：在地图上显示", -- draft
+	["Offline"] = "离线", -- draft
+	["Not on the map: no place known."] = "不在地图上：位置未知。", -- draft
+	["Click: show or hide them"] = "点击：显示或隐藏", -- draft
+	["Reading your guild's roster..."] = "正在读取公会名单……", -- draft
+	["You are not in a guild."] = "你不在公会中。", -- draft
+	["Online: %d"] = "在线：%d", -- draft
+	["Offline: %d"] = "离线：%d", -- draft
+	["No location known: %d"] = "位置未知：%d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "城镇服务", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3243,6 +3260,8 @@ Lang:Add("zhCN", {
 	["Your skill in %s has increased to %s."] = "你的%s技能提高到了%s。", -- draft
 	["Your skill in %s has increased."] = "你的%s技能提高了。", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "公会成员来自插件 GuildMap 或 OneForAll。", -- draft
+	["Guild"] = "公会", -- draft
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "你的公会成员：在线的在前，然后按最后上线时间排列。点击名字：地图会移到他们那里。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
 	["Inside %s"] = "位于 %s", -- draft

@@ -2524,7 +2524,9 @@ Lang:Add("koKR", {
 	["The people who help keep MelloUI going."] = "MelloUI가 계속 나아가도록 돕는 분들입니다.", -- draft
 	["Addons"] = "애드온", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "MelloUI와 함께 작동하는 애드온: 각각으로 무엇을 하는지, 설정이 어디 있는지.", -- draft
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "새 기능: GuildMap과 OneForAll이 MelloUI와 함께 작동합니다. 길드원이 애드온을 쓰고 있다면 내게 없어도 MelloUI 지도에 표시됩니다.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "새 기능: 지도 > 길드원. MelloUI를 쓰는 길드원끼리 위치를 공유하고, 오프라인 길드원은 마지막으로 보인 곳에 남으며, 지도를 축소하면 점이 커질 수 있습니다.", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "새 기능: 지도 옆 길드 버튼이 마지막 접속 순으로 길드원을 보여 줍니다. 이름을 클릭하면 찾아 줍니다. 가까이 있는 길드원은 숫자가 표시된 점 하나로 묶입니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -3222,6 +3224,21 @@ Lang:Add("koKR", {
 	["Last known place (MelloUI)"] = "마지막으로 알려진 위치 (MelloUI)", -- draft
 	["Guild member (%s)"] = "길드원 (%s)", -- draft
 	["Invite"] = "초대", -- draft
+	["(offline)"] = "(오프라인)", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "클릭: 서로 떨어질 때까지 확대. 오른쪽 클릭: 귓속말 또는 초대.", -- draft
+	["%d guild members"] = "길드원 %d명", -- draft
+	["under an hour ago"] = "1시간 이내", -- draft
+	["%d h ago"] = "%d시간 전", -- draft
+	["%d days ago"] = "%d일 전", -- draft
+	["Click: show them on the map"] = "클릭: 지도에서 보기", -- draft
+	["Offline"] = "오프라인", -- draft
+	["Not on the map: no place known."] = "지도에 없음: 알려진 위치가 없습니다.", -- draft
+	["Click: show or hide them"] = "클릭: 표시하거나 숨기기", -- draft
+	["Reading your guild's roster..."] = "길드 명단을 읽는 중...", -- draft
+	["You are not in a guild."] = "길드에 속해 있지 않습니다.", -- draft
+	["Online: %d"] = "접속 중: %d", -- draft
+	["Offline: %d"] = "오프라인: %d", -- draft
+	["No location known: %d"] = "위치 모름: %d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3243,6 +3260,8 @@ Lang:Add("koKR", {
 	["Your skill in %s has increased to %s."] = "%s 숙련도가 %s(으)로 올랐습니다.", -- draft
 	["Your skill in %s has increased."] = "%s 숙련도가 올랐습니다.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "길드원 표시는 GuildMap 또는 OneForAll 애드온에서 옵니다.", -- draft
+	["Guild"] = "길드", -- draft
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "길드원 목록: 접속 중인 길드원이 먼저, 그다음 마지막 접속 순. 이름을 클릭하면 지도가 그 위치로 이동합니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
 	["Inside %s"] = "%s 안", -- draft

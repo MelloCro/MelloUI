@@ -2524,7 +2524,9 @@ Lang:Add("ptBR", {
 	["The people who help keep MelloUI going."] = "As pessoas que mantêm o MelloUI funcionando.", -- draft
 	["Addons"] = "Addons", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Os addons com que o MelloUI funciona: o que ele faz com cada um e onde ficam as configurações.", -- draft
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Novo: GuildMap e OneForAll funcionam com o MelloUI. Os membros da sua guilda aparecem no mapa do MelloUI, mesmo quando só eles têm o addon.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "Novo: Mapa > Membros da guilda. Membros que usam o MelloUI compartilham sua posição, membros offline ficam onde foram vistos por último e os pontos podem crescer ao afastar.", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Novo: um botão de Guilda ao lado do mapa lista sua guilda pela última vez online; clique em um nome para encontrá-lo. Membros próximos se juntam em um ponto com um número.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Novo: Chamado de masmorra. Sua inscrição no Localizador de grupos chama os outros jogadores do MelloUI que se encaixam na masmorra; eles escolhem uma função e entram.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
@@ -3222,6 +3224,21 @@ Lang:Add("ptBR", {
 	["Last known place (MelloUI)"] = "Última posição conhecida (MelloUI)", -- draft
 	["Guild member (%s)"] = "Membro da guilda (%s)", -- draft
 	["Invite"] = "Convidar", -- draft
+	["(offline)"] = "(offline)", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "Clique: aproxima até eles se separarem. Clique direito: sussurrar ou convidar.", -- draft
+	["%d guild members"] = "%d membros da guilda", -- draft
+	["under an hour ago"] = "há menos de uma hora", -- draft
+	["%d h ago"] = "há %d h", -- draft
+	["%d days ago"] = "há %d dias", -- draft
+	["Click: show them on the map"] = "Clique: mostrar no mapa", -- draft
+	["Offline"] = "Offline", -- draft
+	["Not on the map: no place known."] = "Fora do mapa: nenhum lugar conhecido.", -- draft
+	["Click: show or hide them"] = "Clique: mostrar ou ocultar", -- draft
+	["Reading your guild's roster..."] = "Lendo a lista da guilda...", -- draft
+	["You are not in a guild."] = "Você não está em uma guilda.", -- draft
+	["Online: %d"] = "Online: %d", -- draft
+	["Offline: %d"] = "Offline: %d", -- draft
+	["No location known: %d"] = "Sem local conhecido: %d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Serviços da cidade", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3243,6 +3260,8 @@ Lang:Add("ptBR", {
 	["Your skill in %s has increased to %s."] = "Sua perícia em %s aumentou para %s.", -- draft
 	["Your skill in %s has increased."] = "Sua perícia em %s aumentou.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Os membros da guilda vêm do addon GuildMap ou OneForAll.", -- draft
+	["Guild"] = "Guilda", -- draft
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Os membros da sua guilda: primeiro quem está online, depois pela última vez que entraram. Clique em um nome: o mapa vai até ele.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Segure Shift para detalhes.", -- draft
 	["Inside %s"] = "Dentro de %s", -- draft

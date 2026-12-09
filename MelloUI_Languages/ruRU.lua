@@ -2524,7 +2524,9 @@ Lang:Add("ruRU", {
 	["The people who help keep MelloUI going."] = "Люди, благодаря которым MelloUI продолжает развиваться.", -- draft
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Новое: GuildMap и OneForAll работают с MelloUI. Члены гильдии видны на карте MelloUI, даже если аддон есть только у них.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "Новое: Карта > Члены гильдии. Члены гильдии с MelloUI делятся своим местом, офлайн-участники остаются там, где их видели в последний раз, а точки могут расти при отдалении.", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Новое: кнопка «Гильдия» у карты показывает гильдию по времени последнего входа; щёлкните имя, чтобы найти игрока. Члены гильдии рядом друг с другом собираются в одну точку с числом.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
@@ -3222,6 +3224,21 @@ Lang:Add("ruRU", {
 	["Last known place (MelloUI)"] = "Последнее известное место (MelloUI)", -- draft
 	["Guild member (%s)"] = "Член гильдии (%s)", -- draft
 	["Invite"] = "Пригласить", -- draft
+	["(offline)"] = "(не в сети)", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "Щелчок: приближать, пока они не разойдутся. Правый щелчок: шепнуть или пригласить.", -- draft
+	["%d guild members"] = "Членов гильдии: %d", -- draft
+	["under an hour ago"] = "меньше часа назад", -- draft
+	["%d h ago"] = "%d ч назад", -- draft
+	["%d days ago"] = "%d дн. назад", -- draft
+	["Click: show them on the map"] = "Щелчок: показать на карте", -- draft
+	["Offline"] = "Не в сети", -- draft
+	["Not on the map: no place known."] = "Не на карте: место неизвестно.", -- draft
+	["Click: show or hide them"] = "Щелчок: показать или скрыть", -- draft
+	["Reading your guild's roster..."] = "Читается список гильдии...", -- draft
+	["You are not in a guild."] = "Вы не состоите в гильдии.", -- draft
+	["Online: %d"] = "В сети: %d", -- draft
+	["Offline: %d"] = "Не в сети: %d", -- draft
+	["No location known: %d"] = "Место неизвестно: %d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Услуги города", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
@@ -3243,6 +3260,8 @@ Lang:Add("ruRU", {
 	["Your skill in %s has increased to %s."] = "Ваш навык «%s» повысился до %s.", -- draft
 	["Your skill in %s has increased."] = "Ваш навык «%s» повысился.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Члены гильдии берутся из аддона GuildMap или OneForAll.", -- draft
+	["Guild"] = "Гильдия", -- draft
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Члены вашей гильдии: сначала те, кто в сети, затем по времени последнего входа. Щелчок по имени: карта переходит к ним.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
 	["Inside %s"] = "В подземелье %s", -- draft

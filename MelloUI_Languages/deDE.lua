@@ -2531,7 +2531,9 @@ Lang:Add("deDE", {
 	["The people who help keep MelloUI going."] = "Die Menschen, die MelloUI am Laufen halten.",
 	["Addons"] = "Addons",
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Die Addons, mit denen MelloUI zusammenarbeitet: was es mit jedem macht und wo ihre Einstellungen sind.",
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Neu: GuildMap und OneForAll arbeiten mit MelloUI zusammen. Deine Gildenmitglieder erscheinen auf MelloUIs Karte, auch wenn nur sie das Addon haben.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "Neu: Karte > Gildenmitglieder. Gildenmitglieder mit MelloUI teilen ihre Orte, Offline-Mitglieder bleiben, wo sie zuletzt gesehen wurden, und die Punkte können beim Herauszoomen wachsen.", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Neu: Ein Gilden-Knopf neben der Karte listet deine Gilde nach dem letzten Login; klicke einen Namen, um ihn zu finden. Mitglieder dicht beieinander werden zu einem Punkt mit Zahl.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Neu: Dungeon-Ruf. Deine Anmeldung im Dungeonbrowser ruft die anderen MelloUI-Spieler, die zum Dungeon passen; sie wählen eine Rolle und treten bei.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",
@@ -3674,6 +3676,21 @@ Lang:Add("deDE", {
 	["Last known place (MelloUI)"] = "Zuletzt bekannter Ort (MelloUI)", -- draft
 	["Guild member (%s)"] = "Gildenmitglied (%s)", -- draft
 	["Invite"] = "Einladen", -- draft
+	["(offline)"] = "(offline)", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "Klick: hineinzoomen, bis sie sich trennen. Rechtsklick: anflüstern oder einladen.", -- draft
+	["%d guild members"] = "%d Gildenmitglieder", -- draft
+	["under an hour ago"] = "vor weniger als einer Stunde", -- draft
+	["%d h ago"] = "vor %d Std.", -- draft
+	["%d days ago"] = "vor %d Tagen", -- draft
+	["Click: show them on the map"] = "Klick: auf der Karte zeigen", -- draft
+	["Offline"] = "Offline", -- draft
+	["Not on the map: no place known."] = "Nicht auf der Karte: kein Ort bekannt.", -- draft
+	["Click: show or hide them"] = "Klick: zeigen oder verbergen", -- draft
+	["Reading your guild's roster..."] = "Die Gildenliste wird gelesen ...", -- draft
+	["You are not in a guild."] = "Du bist in keiner Gilde.", -- draft
+	["Online: %d"] = "Online: %d", -- draft
+	["Offline: %d"] = "Offline: %d", -- draft
+	["No location known: %d"] = "Kein Ort bekannt: %d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Dienste der Stadt", -- draft
 	-- MelloUI_Map/MapLevels.lua
@@ -3719,6 +3736,8 @@ Lang:Add("deDE", {
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Alle deine Quests in der Questverfolgung: Klicken, um sie alle dort zu zeigen oder alle herauszunehmen", -- draft
 	["Quests on the map come from Questie."] = "Die Quests auf der Karte kommen von Questie.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Gildenmitglieder kommen aus dem Addon GuildMap oder OneForAll.", -- draft
+	["Guild"] = "Gilde",
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Die Mitglieder deiner Gilde, zuerst wer online ist, dann nach dem letzten Login. Klick auf einen Namen: Die Karte geht zu ihnen.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quest: %s",
 	["Search the map"] = "Karte durchsuchen",
@@ -3847,8 +3866,6 @@ Lang:Add("deDE", {
 	["Darnassus"] = "Darnassus", -- draft
 	["Orgrimmar"] = "Orgrimmar", -- draft
 	["Thunder Bluff"] = "Donnerfels", -- draft
-	-- MelloUI_Book/Book.lua
-	["Guild"] = "Gilde",
 	-- MelloUI_Book/BookDungeonInfo.lua
 	["My Items"] = "Meine Gegenstände",
 	["Loot"] = "Beute",

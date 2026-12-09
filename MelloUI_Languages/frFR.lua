@@ -2627,7 +2627,9 @@ Lang:Add("frFR", {
 	["The people who help keep MelloUI going."] = "Les personnes qui font vivre MelloUI.",
 	["Addons"] = "Addons",
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Les addons avec lesquels MelloUI fonctionne : ce qu'il fait avec chacun et où se trouvent leurs réglages.",
+	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Nouveau : GuildMap et OneForAll fonctionnent avec MelloUI. Les membres de votre guilde apparaissent sur la carte de MelloUI, même si eux seuls ont l'addon.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "Nouveau : Carte > Membres de la guilde. Les membres qui utilisent MelloUI partagent leur position, les membres hors ligne restent là où on les a vus en dernier, et les points peuvent grossir en dézoomant.", -- draft
+	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Nouveau : un bouton Guilde à côté de la carte liste votre guilde selon la dernière connexion ; cliquez sur un nom pour le trouver. Les membres proches se regroupent en un point avec un nombre.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Nouveau : Appel de donjon. Votre inscription dans la Recherche de groupe appelle les autres joueurs MelloUI qui correspondent au donjon ; ils choisissent un rôle et rejoignent.", -- draft
 	["Report a problem"] = "Signaler un problème",
 	["Voice pack"] = "Pack de voix",
@@ -4228,6 +4230,21 @@ Lang:Add("frFR", {
 	["Last known place (MelloUI)"] = "Dernière position connue (MelloUI)", -- draft
 	["Guild member (%s)"] = "Membre de la guilde (%s)", -- draft
 	["Invite"] = "Inviter", -- draft
+	["(offline)"] = "(hors ligne)", -- draft
+	["Click: zoom in until they part. Right-click: whisper or invite."] = "Clic : zoomer jusqu'à ce qu'ils se séparent. Clic droit : chuchoter ou inviter.", -- draft
+	["%d guild members"] = "%d membres de la guilde", -- draft
+	["under an hour ago"] = "il y a moins d'une heure", -- draft
+	["%d h ago"] = "il y a %d h", -- draft
+	["%d days ago"] = "il y a %d jours", -- draft
+	["Click: show them on the map"] = "Clic : le montrer sur la carte", -- draft
+	["Offline"] = "Hors ligne", -- draft
+	["Not on the map: no place known."] = "Pas sur la carte : aucun lieu connu.", -- draft
+	["Click: show or hide them"] = "Clic : les afficher ou les masquer", -- draft
+	["Reading your guild's roster..."] = "Lecture de la liste de guilde...", -- draft
+	["You are not in a guild."] = "Vous n'êtes pas dans une guilde.", -- draft
+	["Online: %d"] = "En ligne : %d", -- draft
+	["Offline: %d"] = "Hors ligne : %d", -- draft
+	["No location known: %d"] = "Aucun lieu connu : %d", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Services de la ville", -- draft
 	-- MelloUI_Map/MapLevels.lua
@@ -4275,6 +4292,8 @@ Lang:Add("frFR", {
 	["These places come from the addon HandyNotes: NPCs (Forever)."] = "Ces lieux proviennent de l’extension HandyNotes: NPCs (Forever).",
 	["HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off."] = "HandyNotes: NPCs (Forever) affiche ses propres icônes. Le style de MelloUI est désactivé.",
 	["Guild members come from the addon GuildMap or OneForAll."] = "Les membres de la guilde viennent de l'addon GuildMap ou OneForAll.", -- draft
+	["Guild"] = "Guilde",
+	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Les membres de votre guilde : d'abord ceux en ligne, puis selon leur dernière connexion. Clic sur un nom : la carte va vers lui.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quête : %s",
 	["Search the map"] = "Rechercher sur la carte",
@@ -4445,8 +4464,6 @@ Lang:Add("frFR", {
 	["Orgrimmar"] = "Orgrimmar",
 	["Thunder Bluff"] = "Les Pitons-du-Tonnerre",
 	["Undercity"] = "Fossoyeuse",
-	-- MelloUI_Book/Book.lua
-	["Guild"] = "Guilde",
 	-- MelloUI_Book/BookDungeonInfo.lua
 	["My Items"] = "Mes objets",
 	["Loot"] = "Butin",

@@ -66,6 +66,7 @@ ns.AddonPins = AddonPins
 local T = {
 	-- the layers: under the quest givers (20), over the docks and flights (14)
 	ORDER = { zone = 16, continent = 17, world = 18 },
+	GUILD_MERGE = 14,        -- (2.1.117) the guild members' dots held as one within this (px; MapGuild: their size)
 	ZONE_FROM = 2.5,         -- a zone's pins from a zone's zoom on (a zone's zoom)
 	CONTINENT_FROM = 1.15,   -- a continent's from a continent's zoom on (the docks' and flights': PLACES_FROM)
 	NODE = 14,               -- HandyNotes' and GatherMate2's 12 px icon at the game's map's top pin scale (1.2)
@@ -1620,9 +1621,28 @@ end
 
 local SHOW = { zone = "zone", continent = "continent", world = "world", guild = "guild" }   -- (guild: 2.1.117, ours)
 
+-- (2.1.117) the keys of the pins a merged pin holds (MapPins' merge: pin.members, the first its own)
+local function MemberKeys(pin)
+	local keys = {}
+	for _, m in ipairs(pin.members) do
+		local md = m.spec and m.spec.data
+		if md and md.key ~= nil then
+			keys[#keys + 1] = md.key
+		end
+	end
+	return keys
+end
+
 local function ApiTip(pin)
 	local d = pin.spec.data
 	local tip = d.tip
+	-- (2.1.117: a pin holding others -- the guild members merged -- one tooltip of them all, when its owner gives one)
+	if pin.members and type(d.tipMany) == "function" then
+		local ok, title, body = pcall(d.tipMany, MemberKeys(pin))
+		if ok then
+			return Text(title), Text(body)
+		end
+	end
 	if type(tip) == "function" then
 		local ok, title, body = pcall(tip, d.key)
 		if ok then
@@ -1635,6 +1655,10 @@ end
 
 local function ApiClick(pin, button)
 	local d = pin.spec.data
+	if pin.members and type(d.clickMany) == "function" then
+		pcall(d.clickMany, MemberKeys(pin), button)   -- (2.1.117: a merged pin's right click: all of them)
+		return
+	end
 	pcall(d.click, d.key, button)
 end
 
@@ -1673,7 +1697,8 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
 		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
-		data = { key = key, tip = spec.tip, click = spec.click },
+		data = { key = key, tip = spec.tip, click = spec.click,
+			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.117: for a merged pin)
 	}
 	if not old then
 		S.apiCount = S.apiCount + 1
@@ -1706,6 +1731,63 @@ function API:ClearPins(owner)
 	end
 	for key in pairs(list) do
 		self:ClearPin(owner, key)
+	end
+end
+
+-- (2.1.117; the user, 2026-12-08: "clicking a name jumps the map view to that player on the map") the map glides to
+-- one of the owner's pins, in to its zone's zoom (at least), and rings it once there -- or the pin holding it at that
+-- zoom. False when the pin is not on the map
+local GOTO = { RING_AFTER = 0.7 }
+local function RingLater()
+	local g = GOTO.want
+	GOTO.want = nil
+	local list = g and S.api[g.owner]
+	local e = list and list[g.key]
+	local layer = e and S.pins and S.pins.layers[e.layer]
+	local pin = layer and layer.pins[e.pinKey]
+	if pin and type(pin.under) == "table" then
+		pin = pin.under
+	end
+	if pin then
+		S.pins:Ring(pin)
+	end
+end
+
+function API:GoTo(owner, key)
+	local list = S.api[owner]
+	local e = list and list[key]
+	local c = S.canvas
+	if not (e and c and S.shown) then
+		return false
+	end
+	local D = ns.Dungeon
+	if D and D.Shown() then
+		D.Hide()
+	end
+	local wx, wy = c:ToWorld(e.mapID, e.x, e.y)
+	if not wx then
+		return false
+	end
+	local p = c.byID and c.byID[e.mapID]
+	local z = c.z
+	if p and p.kind ~= "world" and p.kind ~= "continent" then
+		local _, _, fz = c:FitOf(p)
+		z = math.max(z, fz)
+	else
+		z = math.max(z, T.ZONE_FROM * 4)
+	end
+	c:Glide(wx, wy, math.min(z, c.zMax or z))
+	GOTO.want = { owner = owner, key = key }
+	C_Timer.After(GOTO.RING_AFTER, RingLater)
+	return true
+end
+
+-- (2.1.117) the guild members' layer: its pins within px of one another on the screen held as one (with a count)
+function AddonPins.GuildMerge(px)
+	local layer = S.pins and S.pins.layers[LAYER.guild]
+	if layer and layer.merge ~= px then
+		layer.merge = px
+		S.pins.apart.dirty = true
 	end
 end
 
@@ -1751,7 +1833,11 @@ function AddonPins.Init(canvas, pins)
 	local objectives = pins:Layer(LAYER.questObjectives, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.52: too)
 	S.ours[zone.frame], S.ours[cont.frame], S.ours[world.frame], S.ours[givers.frame] = true, true, true, true
 	S.ours[objectives.frame] = true
-	S.ours[pins:Layer(LAYER.guild, T.ORDER.world).frame] = true   -- (2.1.117: the guild members, at every zoom)
+	-- (2.1.117: the guild members, at every zoom; the user, 2026-12-08: "When multiple players are on top of each other,
+	-- its hard to see who is there ... Ideally we can group players close enough together (based on zoom)": the dots
+	-- that touch on the screen held as one with a count, its tooltip every one of them -- MapGuild sets the reach by the
+	-- dots' size, AddonPins.GuildMerge)
+	S.ours[pins:Layer(LAYER.guild, T.ORDER.world, { merge = T.GUILD_MERGE }).frame] = true
 	-- (2.1.53: the town marks, as the zone's; 2.1.98, pick 4 of worldmap_sketch/density: close in only, giving way to
 	-- a more important mark and to a zone's name, a town's gathered into one hub until zoomed right in)
 	local Town = ns.TownMarks
