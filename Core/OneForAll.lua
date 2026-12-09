@@ -1,0 +1,341 @@
+--------------------------------------------------------------------------------
+-- MelloUI - OneForAll (2.1.117; the user, 2026-12-08: "for the minimap we should force OneForAll's minimap button
+-- thing off. We should prefer Mello's maps but look at anything worth adding with the OneForAll data")
+--
+-- The one place MelloUI reaches into OneForAll (beyond the guild members, MelloUI_Map/MapGuild.lua). OneForAll's
+-- public API (OneForAll_API, its API.md) has its options to read, its BiS lists, recipes and tabs; its books,
+-- landmarks, boat loops, gear values and junk list are its own tables (the global OneForAll), which its author says
+-- may change with any version: every read here is guarded, and a table gone or changed shape reads as nothing.
+--
+-- Two of its parts are held off while MelloUI does the same job, each its own setting kept and given back when MelloUI
+-- stops (as GuildMap's Stealth is, MapGuild.lua): OneForAllDB.oneForAllKept = { [key] = its value before }.
+--   mmCollect       its minimap button collector, while Services' AddOns group collects them (one collector)
+--   dungeonMapKey   its dungeon map on the M key, while MelloUI's map holds the key (MelloUI's own dungeon map opens)
+-- Both are its own switches (QoL.Set, its own setter: its listeners apply the change at once; ApplyDungeonMapKey).
+--
+--   OFA.Addon() -> table|nil        the global OneForAll, while it is loaded and "Use with MelloUI" is on
+--   OFA.Hold()                      the two holds set by what MelloUI does now (Services and the Map call it)
+--   OFA.Held(key) -> bool           MelloUI holds that part off now (the Addons page's lines)
+--   OFA.Option(key) -> value        one of its own options (its QoL.Get; nil without it)
+--   OFA.OnWishlist(itemID) -> bool  the item is on this character's wishlist of its Gear Planner
+--   OFA.Upgrade(itemID, link)       "up" (an upgrade you can wear now by its Gear Value), "spec" (only for another
+--                                   spec of one of its gear sets) or nil -- as its own bag marks work it out; nil too
+--                                   while its Gear Value switch is off or its planner plans for another character
+--   OFA.InSet(link) -> bool         the item is in one of its gear sets
+--   OFA.IsJunk(itemID) -> bool      on its junk list (sold by its Sell Junk)
+--   OFA.DungeonName(map, encounters) its own name of a dungeon (by its boss fights, else its instance map); nil: none
+--   OFA.OpenDungeon(name) -> bool   its window on that dungeon's page (its public API)
+--   OFA.QuestChain(questID)         the quests before it, the first first: { { id, name, optional }, ... } or nil
+--   OFA.QuestStep(questID)          a chain step's start and level: { pickup, level } or nil
+--------------------------------------------------------------------------------
+
+local _, ns = ...
+local MelloUI = ns.MelloUI
+local Plain = MelloUI.Safe.Value
+
+local OFA = {}
+MelloUI.OneForAll = OFA
+
+function OFA.Addon()
+	local F = rawget(_G, "OneForAll")
+	if type(F) ~= "table" then
+		return nil
+	end
+	local I = rawget(MelloUI, "Integrations")
+	if I and not I.Use("OneForAll") then
+		return nil
+	end
+	return F
+end
+
+local function Kept()
+	local db = MelloUI.db
+	if type(db) ~= "table" then
+		db = rawget(_G, "MelloUIDB")
+	end
+	if type(db) ~= "table" then
+		return nil
+	end
+	if type(db.oneForAllKept) ~= "table" then
+		db.oneForAllKept = {}
+	end
+	return db.oneForAllKept
+end
+
+local function Module(name)
+	local m = MelloUI.modules and MelloUI.modules[name]
+	return type(m) == "table" and m or nil
+end
+
+-- what MelloUI does now, for each part held
+local WANT = {
+	mmCollect = function()
+		local S = Module("Services")
+		return S ~= nil and type(S.CollectsButtons) == "function" and S.CollectsButtons() == true
+	end,
+	dungeonMapKey = function()
+		local M = Module("Map")
+		return M ~= nil and M.isEnabled == true
+	end,
+}
+
+-- each part read and written by OneForAll's own way
+local PART = {
+	mmCollect = {
+		get = function(F)
+			local Q = rawget(F, "QoL")
+			if type(Q) ~= "table" or type(Q.Get) ~= "function" then
+				return nil
+			end
+			local ok, v = pcall(Q.Get, "mmCollect")
+			return ok and Plain(v) == true or false
+		end,
+		set = function(F, v)
+			local Q = rawget(F, "QoL")
+			if type(Q) == "table" and type(Q.Set) == "function" then
+				pcall(Q.Set, "mmCollect", v)
+			end
+		end,
+	},
+	dungeonMapKey = {
+		get = function()
+			local db = rawget(_G, "OneForAllDB")
+			if type(db) ~= "table" then
+				return nil
+			end
+			return db.dungeonMapKey ~= false
+		end,
+		set = function(F, v)
+			local db = rawget(_G, "OneForAllDB")
+			if type(db) ~= "table" then
+				return
+			end
+			db.dungeonMapKey = v and true or false
+			local apply = rawget(F, "ApplyDungeonMapKey")
+			if type(apply) == "function" then
+				pcall(apply)
+			end
+		end,
+	},
+}
+
+local held = {}
+
+function OFA.Hold()
+	local kept = Kept()
+	if not kept then
+		return
+	end
+	local F = OFA.Addon()
+	for key, part in pairs(PART) do
+		local want = F ~= nil and WANT[key]()
+		local now = F and part.get(F)
+		if want and now ~= nil then
+			if kept[key] == nil then
+				kept[key] = now
+			end
+			if now then
+				part.set(F, false)
+			end
+			held[key] = true
+		else
+			held[key] = nil
+			if kept[key] ~= nil then
+				-- (given back only while OneForAll is here to take it; else kept until it is)
+				local G = rawget(_G, "OneForAll")
+				if type(G) == "table" and part.get(G) ~= nil then
+					part.set(G, kept[key])
+					kept[key] = nil
+				end
+			end
+		end
+	end
+	-- (its collector let go: the buttons it gave back to the minimap, MelloUI's AddOns group takes them)
+	local S = Module("Services")
+	if held.mmCollect and S and type(S.ButtonsSoon) == "function" then
+		S.ButtonsSoon()
+	end
+end
+
+function OFA.Held(key)
+	return held[key] == true
+end
+
+--------------------------------------------------------------------------------
+-- Its gear and junk, read (the bag marks, Modules/OneForAllBags.lua; the roll rows, Modules/LootRollWindow.lua)
+--------------------------------------------------------------------------------
+
+local function Call(fn, ...)
+	if type(fn) ~= "function" then
+		return nil
+	end
+	local ok, a, b = pcall(fn, ...)
+	if ok then
+		return a, b
+	end
+	return nil
+end
+
+function OFA.Option(key)
+	local F = OFA.Addon()
+	local Q = F and rawget(F, "QoL")
+	if type(Q) ~= "table" then
+		return nil
+	end
+	return (Call(Q.Get, key))
+end
+
+function OFA.OnWishlist(id)
+	local F = OFA.Addon()
+	return (F and id and Call(rawget(F, "IsOnWishlist"), id) == true) or false
+end
+
+-- its Gear Value marks for you now: off while its switch is off or its planner plans for another character
+local function Gear(F)
+	if not OFA.Option("gearValue") then
+		return nil
+	end
+	local who = rawget(F, "Who")
+	if type(who) == "table" and Call(who.Active) then
+		return nil
+	end
+	local GV = rawget(F, "GearValue")
+	return type(GV) == "table" and GV or nil
+end
+
+function OFA.Upgrade(id, link)
+	local F = id and OFA.Addon()
+	local GV = F and Gear(F)
+	if not GV then
+		return nil
+	end
+	local info = C_Item and C_Item.GetItemInfoInstant or rawget(_G, "GetItemInfoInstant")
+	local okI, _, _, _, loc, _, cid, sub = pcall(info, id)
+	local slots = rawget(F, "GEAR_LOC_SLOTS")
+	if not (okI and loc and type(slots) == "table" and slots[loc]) then
+		return nil
+	end
+	local canUse = rawget(F, "GearCanUse")
+	if type(canUse) == "function" and not Call(canUse, loc, cid, sub) then
+		return nil
+	end
+	local getInfo = C_Item and C_Item.GetItemInfo or rawget(_G, "GetItemInfo")
+	local okL, _, _, _, _, minLevel = pcall(getInfo, id)
+	local level = UnitLevel("player")
+	if okL and type(minLevel) == "number" and type(level) == "number" and minLevel > level then
+		return nil
+	end
+	local kind = Call(GV.Change, id, link)
+	if kind == "up" or kind == "new" then
+		return "up"
+	end
+	if Call(GV.OtherUp, id, link) then
+		return "spec"
+	end
+	return nil
+end
+
+function OFA.InSet(link)
+	local F = link and OFA.Addon()
+	local GV = F and Gear(F)
+	return (GV and Call(GV.InSet, link) == true) or false
+end
+
+function OFA.IsJunk(id)
+	local F = id and OFA.Addon()
+	local Q = F and rawget(F, "QoL")
+	return (type(Q) == "table" and Call(Q.IsJunk, id) == true) or false
+end
+
+--------------------------------------------------------------------------------
+-- Its dungeons (Dungeon Info's pages, MelloUI_DungeonInfo/DungeonInfoPanel.lua; the user, 2026-12-08: "at a minimum
+-- I'd like to be able to link to the OneForAll Dungeon record next to the Show/Route/Pick up Quests", "the big one is
+-- the full quest chains")
+--------------------------------------------------------------------------------
+
+-- its own name of the dungeon an instance of Dungeon Info's is: by the boss fights (its DUNGEON_ENCOUNTERS, encounter
+-- -> its dungeon's key; the Scarlet Monastery's wings, Dire Maul's and Blackrock Spire's halves share an instance),
+-- else the one dungeon of its on that instance map (its DUNGEONS' instanceID); nil when it has none
+function OFA.DungeonName(instanceMap, encounters)
+	local F = OFA.Addon()
+	local list = F and rawget(F, "DUNGEONS")
+	if type(list) ~= "table" then
+		return nil
+	end
+	local fights, key = rawget(F, "DUNGEON_ENCOUNTERS"), nil
+	if type(fights) == "table" and type(encounters) == "table" then
+		for _, id in ipairs(encounters) do
+			local e = fights[id]
+			if type(e) == "table" and type(e[1]) == "string" then
+				key = e[1]
+				break
+			end
+		end
+	end
+	local onMap, count = nil, 0
+	for _, d in ipairs(list) do
+		if type(d) == "table" and type(d.name) == "string" then
+			if key and d.key == key then
+				return d.name
+			end
+			if instanceMap and d.instanceID == instanceMap then
+				onMap, count = d.name, count + 1
+			end
+		end
+	end
+	return count == 1 and onMap or nil
+end
+
+-- its dungeon page opened (its public API, OneForAll_API.OpenDungeon); false when it has no such page
+function OFA.OpenDungeon(name)
+	local api = OFA.Addon() and rawget(_G, "OneForAll_API")
+	return (name and type(api) == "table" and Call(api.OpenDungeon, name) == true) or false
+end
+
+-- its picture (its .toc's IconTexture), for a button that opens it
+function OFA.Icon()
+	local meta = C_AddOns and C_AddOns.GetAddOnMetadata or rawget(_G, "GetAddOnMetadata")
+	local icon = meta and Call(meta, "OneForAll", "IconTexture")
+	return type(icon) == "string" and icon ~= "" and icon or nil
+end
+
+-- a quest's chain as its list has it (its QUEST_PREREQ_CHAINS: the quests before it, the first first, its breadcrumbs
+-- and story lead-ins marked optional): a fresh list { { id, name, optional }, ... }, the quest itself left out; nil
+-- when it has none
+function OFA.QuestChain(questID)
+	local F = questID and OFA.Addon()
+	local chains = F and rawget(F, "QUEST_PREREQ_CHAINS")
+	local chain = type(chains) == "table" and chains[questID]
+	if type(chain) ~= "table" then
+		return nil
+	end
+	local out = {}
+	for _, step in ipairs(chain) do
+		if type(step) == "table" and type(step.id) == "number" and step.id ~= questID then
+			out[#out + 1] = { id = step.id, name = type(step.name) == "string" and step.name or nil,
+				optional = step.optional == true }
+		end
+	end
+	return #out > 0 and out or nil
+end
+
+-- a step's own line in its list (its QUEST_PREREQ_DETAILS): where it starts ("Name, Zone (x, y)", the place cut off)
+-- and its level; nil when it has none
+function OFA.QuestStep(questID)
+	local F = questID and OFA.Addon()
+	local details = F and rawget(F, "QUEST_PREREQ_DETAILS")
+	local d = type(details) == "table" and details[questID]
+	if type(d) ~= "table" then
+		return nil
+	end
+	local pickup = type(d.pickup) == "string" and d.pickup:gsub("%s*%([%d%.,%s]+%)%s*$", "") or nil
+	return { pickup = pickup, level = type(d.level) == "number" and d.level or nil }
+end
+
+-- at login every addon is loaded and the modules are on: the holds set once
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function(self)
+	self:UnregisterAllEvents()
+	OFA.Hold()
+end)

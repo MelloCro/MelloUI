@@ -786,6 +786,9 @@ local function Make(mapID)
 	end
 	S.hook(c.frame)
 	S.canvases[mapID] = c
+	if ns.OneForAllMap then
+		ns.OneForAllMap.Plan(c, mapID)   -- (2.1.117: OneForAll's rares and quest givers on the plan)
+	end
 	return c
 end
 

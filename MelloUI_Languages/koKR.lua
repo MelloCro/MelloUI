@@ -2532,6 +2532,8 @@ Lang:Add("koKR", {
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "새 기능: GuildMap과 OneForAll이 MelloUI와 함께 작동합니다. 길드원이 애드온을 쓰고 있다면 내게 없어도 MelloUI 지도에 표시됩니다.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "새 기능: 지도 > 길드원. MelloUI를 쓰는 길드원끼리 위치를 공유할 수 있고(직접 켜기 전까지는 꺼져 있음), 오프라인 길드원은 마지막으로 보인 곳에 남습니다.", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "새 기능: 지도 옆 길드 버튼이 마지막 접속 순으로 길드원을 보여 줍니다. 이름을 클릭하면 찾아 줍니다. 가까이 있는 길드원은 숫자가 표시된 점 하나로 묶입니다.", -- draft
+	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "새 기능: MelloUI 지도에 OneForAll의 더 많은 정보: 도서관 책, 던전의 희귀 몹과 퀘스트 제공자, 정확한 배 시간, 그리고 가방과 전리품 주사위에 표시되는 업그레이드 화살표.", -- draft
+	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "새 기능: 던전 정보가 퀘스트의 전체 연계를 단계별로 보여 줍니다. 단계를 클릭하면 그곳으로 경로를 안내합니다. OneForAll 버튼은 OneForAll에서 던전을 엽니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -2973,6 +2975,8 @@ Lang:Add("koKR", {
 	["Your guild members on MelloUI's map"] = "MelloUI 지도에 길드원 표시", -- draft
 	["its guild members' places"] = "길드원 위치", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. GuildMap과 함께 써도 각 길드원은 한 번만 표시됩니다. 자체 길드 지도 옵션이 켜져 있을 때.", -- draft
+	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "MelloUI의 서비스 바가 버튼을 모으는 동안 미니맵 버튼 수집기가 쉬고, MelloUI의 지도가 키를 쓰는 동안 M의 던전 지도가 쉽니다. MelloUI의 설정을 끄면 원래 설정이 돌아옵니다.", -- draft
+	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "던전 정보에서 OneForAll 버튼은 OneForAll의 던전 페이지를 열고, 퀘스트 연계는 OneForAll 목록을 따릅니다.", -- draft
 	["Its notes on MelloUI's map."] = "메모가 MelloUI 지도에 표시됩니다.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "플러그인의 던전 및 공격대 입구(HandyNotes: WoW Forever)는 MelloUI 표시로 나타나고, 클릭하면 던전 정보가 열립니다. 플러그인이 표시한 입구에서는 MelloUI 자체 표시가 숨겨지고, MelloUI만 표시하는 입구는 그대로 남습니다.", -- draft
 	["Its notes on MelloUI's map"] = "메모를 MelloUI 지도에 표시", -- draft
@@ -3036,6 +3040,12 @@ Lang:Add("koKR", {
 	["Not shown (RareScanner adds them)"] = "표시 안 함 (RareScanner가 추가함)", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "Polestar 스위치가 켜져 있는 동안 MelloUI 기능은 물러남", -- draft
 	["Polestar's switch for it is off"] = "Polestar의 해당 스위치가 꺼져 있음", -- draft
+	["Addon buttons from the minimap"] = "미니맵의 애드온 버튼", -- draft
+	["MelloUI's Services bar"] = "MelloUI의 서비스 바", -- draft
+	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "OneForAll의 버튼 수집기 일시 중지 (MelloUI 수집기가 없으면 설정이 돌아옵니다)", -- draft
+	["The map key inside a dungeon"] = "던전 안의 지도 키", -- draft
+	["MelloUI's map, on the dungeon's plan"] = "MelloUI의 지도, 던전 평면도", -- draft
+	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "OneForAll의 M 던전 지도 일시 중지 (MelloUI 지도가 없으면 설정이 돌아옵니다)", -- draft
 	-- Core/Core.lua
 	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "텍스트를 클릭한 다음 Ctrl+C로 복사  -  Esc로 닫기", -- draft
 	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "입력 칸을 클릭한 다음 Ctrl+V로 붙여넣기  -  Esc로 닫기", -- draft
@@ -3146,6 +3156,8 @@ Lang:Add("koKR", {
 	["Applied: %s"] = "적용됨: %s", -- draft
 	["Click: pick this slot's enchant."] = "클릭: 이 칸의 마법부여 고르기.", -- draft
 	["Right-click: the reminder settings."] = "우클릭: 알림 설정.", -- draft
+	-- Modules/LootRollWindow.lua
+	["On your OneForAll wishlist"] = "OneForAll 위시리스트에 있음", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "현재 DPS", -- draft
 	["Current HPS"] = "현재 HPS", -- draft
@@ -3219,6 +3231,7 @@ Lang:Add("koKR", {
 	["Estimated from your ride %s ago."] = "%s 전 탑승 기준 추정.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "%s 전 비행선 관리인의 안내 기준 추정.", -- draft
 	["Estimated from %s's time, %s ago."] = "%s의 시간 기준 추정, %s 전.", -- draft
+	["From OneForAll's timetable."] = "OneForAll의 시간표 기준.", -- draft
 	["It may be off by up to %s."] = "최대 %s 정도 어긋날 수 있습니다.", -- draft
 	["a moment"] = "잠시", -- draft
 	["%d min"] = "%d분", -- draft
@@ -3245,11 +3258,19 @@ Lang:Add("koKR", {
 	["Online: %d"] = "접속 중: %d", -- draft
 	["Offline: %d"] = "오프라인: %d", -- draft
 	["No location known: %d"] = "위치 모름: %d", -- draft
+	-- MelloUI_Map/MapOneForAll.lua
+	["Library Book"] = "도서관 책", -- draft
+	["Click: OneForAll's Library Books"] = "클릭: OneForAll의 도서관 책", -- draft
+	["Ley Line"] = "지맥", -- draft
+	["Elemental Convergence"] = "원소 수렴점", -- draft
+	["Skyborne spot (OneForAll)"] = "하늘태생 장소 (OneForAll)", -- draft
+	["Starts or ends a quest"] = "퀘스트를 시작하거나 완료함", -- draft
+	["Level %d"] = "레벨 %d", -- draft
+	["From OneForAll"] = "OneForAll 제공", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "마을 편의시설", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "모든 퀘스트", -- draft
-	["Level %d"] = "레벨 %d", -- draft
 	["Play Spoken's recording of this quest. Again: stop."] = "이 퀘스트의 Spoken 녹음을 재생합니다. 다시 누르면 정지.", -- draft
 	["This quest has no place on the map."] = "이 퀘스트는 지도에 위치가 없습니다.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "퀘스트 추적기에 이 지역의 모든 퀘스트 표시: 클릭하면 모두 표시하거나 모두 제거합니다", -- draft
@@ -3271,6 +3292,7 @@ Lang:Add("koKR", {
 	["No other addon has pins on the map now."] = "지금 지도에 표시를 둔 다른 애드온이 없습니다.", -- draft
 	["Guild"] = "길드", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "길드원 목록: 접속 중인 길드원이 먼저, 그다음 마지막 접속 순. 이름을 클릭하면 지도가 그 위치로 이동합니다.", -- draft
+	["These places come from the addon OneForAll."] = "이 장소들은 애드온 OneForAll에서 가져옵니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
 	["Inside %s"] = "%s 안", -- draft
@@ -3322,6 +3344,17 @@ Lang:Add("koKR", {
 	["Story"] = "이야기", -- draft
 	["Spoken tells this dungeon's story. Again: stop."] = "Spoken이 이 던전의 이야기를 들려줍니다. 다시 누르면 정지.", -- draft
 	["Spoken tells this boss's story. Again: stop."] = "Spoken이 이 우두머리의 이야기를 들려줍니다. 다시 누르면 정지.", -- draft
+	["Opens this dungeon's page in OneForAll."] = "OneForAll에서 이 던전의 페이지를 엽니다.", -- draft
+	["Step %d of %d: %s"] = "%d/%d단계: %s", -- draft
+	["Click: its whole chain, %d quests"] = "클릭: 전체 연계, 퀘스트 %d개", -- draft
+	["Click: fold its chain"] = "클릭: 연계 접기", -- draft
+	["The chain as OneForAll lists it."] = "OneForAll 목록에 따른 연계입니다.", -- draft
+	["The chain as Questie has it."] = "Questie 데이터에 따른 연계입니다.", -- draft
+	["Optional"] = "선택", -- draft
+	["Do this one next"] = "다음에 할 퀘스트", -- draft
+	["This quest"] = "이 퀘스트", -- draft
+	["Starts: %s"] = "시작: %s", -- draft
+	["Its giver's place is not known."] = "퀘스트 제공자의 위치를 알 수 없습니다.", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "누구의", -- draft

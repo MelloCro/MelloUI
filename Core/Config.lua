@@ -186,6 +186,8 @@ local CHANGELOG = {
 		"Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map.",
 		"Fixed: the resting \"zzz\" on your player frame could show as a grid of tiny dots.",
 		"Fixed: on non-English game clients, Services could not find your class trainer.",
+		"New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls.",
+		"New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll.",
 	} },
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",

@@ -17,6 +17,8 @@
 --   J.Get(key) -> the instance (any of its quest data keys) | J.ByMap(mapID) | J.List(kind) -> by level
 --   J.IsTracked(itemID), J.SetTracked(itemID, on), J.Tracked() -> { itemID, ... }, J.TrackedIn(inst) -> n
 --   J.Quests(inst) -> its quests { row, state }, state "take" (you can now), "log", "done", "later"
+--   J.Chain(questID[, row]) -> its whole chain { steps, at, from } or nil (2.1.117: OneForAll's list, else Questie's)
+--   J.QuestRow(questID) -> the quest data's row of it, or nil
 --   J.Open([key[, encounterID]]) -> the map, its column on that page (the list without a key)
 --   J.ItemName(drop), J.ItemIcon(itemID), J.ItemKind(itemID), J.QualityColour(quality) -> r, g, b
 --------------------------------------------------------------------------------
@@ -635,6 +637,120 @@ function J.Quests(inst, out)
 		return a.row[F.ID] < b.row[F.ID]
 	end)
 	return out
+end
+
+--------------------------------------------------------------------------------
+-- A quest's whole chain (2.1.117; the user, 2026-12-08: "the big one is the full quest chains"): the quests before it,
+-- the first first, then the quest itself. OneForAll's list when it has one for the quest (its steps checked by hand,
+-- its breadcrumbs and story lead-ins marked optional: Core/OneForAll.lua's QuestChain), else Questie's line (each
+-- quest's `previous` followed back, as the quest data's chains are: Core/QuestSource.lua). A step MelloUI's quest data
+-- knows carries its row (its giver and place: Route takes you there); one only OneForAll knows, its start as OneForAll
+-- writes it.
+--------------------------------------------------------------------------------
+
+local byId = { quests = nil, n = 0, rows = {} }
+
+-- the quest data's first row of a quest (its giver's), or nil (the index made again when the quests are made anew)
+function J.QuestRow(id)
+	local data = rawget(_G, "MelloUI_QuestListData")
+	local quests = type(data) == "table" and data.quests
+	if type(quests) ~= "table" or not id then
+		return nil
+	end
+	if byId.quests ~= quests or byId.n ~= #quests then
+		byId.quests, byId.n, byId.rows = quests, #quests, {}
+		for _, row in ipairs(quests) do
+			local qid = row[F.ID]
+			if qid and not byId.rows[qid] then
+				byId.rows[qid] = row
+			end
+		end
+	end
+	return byId.rows[id]
+end
+
+local CHAIN_DEPTH = 40
+
+local function StepState(id)
+	if Done(id) then
+		return "done"
+	elseif InLog(id) then
+		return "log"
+	end
+	return "later"
+end
+
+-- the chain of quest `id` (its row `row`): { steps = { { id, title, optional, state, row, start, level, own }, ... },
+-- at = the step to do next (the first open one that is not optional; nil once every one before the quest is done),
+-- from = "ofa" | "questie" } -- the quest itself its last step (own = true); state "done", "log", "next" (the one to do
+-- now) or "later"; nil for a quest that stands alone
+function J.Chain(id, row)
+	if not id then
+		return nil
+	end
+	row = row or J.QuestRow(id)
+	local OFA = rawget(MelloUI, "OneForAll")
+	local list, from = OFA and OFA.QuestChain and OFA.QuestChain(id), "ofa"
+	if not list then
+		from, list = "questie", {}
+		local seen, cur = { [id] = true }, row
+		for _ = 1, CHAIN_DEPTH do
+			local prev = cur and cur[F.PREV] or 0
+			if prev == 0 or seen[prev] then
+				break
+			end
+			seen[prev] = true
+			cur = J.QuestRow(prev)
+			table.insert(list, 1, { id = prev, name = cur and cur[F.TITLE] })
+			if not cur then
+				break
+			end
+		end
+		if #list == 0 then
+			return nil
+		end
+	end
+	local steps = {}
+	for _, s in ipairs(list) do
+		local r = J.QuestRow(s.id)
+		local step = { id = s.id, optional = s.optional, row = r, state = StepState(s.id),
+			title = (r and r[F.TITLE]) or s.name or ("#" .. s.id), level = r and r[F.LEVEL] }
+		if not r and OFA and OFA.QuestStep then
+			local d = OFA.QuestStep(s.id)
+			step.start, step.level = d and d.pickup, d and d.level
+		end
+		steps[#steps + 1] = step
+	end
+	local own = { id = id, row = row, title = row and row[F.TITLE] or ("#" .. id), level = row and row[F.LEVEL],
+		state = StepState(id), own = true }
+	-- a step done, or the quest itself taken, means the required ones before it were done too (the game does not
+	-- flag every lead-in done)
+	local last = own.state ~= "later" and #steps or 0
+	for i, s in ipairs(steps) do
+		if s.state ~= "later" then
+			last = math.max(last, i - 1)
+		end
+	end
+	for i = 1, last do
+		if steps[i].state == "later" and not steps[i].optional then
+			steps[i].state = "done"
+		end
+	end
+	local at
+	for i, s in ipairs(steps) do
+		if s.state ~= "done" and not s.optional then
+			at = i
+			if s.state == "later" then
+				s.state = "next"
+			end
+			break
+		end
+	end
+	if own.state == "later" and not at then
+		own.state = "next"
+	end
+	steps[#steps + 1] = own
+	return { steps = steps, at = at, from = from }
 end
 
 -- the instance's door: { cont, wx, wy } of the quest data's entrances (yours: a side's own door, the other's not)

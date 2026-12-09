@@ -119,6 +119,7 @@ local TEXT = {
 	ride = "Estimated from your ride %s ago.",
 	shout = "Estimated from the zeppelin master's call %s ago.",
 	other = "Estimated from %s's time, %s ago.",
+	oneForAll = "From OneForAll's timetable.",   -- (2.1.117)
 	off = "It may be off by up to %s.",
 	moment = "a moment",
 	minutes = "%d min",
@@ -1113,6 +1114,122 @@ local function Migrate()
 	Bump()
 end
 
+--------------------------------------------------------------------------------
+-- OneForAll's timetable (2.1.117; the user, 2026-12-08: "Additional data for syncing boat/zepplin times depending on
+-- how it gets this?"). OneForAll times every boat, zeppelin and the tram with no ride and no sharing: each follows
+-- the server's millisecond counter -- Unix time in 32 bits, wrapping every 49.7 days -- so its place in its loop is
+-- the time since the last wrap modulo the loop's length (its Data/TransportTimes.lua, from Azeroth Tripview: per route
+-- the loop's seconds, q how far off it may be, each dock's arrival and leaving in seconds into the loop; `at` names
+-- each route's dock by its landmark's map and destination). Read here while OneForAll is loaded and used with MelloUI
+-- (Core/OneForAll.lua): each of its docks placed in the world by its landmark (Data/MapLandmarks.lua) and matched to a
+-- loop's dock near it whose length agrees with its route's (T.OFA_SAME: two that do not -- a loop of ours or of its
+-- data off -- are left alone, /mellomap boats lists them); that dock's last arrival taken as a time of OneForAll's
+-- (src "oneforall", off by its q), the better one kept as every other time. Never a length measured from it (its
+-- loop's length is not a sighting). At the start, then as the map lays the boats, T.OFA_EVERY seconds apart
+--------------------------------------------------------------------------------
+
+T.OFA_WRAP = 4294967.296   -- seconds: the server's 32-bit millisecond counter wraps
+T.OFA_SAME = 1             -- seconds a route's loop may differ from ours and still be the same
+T.OFA_NEAR = 300           -- yards from its landmark to our dock
+T.OFA_EVERY = 600
+S.ofa = { took = 0, apart = {}, at = nil }
+
+-- a landmark's place in the world's yards (the paths' own, as PlayerWorld's)
+local function WorldOf(mapID, x, y)
+	local CM, V = C_Map, rawget(_G, "CreateVector2D")
+	if not (CM and CM.GetWorldPosFromMapPos and V) then
+		return nil
+	end
+	local ok, cont, wp = pcall(CM.GetWorldPosFromMapPos, mapID, V(x / 100, y / 100))
+	if not (ok and type(wp) == "table" and wp.GetXY) then
+		return nil
+	end
+	local okX, wx, wy = pcall(wp.GetXY, wp)
+	cont, wx, wy = Finite(cont), okX and Finite(wx) or nil, okX and Finite(wy) or nil
+	if cont and wx and wy then
+		return cont, wx, wy
+	end
+	return nil
+end
+
+-- its landmarks by "<map>:<destination>": { map, x, y } (a ship's and an airship's row names its sides first)
+local function Landmarks(F)
+	local data = rawget(F, "MAP_LANDMARKS")
+	local out = {}
+	if type(data) ~= "table" then
+		return out
+	end
+	for kind, first in pairs({ zeppelin = 4, tram = 4, ship = 5, air = 5 }) do
+		for _, r in ipairs(type(data[kind]) == "table" and data[kind] or EMPTY) do
+			local map, x, y = type(r) == "table" and Finite(r[1]), Finite(r and r[2]), Finite(r and r[3])
+			if map and x and y then
+				for j = first, #r do
+					if type(r[j]) == "string" then
+						out[map .. ":" .. r[j]] = { map, x, y }
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+
+function Boats.FromOneForAll(now)
+	local OFA = rawget(MelloUI, "OneForAll")
+	local F = OFA and OFA.Addon()
+	local tt = F and rawget(F, "TRANSPORT_TIMES")
+	if not (S.db and type(tt) == "table" and type(tt.routes) == "table" and type(tt.at) == "table") then
+		return 0
+	end
+	now = now or Now()
+	local since = now - floor((now - 1) / T.OFA_WRAP) * T.OFA_WRAP
+	local marks = Landmarks(F)
+	local took = 0
+	wipe(S.ofa.apart)
+	for where, list in pairs(tt.at) do
+		local lm = type(list) == "table" and marks[where]
+		local cont, wx, wy
+		if lm then
+			cont, wx, wy = WorldOf(lm[1], lm[2], lm[3])
+		end
+		for _, h in ipairs(cont and list or EMPTY) do
+			local r = type(h) == "table" and tt.routes[h[1]]
+			local d = type(r) == "table" and r[h[2]]
+			local period, q = type(r) == "table" and Finite(r.period), type(r) == "table" and Finite(r.q)
+			local arrive = type(d) == "table" and Finite(d[1])
+			if period and period > 0 and q and arrive then
+				-- the nearest dock of a loop as long as its route
+				local best, bi, bd
+				for _, e in ipairs(Index().list) do
+					for i, dock in ipairs(e.docks) do
+						if dock.cont == cont then
+							local dd = sqrt((dock.x - wx) ^ 2 + (dock.y - wy) ^ 2)
+							if dd < T.OFA_NEAR and (not bd or dd < bd) then
+								best, bi, bd = e, i, dd
+							end
+						end
+					end
+				end
+				if best then
+					local c = Times(best).c
+					if abs(c - period) <= T.OFA_SAME then
+						local when = now - (since - arrive) % period
+						local k = { learned = now, src = "oneforall", e = q, mark = bi .. "arrive", markAt = when }
+						k.at = At(best, k)
+						if Take(best, k, now, false) then
+							took = took + 1
+						end
+					else
+						S.ofa.apart[best.id] = { route = h[1], ours = c, theirs = period }
+					end
+				end
+			end
+		end
+	end
+	S.ofa.took, S.ofa.at = took, now
+	return took
+end
+
 function Boats.Start(settings)
 	if type(settings) ~= "table" then
 		return
@@ -1143,6 +1260,15 @@ function Boats.Start(settings)
 			Nearby()   -- (the login's own events came before this start)
 		end
 	end)
+	if not S.ofaPlanned then
+		S.ofaPlanned = true   -- (2.1.117: OneForAll's timetable, once the login's loading is done; then as the map lays the boats)
+		C_Timer.After(T.LOOK_AFTER, function()
+			S.ofaPlanned = false
+			if S.on then
+				Boats.FromOneForAll()
+			end
+		end)
+	end
 	if not S.joinPlanned then
 		S.joinPlanned = true
 		C_Timer.After(T.JOIN_AFTER, function()
@@ -1197,6 +1323,8 @@ function Boats.SourceLine(k, age, err)
 		line = W.Tr(TEXT.ride):format(Ago(age))
 	elseif k.src == "shout" then
 		line = W.Tr(TEXT.shout):format(Ago(age))
+	elseif k.src == "oneforall" then
+		line = W.Tr(TEXT.oneForAll)   -- (2.1.117)
 	else
 		line = W.Tr(TEXT.other):format(k.who or "?", Ago(age))
 	end
@@ -1360,6 +1488,9 @@ function Boats.Lay(now)
 		return
 	end
 	now = now or Now()
+	if S.ofa.at and now - S.ofa.at >= T.OFA_EVERY then
+		Boats.FromOneForAll(now)   -- (2.1.117: OneForAll's timetable again)
+	end
 	local on = LayerOn()
 	local layer = pins.layers.boats
 	local changed = false
@@ -1478,6 +1609,13 @@ function Boats.Dump(now)
 	Add("Messages: %d sent (%d of them handed back to you), %d got%s; channel %s", S.count.sent, S.count.mine,
 		S.count.got, S.from and (", the last from " .. S.from) or "",
 		ChannelId() and ("joined (" .. ChannelId() .. ")") or "not joined")
+	-- (2.1.117) OneForAll's timetable: how many it placed, and the loops whose length differs from its route's
+	if S.ofa.at then
+		Add("OneForAll's timetable: %d times taken, %s ago", S.ofa.took, Clock(now - S.ofa.at))
+		for id, a in pairs(S.ofa.apart) do
+			Add("  loop %s left alone: ours %.3f s, its %s %.3f s", tostring(id), a.ours, tostring(a.route), a.theirs)
+		end
+	end
 	local by = { measured = "measured", shared = "measured by another", data = "the data's",
 		crossings = "its crossings timed", some = "some crossings timed", guess = "a guess from the yards" }
 	for _, e in ipairs(index.list) do
