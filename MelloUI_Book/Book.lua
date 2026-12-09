@@ -1588,7 +1588,6 @@ local SPELL_OPENERS = { "ToggleSpellBookFrame", "OpenToSpellBookTab", "OpenToSpe
 
 M = MelloUI:RegisterModule("Book", {
 	title = "Book",
-	new = "2.1.116",
 	desc = "MelloUI's own Character window, Spellbook, Talents, Professions, Quest Log, Legacy, Guild, Group Finder and Collections in place of the game's: their keys and buttons open the book. Your gear, your hero and every stat on one spread, durability on each piece and your item level, your reputations, skills, PvP, currencies and statistics on pages of their own, your spells in chapters, one for each skill line, your quests as letters from the people who gave them, your Legacy rewards, challenges and trees, your guild's hall and roster, the Group Finder and the Who List, and your mounts, pets, toys and appearances on a stage. With the Oldschool look for now; the Modern and Default looks keep the game's windows until theirs are ready.",
 	flavour = "Your gear and stats in one book.",
 	enabledByDefault = true,   -- (the user, 2026-12-04: on by default, a switch gives the game's window back)
@@ -1598,7 +1597,7 @@ M = MelloUI:RegisterModule("Book", {
 	defaults = { questObjectives = true, collView = "mounts", collRider = true, pageTurn = true },
 	-- (2.1.116, the page turn: BookTurn.lua; its row on the Animations page)
 	options = {
-		{ type = "toggle", key = "pageTurn", name = "Page Turn", play = "turn", new = "2.1.116",
+		{ type = "toggle", key = "pageTurn", name = "Page Turn", play = "turn",
 		  search = "book page turn flip leaf riffle character window spellbook animation",
 		  desc = "Turning to another page in the book turns a real page: it lifts at the corner and lays over to the other side, with the sound of a page. Jumping past other bookmarks flips through up to three pages. Off: the page changes at once." },
 	},

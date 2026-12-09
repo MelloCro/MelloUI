@@ -88,7 +88,6 @@ D.Tr = Tr
 
 local M = MelloUI:RegisterModule("DungeonCall", {
 	title = "Dungeon Call",
-	new = "2.1.116",
 	play = "arrive",   -- its arrival's row on the Animations page
 	slash = "call",    -- /mello call [test | sound | end]
 	desc = "List yourself in the Group Finder for a dungeon and MelloUI calls the other MelloUI players who fit it: their level in its range, not in a group, their class able to take a role still open. They pick a role and join; you get one list of everyone who joined and invite them from it. Off: no calls come to you and none go out for your own listing.",
@@ -100,11 +99,11 @@ local M = MelloUI:RegisterModule("DungeonCall", {
 		motion = true,
 	},
 	options = {
-		{ type = "toggle", key = "sound", name = "Call Sound", new = "2.1.116",
+		{ type = "toggle", key = "sound", name = "Call Sound",
 		  desc = "A call arriving plays its sound: each look its own (Modern a fanfare and a charge, Oldschool war drums and a charge, the Default skin the game's own)." },
-		{ type = "toggle", key = "motion", name = "Dungeon Call Motion", play = "arrive", new = "2.1.116",
+		{ type = "toggle", key = "motion", name = "Dungeon Call Motion", play = "arrive",
 		  desc = "A call's notice arrives with its picture first: it opens in a flash, and the rest unrolls from it. Off: it fades in." },
-		{ type = "button", name = "Show A Call", text = "Show", new = "2.1.116",
+		{ type = "button", name = "Show A Call", text = "Show",
 		  desc = "Shows a made-up call as it arrives, to see its notice and card. /mello call test shows it too.",
 		  onClick = function() D.Test() end },
 	},

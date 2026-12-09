@@ -23,8 +23,9 @@
 -- stone with cream text while it is off.
 --
 -- How: who is in reach is the game's soft target (the "softinteract" unit,
--- its Interact Key held on while the tag is wanted: MelloUI:HoldCVar, as
--- Modules/Sparkles.lua); its nameplate is the place over the NPC, the scroll
+-- told while the game's Interact Key is on -- the player's own option, never
+-- MelloUI's to turn on: only the tag needs it); its nameplate (held shown,
+-- MelloUI:HoldCVar) is the place over the NPC, the scroll
 -- anchored beside it. A frame anchored to a nameplate has secret anchoring on
 -- this client, so nothing here reads a place back: every size is this file's
 -- own number, every text measured on a ruler that hangs on nothing. With a
@@ -86,7 +87,7 @@ local M = MelloUI:RegisterModule("TalkScroll", {
 	defaults = { tag = true, keys = true, motion = true, shop = true },
 	options = {
 		{ type = "toggle", key = "tag", name = "Tag By The NPC", new = "2.1.117",
-		  desc = "A small tag by the NPC you can talk to as you walk up, with the key that starts the talk. Turns the game's Interact Key on while it is on." },
+		  desc = "A small tag by the NPC you can talk to as you walk up, with the key that starts the talk. It shows while the game's own Interact Key is on (Options > Controls)." },
 		{ type = "toggle", key = "shop", name = "Shop On The Scroll", new = "2.1.117",
 		  desc = "A vendor's goods on the scroll too: click one to buy it, Shift-click to say how many. Selling from your bags works as always, and a line on the scroll opens the game's shop window (buy back, single repairs). Off, with a controller or in a fight: the game's shop window." },
 		{ type = "toggle", key = "keys", name = "Number Keys Pick A Line", new = "2.1.117",
@@ -307,8 +308,9 @@ end
 --------------------------------------------------------------------------------
 -- The game settings and the game's windows
 --------------------------------------------------------------------------------
--- the game's Interact Key (who is in reach) and the soft target's nameplate (the place over him), held while the
--- tag is wanted, the player's own given back when not; out of a fight
+-- the soft target's nameplate (the place over him), held while the tag is wanted, the player's own given back when
+-- not; out of a fight. The game's Interact Key (who is in reach) is the player's alone (the user, 2026-12-09: "MelloUI
+-- keeps the Interact Button Enabled after the /reload, it should not"): off, the talk is the same and no tag shows
 local function Holds()
 	if MelloUI.InCombat() then
 		S.holdsDue = true
@@ -320,7 +322,7 @@ local function Holds()
 		return
 	end
 	local on = (M.isEnabled and active and db.tag) and true or false
-	MelloUI:HoldCVar(db, "SoftTargetInteract", "savedSoftInteract", on, "3")
+	MelloUI:HoldCVar(db, "SoftTargetInteract", "savedSoftInteract", false)   -- (the value a test build kept, once)
 	MelloUI:HoldCVar(db, "SoftTargetNameplateInteract", "savedSoftPlate", on, "1")
 end
 

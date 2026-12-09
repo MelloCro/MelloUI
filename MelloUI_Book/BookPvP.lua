@@ -84,8 +84,8 @@ local CARVED = { file = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\pvp_
 local FACTION = 2800
 local DIAL = 154
 local RING = "UI-Character-Info-Honor-Bar-BG"   -- (the code asks for "...-Honor-Bar", which this client has not got)
-local SWIPE = "Interface\\PVPFrame\\pvpqueue-sidebar-honorbar-fill"   -- look-ok: the game's own dial fill
-local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"       -- look-ok: the game's round mask on the badge
+local SWIPE = "Interface\\PVPFrame\\pvpqueue-sidebar-honorbar-fill"   -- the game's own dial fill
+local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"       -- the game's round mask on the badge
 -- the gaps of the game's side pane (its rows 2 apart, its spacers), in the book's units
 local GAP_TEXT, GAP_ROW, GAP_CAP, GAP_HEAD, GAP_REWARD, GAP_VENDOR = 8, 2, 6, 10, 6, 8
 

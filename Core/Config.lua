@@ -179,7 +179,7 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 local CHANGELOG = {
 	{ version = "2.1.117", lines = {
 		"New (Oldschool): NPC Talk Scroll. Talk to NPCs on a scroll beside them: their words, your answers, quests and rewards, without the game's windows.",
-		"NPC Talk Scroll: a tag by the NPC shows the key that starts the talk; number keys pick a line. Its switch is under Oldschool > Painted Skins.",
+		"NPC Talk Scroll: with the game's Interact Key on, a tag by the NPC shows it; number keys pick a line. Its switch is under Oldschool > Painted Skins.",
 		"NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy, Shift-click to pick how many; a line opens the game's shop window for buy back.",
 		"Oldschool tooltips are calmer: plain paper or stone, the icon beside the name. Lines that say what a click does are in italics.",
 		"Oldschool: the chat, Quest Tracker, trade window, minimap and loot windows are painted; a \"Book\" bar backdrop is the new default.",

@@ -225,7 +225,7 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		{ type = "toggle", key = "xpGain", name = "XP Gain",
 		  desc = "The part of the experience bar you just gained lights up." },
 		-- (2.1.116; the user, 2026-12-05: the XP of quests ready to turn in, yellow on the XP bar, up to the level's end)
-		{ type = "toggle", key = "questXP", name = "Quest XP", new = "2.1.116",
+		{ type = "toggle", key = "questXP", name = "Quest XP",
 		  desc = "The experience you would get for turning in your finished quests shows on the experience bar in yellow, up to your next level." },
 		-- (1.2.0, animations round 4; the user, 2026-10-22: "all of them" to the round 4 previews)
 		{ type = "toggle", key = "repGain", name = "Reputation Gain",

@@ -2,7 +2,8 @@
 
 ## 2.1.117
 
-- New (Oldschool): NPC Talk Scroll. Walk up to an NPC and a small tag by them shows the key that starts the talk (the game wants one press: your Interact key, a right click, or A on a controller). Their words, your answers, quests and rewards then open on a scroll beside them instead of the game's windows, and it rolls up when you walk away or say farewell.
+- This is part 2 of 3 of the Oldschool look's big update. Part 1 was 2.1.116 (the book); part 3 is still to come.
+- New (Oldschool): NPC Talk Scroll. Walk up to an NPC and a small tag by them shows the key that starts the talk, if you have the game's Interact Key on (a right click or A on a controller starts it too). Their words, your answers, quests and rewards then open on a scroll beside them instead of the game's windows, and it rolls up when you walk away or say farewell.
 - NPC Talk Scroll: number keys pick a line, a quest you take or hand in gets a wax seal, and the scroll is paper or dark stone with the chat bubbles' Parchment. Its switch and options are under Oldschool > Painted Skins, its motion on the Animations page.
 - NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy it, Shift-click to pick how many, repair everything with one line, and sell from your bags like always. A line opens the game's shop window when you need buy back or single repairs. Trainers, flight masters and the like still open their own windows.
 - Oldschool tooltips are calmer and easier to read: no more banner, plate or iron frame. They're plain paper (with the Parchment background) or dark stone with a thin worn edge. The item's or spell's icon sits at the top left with the name beside it, in its quality colour, over a thin line. Each kind of line has its own size and colour made for the paper or the stone (requirements you don't meet in red, Use and Equip effects in green, flavour text in the book's italics), with even spacing between groups. Creatures show their level under the name, players their class icon, and the health bar is slim with no number on it.
@@ -28,6 +29,7 @@
 - Fixed: clicking a quest in Questie's tracker opened MelloUI's map and the game's map together. It opens the quest in the Book's Quest Log again.
 - Fixed: Questie's tracker had no scroll bar when its list was longer than the panel. The wheel, the arrows, the track and the knob all work.
 - Fixed: Use on a worn item in the Character Book, and a pet spell's Auto-cast choice, did nothing when clicked.
+- Fixed: a rogue's Poisons had no ribbon in the Character Book's Professions.
 - Fixed: Dungeon Call's class colours.
 
 ## 2.1.116

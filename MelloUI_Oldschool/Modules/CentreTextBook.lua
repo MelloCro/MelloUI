@@ -95,10 +95,18 @@ local function Flourish(line, part, point, rel, dx)
 	return tex
 end
 
+-- the subzone's line holds the zone's own name (2.1.117, the user's game: "Searing Gorge" in ivory): out of a subzone
+-- onto the zone's open ground the game writes the zone's name there (ZoneText_OnEvent: no subzone, or one of its name)
+local function ZoneNamed()
+	local Text = MelloUI.Safe.Text
+	local zone, sub = Text(_G.GetZoneText()), Text(_G.GetSubZoneText())
+	return sub ~= nil and (sub == "" or sub == zone)
+end
+
 -- a zone line in its ink (Notice.lua: after the game's handler has laid its colours, and as the dress goes on). The
 -- game's colour is never read, compared or written back: the game lays it again at every zone change, ours after it
 function CD.Ink(line)
-	local name = CD.INK[line.kind]
+	local name = CD.INK[line.kind == "subzone" and ZoneNamed() and "zone" or line.kind]
 	local r, g, b
 	if name then
 		r, g, b = MelloUI.Design:Ink(CD.INK_MATERIAL, name)

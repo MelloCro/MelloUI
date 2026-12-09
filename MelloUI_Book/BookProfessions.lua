@@ -277,19 +277,20 @@ local function Profession(index, slot)
 end
 
 -- the Overview's five (prof1, prof2, Cooking, Fishing, First Aid: the book page's order) and the ribbons (Overview,
--- then each with a crafting window in GetProfessions' order: Camelot's RefreshRightTabs)
+-- then each with a crafting window in GetProfessions' order: Camelot's RefreshRightTabs). It hands out two more (a
+-- rogue's Poisons): ribbons alone, the book page has no place for them, as the game's has not
 local function ReadOverview()
-	local ok, prof1, prof2, faid, fish, cook = pcall(GetProfessions)
+	local ok, prof1, prof2, faid, fish, cook, sec4, sec5 = pcall(GetProfessions)
 	if not ok then
-		prof1, prof2, faid, fish, cook = nil, nil, nil, nil, nil
+		prof1, prof2, faid, fish, cook, sec4, sec5 = nil, nil, nil, nil, nil, nil, nil
 	end
 	local list = { Profession(prof1, 1), Profession(prof2, 2), Profession(cook, 3), Profession(fish, 4),
-		Profession(faid, 5) }
+		Profession(faid, 5), Profession(sec4, 6), Profession(sec5, 7) }
 	D.profs = list
 	wipe(D.ribbons)
 	D.ribbons[1] = { overview = true }
 	local line = OpenLine()
-	for _, p in ipairs({ list[1], list[2], list[5], list[4], list[3] }) do
+	for _, p in ipairs({ list[1], list[2], list[5], list[4], list[3], list[6], list[7] }) do
 		if p.known and p.crafts then
 			D.ribbons[#D.ribbons + 1] = { prof = p, spell = p.spells[1].spell, open = line ~= nil and p.skillLine == line }
 		end
