@@ -77,22 +77,21 @@ local Secret, Plain, Number = MelloUI.Safe.IsSecret, MelloUI.Safe.Text, MelloUI.
 
 local M = MelloUI:RegisterModule("TalkScroll", {
 	title = "NPC Talk Scroll",
-	new = "2.1.117",
 	desc = "Talking to an NPC on a scroll beside them: their words, your answers, quests and rewards, in place of the game's windows.",
 	-- (on with the look's other panels -- the user, 2026-12-07: "On by default")
-	window = { label = "NPC Talk Scroll", tab = "HUD", new = "2.1.117",
+	window = { label = "NPC Talk Scroll", tab = "HUD",
 		desc = "Talking to an NPC on a scroll beside them: their words, your answers, quests and rewards, in place of the game's windows." },
 	-- the player's own game settings, given back when off: never in a profile
 	keep = { "savedSoftInteract", "savedSoftPlate" },
 	defaults = { tag = true, keys = true, motion = true, shop = true },
 	options = {
-		{ type = "toggle", key = "tag", name = "Tag By The NPC", new = "2.1.117",
+		{ type = "toggle", key = "tag", name = "Tag By The NPC",
 		  desc = "A small tag by the NPC you can talk to as you walk up, with the key that starts the talk. It shows while the game's own Interact Key is on (Options > Controls)." },
-		{ type = "toggle", key = "shop", name = "Shop On The Scroll", new = "2.1.117",
+		{ type = "toggle", key = "shop", name = "Shop On The Scroll",
 		  desc = "A vendor's goods on the scroll too: click one to buy it, Shift-click to say how many. Selling from your bags works as always, and a line on the scroll opens the game's shop window (buy back, single repairs). Off, with a controller or in a fight: the game's shop window." },
-		{ type = "toggle", key = "keys", name = "Number Keys Pick A Line", new = "2.1.117",
+		{ type = "toggle", key = "keys", name = "Number Keys Pick A Line",
 		  desc = "1 to 9 pick a line of the scroll while it shows, out of a fight." },
-		{ type = "toggle", key = "motion", name = "NPC Talk Scroll", play = "unroll", new = "2.1.117",
+		{ type = "toggle", key = "motion", name = "NPC Talk Scroll", play = "unroll",
 		  desc = "The scroll unrolls beside the NPC, rolls for each page and seals a quest in wax. Off: it changes at once." },
 	},
 })

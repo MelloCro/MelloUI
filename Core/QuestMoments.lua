@@ -76,7 +76,7 @@ local M = MelloUI:RegisterModule("QuestMoments", {
 		  desc = "An objective finished: its ring closes with a flare of light, sparks and a tick, and the count turns into Complete." },
 		{ type = "toggle", key = "quest", play = "quest", name = "Quest Done",
 		  desc = "A quest ready to turn in: a gilded crest lands with the hand-in mark, and the quest's title opens under Quest Complete." },
-		{ type = "toggle", key = "accepted", play = "accepted", name = "Quest Accepted", new = "2.1.117",
+		{ type = "toggle", key = "accepted", play = "accepted", name = "Quest Accepted",
 		  desc = "A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest." },
 	},
 })

@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.118", lines = {
+		"Fixed: a rogue's Poisons was still missing from the Book's Professions. It has its own green ribbon at the bottom now.",
+	} },
 	{ version = "2.1.117", lines = {
 		"New (Oldschool): NPC Talk Scroll. Talk to NPCs on a scroll beside them: their words, your answers, quests and rewards, without the game's windows.",
 		"NPC Talk Scroll: with the game's Interact Key on, a tag by the NPC shows it; number keys pick a line. Its switch is under Oldschool > Painted Skins.",
@@ -221,9 +224,6 @@ local CHANGELOG = {
 		"Fixed: a quest clicked in the Quest Tracker could open the game's own map next to MelloUI's map.",
 		"Fixed (controller): after closing the map, a stick could do nothing until it was let go once.",
 	} },
-	{ version = "2.1.113", lines = {
-		"Fixed (controller): with Bank By Kind on, opening the bank in the controller UI could end in blocked actions afterwards.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -239,7 +239,6 @@ local NEWS_GO = {
 	["2.1.115"] = { false, false, false, false },
 	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
 		false, false, false },
-	["2.1.113"] = { false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

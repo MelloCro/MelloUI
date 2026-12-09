@@ -33,10 +33,9 @@ local BOOK_READY = true
 
 local M = MelloUI:RegisterModule("ChatConfigPanel", {
 	title = "Chat Settings Kit",
-	new = "2.1.117",
 	desc = "The chat settings window in the Book look.",
 	window = { label = "Chat settings", desc = "The chat settings window in the Book look.", tab = "Windows",
-		firstOpen = true, new = "2.1.117" },
+		firstOpen = true },
 	enabledByDefault = true,
 	defaults = {},
 	options = {},

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.118
+
+- Fixed: a rogue's Poisons was still missing from the Character Book's Professions if you also had two professions plus Cooking, Fishing and First Aid. Poisons now has its own green ribbon at the bottom of the book.
+
 ## 2.1.117
 
 - This is part 2 of 3 of the Oldschool look's big update. Part 1 was 2.1.116 (the book); part 3 is still to come.
