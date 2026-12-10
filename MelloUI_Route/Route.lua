@@ -4352,8 +4352,14 @@ do
 					local pc, pk = prev:match("^(%d+)|(.+)$")
 					local _, nk = nid:match("^(%d+)|(.+)$")
 					local pnode = pc and live.graphs[tonumber(pc)] and live.graphs[tonumber(pc)][pk]
-					if pnode and nk and Links.Get(pnode, nk) == nil then
+					local cost = pnode and nk and Links.Get(pnode, nk)
+					if pnode and nk and cost == nil then
 						kind = "guess"
+					elseif type(cost) == "number" and IsFlight(Dist(pnode[1], pnode[2], x, y), cost) then
+						-- (2.1.119; the user: "its showing a normal navigation line for a fly point" -- Auberdine to
+						-- Astranaar, once flown) a flight the graph learned (a landing, a flight master's map) is
+						-- flown, drawn and followed as one, not walked
+						kind = "flight"
 					end
 				end
 				if isHubPrev and isHubNow then
@@ -5255,6 +5261,7 @@ do
 			Search.frame:Hide()
 			Build.Loaded()   -- (the loading line, if it waited for this search: never held)
 			Search.CrossTick()   -- (a route to another continent's: gone)
+			Search.MapTick()
 			return
 		end
 		local job = q[1]
@@ -5279,6 +5286,7 @@ do
 			end
 		end
 		Search.CrossTick()   -- (1.2.3: a route to another continent's loading line: its bar moved, or full and gone)
+		Search.MapTick()   -- (2.1.119: the map's "Calculating route..." line)
 	end
 
 	-- /route reset: the learned nodes go, with every link to them, and the
@@ -5802,7 +5810,7 @@ function Travel.Ahead(r)
 			if b[4] == "boat" then
 				fixed = M.DockSeconds(a[5])   -- (route-ground: the dock it leaves from: its seconds are to the next one)
 			elseif b[4] == "flight" then
-				fixed = Travel.FlightSeconds(a, b, d)
+				fixed = Travel.LinkFlight(a, b, d) or Travel.FlightSeconds(a, b, d)   -- (a learned flight: its link's seconds)
 			else
 				fixed = Travel.LinkFlight(a, b, d) or 0
 				if fixed == 0 then
@@ -6053,6 +6061,8 @@ local function Plan(force, announce, announceText)
 	local r, dd = route, destination
 	local refresh = not force and r and not offRoute and not r.guess and r.dest and r.dest[1] == dd.cont
 		and r.dest[2] == dd.x and r.dest[3] == dd.y and r or nil
+	-- (2.1.119) the route on the screen is stale: another destination, or the player left it
+	local stale = r and (offRoute or not (r.dest and r.dest[1] == dd.cont and r.dest[2] == dd.x and r.dest[3] == dd.y))
 	lastPlan = now
 	offRoute = false
 	offRouteSince = nil
@@ -6104,10 +6114,21 @@ local function Plan(force, announce, announceText)
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
 	job.cross = d.cont ~= cont and not (r and r.dest and r.dest[1] == d.cont and r.dest[2] == d.x and r.dest[3] == d.y)
+	job.at = now   -- (2.1.119: the map's "Calculating route..." line from LOADING_AFTER on, Search.MapTick)
 	Search.plan = job
 	if Search.Run(job) then
 		Search.Planned(job)
-	elseif job.cross then
+		return
+	end
+	-- (2.1.119; the user: "We should clear the existing route lines BEFORE we start a new calculation ... the old
+	-- lines can persist for a while when the route is recalculating") a search that goes on in the next frames: the
+	-- old route's lines go now when they lead elsewhere or the player left them (a refresh, or a plan again to the
+	-- same place from on the route, keeps them meanwhile) -- one found within this frame just takes its place
+	if stale and route == r then
+		route = nil
+		Redraw()
+	end
+	if job.cross then
 		C_Timer.After(Build.LOADING_AFTER, function()
 			Search.CrossShow(job)
 		end)
@@ -6153,6 +6174,70 @@ function Search.CrossTick()
 		end
 	elseif MelloUI.AnnounceProgress then
 		MelloUI:AnnounceProgress(Build.LOADING, Search.CrossShare(job))
+	end
+end
+
+-- (2.1.119; the user: "we need to display some sort of calculating route message when the player is on the world map,
+-- otherwise the map covers up the normal routing notification") while a plan's search runs past LOADING_AFTER, a
+-- "Calculating route..." line at the top of the open map -- the game's (its scroll frame) and MelloUI's (the frames
+-- Route draws on, M.drawOn) -- above the map's own layers; gone the frame the search ends. Each frame of a search's
+-- (OnSeek) and once at its end.
+Search.mapBadges = {}
+
+function Search.MapBadge(host)
+	local b = Search.mapBadges[host]
+	if b then
+		return b
+	end
+	b = CreateFrame("Frame", nil, host)
+	b:SetFrameStrata("FULLSCREEN_DIALOG")   -- (over the map's pins and its own strata, maximised or not)
+	b:SetPoint("TOP", host, "TOP", 0, -14)
+	local back = b:CreateTexture(nil, "BACKGROUND")
+	back:SetAllPoints()
+	local W = MelloUI.Widgets
+	if W and W.Paint then
+		W.Paint(back, "innerPanel", "fill", 0.85)   -- (the palette's dark panel, repainted with it)
+	end
+	local icon = b:CreateTexture(nil, "ARTWORK")
+	icon:SetTexture(Build.HELD.icon)
+	icon:SetSize(20, 20)
+	icon:SetPoint("LEFT", 10, 0)
+	local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+	text:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+	b.text = text
+	b:Hide()
+	Search.mapBadges[host] = b
+	return b
+end
+
+function Search.MapTick()
+	local job = Search.plan
+	local want = job and not job.ended and not job.stale and not job.failed and M.isEnabled and job.at
+		and GetTime() - job.at >= Build.LOADING_AFTER
+	local hosts = {}
+	if want then
+		local scroll = WorldMapFrame and WorldMapFrame:IsShown() and WorldMapFrame.ScrollContainer
+		if scroll then
+			hosts[scroll] = true
+		end
+		for frame in pairs(M.drawOn or {}) do
+			if frame:IsVisible() then
+				hosts[frame] = true
+			end
+		end
+	end
+	for host in pairs(hosts) do
+		local b = Search.MapBadge(host)
+		if not b:IsShown() then
+			b.text:SetText(M.Tr("Calculating route..."))
+			b:SetSize(b.text:GetStringWidth() + 48, 32)
+			b:Show()
+		end
+	end
+	for host, b in pairs(Search.mapBadges) do
+		if not hosts[host] and b:IsShown() then
+			b:Hide()
+		end
 	end
 end
 
@@ -6917,19 +7002,31 @@ do
 	-- hop (the game flies them in one go); a landing is no hop of its own.
 	local function IsHop(points, i)
 		local a, b = points[i], points[i + 1]
-		if not (a and b and type(a[5]) == "string" and a[5]:match("^[TD]%d+$")) then
+		if not (a and b and type(a[5]) == "string") then
 			return false
 		end
 		if b[4] == "flight" then
-			return a[4] ~= "flight"
+			return a[4] ~= "flight"   -- (a flight the graph learned leaves from a graph node at the flight master)
 		end
-		return b[4] == "boat" or a[1] ~= b[1]
+		return a[5]:match("^[TD]%d+$") ~= nil and (b[4] == "boat" or a[1] ~= b[1])
+	end
+
+	-- the flight point a learned flight leaves from: the nearest on its continent, within 120 yards
+	local function TaxiAt(a)
+		local best, bestD = nil, 120
+		for id, t in pairs(taxis or {}) do
+			local d = t.cont == a[1] and Dist(t.x, t.y, a[2], a[3])
+			if d and d < bestD then
+				best, bestD = id, d
+			end
+		end
+		return best
 	end
 
 	-- a hop's names: the flight master's whole label (its place's name), or the dock's label as ExitDock gives it
 	local function HopLabel(a)
 		local kind, id = a[5]:match("^([TD])(%d+)$")
-		id = tonumber(id)
+		id = tonumber(id) or TaxiAt(a)
 		if kind == "D" then
 			local dock = docks and docks[id]
 			return dock and dock.label, nil
@@ -7631,11 +7728,15 @@ local recordSkip = ""    -- why the last Record call recorded nothing, for /rout
 local Record
 do
 	-- A flight landed: one edge from take-off to landing
-	local function Landing(cont, ax, ay, bx, by)
+	-- (2.1.119) priced by the seconds it was flown (`secs`) when known: the straight line at FLIGHT undercut the
+	-- game's winding flight, so a flight once flown won over the flight master's own, and over riding
+	local function Landing(cont, ax, ay, bx, by, secs)
 		local akey, a = AddNode(cont, ax, ay)
 		local bkey, b = AddNode(cont, bx, by)
 		if akey ~= bkey then
-			Link(cont, a, akey, b, bkey, Dist(ax, ay, bx, by) / FLIGHT + 20)
+			local straight = Dist(ax, ay, bx, by) / FLIGHT
+			local flown = type(secs) == "number" and secs > straight and secs or straight
+			Link(cont, a, akey, b, bkey, flown + 20)
 		end
 	end
 
@@ -7678,7 +7779,7 @@ do
 			if not taxiStart then
 				local cont, x, y = PlayerYards()
 				if cont then
-					taxiStart = { cont, x, y }
+					taxiStart = { cont, x, y, GetTime() }
 				end
 			end
 			last = nil
@@ -7687,7 +7788,7 @@ do
 		if taxiStart then
 			local cont, x, y = PlayerYards()
 			if cont and cont == taxiStart[1] then
-				Build.Learn(Landing, cont, taxiStart[2], taxiStart[3], x, y)
+				Build.Learn(Landing, cont, taxiStart[2], taxiStart[3], x, y, GetTime() - taxiStart[4])
 			end
 			taxiStart = nil
 		end
@@ -7930,7 +8031,63 @@ local function NewPainter(frame)
 			core:Show()
 		end
 	end
-	-- a segment in dashes: the dash and the space carry over to the next
+	-- (2.1.119; the user: "while zoomed in the lines between dots disappear and only dots show") the part of a
+	-- segment inside the painter's clip box (self.clip = { x0, y0, x1, y1 } in the segment's units, set by the caller
+	-- for its view; nil: the whole segment), as distances t0 .. t1 along it; nil: none of it inside. Zoomed in, a
+	-- segment's far end lies thousands of pixels out of the view, and the map's window clips its children: a Line
+	-- drawn whole to such an end is not drawn at all there (the Gilded Line's and the Waymarks' strokes went, their
+	-- round joints stayed), and the beads and dashes out of the view used up MAX_DOTS
+	local function ClipSpan(c, ax, ay, dx, dy, len)
+		if not c then
+			return 0, len
+		end
+		local u0, u1 = 0, 1
+		local function Edge(p, q)
+			if p == 0 then
+				return q >= 0
+			end
+			local r = q / p
+			if p < 0 then
+				if r > u1 then
+					return false
+				end
+				if r > u0 then
+					u0 = r
+				end
+			else
+				if r < u0 then
+					return false
+				end
+				if r < u1 then
+					u1 = r
+				end
+			end
+			return true
+		end
+		if Edge(-dx, ax - c[1]) and Edge(dx, c[3] - ax) and Edge(-dy, ay - c[2]) and Edge(dy, c[4] - ay) then
+			return u0 * len, u1 * len
+		end
+		return nil
+	end
+	-- the dashes' state (drawing, the length left of the piece now) moved on from t to `target` along a segment
+	local function DashAhead(t, drawing, left, target, on, off)
+		local need = target - t
+		if need < left then
+			return target, drawing, left - need
+		end
+		need = need - left
+		drawing = not drawing
+		left = drawing and on or off
+		need = need - math.floor(need / (on + off)) * (on + off)   -- (whole dash-and-space rounds skipped at once)
+		while need >= left do
+			need = need - left
+			drawing = not drawing
+			left = drawing and on or off
+		end
+		return target, drawing, left - need
+	end
+	-- a segment in dashes: the dash and the space carry over to the next (only the part in the clip box drawn, the
+	-- rest walked over at once: the dashes in the view stand where they stood drawn whole)
 	function painter:Dashes(ax, ay, bx, by, style, size, len, anchor)
 		local on, off = size * T.DASH, size * T.GAP * style.gap / STYLE.road.gap
 		if not (Finite(on, off) and on > 0 and off > 0) then
@@ -7941,13 +8098,22 @@ local function NewPainter(frame)
 		if not (left > 0 and left < math.huge) then
 			drawing, left = true, on
 		end
+		local t0, t1 = ClipSpan(self.clip, ax, ay, bx - ax, by - ay, len)
+		if not t0 then
+			local _
+			_, self.dashOn, self.carry = DashAhead(0, drawing, left, len, on, off)
+			return
+		end
 		local t = 0
-		while t < len do
+		if t0 > 0 then
+			t, drawing, left = DashAhead(0, drawing, left, t0, on, off)
+		end
+		while t < t1 do
 			if self.lused >= MAX_DOTS then
 				self.carry = 0
 				return
 			end
-			local d = math.min(left, len - t)
+			local d = math.min(left, t1 - t)
 			if drawing then
 				self:Stroke(ax + ux * t, ay + uy * t, ax + ux * (t + d), ay + uy * (t + d), size, style.alpha, anchor)
 			end
@@ -7956,6 +8122,10 @@ local function NewPainter(frame)
 				drawing = not drawing
 				left = drawing and on or off
 			end
+		end
+		if t < len then
+			local _
+			_, drawing, left = DashAhead(t, drawing, left, len, on, off)
 		end
 		self.dashOn, self.carry = drawing, left
 	end
@@ -7977,10 +8147,16 @@ local function NewPainter(frame)
 		end
 		local look = self.look
 		if look == "line" and style == STYLE.road then
-			self:Joint(ax, ay, size, style.alpha, anchor)
-			self:Stroke(ax, ay, bx, by, size, style.alpha, anchor)
-			self.lastX, self.lastY, self.lastSize, self.lastAnchor = bx, by, size, anchor
+			-- (2.1.119) the part in the clip box; a joint only on a bend in it (a cut end lies in the box's margin)
+			local t0, t1 = ClipSpan(self.clip, ax, ay, dx, dy, len)
 			self.dashOn, self.carry = true, 0
+			if not t0 then
+				return
+			end
+			local sx, sy, ex, ey = ax + dx * t0 / len, ay + dy * t0 / len, ax + dx * t1 / len, ay + dy * t1 / len
+			self:Joint(sx, sy, size, style.alpha, anchor)
+			self:Stroke(sx, sy, ex, ey, size, style.alpha, anchor)
+			self.lastX, self.lastY, self.lastSize, self.lastAnchor = ex, ey, size, anchor
 			return
 		elseif look ~= "beads" then
 			if self.lastX then
@@ -7996,8 +8172,17 @@ local function NewPainter(frame)
 		if not (at >= 0 and at < math.huge) then
 			at = 0
 		end
+		-- (2.1.119) only the beads in the clip box, at the places they had drawn whole; the next segment's spacing
+		-- carried on from the segment's end as before
+		local t0, t1 = ClipSpan(self.clip, ax, ay, dx, dy, len)
+		if not t0 then
+			t0, t1 = len, -1
+		end
+		if t0 > at then
+			at = at + math.ceil((t0 - at) / step) * step
+		end
 		local pop = self.popY0   -- (0.21.3: the route drawing in, M.DrawIn: each bead pops in as the way reaches it)
-		while at <= len do
+		while at <= t1 do
 			if self.used >= MAX_DOTS then
 				-- (every dot drawn: nothing more to walk this pass)
 				self.carry = 0
@@ -8007,7 +8192,20 @@ local function NewPainter(frame)
 				anchor)
 			at = at + step
 		end
+		if at <= len then
+			at = at + (math.floor((len - at) / step) + 1) * step
+		end
 		self.carry = at - len
+	end
+	-- (2.1.119) the clip box for the segments that follow (one table kept: the map redraws on every move); nil: none
+	function painter:ClipTo(x0, y0, x1, y1)
+		if not x0 then
+			self.clip = nil
+			return
+		end
+		local c = self.clipBox or {}
+		self.clipBox, self.clip = c, c
+		c[1], c[2], c[3], c[4] = x0, y0, x1, y1
 	end
 	function painter:End()
 		if self.lastX then
@@ -8289,6 +8487,27 @@ local function RouteAhead()
 	return list, 2
 end
 
+-- (2.1.119) the part of the game's map canvas its window shows (the canvas's part under its scroll frame), in
+-- `frame`'s units from the canvas's top left (y down: negative): x0, y0, x1, y1; nil when it does not read
+function M.WorldMapView(frame)
+	local sc = WorldMapFrame and WorldMapFrame.ScrollContainer
+	if not (sc and frame) then
+		return nil
+	end
+	local cs, ss = Plain(frame:GetEffectiveScale()), Plain(sc:GetEffectiveScale())
+	local cl, ct = Plain(frame:GetLeft()), Plain(frame:GetTop())
+	local sl, st, sr, sb = Plain(sc:GetLeft()), Plain(sc:GetTop()), Plain(sc:GetRight()), Plain(sc:GetBottom())
+	if not (cs and ss and cl and ct and sl and st and sr and sb and cs > 0) then
+		return nil
+	end
+	local x0, x1 = (sl * ss - cl * cs) / cs, (sr * ss - cl * cs) / cs
+	local y0, y1 = (sb * ss - ct * cs) / cs, (st * ss - ct * cs) / cs
+	if x1 > x0 and y1 > y0 and x0 > -math.huge and x1 < math.huge and y0 > -math.huge and y1 < math.huge then
+		return x0, y0, x1, y1
+	end
+	return nil
+end
+
 local function DrawWorldMap()
 	if not (Provider and WorldMapFrame and WorldMapFrame:IsShown()) then
 		return
@@ -8328,6 +8547,17 @@ local function DrawWorldMap()
 		scale = 1
 	end
 	local unit = 3.5 * (tonumber(M.db.lineWidth) or 3) / scale
+	-- (2.1.119) only what the map's window shows, and a fifth of it round it (painter:ClipTo; drawn again as it pans
+	-- past half of that, Provider:OnCanvasPanChanged)
+	local x0, y0, x1, y1 = M.WorldMapView(mapFrame)
+	if x0 then
+		local mx, my = (x1 - x0) * 0.2, (y1 - y0) * 0.2
+		mapPainter:ClipTo(x0 - mx, y0 - my, x1 + mx, y1 + my)
+		mapPainter.viewX, mapPainter.viewY = x0, y0
+	else
+		mapPainter:ClipTo(nil)
+		mapPainter.viewX = nil
+	end
 	local points = RouteAhead()
 	-- (0.21.3, drawing in: the way up to its budget, the last part cut; no
 	-- call of it while nothing draws in)
@@ -8429,6 +8659,7 @@ function M:DrawOn(frame, project)
 		local first = points[1]
 		budget = DI.on and DI.Budget(points) or nil
 		local mx, my = W * 0.2, H * 0.2
+		painter:ClipTo(-mx, -(H + my), W + mx, my)   -- (2.1.119: the view and its margin, in the Segment's units)
 		local ax, ay = project(first[1], first[2], first[3], (points == route.points or not route.atX) and first or nil)
 		for i = 2, #points do
 			local a, b = points[i - 1], points[i]
@@ -8753,6 +8984,7 @@ do
 		painter.popY0 = nil
 		local unit = 3.5 * (tonumber(M.db.lineWidth) or 3)
 		local mx, my = W * 0.2, H * 0.2
+		painter:ClipTo(-mx, -(H + my), W + mx, my)   -- (2.1.119: only what the view shows, as M:DrawOn's)
 		for i = trip.at + 1, #trip.stops do
 			local points = trip.legs[i]
 			if points then
@@ -8805,6 +9037,18 @@ local function CreateProvider()
 	end
 	function Provider:OnCanvasScaleChanged()
 		DrawWorldMap()
+	end
+	-- (2.1.119) the trail is drawn only round the view (M.WorldMapView): drawn again once the map has panned past
+	-- half of the margin round it, not on every step of a drag
+	function Provider:OnCanvasPanChanged()
+		if not (mapPainter and mapPainter.viewX and route) then
+			return
+		end
+		local x0, y0, x1, y1 = M.WorldMapView(mapFrame)
+		if not x0 or math.abs(x0 - mapPainter.viewX) > (x1 - x0) * 0.1
+			or math.abs(y0 - mapPainter.viewY) > (y1 - y0) * 0.1 then
+			DrawWorldMap()
+		end
 	end
 	WorldMapFrame:AddDataProvider(Provider)
 	Perf.HookScript(WorldMapFrame, "OnShow", function() C_Timer.After(0, DrawWorldMap) end)
