@@ -365,6 +365,46 @@ function AddonPins.Stale()
 	S.stale = true
 end
 
+-- (2.1.117; the user: "break out "Other Addon's Pins" to per-addon toggles like we have with Handynotes and
+-- OneForall") an addon's pins on the map, each by its own tick in the Other addons' pins row's gear (Map.lua's
+-- SWITCHES `owners`): an id an addon -- "gm" GatherMate2, "rs" RareScanner, "hbd:<name>" an addon laying its icons
+-- through HereBeDragons, "api:<owner>" one of MelloUI.Map:AddPin's owners. Kept in the Map module's
+-- db.addonPinsOff[id] = true (none: every one on). (the user: "handynotes has its own category - it and anything else
+-- that has a manual breakout does not need to be in the "Other Addons" filter") HandyNotes' plugins, Questie, GuildMap
+-- and OneForAll have rows of their own: never an id here (BROKEN_OUT)
+local BROKEN_OUT = { "^handynotes", "^questie", "^guildmap", "^oneforall" }
+
+local function OwnerOn(id)
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	local off = type(Map) == "table" and type(Map.db) == "table" and Map.db.addonPinsOff
+	return not (id ~= nil and type(off) == "table" and off[id])
+end
+AddonPins.OwnerOn = OwnerOn
+
+-- (2.1.117) an icon's addon by the library's registry of who laid it (worldmapPinRegistry[ref][icon]): the id and the
+-- name it goes by; nil for one the registry does not tell
+local function HbdOwner(entry, icon)
+	local reg = entry.pins.worldmapPinRegistry
+	if type(reg) ~= "table" then
+		return nil
+	end
+	for ref, icons in pairs(reg) do
+		if type(icons) == "table" and icons[icon] then
+			local name = type(ref) == "table" and rawget(ref, "name") or ref
+			if type(name) ~= "string" or name == "" then
+				return nil
+			end
+			for _, pattern in ipairs(BROKEN_OUT) do
+				if name:lower():find(pattern) then
+					return nil
+				end
+			end
+			return "hbd:" .. name, name
+		end
+	end
+	return nil
+end
+
 --------------------------------------------------------------------------------
 -- HereBeDragons: the icons borrowed
 --------------------------------------------------------------------------------
@@ -539,6 +579,8 @@ local function Place(entry, icon, t, cover)
 	end
 	if questie then
 		MelloUI.QuestieLook.Unlist(icon, covered)   -- (2.1.39: left out of Questie's tooltip too)
+	elseif not covered and not OwnerOn((HbdOwner(entry, icon))) then
+		covered = true   -- (2.1.117: its addon's tick off in the Other addons' pins' gear)
 	end
 	if covered then
 		if S.owner[icon] then
@@ -1150,7 +1192,7 @@ Gather.Mini = GatherMini
 -- GatherMate2: the zone's nodes of each kind it shows (its own filters), in MelloUI's icon for the resource or the
 -- kind (Gather)
 Sources[2] = function(id, add)
-	local gm = Used("GatherMate2") and Ace("GatherMate2")
+	local gm = Used("GatherMate2") and OwnerOn("gm") and Ace("GatherMate2")
 	if not (gm and gm.db and gm.db.profile and type(gm.db_types) == "table" and type(gm.GetNodesForZone) == "function") then
 		return
 	end
@@ -1217,7 +1259,7 @@ local function RareClick(pin)
 end
 Sources[3] = function(id, add)
 	local RL = MelloUI.RareScannerLook
-	if not (RL and RL.On()) then
+	if not (RL and RL.On() and OwnerOn("rs")) then
 		return
 	end
 	for i, POI in ipairs(RL.POIs(id) or {}) do
@@ -1662,8 +1704,21 @@ local function ApiClick(pin, button)
 	pcall(d.click, d.key, button)
 end
 
+-- (2.1.117) MelloUI's own owners (its guild members) are not another addon's: never switched off here
+local function ApiOwnerId(owner)
+	if type(owner) == "string" and owner:find("^MelloUI:") then
+		return nil
+	end
+	return "api:" .. tostring(owner)
+end
+
 local function ApiLay(e)
 	if not (S.pins and S.apiLaid) then
+		return
+	end
+	if not OwnerOn(e.ownerId) then
+		S.pins:Remove(e.layer, e.pinKey)   -- (2.1.117: its addon's tick off)
+		S.pins.dirty = true
 		return
 	end
 	S.pins:SetAt(e.layer, e.pinKey, e.mapID, e.x, e.y, e.spec)
@@ -1693,6 +1748,7 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	end
 	local e = old or { pinKey = {} }   -- (its pin's key a table of its own: never the same as another owner's)
 	e.layer, e.mapID, e.x, e.y = layer, uiMapID, x, y
+	e.ownerId = ApiOwnerId(owner)   -- (2.1.117)
 	e.spec = {
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
@@ -1706,6 +1762,61 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	list[key] = e
 	ApiLay(e)
 	return true
+end
+
+-- (2.1.117) the addons with pins on the map now, for the Other addons' pins row's gear: { id, label } each, by name
+function AddonPins.Owners()
+	local list, seen = {}, {}
+	local function Add(id, label)
+		if id and not seen[id] then
+			seen[id] = true
+			list[#list + 1] = { id = id, label = label or id }
+		end
+	end
+	if Used("GatherMate2") and Ace("GatherMate2") then
+		Add("gm", "GatherMate2")
+	end
+	local RL = MelloUI.RareScannerLook
+	if RL and RL.On and RL.On() then
+		Add("rs", "RareScanner")
+	end
+	for _, entry in ipairs(S.libs) do
+		local reg = not entry.questie and entry.pins.worldmapPinRegistry
+		if type(reg) == "table" then
+			for _, icons in pairs(reg) do
+				local icon = type(icons) == "table" and next(icons)
+				if icon then
+					Add(HbdOwner(entry, icon))
+				end
+			end
+		end
+	end
+	for owner in pairs(S.api) do
+		Add(ApiOwnerId(owner), tostring(owner))
+	end
+	table.sort(list, function(a, b)
+		return a.label:lower() < b.label:lower()
+	end)
+	return list
+end
+
+-- (2.1.117) an addon's tick: kept, and its pins laid again or let go at once (the borrowed icons on the next beat)
+function AddonPins.SetOwner(id, on)
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	local db = type(Map) == "table" and Map.db
+	if type(db) ~= "table" or id == nil then
+		return
+	end
+	db.addonPinsOff = type(db.addonPinsOff) == "table" and db.addonPinsOff or {}
+	db.addonPinsOff[id] = (not on) or nil
+	AddonPins.Recheck(true)
+	for _, list in pairs(S.api) do
+		for _, e in pairs(list) do
+			if e.ownerId == id then
+				ApiLay(e)
+			end
+		end
+	end
 end
 
 function API:ClearPin(owner, key)
