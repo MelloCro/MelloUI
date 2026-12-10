@@ -138,7 +138,10 @@ local M = MelloUI:RegisterModule("Route", {
 			{ value = "lot", label = "A lot" },
 		  }, search = "monster mob aggro avoid danger elite",
 		  desc = "Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them." },
-		{ type = "slider", key = "avoidLevels", parent = "avoidMobs", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
+		-- (the user: "Count Monsters from levels below you is not inside the Pathfinding 2.0 beta dropdown") the
+		-- configurator's cog gathers a switch's sub-settings by toggles only (CONFIG.Cogs), so a slider under the Avoid
+		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
+		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
 		  new = "2.1.119", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
 		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.119",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
