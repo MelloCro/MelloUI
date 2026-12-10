@@ -1377,7 +1377,7 @@ function Addon.Wanted()
 	return (M.isEnabled and db and db.showBar and db.buttonLayout ~= "all" and db.addonButtons ~= false) and true or false
 end
 
--- (2.1.117) MelloUI collects the minimap's addon buttons now: OneForAll's collector held off while it does
+-- (2.1.119) MelloUI collects the minimap's addon buttons now: OneForAll's collector held off while it does
 -- (Core/OneForAll.lua); and a look for buttons given back to the minimap
 function M.CollectsButtons()
 	return Addon.Wanted()
@@ -4312,7 +4312,7 @@ function M:OnDisable()
 	end
 	Addon.GiveAll()   -- (0.22.0) the addons' buttons back on the minimap
 	Addon.Settle()    -- (2.1.117) on its edge as it is now
-	HoldOneForAll()   -- (2.1.117: OneForAll's collector given back)
+	HoldOneForAll()   -- (2.1.119: OneForAll's collector given back)
 	ApplyStand()
 	-- (also a profile load's restart: MinimapPanel lays the map out with the
 	-- new settings here, its mask and shape answer included, before OnEnable

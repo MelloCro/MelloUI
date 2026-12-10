@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MelloUI Map - guild members (2.1.117)
+-- MelloUI Map - guild members (2.1.119)
 --
 -- The user, 2026-12-07: "looks like OneForAll has similar option - lets also add compat for that so both work"; a
 -- player's feedback: "if someone has both installed, they show on the map twice right next to each other", "could we

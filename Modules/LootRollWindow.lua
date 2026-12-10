@@ -90,7 +90,7 @@ local R = {
 	NO_WINNER = 4,       -- a roll over with no winner in the history: folded this long after
 	FOLD_A = 0.25, FOLD_H = 0.35,
 	RAYS_K = 2.2, RAYS_T = 1.2,   -- the favourite's rays: how far they grow, how long
-	OFA_ART = "Interface\\AddOns\\OneForAll\\Assets\\",   -- (2.1.117) OneForAll's upgrade arrows
+	OFA_ART = "Interface\\AddOns\\OneForAll\\Assets\\",   -- (2.1.119) OneForAll's upgrade arrows
 	KEY = "MelloUILootRolls",
 	rows = {},           -- the rolls shown or waiting, in the order they came
 	byId = {},           -- [roll ID] = row
@@ -229,7 +229,7 @@ local function NewRow(id, entry)
 	local row = { id = id, icon = icon, name = name, count = count, quality = quality or 1, canNeed = canNeed,
 		canGreed = canGreed, link = link, startAt = entry.startAt, total = entry.total, picks = { n = 0 },
 		fav = rolls.Mine(id) == true, born = GetTime() }
-	-- (2.1.117; the user, 2026-12-08: OneForAll's loot roll marks) an item on OneForAll's wishlist is a favourite too,
+	-- (2.1.119; the user, 2026-12-08: OneForAll's loot roll marks) an item on OneForAll's wishlist is a favourite too,
 	-- and an upgrade by its Gear Value wears its arrow on the ring (Core/OneForAll.lua; nothing without it)
 	local OFA = rawget(MelloUI, "OneForAll")
 	local item = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
@@ -541,7 +541,7 @@ local function MakeRow()
 	f.star:SetTexture(FX.Art("star_gold.tga"))
 	f.star:SetSize(14, 14)
 	f.star:SetPoint("CENTER", m, "CENTER", R.HR * 0.82, R.HR * 0.82)
-	-- (2.1.117) OneForAll's upgrade arrow, on the ring's other shoulder (its own picture, while it is loaded)
+	-- (2.1.119) OneForAll's upgrade arrow, on the ring's other shoulder (its own picture, while it is loaded)
 	f.up = over:CreateTexture(nil, "OVERLAY", nil, 6)
 	f.up:SetSize(15, 15)
 	f.up:SetPoint("CENTER", m, "CENTER", -R.HR * 0.82, R.HR * 0.82)

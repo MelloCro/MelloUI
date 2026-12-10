@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MelloUI - OneForAll (2.1.117; the user, 2026-12-08: "for the minimap we should force OneForAll's minimap button
+-- MelloUI - OneForAll (2.1.119; the user, 2026-12-08: "for the minimap we should force OneForAll's minimap button
 -- thing off. We should prefer Mello's maps but look at anything worth adding with the OneForAll data")
 --
 -- The one place MelloUI reaches into OneForAll (beyond the guild members, MelloUI_Map/MapGuild.lua). OneForAll's
@@ -18,9 +18,19 @@
 --   OFA.Held(key) -> bool           MelloUI holds that part off now (the Addons page's lines)
 --   OFA.Option(key) -> value        one of its own options (its QoL.Get; nil without it)
 --   OFA.OnWishlist(itemID) -> bool  the item is on this character's wishlist of its Gear Planner
+--   OFA.Wishlist(out) -> out        (2.1.119) that wishlist's items, sorted, into `out` (reused); empty while its planner
+--                                   plans for another character (its list is that one's then)
 --   OFA.Upgrade(itemID, link)       "up" (an upgrade you can wear now by its Gear Value), "spec" (only for another
 --                                   spec of one of its gear sets) or nil -- as its own bag marks work it out; nil too
 --                                   while its Gear Value switch is off or its planner plans for another character
+--   OFA.GearMark(itemID) -> mark    (2.1.119, Dungeon Info's drops) "up" / "spec" as OFA.Upgrade, "later" (an upgrade
+--                                   once you reach its level), false (none of them) or nil (not known yet: the game has
+--                                   not loaded the item, or no Gear Value now)
+--   OFA.GearGen() -> key|nil        changes whenever a mark may change (its own GV.gen: worn gear, weights, spec; your
+--                                   level; its planner's character): marks are kept by it; nil, no marks now
+--   OFA.Bis(itemID) -> list         its pre-raid BiS lists' places of the item for your class (its public API's
+--                                   GetBisRank), your spec's first: { { spec, rank, slot, mine }, ... }; {} for none
+--   OFA.Listen()                    its WISHLIST_CHANGED heard (its public API, once): "oneForAll:gear" fired
 --   OFA.InSet(link) -> bool         the item is in one of its gear sets
 --   OFA.IsJunk(itemID) -> bool      on its junk list (sold by its Sell Junk)
 --   OFA.DungeonName(map, encounters) its own name of a dungeon (by its boss fights, else its instance map); nil: none
@@ -190,6 +200,33 @@ function OFA.OnWishlist(id)
 	return (F and id and Call(rawget(F, "IsOnWishlist"), id) == true) or false
 end
 
+local function Planning(F)
+	local who = rawget(F, "Who")
+	return type(who) == "table" and Call(who.Active) and true or false
+end
+
+function OFA.Wishlist(out)
+	out = out or {}
+	for i = #out, 1, -1 do
+		out[i] = nil
+	end
+	local F = OFA.Addon()
+	if not F or Planning(F) then
+		return out
+	end
+	local list = Call(rawget(F, "Wishlist"))
+	if type(list) ~= "table" then
+		return out
+	end
+	for id, on in pairs(list) do
+		if on and type(id) == "number" then
+			out[#out + 1] = id
+		end
+	end
+	table.sort(out)
+	return out
+end
+
 -- its Gear Value marks for you now: off while its switch is off or its planner plans for another character
 local function Gear(F)
 	if not OFA.Option("gearValue") then
@@ -233,6 +270,115 @@ function OFA.Upgrade(id, link)
 		return "spec"
 	end
 	return nil
+end
+
+-- (2.1.119; the user, 2026-12-09: "Anything we can do with gear upgrades? Maybe show which items in a dungeon we've
+-- starred? Or are upgrades?") OFA.Upgrade for an item you need not hold: the same checks, its level apart -- an
+-- upgrade above your level is "later" (Dungeon Info shows it faded). Nil while the game has not loaded the item (its
+-- Gear Value has no data yet): asked for, the caller asks again when it comes (GET_ITEM_INFO_RECEIVED)
+function OFA.GearMark(id)
+	local F = id and OFA.Addon()
+	local GV = F and Gear(F)
+	if not GV then
+		return nil
+	end
+	local info = C_Item and C_Item.GetItemInfoInstant or rawget(_G, "GetItemInfoInstant")
+	local okI, _, _, _, loc, _, cid, sub = pcall(info, id)
+	local slots = rawget(F, "GEAR_LOC_SLOTS")
+	if not (okI and type(slots) == "table") then
+		return nil
+	end
+	if not (loc and slots[loc]) then
+		return false
+	end
+	local canUse = rawget(F, "GearCanUse")
+	if type(canUse) == "function" and not Call(canUse, loc, cid, sub) then
+		return false
+	end
+	local getInfo = C_Item and C_Item.GetItemInfo or rawget(_G, "GetItemInfo")
+	local okL, name, _, _, _, minLevel = pcall(getInfo, id)
+	if not (okL and name) then
+		if C_Item and C_Item.RequestLoadItemDataByID then
+			pcall(C_Item.RequestLoadItemDataByID, id)
+		end
+		return nil
+	end
+	local kind = Call(GV.Change, id)
+	if kind == nil then
+		return nil
+	end
+	local up = (kind == "up" or kind == "new") and "up" or (Call(GV.OtherUp, id) and "spec") or false
+	local level = UnitLevel("player")
+	if up and type(minLevel) == "number" and type(level) == "number" and minLevel > level then
+		return "later"
+	end
+	return up
+end
+
+function OFA.GearGen()
+	local F = OFA.Addon()
+	local GV = F and Gear(F)
+	if not GV then
+		return nil
+	end
+	local gen = rawget(GV, "gen")
+	local who = rawget(F, "Who")
+	local other = type(who) == "table" and Call(who.Active) and 1 or 0
+	return tostring(type(gen) == "number" and gen or 0) .. ":" .. tostring(UnitLevel("player") or 0) .. ":" .. other
+end
+
+local BIS_NONE = {}
+function OFA.Bis(id)
+	local api = id and OFA.Addon() and rawget(_G, "OneForAll_API")
+	if type(api) ~= "table" then
+		return BIS_NONE
+	end
+	local list = Call(api.GetBisRank, id)
+	if type(list) ~= "table" or #list == 0 then
+		return BIS_NONE
+	end
+	local _, class = UnitClass("player")
+	-- your spec: its Gear Value's ("Balance", "Feral Tank"), matched to a list's name as either holds the other
+	local F = OFA.Addon()
+	local GV = F and rawget(F, "GearValue")
+	local spec = type(GV) == "table" and Call(GV.SpecName) or nil
+	spec = type(spec) == "string" and spec:lower() or nil
+	local out = {}
+	for _, e in ipairs(list) do
+		if type(e) == "table" and e.class == class and type(e.spec) == "string" and type(e.rank) == "number" then
+			local s = e.spec:lower()
+			local mine = spec ~= nil and (s == spec or s:find(spec, 1, true) ~= nil or spec:find(s, 1, true) ~= nil)
+			out[#out + 1] = { spec = e.spec, rank = e.rank, slot = e.slot, mine = mine }
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.mine ~= b.mine then
+			return a.mine
+		end
+		if a.rank ~= b.rank then
+			return a.rank < b.rank
+		end
+		return a.spec < b.spec
+	end)
+	return out
+end
+
+local listening = false
+function OFA.Listen()
+	if listening then
+		return
+	end
+	local api = OFA.Addon() and rawget(_G, "OneForAll_API")
+	if type(api) ~= "table" or type(api.On) ~= "function" then
+		return
+	end
+	listening = true
+	pcall(api.On, "WISHLIST_CHANGED", function(itemID, onList)
+		MelloUI:Fire("oneForAll:gear", itemID, onList)
+	end)
+	pcall(api.OnOptionChanged, "gearValue", function()
+		MelloUI:Fire("oneForAll:gear")
+	end)
 end
 
 function OFA.InSet(link)

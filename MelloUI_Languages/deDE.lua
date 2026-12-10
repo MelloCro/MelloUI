@@ -2541,6 +2541,7 @@ Lang:Add("deDE", {
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Neu: Ein Gilden-Knopf neben der Karte listet deine Gilde nach dem letzten Login; klicke einen Namen, um ihn zu finden. Mitglieder dicht beieinander werden zu einem Punkt mit Zahl.", -- draft
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "Neu: mehr von OneForAll auf MelloUIs Karte: Bibliotheksbücher, Rare und Questgeber in Dungeons und genaue Schiffszeiten, dazu seine Aufwertungspfeile in deinen Taschen und bei Beutewürfen.", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "Neu: Dungeon Info zeigt die ganze Kette einer Quest, Schritt für Schritt; ein Klick auf einen Schritt führt per Route dorthin. Ein OneForAll-Knopf öffnet den Dungeon in OneForAll.", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "Neu: Dungeon Info markiert die Verbesserungen von OneForAll bei jeder Beute, zählt sie für jeden Dungeon, markiert deine OneForAll-Wunschliste mit Sternen und kennzeichnet deine Best-in-Slot-Gegenstände.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Neu: Dungeon-Ruf. Deine Anmeldung im Dungeonbrowser ruft die anderen MelloUI-Spieler, die zum Dungeon passen; sie wählen eine Rolle und treten bei.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",
@@ -3713,6 +3714,8 @@ Lang:Add("deDE", {
 	-- MelloUI_Map/MapOneForAll.lua
 	["Library Book"] = "Bibliotheksbuch", -- draft
 	["Click: OneForAll's Library Books"] = "Klick: Bibliotheksbücher von OneForAll", -- draft
+	["Quest givers in dungeons"] = "Questgeber in Dungeons", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "Seltene Gegner stammen aus HandyNotes, RareScanner oder OneForAll.", -- draft
 	["Ley Line"] = "Leylinie", -- draft
 	["Elemental Convergence"] = "Elementarkonvergenz", -- draft
 	["Skyborne spot (OneForAll)"] = "Himmelsgeborenen-Ort (OneForAll)", -- draft
@@ -4017,6 +4020,14 @@ Lang:Add("deDE", {
 	["This quest"] = "Diese Quest", -- draft
 	["Starts: %s"] = "Beginnt: %s", -- draft
 	["Its giver's place is not known."] = "Der Ort des Questgebers ist nicht bekannt.", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll: eine Verbesserung für dich", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll: eine Verbesserung für eine andere Spezialisierung deiner Ausrüstungssets", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll: eine Verbesserung ab Stufe %d", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll: eine Verbesserung, sobald du ihre Stufe erreichst", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "Pre-Raid Best in Slot, %s: #%d", -- draft
+	["BiS #%d"] = "BiS #%d", -- draft
+	["Upgrades for you here: %d"] = "Verbesserungen für dich hier: %d", -- draft
+	["Your starred items here: %d"] = "Deine markierten Gegenstände hier: %d", -- draft
 	-- MelloUI_DungeonInfo/DungeonInfoTrip.lua
 	["Door: %s"] = "Eingang: %s",
 	["Dungeon Info: at a dungeon's door"] = "Dungeon-Info: am Eingang eines Dungeons",
