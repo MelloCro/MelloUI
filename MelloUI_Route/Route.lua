@@ -2221,18 +2221,17 @@ local function RememberFlights(ids)
 	end
 end
 
--- Usable: known to this character from a flight master's map; before any
--- flight master was opened, what the world map lists; with neither, none
--- (walking and boats until the first flight master is opened).
-local function TaxiUsable(id, t)
+-- Usable: known to this character from a flight master's map; before any flight master was opened, every one of its
+-- side's. (2.1.119; the user, on a fresh character: "maybe we assume characters have flightmasters for zones around
+-- their level ... but even that is iffy. we might just be better off assuming they have flypoints until we can prove
+-- otherwise") the first flight master's map proves which (CharFlights); until then the world map's list stood in, and
+-- this client lists points there the character has not found (some, not all: neither the proof nor the assumption)
+local function TaxiUsable(id)
 	local mine = CharFlights()
 	if next(mine) then
 		return mine[id] or false
 	end
-	if discovered then
-		return discovered.ids[id] or discovered.names[t.name:lower()] or false
-	end
-	return false
+	return true
 end
 
 -- A flight point this character may use within `reach` yards of a place
