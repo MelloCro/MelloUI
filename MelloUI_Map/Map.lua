@@ -142,7 +142,10 @@ local SWITCHES = {
 	{ key = "areas", label = "Area names", layers = { "areas" }, group = 4, icon = "obj_explore" },
 	-- (2.1.117; the user, 2026-12-07: "a single toggle for both addons", on the layers page) GuildMap's and OneForAll's
 	-- guild members (MapAddonPins' LAYER.guild): their own switch, apart from the other addons' pins
-	{ key = "guild", label = "Guild members", layers = { "addons_guild" }, group = 4, icon = "svc_guild", guild = true },
+	{ key = "guild", label = "Guild members", layers = { "addons_guild" }, group = 4, icon = "svc_guild", guild = true,
+	  -- (2.1.117; the user: "add a Gear icon to the left of the "Guild Members" checkbox with an additional options
+	  -- dropdown to allow toggling offline users") the row's gear: these settings of the module, ticked in its dropdown
+	  options = { { key = "guildOffline", label = "Show Offline Members" } } },
 	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
 	  icon = "svc_addons" },
 	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
@@ -1414,7 +1417,15 @@ local function Build()
 	-- (M4) the search in the title row (2.1.39: left of the icons' slider)
 	Search.Init(win)
 	-- (2.1.0) the layers' page, the rail's gear; the layers as they were left
-	Log.Layers({ switches = SWITCHES, groups = GROUPS, on = LayerOn, set = SetLayer })
+	Log.Layers({ switches = SWITCHES, groups = GROUPS, on = LayerOn, set = SetLayer,
+		-- (2.1.117) a row's gear's settings: read from the module's db, written through the setting path (the
+		-- configurator's toggle follows, OnSettingChanged lays the change)
+		opt = function(key)
+			return M.db ~= nil and M.db[key] ~= false
+		end,
+		setOpt = function(key, on)
+			MelloUI:NotifySettingChanged("Map", key, on and true or false)
+		end })
 	ApplyLayers()
 	-- (2.1.41) the coordinates at the line's right, clear of the size grip; the name (or the hint) up to them
 	local coords = W.Text(body, "GameFontHighlight", nil, "text")
