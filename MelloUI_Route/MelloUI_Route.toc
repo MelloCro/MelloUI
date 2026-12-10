@@ -14,3 +14,4 @@ Route.lua
 Guides.lua
 RouteRecorder.lua
 RouteData.lua
+RouteLandmarks.lua
