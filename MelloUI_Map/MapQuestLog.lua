@@ -1643,6 +1643,56 @@ local GetAddonClick = Perf.Shared("OnClick on the map's layers page's Get button
 	MelloUI.Integrations.Open(self.addon)
 end, "script")
 
+-- (2.1.117; the user: "add a Gear icon to the left of the "Guild Members" checkbox with an additional options
+-- dropdown to allow toggling offline users") a row's gear (its switch's `options`): the game's menu, a tick a setting
+local function LayerGearLook(cog, lit)
+	W.Paint(cog.glyph, lit and "selectedTrim" or "text", "vertex", 1)
+end
+
+local LayerGearClick = Perf.Shared("OnClick on the map's layers row's gear", function(cog)
+	local MU, spec = rawget(_G, "MenuUtil"), S.layers
+	if not (MU and MU.CreateContextMenu and spec and spec.opt) then
+		return
+	end
+	MelloUI:PlayUISound("menu_button")
+	MU.CreateContextMenu(cog, function(_, root)
+		for _, o in ipairs(cog.options) do
+			local key = o.key
+			root:CreateCheckbox(W.Tr(o.label), function()
+				return spec.opt(key)
+			end, function()
+				spec.setOpt(key, not spec.opt(key))
+			end)
+		end
+	end)
+end, "script")
+
+local LayerGearEnter = Perf.Shared("OnEnter on the map's layers row's gear", function(cog)
+	LayerGearLook(cog, true)
+	W.ShowTooltip(cog, W.Tr(cog.row.mapLabelKey or ""), W.Tr("Settings"))
+end, "script")
+
+local LayerGearLeave = Perf.Shared("OnLeave on the map's layers row's gear", function(cog)
+	LayerGearLook(cog, false)
+	W.TipLeave(cog)
+end, "script")
+
+local function LayerGear(r, options)
+	local cog = CreateFrame("Button", nil, r)
+	cog:SetSize(18, 18)
+	cog:RegisterForClicks("LeftButtonUp")
+	cog.glyph = cog:CreateTexture(nil, "ARTWORK")
+	cog.glyph:SetAllPoints(cog)
+	W.Glyph(cog.glyph, "cog")
+	cog.row, cog.options = r, options
+	LayerGearLook(cog, false)
+	Perf.SetScript(cog, "OnClick", LayerGearClick)
+	Perf.SetScript(cog, "OnEnter", LayerGearEnter)
+	Perf.SetScript(cog, "OnLeave", LayerGearLeave)
+	cog:SetPoint("RIGHT", r.switch, "LEFT", -6, 0)
+	return cog
+end
+
 -- the button's words for an addon that is not there: Get <its name> (a world without the Addons page: its name)
 local function GetLabel(key)
 	local I = rawget(MelloUI, "Integrations")
@@ -1809,7 +1859,11 @@ local function LayersPage()
 					spec.set(key, on)
 				end)
 				r.switch:SetPoint("RIGHT", r, "RIGHT", -4, 0)
-				r.label:SetPoint("RIGHT", r.switch, "LEFT", -8, 0)
+				-- (2.1.117: a row with settings of its own, while it works, its gear left of the switch)
+				if s.options and not off and rawget(_G, "MenuUtil") then
+					r.cog = LayerGear(r, s.options)
+				end
+				r.label:SetPoint("RIGHT", r.cog or r.switch, "LEFT", -8, 0)
 				r.label:SetWordWrap(false)
 				if off then
 					-- (nothing to switch: the row no button, its switch off and out of reach, the whole dimmed)
@@ -1823,6 +1877,7 @@ local function LayersPage()
 					Perf.SetScript(r, "OnClick", LayerRowClick)
 					r.plate = W.RowPlate(r)   -- (2.1.116: kept, the Oldschool scroll's row light stands in for it)
 					W.RowPlateChild(r, r.switch)
+					W.RowPlateChild(r, r.cog)
 				end
 				S.layerRows[#S.layerRows + 1] = r
 				items[#items + 1] = { row = r }
