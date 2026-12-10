@@ -54,7 +54,7 @@
 --   Log.Mode(mode)         (1.2.0) what the column holds: "log" (the quests: the tabs above), "layers"
 --                          (2.1.0) or "dungeonInfo" (Dungeon Info's own page, MelloUI_DungeonInfo:
 --                          J.Panel:Mount into it, as the Quest List's is)
---                          (2.1.117) or "guild" (your guild's members, MapGuild.lua's Guild.Page: the user,
+--                          (2.1.119) or "guild" (your guild's members, MapGuild.lua's Guild.Page: the user,
 --                          2026-12-08: "add a 'Guild' icon in the map sidebar", "guild display opens to the right and
 --                          lists all players by last-online with currently online at the top")
 --   Log.IsOn(mode)         the column out on that mode
@@ -161,7 +161,8 @@ local TEXT = {
 	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
 	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
 	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
-	needsOneForAll = "These places come from the addon OneForAll.",   -- (2.1.117: MapOneForAll.lua)
+	needsOneForAll = "These places come from the addon OneForAll.",   -- (2.1.119: MapOneForAll.lua)
+	needsRares = "Rares come from HandyNotes, RareScanner or OneForAll.",   -- (2.1.119: the one Rares row)
 	addons = "Addons",
 }
 
@@ -1312,7 +1313,7 @@ function Log.Init(win)
 	layersTab:SetSelected(true)
 	layersTab:Hide()
 	S.layersTab = layersTab
-	-- (2.1.117) the Guild page's title the same way
+	-- (2.1.119) the Guild page's title the same way
 	local guildTab = Tab(TEXT.guild, "guild")
 	guildTab:EnableMouse(false)
 	guildTab:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD - 4, -7)
@@ -1323,7 +1324,7 @@ function Log.Init(win)
 	S.paneQ = CreateFrame("Frame", nil, col)
 	S.paneL = CreateFrame("Frame", nil, col)
 	S.paneY = CreateFrame("Frame", nil, col)
-	S.paneG = CreateFrame("Frame", nil, col)   -- (2.1.117: the Guild page)
+	S.paneG = CreateFrame("Frame", nil, col)   -- (2.1.119: the Guild page)
 	for _, pane in ipairs({ S.paneQ, S.paneL, S.paneY, S.paneG }) do
 		pane:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD, -(T.HEAD + 6))
 		pane:SetPoint("BOTTOMRIGHT", col, "BOTTOMRIGHT", -T.PAD, T.PAD)
@@ -1453,7 +1454,7 @@ function Log.Init(win)
 	S.filter = RailButton("chat_settings", TEXT.filter, TEXT.filterTip, GearClick)
 	S.door = RailButton("btn_dungeon", TEXT.dungeonInfo, TEXT.dungeonInfoTip, DoorClick)
 	S.door:Hide()
-	S.guild = RailButton("svc_guild", TEXT.guild, TEXT.guildTip, GuildClick)   -- (2.1.117, under the door)
+	S.guild = RailButton("svc_guild", TEXT.guild, TEXT.guildTip, GuildClick)   -- (2.1.119, under the door)
 	S.guild:Hide()
 	Perf.SetScript(col, "OnEvent", Column_OnEvent)
 	S.built = true
@@ -1513,13 +1514,13 @@ local function DungeonInfo()
 	return (P and P.Mount and J.M and J.M.isEnabled) and J or nil
 end
 
--- (2.1.117) your guild's members on the map, when you are in a guild (MapGuild.lua)
+-- (2.1.119) your guild's members on the map, when you are in a guild (MapGuild.lua)
 local function GuildThere()
 	local G = ns.Guild
 	return G ~= nil and G.InGuild() or false
 end
 
--- (2.1.117) the Guild page laid again: its rows (MapGuild's Guild.Page) on its own pager's page, the thin bar beside
+-- (2.1.119) the Guild page laid again: its rows (MapGuild's Guild.Page) on its own pager's page, the thin bar beside
 local function GuildBar()
 	BarSync(S.guildBar, S.guildPager)
 end
@@ -1561,7 +1562,7 @@ local function GuildPage()
 	pager:Show(pane, 0, true)
 end
 
--- its page shown here or not: the column out on it and the map shown; (2.1.117) the Guild page's too
+-- its page shown here or not: the column out on it and the map shown; (2.1.119) the Guild page's too
 local function DungeonInfoShown()
 	local J = DungeonInfo()
 	if J and S.jmounted then
@@ -1619,7 +1620,7 @@ function Tabs()
 	if S.mode == "dungeonInfo" and not DungeonInfo() then
 		Log.Mode("log", true)
 	end
-	S.guild:SetShown(GuildThere())   -- (2.1.117: while you are in a guild)
+	S.guild:SetShown(GuildThere())   -- (2.1.119: while you are in a guild)
 	if S.mode == "guild" and not GuildThere() then
 		Log.Mode("log", true)
 	end
@@ -1742,12 +1743,17 @@ local function Missing(s)
 			return TEXT.needsQuestie, GetLabel("Questie"), "Questie"
 		end
 	elseif s.guild then
-		-- (2.1.117) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
+		-- (2.1.119) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
 		if not ns.AddonPins.GuildThere() then
 			return TEXT.needsGuild, GetLabel("GuildMap"), "GuildMap"
 		end
+	elseif s.rares then
+		-- (2.1.119) every source's rares on one row: none of them there, the row dimmed and Get RareScanner
+		if not ns.AddonPins.RareSourcesThere() then
+			return TEXT.needsRares, GetLabel("RareScanner"), "RareScanner"
+		end
 	elseif s.ofa then
-		-- (2.1.117) OneForAll's places (MapOneForAll.lua): it not loaded or not used, the row dimmed and Get OneForAll
+		-- (2.1.119) OneForAll's places (MapOneForAll.lua): it not loaded or not used, the row dimmed and Get OneForAll
 		if not ns.OneForAllMap.There() then
 			return TEXT.needsOneForAll, GetLabel("OneForAll"), "OneForAll"
 		end
@@ -2366,7 +2372,7 @@ function Log.PadFirst()
 		local r = S.layerRows and S.layerRows[1]
 		return r and r:IsShown() and r or nil
 	elseif S.mode == "guild" then
-		return ns.Guild and ns.Guild.FirstRow() or nil   -- (2.1.117: the Guild page's first name)
+		return ns.Guild and ns.Guild.FirstRow() or nil   -- (2.1.119: the Guild page's first name)
 	elseif S.pager:Current() ~= S.list then
 		return Log.PadMore(nil)
 	end

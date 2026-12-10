@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MelloUI Map - OneForAll's places on MelloUI's map (2.1.117; the user, 2026-12-08: "Marking flight masters on the map
+-- MelloUI Map - OneForAll's places on MelloUI's map (2.1.119; the user, 2026-12-08: "Marking flight masters on the map
 -- that you have not learned yet, Additional data for syncing boat/zepplin times ..., map landmarks. library books", "We
 -- should prefer Mello's maps but look at anything worth adding with the OneForAll data")
 --
@@ -17,7 +17,8 @@
 -- dungeon maps, so a point of its is u - e0, v - s0 on ours; an artist's sheet, d.credit, has no place of the world:
 -- nothing laid there):
 --   ofa_npcs         its rares, quest givers and the objects that start or end a quest (OneForAll.DUNGEON_MAP_NPCS,
---                    from the cmangos classic-db): name, level and kind on hover. Its switch: ofaDungeonNpcs
+--                    from the cmangos classic-db): name, level and kind on hover. Its switches: the
+--                    rares the map's Rares (every source's, 2.1.119), the rest ofaDungeonQuests
 -- Its tables are its own (not its public API: Core/OneForAll.lua): each read guarded, one gone or changed reads as
 -- nothing. Its coordinates are percent of a zone map; a book's zone its English name, found by OneForAll's own lookup.
 --
@@ -252,13 +253,20 @@ local function LayPlan(P)
 	if F and type(d) == "table" and not d.credit and Finite(d.e0) and Finite(d.s0) then
 		local e0, s0 = d.e0, d.s0
 		local names = Names(F, P.mapID)
-		local npcs = SwitchOn("ofaDungeonNpcs") and rawget(F, "DUNGEON_MAP_NPCS")
+		local npcs = rawget(F, "DUNGEON_MAP_NPCS")
+		-- (2.1.119) the rares by the map's Rares row, the quest givers and objects by their own; a person listed twice
+		-- at the same point laid once
+		local want = { r = SwitchOn("rares"), q = SwitchOn("ofaDungeonQuests") }
+		want.o = want.q
+		local laid = {}
 		for _, name in ipairs(names) do
 			local people = type(npcs) == "table" and npcs[name]
 			for i, n in ipairs(type(people) == "table" and people or {}) do
 				local u, v = type(n) == "table" and Finite(n[4]), type(n) == "table" and Finite(n[5])
-				local kind = type(n) == "table" and NPC[n[3]] and n[3]
-				if u and v and kind then
+				local kind = type(n) == "table" and NPC[n[3]] and want[n[3]] and n[3]
+				local once = kind and u and v and (tostring(n[2]) .. "@" .. math.floor(u) .. ":" .. math.floor(v))
+				if once and not laid[once] then
+					laid[once] = true
 					local pin = pins:Set("ofa_npcs", name .. i, u - e0, v - s0, NPC[kind])
 					if pin then
 						pin.data = { name = Text(n[2]), kind = kind, level = n[6] }

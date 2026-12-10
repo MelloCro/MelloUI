@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MelloUI - OneForAll's marks in MelloUI's bag window (2.1.117; the user, 2026-12-08: "Your 'Worth adding' section is
+-- MelloUI - OneForAll's marks in MelloUI's bag window (2.1.119; the user, 2026-12-08: "Your 'Worth adding' section is
 -- all good changes" -- the upgrade arrows and junk marks of OneForAll in MelloUI's bags)
 --
 -- OneForAll marks the game's own bag windows (ContainerFrame1..13, ContainerFrameCombinedBags), Baganator's and

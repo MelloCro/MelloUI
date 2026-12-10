@@ -2534,6 +2534,7 @@ Lang:Add("ptBR", {
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Novo: um botão de Guilda ao lado do mapa lista sua guilda pela última vez online; clique em um nome para encontrá-lo. Membros próximos se juntam em um ponto com um número.", -- draft
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "Novo: mais do OneForAll no mapa do MelloUI: livros da biblioteca, raros e doadores de missão nas masmorras e horários exatos dos barcos, além das suas setas de melhoria nas bolsas e nas rolagens de saque.", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "Novo: o Dungeon Info mostra a cadeia inteira de uma missão, etapa por etapa; clique numa etapa para ir até ela com a Route. Um botão do OneForAll abre a masmorra no OneForAll.", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "Novo: o Dungeon Info marca as melhorias do OneForAll em cada saque, conta-as em cada masmorra, põe estrela na sua lista de desejos do OneForAll e indica seus itens BiS.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Novo: Chamado de masmorra. Sua inscrição no Localizador de grupos chama os outros jogadores do MelloUI que se encaixam na masmorra; eles escolhem uma função e entram.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
@@ -3261,6 +3262,8 @@ Lang:Add("ptBR", {
 	-- MelloUI_Map/MapOneForAll.lua
 	["Library Book"] = "Livro da biblioteca", -- draft
 	["Click: OneForAll's Library Books"] = "Clique: livros da biblioteca do OneForAll", -- draft
+	["Quest givers in dungeons"] = "Doadores de missões em masmorras", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "Os raros vêm do HandyNotes, RareScanner ou OneForAll.", -- draft
 	["Ley Line"] = "Linha ley", -- draft
 	["Elemental Convergence"] = "Convergência elemental", -- draft
 	["Skyborne spot (OneForAll)"] = "Local celeste (OneForAll)", -- draft
@@ -3355,6 +3358,14 @@ Lang:Add("ptBR", {
 	["This quest"] = "Esta missão", -- draft
 	["Starts: %s"] = "Começa: %s", -- draft
 	["Its giver's place is not known."] = "O local de quem dá a missão não é conhecido.", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll: uma melhoria para você", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll: uma melhoria para outra especialização dos seus conjuntos", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll: uma melhoria a partir do nível %d", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll: uma melhoria quando você chegar ao nível dela", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "Melhor no espaço pré-raide, %s: nº %d", -- draft
+	["BiS #%d"] = "BiS nº %d", -- draft
+	["Upgrades for you here: %d"] = "Melhorias para você aqui: %d", -- draft
+	["Your starred items here: %d"] = "Seus itens com estrela aqui: %d", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "Quais", -- draft

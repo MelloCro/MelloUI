@@ -2534,6 +2534,7 @@ Lang:Add("koKR", {
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "새 기능: 지도 옆 길드 버튼이 마지막 접속 순으로 길드원을 보여 줍니다. 이름을 클릭하면 찾아 줍니다. 가까이 있는 길드원은 숫자가 표시된 점 하나로 묶입니다.", -- draft
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "새 기능: MelloUI 지도에 OneForAll의 더 많은 정보: 도서관 책, 던전의 희귀 몹과 퀘스트 제공자, 정확한 배 시간, 그리고 가방과 전리품 주사위에 표시되는 업그레이드 화살표.", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "새 기능: 던전 정보가 퀘스트의 전체 연계를 단계별로 보여 줍니다. 단계를 클릭하면 그곳으로 경로를 안내합니다. OneForAll 버튼은 OneForAll에서 던전을 엽니다.", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "새 기능: 던전 정보가 모든 전리품에 OneForAll 업그레이드를 표시하고, 던전마다 그 수를 세며, OneForAll 위시리스트에 별을 달고, 최고 장비를 표시합니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -3261,6 +3262,8 @@ Lang:Add("koKR", {
 	-- MelloUI_Map/MapOneForAll.lua
 	["Library Book"] = "도서관 책", -- draft
 	["Click: OneForAll's Library Books"] = "클릭: OneForAll의 도서관 책", -- draft
+	["Quest givers in dungeons"] = "던전의 퀘스트 제공자", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "희귀 몹은 HandyNotes, RareScanner 또는 OneForAll에서 가져옵니다.", -- draft
 	["Ley Line"] = "지맥", -- draft
 	["Elemental Convergence"] = "원소 수렴점", -- draft
 	["Skyborne spot (OneForAll)"] = "하늘태생 장소 (OneForAll)", -- draft
@@ -3355,6 +3358,14 @@ Lang:Add("koKR", {
 	["This quest"] = "이 퀘스트", -- draft
 	["Starts: %s"] = "시작: %s", -- draft
 	["Its giver's place is not known."] = "퀘스트 제공자의 위치를 알 수 없습니다.", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll: 나에게 업그레이드", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll: 장비 세트의 다른 전문화에 업그레이드", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll: %d레벨부터 업그레이드", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll: 해당 레벨이 되면 업그레이드", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "레이드 전 최고 장비, %s: %d위", -- draft
+	["BiS #%d"] = "BiS %d위", -- draft
+	["Upgrades for you here: %d"] = "이곳의 업그레이드: %d", -- draft
+	["Your starred items here: %d"] = "이곳의 별표한 아이템: %d", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "누구의", -- draft

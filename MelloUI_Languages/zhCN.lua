@@ -2534,6 +2534,7 @@ Lang:Add("zhCN", {
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "新功能：地图旁的公会按钮按最后上线时间列出你的公会；点击名字即可找到他们。靠得很近的成员会合成一个带数字的点。", -- draft
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "新功能：MelloUI 地图上更多 OneForAll 内容：图书馆书籍、地下城中的稀有怪和任务发布者、精确的船只时刻，以及背包和战利品掷骰上的升级箭头。", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "新功能：地下城信息会逐步列出任务的完整任务链；点击某一步即可导航过去。OneForAll 按钮会在 OneForAll 中打开该地下城。", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "新增：地下城信息在每件掉落上标出 OneForAll 的提升，统计每个地下城的提升数量，为你的 OneForAll 愿望单加星，并标记你的最佳装备。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -3157,7 +3158,7 @@ Lang:Add("zhCN", {
 	["Click: pick this slot's enchant."] = "点击：选择该部位的附魔。", -- draft
 	["Right-click: the reminder settings."] = "右键点击：提醒设置。", -- draft
 	-- Modules/LootRollWindow.lua
-	["On your OneForAll wishlist"] = "在你的 OneForAll 心愿单上", -- draft
+	["On your OneForAll wishlist"] = "在你的 OneForAll 愿望单上", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "当前每秒伤害", -- draft
 	["Current HPS"] = "当前每秒治疗", -- draft
@@ -3261,6 +3262,8 @@ Lang:Add("zhCN", {
 	-- MelloUI_Map/MapOneForAll.lua
 	["Library Book"] = "图书馆书籍", -- draft
 	["Click: OneForAll's Library Books"] = "点击：OneForAll 的图书馆书籍", -- draft
+	["Quest givers in dungeons"] = "地下城任务给予者", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "稀有怪物来自 HandyNotes、RareScanner 或 OneForAll。", -- draft
 	["Ley Line"] = "魔网线", -- draft
 	["Elemental Convergence"] = "元素汇聚点", -- draft
 	["Skyborne spot (OneForAll)"] = "天生者地点（OneForAll）", -- draft
@@ -3355,6 +3358,14 @@ Lang:Add("zhCN", {
 	["This quest"] = "本任务", -- draft
 	["Starts: %s"] = "起点：%s", -- draft
 	["Its giver's place is not known."] = "任务发布者的位置未知。", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll：对你是提升", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll：对你装备方案中的另一专精是提升", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll：到 %d 级时是提升", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll：达到其等级时是提升", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "团本前最佳，%s：第 %d", -- draft
+	["BiS #%d"] = "BiS 第 %d", -- draft
+	["Upgrades for you here: %d"] = "此处对你的提升：%d", -- draft
+	["Your starred items here: %d"] = "此处你收藏的物品：%d", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "哪些", -- draft

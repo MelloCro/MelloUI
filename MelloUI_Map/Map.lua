@@ -163,6 +163,13 @@ local SWITCHES = {
 	{ key = "creatures", label = "Creature levels", layers = { "creatures" }, group = 3, icon = "kill", questie = true,
 	  off = true },
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
+	-- (2.1.92; the user, 2026-11-27: "while using HandyNotes, we dont have a checkbox to enable or disable Rares on the
+	-- Map in the Map Layers") the rares on the map and the minimap; on as before until switched. (2.1.119; the user:
+	-- "Rare mobs can come from multiple sources and show on the map as separate filters. We should merge these") every
+	-- source's: the HandyNotes plugins' (MapAddonPins' RareNpc), RareScanner's on this map (Sources[3]) and OneForAll's
+	-- on the dungeons' plans (MapOneForAll's LayPlan), one mark a mob (MapAddonPins' rsRares); `rares`: dimmed while
+	-- none of them is there (MapQuestLog's Missing). Was the HandyNotes group's
+	{ key = "rares", label = "Rares", layers = {}, group = 4, icon = "kill_rare", rares = true },
 	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 5,
 	  icon = "obj_explore" },   -- (2.1.98: their mouths' marks too)
 	-- (2.1.98; docs/plans/painted-map.md; the user, 2026-11-28: "now bring it into the MelloUI map") the continents
@@ -181,20 +188,16 @@ for _, k in ipairs(Town.KINDS) do
 	SWITCHES[#SWITCHES + 1] = { key = k.layer, label = k.label, layers = {}, group = 6, town = k,
 		parent = vendor and T.VENDORS or nil }
 end
--- (2.1.92; the user, 2026-11-27: "while using HandyNotes, we dont have a checkbox to enable or disable Rares on the
--- Map in the Map Layers") the HandyNotes plugins' rares (HandyNotes: WoW Forever's creatures to find, MapAddonPins'
--- RareNode) on the map and the minimap; on as before until switched. RareScanner's own rares are its own (its switch
--- on the Addons page): while it shows them a plugin's give way anyway
-SWITCHES[#SWITCHES + 1] = { key = "rares", label = "Rares", layers = {}, group = 6, icon = "kill_rare" }
--- (2.1.117; the user, 2026-12-08: "map landmarks. library books") OneForAll's places MelloUI has no mark of its own for
+-- (2.1.119; the user, 2026-12-08: "map landmarks. library books") OneForAll's places MelloUI has no mark of its own for
 -- (MapOneForAll.lua): the books on, the Skyborne spots off until switched
 SWITCHES[#SWITCHES + 1] = { key = "ofaBooks", label = "Library Books", layers = { "ofa_books" }, group = 7,
 	icon = "page_questlist", ofa = true }
 SWITCHES[#SWITCHES + 1] = { key = "ofaSkyborne", label = "Skyborne spots", layers = { "ofa_skyborne" }, group = 7,
 	icon = "obj_explore", ofa = true, off = true }
--- (inside a dungeon, on its plan: MapOneForAll's OM.Plan; no layer of the world's map)
-SWITCHES[#SWITCHES + 1] = { key = "ofaDungeonNpcs", label = "Rares and quest givers in dungeons", layers = {}, group = 7,
-	icon = "kill_rare", ofa = true }
+-- (inside a dungeon, on its plan: MapOneForAll's OM.Plan; no layer of the world's map) its quest givers and quest
+-- objects; (2.1.119) its rares go by the Rares row above (was one row, ofaDungeonNpcs: M:OnEnable)
+SWITCHES[#SWITCHES + 1] = { key = "ofaDungeonQuests", label = "Quest givers in dungeons", layers = {}, group = 7,
+	icon = "quest_mark", ofa = true }
 -- (2.1.55) the switches that start off: the town kinds that do (Town.Starts) and the rows marked `off`
 local START_OFF = {}
 for _, s in ipairs(SWITCHES) do
@@ -281,7 +284,7 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
 		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player",
 		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
-		-- (2.1.117; the user, 2026-12-07: "can we have an option to show class icons? also is it possible to show offline
+		-- (2.1.119; the user, 2026-12-07: "can we have an option to show class icons? also is it possible to show offline
 		-- players last known location, and share that between a private addon channel for each guild as well?", "the
 		-- option to turn off your own tracking information being shared with others") MapGuild.lua
 		-- (the user: "the class icons dont look great on the map, lets remove them, lets also add an option for dot scale,
@@ -822,8 +825,8 @@ function Applied(key, on, shown)
 	elseif (key == "addons" or key == "rares") and shown then
 		AddonPins.Stale()
 	end
-	-- (2.1.117) OneForAll's people on the dungeons' plans
-	if key == "ofaDungeonNpcs" then
+	-- (2.1.119) OneForAll's people on the dungeons' plans
+	if key == "ofaDungeonQuests" or key == "rares" then
 		ns.OneForAllMap.PlansChanged()
 	end
 	-- (2.1.92) the plugins' rares on the minimap follow their switch
@@ -1282,7 +1285,7 @@ local function Shown()
 	end
 	Refit(true)   -- (on the player)
 	Layers.Open()
-	ns.OneForAllMap.Open()   -- (2.1.117: the books not found yet, at each open)
+	ns.OneForAllMap.Open()   -- (2.1.119: the books not found yet, at each open)
 	if Trails then
 		Trails.Open()   -- (2.1.0: the trails worked out at the first open, laid at the view)
 	end
@@ -1453,7 +1456,7 @@ local function Build()
 	end
 	AddonPins.Init(canvas, pins)
 	Boats.Init(canvas, pins)   -- (2.1.98: the estimated boats' layer and its beat)
-	ns.OneForAllMap.Init(canvas, pins)   -- (2.1.117: OneForAll's books and Skyborne spots)
+	ns.OneForAllMap.Init(canvas, pins)   -- (2.1.119: OneForAll's books and Skyborne spots)
 	Levels.Init(canvas, pins)
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
@@ -2205,6 +2208,14 @@ end
 
 function M:OnEnable(db)
 	self.db = db or self.db
+	-- (2.1.119) OneForAll's dungeon row split: its rares by the Rares row, its quest givers' row the old one's state
+	local l = type(self.db.layers) == "table" and self.db.layers
+	if l and l.ofaDungeonNpcs ~= nil then
+		if l.ofaDungeonNpcs == false and l.ofaDungeonQuests == nil then
+			l.ofaDungeonQuests = false
+		end
+		l.ofaDungeonNpcs = nil
+	end
 	if win.frame then
 		win.frame:RegisterEvent("MAP_EXPLORATION_UPDATED")
 	end
@@ -2219,19 +2230,19 @@ function M:OnEnable(db)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
-	ns.Guild.Start(self.db)   -- (2.1.117: the guild members' places, yours to them)
+	ns.Guild.Start(self.db)   -- (2.1.119: the guild members' places, yours to them)
 	Boats.Mini(LayerOn("boats"))   -- (2.1.98: the estimated boats there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
 	AddonPins.MiniRares(true)   -- (2.1.57: another addon's rares off the minimap while RareScanner's stand there)
 	Levels.Mini(true)   -- (2.1.55: the pills and fishing badges there, by the same switches)
 	Layers.Corpse(true)   -- (2.1.65: your corpse on this map and the minimap, as the game's own map has it)
 	HoldPlaces()   -- (2.1.80: the game's quest places switch held on while the objectives layer reads them)
-	MelloUI.OneForAll.Hold()   -- (2.1.117: OneForAll's dungeon map key held off, this map's own opens)
+	MelloUI.OneForAll.Hold()   -- (2.1.119: OneForAll's dungeon map key held off, this map's own opens)
 end
 
 function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
-	ns.Guild.Db(self.db)   -- (2.1.117: a profile's table, the guild members' too)
+	ns.Guild.Db(self.db)   -- (2.1.119: a profile's table, the guild members' too)
 	if key == "fog" then
 		Fog()
 	elseif key == "fogMotion" then
@@ -2245,7 +2256,7 @@ function M:OnSettingChanged(key, _, db)
 	elseif key == "boatsChannel" then
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
 	elseif key == "guildShare" then
-		ns.Guild.ShareChanged()   -- (2.1.117)
+		ns.Guild.ShareChanged()   -- (2.1.119)
 	elseif key == "guildDotScale" or key == "guildZoomScale" or key == "guildOffline" or key == "guildOfflineDays" then
 		ns.Guild.Lay()
 	end
@@ -2273,14 +2284,14 @@ function M:OnDisable()
 	Layers.MiniFlights(false)   -- (2.1.50)
 	Layers.MiniSpirits(false)   -- (2.1.92)
 	Boats.Stop()   -- (2.1.98)
-	ns.Guild.Stop()   -- (2.1.117)
+	ns.Guild.Stop()   -- (2.1.119)
 	Boats.Mini(false)
 	Town.Mini(false)   -- (2.1.53)
 	AddonPins.MiniRares(false)   -- (2.1.57)
 	Levels.Mini(false)   -- (2.1.55)
 	Layers.Corpse(false)   -- (2.1.65)
 	HoldPlaces()   -- (2.1.80: the switch given back)
-	MelloUI.OneForAll.Hold()   -- (2.1.117: OneForAll's dungeon map key given back)
+	MelloUI.OneForAll.Hold()   -- (2.1.119: OneForAll's dungeon map key given back)
 	if win.frame then
 		Dungeon.Hide()
 	end

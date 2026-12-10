@@ -7,7 +7,7 @@
 -- (MelloUIDB.integrations[key] = false: off; on until switched), read where MelloUI meets that addon (I.Use(key)):
 -- Questie in Core/QuestSource.lua, Core/QuestieLook.lua, MelloUI_Map/MapAddonPins.lua and Modules/Nameplates.lua;
 -- RareScanner in Core/RareScannerLook.lua; Polestar in Core/Overlaps.lua; GatherMate2 and HandyNotes in
--- MapAddonPins' sources; GuildMap's and OneForAll's guild members in MelloUI_Map/MapGuild.lua, one list with MelloUI's own (2.1.117); HandyNotes: NPCs (Forever) in MelloUI_Map/MapTownMarks.lua (2.1.53); the guides (RestedXP, Zygor, TomTom, Polestar's) in MelloUI_Route/Guides.lua; Clique in
+-- MapAddonPins' sources; GuildMap's and OneForAll's guild members in MelloUI_Map/MapGuild.lua, one list with MelloUI's own (2.1.119); HandyNotes: NPCs (Forever) in MelloUI_Map/MapTownMarks.lua (2.1.53); the guides (RestedXP, Zygor, TomTom, Polestar's) in MelloUI_Route/Guides.lua; Clique in
 -- MelloUI:ClickCast; SharedMedia in Core/SharedMedia.lua (2.1.45: the sounds too); the bag addons in Core/Overlaps.lua's
 -- "bags" job (2.1.49: MelloUI's bag window steps aside); AHledger's auction prices in Modules/Discard.lua (2.1.50);
 -- ManaRise in Modules/ManaRise.lua (2.1.71: MelloUI's action buttons handed to it); Spoken in Core/Spoken.lua (2.1.96:
@@ -277,7 +277,7 @@ I.LIST = {
 		local gm = Ace("GatherMate2")
 		return gm ~= nil and type(gm.GetNodesForZone) == "function"
 	  end } } },
-	-- (2.1.117; the user, 2026-12-07: "so that guildie locations show on the MelloUI map") what it heard (its global
+	-- (2.1.119; the user, 2026-12-07: "so that guildie locations show on the MelloUI map") what it heard (its global
 	-- guild_map_pins), read by MelloUI_Map/MapGuild.lua and drawn as OneForAll's members are, each member once
 	{ key = "GuildMap", name = "GuildMap", folders = { "GuildMap" }, group = "map",
 	  url = "https://www.curseforge.com/wow/addons/guildmapof",   -- (the link its own window gives)
@@ -287,15 +287,15 @@ I.LIST = {
 	  parts = { { "its guild members' places", function()
 		return type(rawget(_G, "guild_map_pins")) == "table"
 	  end } } },
-	-- (2.1.117; the user, 2026-12-07: "looks like OneForAll has similar option - lets also add compat for that so both
+	-- (2.1.119; the user, 2026-12-07: "looks like OneForAll has similar option - lets also add compat for that so both
 	-- work") its guild members' places (its Guild Members On The Map, OneForAll.MapGuild), read by
 	-- MelloUI_Map/MapGuild.lua and drawn as MelloUI's map's own dots
 	{ key = "OneForAll", name = "OneForAll", folders = { "OneForAll" }, group = "map",
 	  url = "https://www.curseforge.com/wow/addons/oneforall-forever",
 	  does = { "Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on.",
-		-- (2.1.117; the user, 2026-12-08: Core/OneForAll.lua)
+		-- (2.1.119; the user, 2026-12-08: Core/OneForAll.lua)
 		"Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off.",
-		-- (2.1.117; the user, 2026-12-08: "link to the OneForAll Dungeon record", "the full quest chains")
+		-- (2.1.119; the user, 2026-12-08: "link to the OneForAll Dungeon record", "the full quest chains")
 		"On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists." },
 	  short = "Your guild members on MelloUI's map",
 	  links = { { "Map layers", map = true } },
@@ -864,7 +864,7 @@ function I.Jobs()
 			rows[#rows + 1] = { "The controller's buttons and binds", "MelloUI's gamepad bars and Controller Forever's, both" }
 		end
 	end
-	-- (2.1.117) OneForAll's parts held off while MelloUI does the same (Core/OneForAll.lua)
+	-- (2.1.119) OneForAll's parts held off while MelloUI does the same (Core/OneForAll.lua)
 	local OFA = rawget(MelloUI, "OneForAll")
 	if OFA and Used("OneForAll") then
 		if OFA.Held("mmCollect") then

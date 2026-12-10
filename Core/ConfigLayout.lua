@@ -419,7 +419,7 @@ L.pages = {
 	-- (Suggestion 1, point 9, 2026-11-04: Map and Dungeon Info had two settings a page) one page: Dungeon Info
 	-- (MelloUI_DungeonInfo, docs/plans/dungeon-info.md) a tab of it, its own switch that tab's first row
 	Map = { title = "Map", icon = "Interface\\Icons\\INV_Misc_Map_01", set = "page_map", module = "Map",
-		tabs = { "Map", "Guild Members", "Dungeon Info" } },   -- (Guild Members: 2.1.117, MapGuild.lua)
+		tabs = { "Map", "Guild Members", "Dungeon Info" } },   -- (Guild Members: 2.1.119, MapGuild.lua)
 	-- (1.2.4, the configurator shell; the user, 2026-10-27: "11 tabs is fine, build the Quality of Life page") the
 	-- small helpers one page: Automation's (one look stage H: the vendor's repairs and sales, the restock list, the
 	-- quests' automatic accept and hand-in), Screen Text's (the notices, the floating combat numbers, Gains, the red
@@ -470,7 +470,7 @@ L.words = {
 	qualityoflife = { "QualityOfLife" },
 	qol = { "QualityOfLife" },
 	dungeoninfo = { "Map", "Dungeon Info" },   -- (Suggestion 1 point 9: a tab of Map)
-	guild = { "Map", "Guild Members" },   -- (2.1.117)
+	guild = { "Map", "Guild Members" },   -- (2.1.119)
 	guildmembers = { "Map", "Guild Members" },
 	offline = { "Map", "Guild Members" },
 	automation = { "QualityOfLife", "automation:element" },   -- (2.1.84: Quality of Life's four group tabs)
@@ -1682,7 +1682,7 @@ function L.Define(R, Link)
 	R("Map", "Map", "General", "Map.clouds")   -- (2.1.108: the clouds near the world's zoom, MapClouds)
 	R("Map", "Map", "Behaviour", "Map.boatsShare")   -- (2.1.98: the boats' times, MapBoats)
 	R("Map", "Map", "Behaviour", "Map.boatsChannel")
-	-- (2.1.117; the user, 2026-12-07: the dots' size, offline members' last places, your own place shared or not)
+	-- (2.1.119; the user, 2026-12-07: the dots' size, offline members' last places, your own place shared or not)
 	R("Map", "Guild Members", "Look", "Map.guildDotScale")
 	R("Map", "Guild Members", "Look", "Map.guildZoomScale")
 	R("Map", "Guild Members", "Behaviour", "Map.guildShare")

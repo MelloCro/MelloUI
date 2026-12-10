@@ -119,7 +119,7 @@ local TEXT = {
 	ride = "Estimated from your ride %s ago.",
 	shout = "Estimated from the zeppelin master's call %s ago.",
 	other = "Estimated from %s's time, %s ago.",
-	oneForAll = "From OneForAll's timetable.",   -- (2.1.117)
+	oneForAll = "From OneForAll's timetable.",   -- (2.1.119)
 	off = "It may be off by up to %s.",
 	moment = "a moment",
 	minutes = "%d min",
@@ -1115,7 +1115,7 @@ local function Migrate()
 end
 
 --------------------------------------------------------------------------------
--- OneForAll's timetable (2.1.117; the user, 2026-12-08: "Additional data for syncing boat/zepplin times depending on
+-- OneForAll's timetable (2.1.119; the user, 2026-12-08: "Additional data for syncing boat/zepplin times depending on
 -- how it gets this?"). OneForAll times every boat, zeppelin and the tram with no ride and no sharing: each follows
 -- the server's millisecond counter -- Unix time in 32 bits, wrapping every 49.7 days -- so its place in its loop is
 -- the time since the last wrap modulo the loop's length (its Data/TransportTimes.lua, from Azeroth Tripview: per route
@@ -1261,7 +1261,7 @@ function Boats.Start(settings)
 		end
 	end)
 	if not S.ofaPlanned then
-		S.ofaPlanned = true   -- (2.1.117: OneForAll's timetable, once the login's loading is done; then as the map lays the boats)
+		S.ofaPlanned = true   -- (2.1.119: OneForAll's timetable, once the login's loading is done; then as the map lays the boats)
 		C_Timer.After(T.LOOK_AFTER, function()
 			S.ofaPlanned = false
 			if S.on then
@@ -1324,7 +1324,7 @@ function Boats.SourceLine(k, age, err)
 	elseif k.src == "shout" then
 		line = W.Tr(TEXT.shout):format(Ago(age))
 	elseif k.src == "oneforall" then
-		line = W.Tr(TEXT.oneForAll)   -- (2.1.117)
+		line = W.Tr(TEXT.oneForAll)   -- (2.1.119)
 	else
 		line = W.Tr(TEXT.other):format(k.who or "?", Ago(age))
 	end
@@ -1489,7 +1489,7 @@ function Boats.Lay(now)
 	end
 	now = now or Now()
 	if S.ofa.at and now - S.ofa.at >= T.OFA_EVERY then
-		Boats.FromOneForAll(now)   -- (2.1.117: OneForAll's timetable again)
+		Boats.FromOneForAll(now)   -- (2.1.119: OneForAll's timetable again)
 	end
 	local on = LayerOn()
 	local layer = pins.layers.boats
@@ -1609,7 +1609,7 @@ function Boats.Dump(now)
 	Add("Messages: %d sent (%d of them handed back to you), %d got%s; channel %s", S.count.sent, S.count.mine,
 		S.count.got, S.from and (", the last from " .. S.from) or "",
 		ChannelId() and ("joined (" .. ChannelId() .. ")") or "not joined")
-	-- (2.1.117) OneForAll's timetable: how many it placed, and the loops whose length differs from its route's
+	-- (2.1.119) OneForAll's timetable: how many it placed, and the loops whose length differs from its route's
 	if S.ofa.at then
 		Add("OneForAll's timetable: %d times taken, %s ago", S.ofa.took, Clock(now - S.ofa.at))
 		for id, a in pairs(S.ofa.apart) do
