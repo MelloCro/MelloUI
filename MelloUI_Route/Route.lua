@@ -6064,8 +6064,12 @@ local function Plan(force, announce, announceText)
 	local r, dd = route, destination
 	local refresh = not force and r and not offRoute and not r.guess and r.dest and r.dest[1] == dd.cont
 		and r.dest[2] == dd.x and r.dest[3] == dd.y and r or nil
-	-- (2.1.119) the route on the screen is stale: another destination, or the player left it
-	local stale = r and (offRoute or not (r.dest and r.dest[1] == dd.cont and r.dest[2] == dd.x and r.dest[3] == dd.y))
+	-- (2.1.119) the route on the screen is stale: another destination. (the user: "recalculation of the same route is
+	-- causing the route to disappear occasionally during automatic recalculation ... we should not clear the route
+	-- first until the new route is ready") a plan again to the same place -- the player off the route, a refresh, a
+	-- forced one -- keeps the old lines until the new route takes their place; so does an automatic move of the place
+	-- (a tracked quest's objective point shifting: Plan without `announce`). Only a destination announced as new clears
+	local stale = announce and r and not (r.dest and r.dest[1] == dd.cont and r.dest[2] == dd.x and r.dest[3] == dd.y)
 	lastPlan = now
 	offRoute = false
 	offRouteSince = nil
@@ -6125,8 +6129,8 @@ local function Plan(force, announce, announceText)
 	end
 	-- (2.1.119; the user: "We should clear the existing route lines BEFORE we start a new calculation ... the old
 	-- lines can persist for a while when the route is recalculating") a search that goes on in the next frames: the
-	-- old route's lines go now when they lead elsewhere or the player left them (a refresh, or a plan again to the
-	-- same place from on the route, keeps them meanwhile) -- one found within this frame just takes its place
+	-- old route's lines go now when they lead elsewhere (a plan again to the same place keeps them meanwhile) -- one
+	-- found within this frame just takes its place
 	if stale and route == r then
 		route = nil
 		Redraw()
