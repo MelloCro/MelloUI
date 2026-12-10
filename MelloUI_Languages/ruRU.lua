@@ -3260,6 +3260,9 @@ Lang:Add("ruRU", {
 	["Your skill in %s has increased to %s."] = "Ваш навык «%s» повысился до %s.", -- draft
 	["Your skill in %s has increased."] = "Ваш навык «%s» повысился.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Члены гильдии берутся из аддона GuildMap или OneForAll.", -- draft
+	["Vendors"] = "Торговцы", -- draft
+	["Estimated boats and zeppelins"] = "Расчётные корабли и дирижабли", -- draft
+	["No other addon has pins on the map now."] = "Сейчас ни у одного другого аддона нет меток на карте.", -- draft
 	["Guild"] = "Гильдия", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Члены вашей гильдии: сначала те, кто в сети, затем по времени последнего входа. Щелчок по имени: карта переходит к ним.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua

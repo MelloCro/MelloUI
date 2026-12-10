@@ -3260,6 +3260,9 @@ Lang:Add("koKR", {
 	["Your skill in %s has increased to %s."] = "%s 숙련도가 %s(으)로 올랐습니다.", -- draft
 	["Your skill in %s has increased."] = "%s 숙련도가 올랐습니다.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "길드원 표시는 GuildMap 또는 OneForAll 애드온에서 옵니다.", -- draft
+	["Vendors"] = "상인", -- draft
+	["Estimated boats and zeppelins"] = "예상 배와 비행선", -- draft
+	["No other addon has pins on the map now."] = "지금 지도에 표시를 둔 다른 애드온이 없습니다.", -- draft
 	["Guild"] = "길드", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "길드원 목록: 접속 중인 길드원이 먼저, 그다음 마지막 접속 순. 이름을 클릭하면 지도가 그 위치로 이동합니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua

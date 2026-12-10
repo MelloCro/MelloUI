@@ -158,6 +158,7 @@ local TEXT = {
 	needsTown = "These places come from the addon HandyNotes: NPCs (Forever).",
 	townOff = "HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off.",
 	needsGuild = "Guild members come from the addon GuildMap or OneForAll.",   -- (2.1.117)
+	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
 	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
 	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
 	addons = "Addons",
@@ -1655,14 +1656,45 @@ local LayerGearClick = Perf.Shared("OnClick on the map's layers row's gear", fun
 		return
 	end
 	MelloUI:PlayUISound("menu_button")
+	local sw = cog.switch
 	MU.CreateContextMenu(cog, function(_, root)
-		for _, o in ipairs(cog.options) do
-			local key = o.key
-			root:CreateCheckbox(W.Tr(o.label), function()
-				return spec.opt(key)
+		-- (2.1.117) the row's children first (a switch's own state each, on only while the row is), then its
+		-- settings, then -- the other addons' pins -- an addon at a time
+		local any = false
+		for _, key in ipairs(spec.children and spec.children[sw.key] or {}) do
+			root:CreateCheckbox(W.Tr(S.layerLabels[key] or key), function()
+				return spec.own(key)
 			end, function()
-				spec.setOpt(key, not spec.opt(key))
+				spec.set(key, not spec.own(key))
 			end)
+			any = true
+		end
+		if sw.options then
+			if any then
+				root:CreateDivider()
+			end
+			for _, o in ipairs(sw.options) do
+				local key = o.setting
+				root:CreateCheckbox(W.Tr(o.label), function()
+					return spec.opt(key)
+				end, function()
+					spec.setOpt(key, not spec.opt(key))
+				end)
+			end
+		end
+		if sw.owners and spec.owners then
+			local list = spec.owners()
+			if #list == 0 then
+				root:CreateTitle(W.Tr(TEXT.noOwners))
+			end
+			for _, o in ipairs(list) do
+				local id = o.id
+				root:CreateCheckbox(o.label, function()
+					return spec.ownerOn(id)
+				end, function()
+					spec.setOwner(id, not spec.ownerOn(id))
+				end)
+			end
 		end
 	end)
 end, "script")
@@ -1677,14 +1709,14 @@ local LayerGearLeave = Perf.Shared("OnLeave on the map's layers row's gear", fun
 	W.TipLeave(cog)
 end, "script")
 
-local function LayerGear(r, options)
+local function LayerGear(r, sw)
 	local cog = CreateFrame("Button", nil, r)
 	cog:SetSize(18, 18)
 	cog:RegisterForClicks("LeftButtonUp")
 	cog.glyph = cog:CreateTexture(nil, "ARTWORK")
 	cog.glyph:SetAllPoints(cog)
 	W.Glyph(cog.glyph, "cog")
-	cog.row, cog.options = r, options
+	cog.row, cog.switch = r, sw
 	LayerGearLook(cog, false)
 	Perf.SetScript(cog, "OnClick", LayerGearClick)
 	Perf.SetScript(cog, "OnEnter", LayerGearEnter)
@@ -1713,7 +1745,7 @@ local function Missing(s)
 		if not ns.AddonPins.GuildThere() then
 			return TEXT.needsGuild, GetLabel("GuildMap"), "GuildMap"
 		end
-	elseif s.town then
+	elseif s.town or s.townGroup then   -- (2.1.117: the vendors' row with the kinds)
 		local Town = ns.TownMarks
 		if not Town.There() then
 			return TEXT.needsTown, GetLabel(Town.T.USE), Town.T.USE
@@ -1813,6 +1845,10 @@ local function LayersPage()
 		return
 	end
 	S.layerRows, S.layerItems, S.layerHints = {}, {}, {}
+	S.layerLabels = {}   -- (2.1.117: a switch's label by its key, for its parent's gear)
+	for _, s in ipairs(spec.switches) do
+		S.layerLabels[s.key] = s.label
+	end
 	local items = S.layerItems
 	local Icons = MelloUI.Icons
 	local pager = W.Pager(S.paneY, { step = 80 })
@@ -1835,7 +1871,7 @@ local function LayersPage()
 		items[#items + 1] = { head = h }
 		local hint, hintButton, hintAddon = nil, nil, nil
 		for _, s in ipairs(spec.switches) do
-			if s.group == g then
+			if s.group == g and not s.parent then   -- (2.1.117: a child a tick of its parent's gear)
 				local key = s.key
 				local why, words, addon = Missing(s)
 				local off = why ~= nil
@@ -1860,8 +1896,9 @@ local function LayersPage()
 				end)
 				r.switch:SetPoint("RIGHT", r, "RIGHT", -4, 0)
 				-- (2.1.117: a row with settings of its own, while it works, its gear left of the switch)
-				if s.options and not off and rawget(_G, "MenuUtil") then
-					r.cog = LayerGear(r, s.options)
+				if (s.options or s.owners or spec.children and spec.children[key]) and not off
+					and rawget(_G, "MenuUtil") then
+					r.cog = LayerGear(r, s)
 				end
 				r.label:SetPoint("RIGHT", r.cog or r.switch, "LEFT", -8, 0)
 				r.label:SetWordWrap(false)

@@ -3260,6 +3260,9 @@ Lang:Add("esES", {
 	["Your skill in %s has increased to %s."] = "Tu habilidad en %s ha aumentado a %s.", -- draft
 	["Your skill in %s has increased."] = "Tu habilidad en %s ha aumentado.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Los miembros de la hermandad vienen del addon GuildMap u OneForAll.", -- draft
+	["Vendors"] = "Vendedores", -- draft
+	["Estimated boats and zeppelins"] = "Barcos y zepelines estimados", -- draft
+	["No other addon has pins on the map now."] = "Ningún otro addon tiene marcadores en el mapa ahora.", -- draft
 	["Guild"] = "Hermandad", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Los miembros de tu hermandad: primero los conectados, luego por su última conexión. Clic en un nombre: el mapa va hacia él.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua

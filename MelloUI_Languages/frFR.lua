@@ -4292,6 +4292,9 @@ Lang:Add("frFR", {
 	["These places come from the addon HandyNotes: NPCs (Forever)."] = "Ces lieux proviennent de l’extension HandyNotes: NPCs (Forever).",
 	["HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off."] = "HandyNotes: NPCs (Forever) affiche ses propres icônes. Le style de MelloUI est désactivé.",
 	["Guild members come from the addon GuildMap or OneForAll."] = "Les membres de la guilde viennent de l'addon GuildMap ou OneForAll.", -- draft
+	["Vendors"] = "Marchands", -- draft
+	["Estimated boats and zeppelins"] = "Bateaux et zeppelins estimés", -- draft
+	["No other addon has pins on the map now."] = "Aucun autre addon n'a de repères sur la carte pour l'instant.", -- draft
 	["Guild"] = "Guilde",
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Les membres de votre guilde : d'abord ceux en ligne, puis selon leur dernière connexion. Clic sur un nom : la carte va vers lui.", -- draft
 	-- MelloUI_Map/MapSearch.lua

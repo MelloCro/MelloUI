@@ -3260,6 +3260,9 @@ Lang:Add("zhCN", {
 	["Your skill in %s has increased to %s."] = "你的%s技能提高到了%s。", -- draft
 	["Your skill in %s has increased."] = "你的%s技能提高了。", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "公会成员来自插件 GuildMap 或 OneForAll。", -- draft
+	["Vendors"] = "商人", -- draft
+	["Estimated boats and zeppelins"] = "估算的船只和飞艇", -- draft
+	["No other addon has pins on the map now."] = "目前没有其他插件在地图上放置标记。", -- draft
 	["Guild"] = "公会", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "你的公会成员：在线的在前，然后按最后上线时间排列。点击名字：地图会移到他们那里。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua

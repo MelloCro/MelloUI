@@ -3736,6 +3736,9 @@ Lang:Add("deDE", {
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Alle deine Quests in der Questverfolgung: Klicken, um sie alle dort zu zeigen oder alle herauszunehmen", -- draft
 	["Quests on the map come from Questie."] = "Die Quests auf der Karte kommen von Questie.", -- draft
 	["Guild members come from the addon GuildMap or OneForAll."] = "Gildenmitglieder kommen aus dem Addon GuildMap oder OneForAll.", -- draft
+	["Vendors"] = "Händler", -- draft
+	["Estimated boats and zeppelins"] = "Geschätzte Schiffe und Zeppeline", -- draft
+	["No other addon has pins on the map now."] = "Gerade hat kein anderes Addon Markierungen auf der Karte.", -- draft
 	["Guild"] = "Gilde",
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Die Mitglieder deiner Gilde, zuerst wer online ist, dann nach dem letzten Login. Klick auf einen Namen: Die Karte geht zu ihnen.", -- draft
 	-- MelloUI_Map/MapSearch.lua
