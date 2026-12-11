@@ -1537,7 +1537,8 @@ function TrackerMixin:Lay(head, from, to)
 	local band = head - F.L * k - (F.O * k - out)
 	local h = math.max(10, math.min(math.max(BH.PLATE_H, band - 2 * BH.PLATE_CLEAR), band))
 	local x0, x1, c, top = self:TitleBox()
-	local e, step = 0, 0
+	local e = 0
+	self.inset = nil
 	if x0 then
 		-- (a title hung by its glyphs, their middle `self.drop` units under its top: the plate on that middle, not
 		--  on the box's)
@@ -1548,10 +1549,10 @@ function TrackerMixin:Lay(head, from, to)
 		h = math.max(10, math.min(h, room))
 		-- (the title clear of the plate's end, its cap and its cut corner: 8 units and more from the cap's metal)
 		e = BH.EndWidth("head", h) + 2
-		-- a title close to the panel's left edge (MelloUI's own and Questie's both start a few units in): the frame
-		-- steps out on that side by what the plate's left point lacks, so the plate is whole round its title (seen in
-		-- the simulator: the point under the title's first letter); never more than a plate's end
-		step = math.min(2 * e, math.max(0, (cw - out) - (x0 - e)))
+		-- (2.1.121) how far in from each side of the panel a title stands with the plate whole round it: one that
+		-- starts nearer is moved in (QuestieLook.lua's QL.TitleIn). Before, the frame stepped out on the left by what
+		-- the plate lacked, the panel under it not: a strip of the game's world inside the rail
+		self.inset = (cw - out) + e
 	end
 	local outs = self.outs or {}
 	self.outs = outs
@@ -1562,7 +1563,6 @@ function TrackerMixin:Lay(head, from, to)
 	local sheet = BH.TrackerSheet() and self.sheet or nil
 	local sTop, sRoom, sCap
 	if sheet then
-		step = 0
 		self.frame:Hide()
 		self.laid = sheet:Lay(holder, out) ~= nil
 		if self.laid then
@@ -1580,7 +1580,7 @@ function TrackerMixin:Lay(head, from, to)
 		end
 	else
 		self.sheet:Hide()
-		outs.left, outs.top, outs.right, outs.bottom = out + step, out, out, out
+		outs.left, outs.top, outs.right, outs.bottom = out, out, out, out
 		self.laid = self.frame:Lay(holder, s, outs, k) ~= nil
 	end
 	if not self.laid then
@@ -1605,10 +1605,10 @@ function TrackerMixin:Lay(head, from, to)
 			--  as the nearer of the panel's cap and the row's buttons, `self.keep`, leaves it)
 			local mid = (x0 + x1) / 2
 			local half = math.max((x1 - x0) / 2, wide * hw / 2)
-			half = math.max(e, math.min(half, mid - (lo - step), right - mid))
+			half = math.max(e, math.min(half, mid - lo, right - mid))
 			x0, x1 = mid - half, mid + half
 		else
-			x0, x1 = math.max(lo - step, x0), math.min(right, x1)
+			x0, x1 = math.max(lo, x0), math.min(right, x1)
 		end
 		slot:SetPoint("LEFT", holder, "TOPLEFT", x0, -c)
 		slot:SetPoint("RIGHT", holder, "TOPLEFT", math.max(x1, x0 + 2 * e), -c)

@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.121", lines = {
+		"Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was too wide, with a see-through strip on the left.",
+	} },
 	{ version = "2.1.120", lines = {
 		"Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags. They show up for everyone now.",
 	} },
@@ -201,20 +204,6 @@ local CHANGELOG = {
 		"Fixed (controller): your first map pin of a session could lead to blocked actions later. The route shows right away; the game's own pin follows when you close the map.",
 		"Fixed: a quest clicked in Questie's tracker opened two maps (it opens the Book's Quest Log again), and Questie's tracker had no scroll bar.",
 	} },
-	{ version = "2.1.116", lines = {
-		"New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join.",
-		"Dungeon Call: the caller gets one list of everyone who joined, with an Invite button each; a new Services button under the minimap switches it off and on.",
-		"New (Oldschool): the Character window is a book, with each piece's durability on its slot and your item level.",
-		"Character book: with Equipment Sets open, an arrow on each gear slot (or Alt over it) swaps in a piece from your bags; right-click a trinket to use it, in a fight too.",
-		"Character book: Reputation and Currency are pages of their own now, opened by their ribbons or the game's keys; Show on Backpack puts a currency on your bag window's foot.",
-		"Character book: Skills, PvP and Statistics are pages too: a weapon skill's hit and crit, your rank on the game's dial, money in gold. Each page's picked name is carved in.",
-		"New (Oldschool): the Spellbook, Talents, Professions, Quest Log, Legacy, Guild, Group Finder and Collections are books too, with mounts, pets and looks on a stage and pages that really turn.",
-		"New (Oldschool): tooltips match the books: paper with the Parchment background, stone without, in the books' font and ink with room between the lines.",
-		"New (Oldschool): your bags, the map and Dungeon Call match the books, the minimap is square in a chart frame with the Services buttons under it, and chat bubbles name the speaker on top.",
-		"New (Oldschool): MelloUI's buttons, sliders, dropdowns, tick boxes and fields match the books; large text fits its window.",
-		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
-		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -227,7 +216,6 @@ local CHANGELOG = {
 local NEWS_GO = {
 	["2.1.120"] = { "BagWindow.bulkMove" },
 	["2.1.117"] = { "UIModifications.TalkScroll", "TalkScroll.tag", false },
-	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

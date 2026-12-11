@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.121
+
+- Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.
+
 ## 2.1.120
 
 - Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags instead of MelloUI's bag window. They show up in the bank and the guild bank for everyone now. If you don't want them, turn off Deposit By Kind (Windows, with the bank picked).

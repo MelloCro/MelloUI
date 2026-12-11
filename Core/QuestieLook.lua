@@ -1368,6 +1368,46 @@ function QL.Heading(base, panel, tracked, label, fs, icon)
 	return true
 end
 
+-- (2.1.121; a player's report, 2026-12-11, "Questie Tracker Width looking funky") with the parchment off Questie's own
+-- title row stands on the plate, and it starts too near the frame's left side for the plate's point. The frame stepped
+-- out by that, the panel under it did not: a strip of the game's world inside its left rail, and the tracker wider
+-- than the minimap it matches. So Questie's mark -- its title hangs on it -- stands in by it instead, and a title the
+-- row does not hold then is drawn smaller, as QL.Heading's. Questie's Update lays the mark at its own place each time,
+-- and this follows it. -> true: the title changed, the plate to lay again
+function QL.TitleIn(base, panel, icon, fs)
+	local inset = Number(panel.book.inset)
+	local left, right, at = Number(panel:GetLeft()), Number(panel:GetRight()), icon and Number(icon:GetLeft())
+	if not (inset and left and right and at) then
+		return false
+	end
+	local changed = false
+	local by = inset - (at - left)
+	if by > 0.05 then
+		local point, rel, relPoint, x, y = icon:GetPoint(1)
+		x, y = Number(x), Number(y)
+		if not (point == "TOPLEFT" and rel and x and y) then
+			return false
+		end
+		icon:SetPoint(point, rel, relPoint, x + by, y)
+		S.titleIn = true
+		DressHeader(base, panel)   -- (the title's width from its new place)
+		changed = true
+	end
+	local from = Number(fs:GetLeft())
+	local wide = Number((fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs))
+	local free = from and right - inset - from - 2   -- (the glyphs' outline, and a size rounded)
+	if free and wide and wide > free then
+		local path, size, flags = fs:GetFont()
+		size = Number(size)
+		if path and size and size > QL.TITLE_MIN then
+			MelloUI:SetFace(fs, path, math.max(QL.TITLE_MIN, math.floor(size * free / wide * 2) / 2), flags or "")
+			fs.questieSize = nil   -- (Head's own size again at the next dressing)
+			changed = true
+		end
+	end
+	return changed
+end
+
 function QL.Book(base, panel)
 	local Kit = MelloUI.Kit
 	local header = rawget(_G, "Questie_HeaderFrame")
@@ -1382,7 +1422,7 @@ function QL.Book(base, panel)
 			head = pTop - hBottom
 		end
 	end
-	local laid = false
+	local laid, plain = false, false
 	if head then
 		-- (the plate round Questie's icon and the title: the user in the game, 2026-12-07)
 		local icon = rawget(header, "questieIcon")
@@ -1395,7 +1435,12 @@ function QL.Book(base, panel)
 			laid = panel.book:Lay(head, fs, fs)
 		else
 			QL.Unheading(panel)
-			laid = panel.book:Lay(head, (icon and icon:IsShown()) and icon or fs, fs)
+			local from = (icon and icon:IsShown()) and icon or fs
+			laid = panel.book:Lay(head, from, fs)
+			plain = laid
+			if laid and QL.TitleIn(base, panel, icon, fs) then
+				laid = panel.book:Lay(head, from, fs)
+			end
 		end
 	else
 		QL.Unheading(panel)
@@ -1405,6 +1450,10 @@ function QL.Book(base, panel)
 	end
 	if not laid then
 		QL.Unheading(panel)
+	end
+	if S.titleIn and not plain then
+		S.titleIn = nil
+		S.redo = true   -- (Questie's mark at its own place again: its next Update)
 	end
 	panel.booked = laid
 	for _, edge in ipairs(panel.panelEdges or {}) do
