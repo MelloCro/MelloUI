@@ -61,6 +61,8 @@
 --                      by Core itself with Tweaks off (Core/Notice.lua,
 --                      Core/CentreText.lua, MelloUI:Notice)
 --          gate        "Module.key": live only while that switch is on
+--          always      true (2.1.120): works with its key's own module off too,
+--                      so that switch never puts the row to sleep
 --          owner       "Module": while the key's own module is off, the row
 --                      sleeps with THAT module's switches instead (any-of:
 --                      a setting a core module reads from a kit panel's key
@@ -793,7 +795,8 @@ function L.Define(R, Link)
 	-- (0.21.1, the user: "modification to bank aswell" -- the bank by kind, inside the game's bank window: its switch on
 	-- the Bank pick, beside the bank's look; the kinds are the bags' Kinds list)
 	R("Windows", "Windows", "General", { BankPanel = "BagWindow.bank" }, { free = true })
-	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true })   -- (2.1.109: Deposit By Kind)
+	-- (2.1.109: Deposit By Kind; 2.1.120: in the game's bank window, the bag window on or off)
+	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true, always = true })
 	R("Windows", "Windows", "Look", { from = "windows" }, { name = "Painted Skin" })
 	-- (0.19.4, the options audit: under the whole window's parchment the character window's body is its own stone)
 	R("Windows", "Windows", "Look", { CharacterPanel = "CharacterPanel.windowBackground", BackpackPanel = "BackpackPanel.windowBackground", BankPanel = "BackpackPanel.windowBackground" }, { name = "Window Background", picture = true,

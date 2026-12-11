@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.120", lines = {
+		"Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags. They show up for everyone now.",
+	} },
 	{ version = "2.1.119", lines = {
 		"Fixed: with the Legacy talent Reagent Economy, rogues can make poisons in the Character Book again, with Create Several there too.",
 		"Fixed: Create Several now shows in the game's own professions window for those poisons.",
@@ -212,12 +215,6 @@ local CHANGELOG = {
 		"Controller: in the Gamepad UI both books open over the game's windows. A swaps gear or casts a spell, X puts a spell on your bars, Y opens More; LB and RB turn pages.",
 		"Fixed: the Default skin's role pictures were cut off-centre, switching a pet ability's autocast on your bars was blocked, and right-click selling at a vendor could be blocked for a session.",
 	} },
-	{ version = "2.1.115", lines = {
-		"Controller, map: D-pad Right from the map lands on the buttons beside the quest log first, not straight in the quest list.",
-		"Controller, map: pressing the left stick on a quest icon routes to that quest, the same as A.",
-		"Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.",
-		"Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -228,9 +225,9 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.120"] = { "BagWindow.bulkMove" },
 	["2.1.117"] = { "UIModifications.TalkScroll", "TalkScroll.tag", false },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
-	["2.1.115"] = { false, false, false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
@@ -1920,6 +1917,7 @@ do
 			end
 			r.sharedWith = extra.sharedWith
 			r.free = (extra.free or (first.opt and first.opt.free)) and true or nil
+			r.always = extra.always   -- (2.1.120: its own module's switch never puts it to sleep: Gate)
 			-- (one-look D6) the module whose switches the row sleeps with while
 			-- its key's own module is off (any-of: Gate)
 			if extra.owner then
@@ -2832,7 +2830,7 @@ local function Gate(page, r)
 		return false, TEXT.uim, SwitchLine(TEXT.uim, PageTitle("Look")), "!page:Look"
 	end
 	-- 3: the module's own switch (a feature with one)
-	local own = not driven and b.kind ~= "module" and gm or nil
+	local own = not driven and b.kind ~= "module" and not r.always and gm or nil
 	if own and not MelloUI:IsModuleEnabled(own.name) then
 		local sw = Lay.Get().switchOf[own.name]
 		if sw and sw.id then

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.120
+
+- Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags instead of MelloUI's bag window. They show up in the bank and the guild bank for everyone now. If you don't want them, turn off Deposit By Kind (Windows, with the bank picked).
+
 ## 2.1.119
 
 - Fixed: with the Legacy talent Reagent Economy, rogues couldn't make poisons in the Character Book (Create was greyed out). Create works again, and Create Several's count and second Create button are there too.

@@ -5480,8 +5480,14 @@ for _, sub in ipairs(Bulk.TRADE) do
 	Bulk.isTrade[sub] = true
 end
 
+-- (2.1.120; a bank without them, the user's picture of 2026-12-11) by their own switch alone: they stand in the game's
+-- bank windows, and a player who keeps the game's bags -- the bag window off, the installer's own choice -- has those
+-- too. Its settings are read afresh then: a module that is off was handed none
 function Bulk.On()
-	return M.isEnabled and M.db ~= nil and M.db.bulkMove ~= false
+	if not M.isEnabled then
+		M.db = MelloUI.db and MelloUI:GetModuleDB("BagWindow") or nil
+	end
+	return M.db ~= nil and M.db.bulkMove ~= false
 end
 
 -- whether a button's list has a kind ticked: the saved ticks, else Deposit's first set (Take Out starts with none)
@@ -5914,25 +5920,19 @@ Bulk.Event = Shared("a bank opened or closed (Deposit / Take Out)", function(_, 
 	end
 end, "script")
 
--- the two banks' events, while the module and the switch are on (a frame made the first time)
-function Bulk.Listen()
-	local on = Bulk.On()
-	if on and not Bulk.frame then
-		Bulk.frame = MelloUI.Safe.CreateFrame("Frame")
-		Perf.SetScript(Bulk.frame, "OnEvent", Bulk.Event)
-	end
-	if Bulk.frame then
-		for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do
-			if on then
-				pcall(Bulk.frame.RegisterEvent, Bulk.frame, e)
-			else
-				pcall(Bulk.frame.UnregisterEvent, Bulk.frame, e)
-			end
-		end
-	end
-	Bulk.Lay()
+-- the two banks' events, heard from the load on (Lay asks the switch as one opens), and the switch itself on the bus:
+-- a module that is off is told neither its start nor its settings
+Bulk.frame = MelloUI.Safe.CreateFrame("Frame")
+Perf.SetScript(Bulk.frame, "OnEvent", Bulk.Event)
+for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do
+	pcall(Bulk.frame.RegisterEvent, Bulk.frame, e)
 end
-return Bulk   -- (M.Bulk: the module's start and switches, the tests)
+MelloUI:On("setting", Shared("'setting' on the bus: Deposit By Kind", function(name, key)
+	if name == "BagWindow" and key == "bulkMove" then
+		Bulk.Lay()
+	end
+end), "Deposit By Kind")
+return Bulk   -- (M.Bulk: the tests)
 end)()
 
 -- (2.1.116) at MelloUI's own ADDON_LOADED, while this is on: the game's Combined Bags on before the game's start-up reads
@@ -5950,14 +5950,12 @@ function M:OnEnable(db)
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
-	M.Bulk.Listen()
 end
 
 function M:OnDisable()
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
-	M.Bulk.Listen()
 end
 
 -- a setting changed: laid out again while the window shows (else at its next open)
@@ -5972,12 +5970,8 @@ function M:OnSettingChanged(key, value, db)
 	if key == "bank" then
 		M.BankSwitched()
 	end
-	-- (2.1.109: Deposit By Kind's switch; its lists' ticks are read as a button is clicked)
-	if key == "bulkMove" then
-		M.Bulk.Listen()
-		return
-	end
-	if key == "moveDeposit" or key == "moveTake" then
+	-- (2.1.109: Deposit By Kind's switch, Bulk's own; its lists' ticks are read as a button is clicked)
+	if key == "bulkMove" or key == "moveDeposit" or key == "moveTake" then
 		return
 	end
 	if key == "lootFlight" then
