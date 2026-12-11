@@ -4053,6 +4053,8 @@ Lang:Add("frFR", {
 	["Aura probe: now %s."] = "Sonde d’auras : %s.",
 	["Aura probe: the top-left icon shows only spell %d."] = "Sonde d’auras : l’icône en haut à gauche n’affiche que le sort %d.",
 	["Aura probe: /melloaura spell <spell ID>, e.g. /melloaura spell 774 (Rejuvenation)."] = "Sonde d’auras : /melloaura spell <ID du sort>, par exemple /melloaura spell 774 (Récupération).",
+	["Aura probe: /melloaura [unit <unit> | spell <id> | ids | report | tips | off]"] = "Sonde d’auras : /melloaura [unit <unit> | spell <id> | ids | report | tips | off]",
+	["Aura probe: Buffs & Debuffs is not there to ask."] = "Sonde d’auras : le module « Améliorations et affaiblissements » ne peut pas fournir de conseils.",
 	["Aura probe: the buffs on %s now, spell ID and name (give one to /melloaura spell):"] = "Sonde d’auras : améliorations de %s, ID et nom des sorts (pour /melloaura spell) :",
 	["  (the rest are secret now: try again out of a fight)"] = "  (les autres sont masquées par le jeu : réessayez hors combat)",
 	["Aura probe: this client has no aura list to read."] = "Sonde d’auras : ce client ne fournit aucune liste d’auras.",
