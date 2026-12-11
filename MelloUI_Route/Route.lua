@@ -6036,6 +6036,13 @@ local function Plan(force, announce, announceText)
 		Redraw()
 		return
 	end
+	-- (2.1.119; the user: "we should not recalculate navigation while on a flight path (unless we're changing our
+	-- destination)") in the air the route stands as it is, forced replans too, till the landing; a destination of
+	-- another place is planned at once
+	if route and Travel.OnTaxi() and route.dest and route.dest[1] == destination.cont and route.dest[2] == destination.x
+		and route.dest[3] == destination.y then
+		return
+	end
 	local now = GetTime()
 	if not force then
 		-- (0.17.1) a plan for it under way: its answer comes (a long search
@@ -6079,6 +6086,15 @@ local function Plan(force, announce, announceText)
 		M.CannotPlace(nil, "you")
 		return
 	end
+	-- (2.1.119; the user: "is it possible to plan from the end of the current flight route if you change route
+	-- mid-flight?") in the air on a flight seen taken (M.flight.active: its landing's place), the route starts where it
+	-- lands, the flight master there; a flight not seen taken (a macro, a reload in the air) from where you are
+	local landing = Travel.OnTaxi() and M.flight.active
+	if landing and landing.cont and landing.x and landing.y then
+		cont, x, y, here = landing.cont, landing.x, landing.y, nil
+	else
+		landing = nil
+	end
 	M.placeMissed = nil   -- placed: a miss before was a moment's
 	local d = destination
 	if d.fromQuest and cont == d.cont and Dist(x, y, d.x, d.y) <= OBJECTIVE_ARRIVE then
@@ -6114,6 +6130,9 @@ local function Plan(force, announce, announceText)
 		end
 	end
 	local hx, hy = Heading(cont)
+	if landing then
+		hx, hy = nil, nil   -- (no heading at a place you are not yet)
+	end
 	local job = { kind = "route", scont = cont, sx = x, sy = y, gcont = d.cont, gx = d.x, gy = d.y, hx = hx, hy = hy,
 		d = d, announce = announce, text = announceText, done = Search.Planned, refresh = refresh,
 		sUnder = Search.UnderMap(here), gUnder = Search.UnderMap(d.mapID) }
@@ -11783,7 +11802,9 @@ end
 -- under the minimap stays hidden while the World Marker is on (M.MinimapLine).
 local function FollowRoute(cont, px, py)
 	local timed = marker ~= nil and marker:IsShown()
-	if M.flight.active then
+	-- (2.1.119; the user: "we should not recalculate navigation while on a flight path") a flight not seen taken here
+	-- (a macro, a reload in the air) too: the flight's own way is no leaving the route
+	if M.flight.active or Travel.OnTaxi() then
 		if timed then
 			Travel.Update(cont, px, py)
 		else
