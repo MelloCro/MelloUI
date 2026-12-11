@@ -627,6 +627,14 @@ local REASON = { cooldown = "PROFESSIONS_RECIPE_COOLDOWN", reagents = "PROFESSIO
 local REASON_EN = { cooldown = "Recipe is on cooldown.", reagents = "Missing reagents.",
 	requirement = "Missing requirement." }
 
+-- Create Several (Modules/Tweaks.lua's M.Craft, the same switch and the same count as in the game's window) while it is
+-- on, else nil
+local function Several()
+	local tweaks = MelloUI.GetModule and MelloUI:GetModule("Tweaks")
+	local craft = tweaks and tweaks.Craft
+	return craft and craft.On and craft.On() and craft or nil
+end
+
 -- the workbench's recipe: its product, reagents, texts, and Create's rules (ProfessionsCraftingPageMixin:
 -- ValidateControls / ValidateCraftRequirements)
 local function ReadBench()
@@ -678,7 +686,13 @@ local function ReadBench()
 		local ok, v = pcall(craftable or error, r.recipeID)
 		most = ok and Num(v) or 0
 	end
-	B.max = max(0, most)
+	-- (2.1.119, a player: "cannot create poisons ... i have the legacy point Reagent Economy") a recipe that costs no
+	-- reagents, by the game's own word (the live build's hasNoReagentCost): nothing to count, its Create on all the
+	-- same, its Create All and its Track off; Create Several's count and its own Create on Create All's plate
+	local free = TS("HasNoReagentCost", r.recipeID) == true
+	B.free = free
+	B.max = free and 1 or max(0, most)
+	B.several = free and not B.enchant and Several() or nil
 	-- the texts: what it needs (a tool, a place: red while not met), its description, its cooldown or charges, a
 	-- disabled one's reason, where the next rank is learned
 	local reqs, unmet = {}, false
@@ -721,7 +735,7 @@ local function ReadBench()
 	local own = not (TS("IsTradeSkillGuild") or TS("IsTradeSkillGuildMember") or TS("IsTradeSkillLinked"))
 	local npc = TS("IsNPCCrafting") == true
 	B.show = r.learned and (own or npc) and not r.isRecraft and not r.isDummyRecipe and not r.isGatheringRecipe or false
-	B.canMulti = r.canCreateMultiple and not B.enchant or false
+	B.canMulti = r.canCreateMultiple and not B.enchant and not free or false
 	local verb = B.enchant and G("CREATE_PROFESSION_ENCHANT", "Enchant")
 		or Txt(r.abilityVerb) or Txt(r.alternateVerb) or G("CREATE_PROFESSION", "Create")
 	B.label = verb
@@ -747,7 +761,7 @@ local function ReadBench()
 	end
 	B.tracked = TS("IsRecipeTracked", r.recipeID, false) == true
 	B.canTrack = own and not r.isSalvageRecipe and not r.isDummyRecipe and not r.isGatheringRecipe and not r.isRecraft
-		and TS("IsRuneforging") ~= true
+		and TS("IsRuneforging") ~= true and not free
 	B.favourite = first.favorite and true or false
 end
 Page.ReadBench = ReadBench
@@ -756,13 +770,19 @@ Page.ReadBench = ReadBench
 -- most you can make; 0 while you can make none
 local function ResetCount()
 	local B = C.bench
+	if B.several then
+		D.count = B.several.count
+		return
+	end
 	local left = Num(TS("GetRemainingRecasts")) or 0
 	D.count = (B.max or 0) > 0 and max(1, min(left + 1, B.max)) or 0
 end
 
 local function ClampCount()
 	local B = C.bench
-	if (B.max or 0) <= 0 then
+	if B.several then
+		D.count = B.several.count
+	elseif (B.max or 0) <= 0 then
 		D.count = 0
 	else
 		D.count = max(1, min(D.count or 1, B.max))
@@ -1699,12 +1719,13 @@ end
 
 local function DrawCount()
 	local B = C.bench
-	local on = B.show and B.canMulti and B.enabled or false
+	local on = B.show and (B.canMulti or B.several ~= nil) and B.enabled or false
+	local least, most = B.several and B.several.MIN or 1, B.several and B.several.MAX or B.max or 0
 	P.count:SetText(D.count or 0)
 	P.count:SetEnabled(on)
 	P.count:SetAlpha(on and 1 or L.DIM_A)
-	P.minus:SetEnabled(on and (D.count or 0) > 1)
-	P.plus:SetEnabled(on and (D.count or 0) < (B.max or 0))
+	P.minus:SetEnabled(on and (D.count or 0) > least)
+	P.plus:SetEnabled(on and (D.count or 0) < most)
 	for _, b in ipairs({ P.minus, P.plus }) do
 		b.face:SetAlpha(b:IsEnabled() and 1 or L.DIM_A)
 	end
@@ -1751,7 +1772,7 @@ function DrawBench()
 	end
 	DrawInfo()
 	DrawReagents()
-	P.make:Show()
+	P.make:SetShown(not B.free)
 	P.make:SetText(Tr("You can make %d"):format(B.max or 0))
 	-- the controls along the foot: Track, the count, Create All and Create on the bench
 	P.track:SetShown(B.canTrack)
@@ -1759,9 +1780,10 @@ function DrawBench()
 	local show = B.show
 	P.bench:SetShown(show)
 	P.create:SetShown(show)
-	P.createAll:SetShown(show and B.canMulti)
+	local many = B.canMulti or B.several ~= nil
+	P.createAll:SetShown(show and many)
 	for _, part in ipairs({ P.minus, P.plus, P.countPlate, P.count }) do
-		part:SetShown(show and B.canMulti)
+		part:SetShown(show and many)
 	end
 	if show then
 		local label = B.label
@@ -1775,10 +1797,11 @@ function DrawBench()
 		P.create:SetEnabled(B.enabled)
 		P.create.tipTitle = B.why and label or nil
 		P.create.tipLine = B.why
-		P.createAll.text:SetText(B.allLabel)
+		local all = B.several and fmt:format(label, D.count or 0) or B.allLabel
+		P.createAll.text:SetText(all)
 		Book.Fit(P.createAll.text, U(L.CREATE_ALL[3] - L.CREATE_ALL[1] - 24))
-		P.createAll:SetEnabled(B.enabled and B.canMulti)
-		P.createAll.tipTitle = B.why and B.allLabel or nil
+		P.createAll:SetEnabled(B.enabled and many)
+		P.createAll.tipTitle = B.why and all or nil
 		P.createAll.tipLine = B.why
 		DrawCount()
 	end
@@ -2081,7 +2104,9 @@ function Page.Create(all)
 		return
 	end
 	local n = all and B.max or (D.count or 1)
-	if B.enchant or not B.canMulti then
+	if B.several then
+		n = all and D.count or 1
+	elseif B.enchant or not B.canMulti then
 		n = 1
 	end
 	if n < 1 then
@@ -2102,6 +2127,9 @@ end
 
 local function SetCount(n)
 	D.count = n
+	if C.bench.several then
+		C.bench.several.Set(n)
+	end
 	ClampCount()
 	DrawBench()
 end

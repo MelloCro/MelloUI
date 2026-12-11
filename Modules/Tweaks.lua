@@ -1026,8 +1026,11 @@ M.Split = Split   -- (the tests')
 -- needs no reagents is not marked so -- a rogue's poisons with the Legacy talent Reagent Economy -- and the page
 -- shows Create alone: one click a poison.
 --
--- For exactly that recipe -- learned, no recraft, no enchant, no salvage, canCreateMultiple false and no reagent
--- its schematic requires -- with the game's Create shown and enabled and its Create All hidden, MelloUI stands a count
+-- (2.1.119) The live build names such a recipe itself (C_TradeSkillUI.HasNoReagentCost: its page hides Create All for it
+-- whatever canCreateMultiple says, and a poison's says true): that answer goes first, the data's the fallback.
+--
+-- For exactly that recipe -- learned, no recraft, no enchant, no salvage, and costing no reagents by the game's word, or
+-- canCreateMultiple false and no reagent its schematic requires -- with the game's Create shown and enabled and its Create All hidden, MelloUI stands a count
 -- and a button of its own left of the game's Create: "Create 5". Its click asks the game for that many, by the call
 -- the game's own Create makes (C_TradeSkillUI.CraftRecipe(recipe, count)), from the click itself. Whether the client
 -- repeats a recipe it does not mark so is the client's: not proven outside the game when this was written.
@@ -1056,6 +1059,11 @@ do
 		return ok and MelloUI.Safe.Value(v) or nil
 	end
 
+	-- the switch (the Book's professions page asks it too: MelloUI_Book/BookProfessions.lua)
+	function Craft.On()
+		return (M.isEnabled and M.db ~= nil and M.db.craftSeveral ~= false) and true or false
+	end
+
 	-- the recipe the page shows when MelloUI's count is for it, else nil
 	function Craft.Recipe()
 		local page = Craft.Page()
@@ -1070,9 +1078,18 @@ do
 		end
 		local Plain = MelloUI.Safe.Value
 		local id = Num(info.recipeID)
-		if not id or Plain(info.learned) ~= true or Plain(info.canCreateMultiple) ~= false or Plain(info.isRecraft) == true
+		if not id or Plain(info.learned) ~= true or Plain(info.isRecraft) == true
 			or Plain(info.isEnchantingRecipe) == true or Plain(info.isSalvageRecipe) == true
 			or Plain(info.isDummyRecipe) == true or Plain(info.isGatheringRecipe) == true then
+			return nil
+		end
+		if type(T.HasNoReagentCost) == "function" then
+			local okF, free = pcall(T.HasNoReagentCost, id)
+			if okF and Plain(free) == true then
+				return id
+			end
+		end
+		if Plain(info.canCreateMultiple) ~= false then
 			return nil
 		end
 		-- (no reagent its schematic requires: a recipe with reagents the game keeps to one a click is left so)
@@ -1188,7 +1205,7 @@ do
 		if not page then
 			return
 		end
-		local on = M.isEnabled and M.db ~= nil and M.db.craftSeveral ~= false
+		local on = Craft.On()
 			and Craft.Is(page.CreateButton, "IsShown") == true and Craft.Is(page.CreateButton, "IsEnabled") == true
 			and Craft.Is(page.CreateAllButton, "IsShown") ~= true and Craft.Recipe() ~= nil
 		if on and not Craft.holder then

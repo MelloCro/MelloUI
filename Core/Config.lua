@@ -177,6 +177,10 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.119", lines = {
+		"Fixed: with the Legacy talent Reagent Economy, rogues can make poisons in the Character Book again, with Create Several there too.",
+		"Fixed: Create Several now shows in the game's own professions window for those poisons.",
+	} },
 	{ version = "2.1.118", lines = {
 		"Fixed: a rogue's Poisons was still missing from the Book's Professions. It has its own green ribbon at the bottom now.",
 	} },
@@ -214,16 +218,6 @@ local CHANGELOG = {
 		"Fixed (controller, map): the crosshair could start in the bottom-right corner instead of the middle of the map.",
 		"Fixed (controller, map): with Questie, the icons of available and completed quests could not be selected with the crosshair.",
 	} },
-	{ version = "2.1.114", lines = {
-		"Action Bars: a pet ability on your own bars shows the autocast sparkle, and a right-click switches its autocast, as on the pet bar.",
-		"Personal Display: new switch Follow Your Jump. Off, the bars and the Shield Column stay still when you jump.",
-		"Reminders: the buffs, trackings and enchants you pick are each character's own now. A new character starts with empty lists.",
-		"Reminders: Which Enchants' lists show an enchant's tooltip when you point at it.",
-		"Reminders: Enchant Marks. On the character window a cog on each gear slot picks its enchant; then a tick or a cross shows whether it is on.",
-		"Fixed: pressing a pet key in combat could end in a blocked action from the pet bar.",
-		"Fixed: a quest clicked in the Quest Tracker could open the game's own map next to MelloUI's map.",
-		"Fixed (controller): after closing the map, a stick could do nothing until it was let go once.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -237,8 +231,6 @@ local NEWS_GO = {
 	["2.1.117"] = { "UIModifications.TalkScroll", "TalkScroll.tag", false },
 	["2.1.116"] = { "DungeonCall.!enabled", false, false, "Book.!enabled" },
 	["2.1.115"] = { false, false, false, false },
-	["2.1.114"] = { false, "PersonalDisplay.followJump", "Widgets.buffNames", "Widgets.enchantPicks", "Widgets.enchantMarks",
-		false, false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },

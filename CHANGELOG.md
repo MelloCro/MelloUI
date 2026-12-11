@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.119
+
+- Fixed: with the Legacy talent Reagent Economy, rogues couldn't make poisons in the Character Book (Create was greyed out). Create works again, and Create Several's count and second Create button are there too.
+- Fixed: Create Several didn't show up in the game's own professions window for poisons made with Reagent Economy.
+
 ## 2.1.118
 
 - Fixed: a rogue's Poisons was still missing from the Character Book's Professions if you also had two professions plus Cooking, Fishing and First Aid. Poisons now has its own green ribbon at the bottom of the book.
