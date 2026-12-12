@@ -42,7 +42,7 @@ local M = MelloUI:RegisterModule("Route", {
 	group = "Quests and travel", navOrder = 2,
 	-- each character's own flight points (CharFlightsKey): never in a profile, never wiped by one; (2.1.63) the player's
 	-- own in-game navigation setting while the World Marker holds it on (Beacon.HoldNavigation)
-	keep = { "^flights_", "^savedInGameNav$" },
+	keep = { "^flights_", "^speed_", "^savedInGameNav$" },
 	enabledByDefault = true,
 	defaults = {
 		worldMap = true,
@@ -64,6 +64,8 @@ local M = MelloUI:RegisterModule("Route", {
 		arrive = 25,
 		flightHint = true,
 		chatCoords = true,
+		pathfinding2 = false,
+		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5,
 	},
 	options = {
 		{ type = "header", name = "Drawing" },
@@ -116,6 +118,36 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "header", name = "Flights" },
 		{ type = "toggle", key = "flightHint", name = "Flight Map Help",
 		  desc = "At a flight master, shows where your route flies to and how long the flight takes." },
+		-- (2.1.119; the user, 2026-12-09: "the hud marker doesn't direct you to the actual spot you need to go next --
+		-- the flypoint ... add a x/n fraction") StandIn.Update's hops (NextHop)
+		{ type = "toggle", key = "pathfinding2", name = "Pathfinding 2.0 Beta", new = "2.1.122",
+		  search = "beta pathfinding hop flight master boat step",
+		  desc = "Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean." },
+		-- (2.1.119; the user, 2026-12-09: "If a boat takes 4 minutes to arrive ... should we route including the
+		-- 'waiting for boat' boat times with a window for 'do we think you can make the boat'", "What about attempting to
+		-- avoid monsters at or above your level", "The Monster avoidance, boat timing, and the 'Mount Up/etc' warning
+		-- should be toggles/adjustable")
+		{ type = "toggle", key = "boatTimes", parent = "pathfinding2", name = "Time The Boats", new = "2.1.122",
+		  search = "boat zeppelin wait timetable schedule",
+		  desc = "Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not." },
+		{ type = "slider", key = "boatMargin", parent = "boatTimes", name = "Boat Margin (seconds)", min = 5, max = 60, step = 5,
+		  new = "2.1.122", desc = "How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one." },
+		{ type = "dropdown", key = "avoidMobs", parent = "pathfinding2", name = "Avoid Monsters", new = "2.1.122", values = {
+			{ value = "off", label = "Off" },
+			{ value = "little", label = "A little" },
+			{ value = "lot", label = "A lot" },
+		  }, search = "monster mob aggro avoid danger elite",
+		  desc = "Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them." },
+		-- (the user: "Count Monsters from levels below you is not inside the Pathfinding 2.0 beta dropdown") the
+		-- configurator's cog gathers a switch's sub-settings by toggles only (CONFIG.Cogs), so a slider under the Avoid
+		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
+		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
+		  new = "2.1.122", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
+		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.122",
+		  search = "mount reminder travel form cheetah ghost wolf speed",
+		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
+		{ type = "slider", key = "remindEvery", parent = "speedReminder", name = "Remind At Most Every (minutes)", min = 1, max = 30, step = 1,
+		  new = "2.1.122", desc = "The least time between two reminders." },
 		{ type = "header", name = "Learning" },
 		{ type = "toggle", key = "learn", name = "Learn Paths While Playing",
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
@@ -1417,12 +1449,32 @@ do
 	M.Ground.SEG, M.Ground.PIECES = SEG, PIECES
 
 	-- the piece of row r from column c0 (a multiple of SEG): its string, kept
+	-- (2.1.119; a player's hitches) where each piece's run begins in its row's text, kept as the row is read
+	-- (g.resume[r][c0 / SEG] = the run's place * 65536 + its column): a piece at a row's far end was read from the
+	-- row's first run every time, 7-11 ms for one cell on the route bench
 	function M.Ground.Piece(g, r, c0)
 		local text = g.rows[r + 1]
 		local n, c1 = 0, c0 + SEG
 		if type(text) == "string" then
+			local resume = g.resume
+			if not resume then
+				resume = {}
+				g.resume = resume
+			end
+			local res = resume[r]
+			if not res then
+				res = {}
+				resume[r] = res
+			end
 			local byte, at, len, col = string.byte, 1, #text, 0
+			local from = res[c0 / SEG]
+			if from then
+				at, col = math.floor(from / 65536), from % 65536
+			end
+			local nextB = col - col % SEG + (col % SEG == 0 and 0 or SEG)   -- (the next piece's first column)
+			local skipped = 0
 			while at <= len and col < c1 do
+				local runAt = at
 				local b = byte(text, at)   -- a run: its letter, then its length (none: 1)
 				at = at + 1
 				local count, d, digits = 0, byte(text, at), false
@@ -1432,6 +1484,20 @@ do
 					d = byte(text, at)
 				end
 				local stop = col + (digits and count or 1)
+				-- (2.1.119) a search's frame handed back now and then while the row is only read up to the piece: no
+				-- byte of it written yet (buf), and the places kept so far stay right
+				if stop <= c0 then
+					skipped = skipped + 1
+					if skipped % 256 == 0 then
+						M.Ground.Yield()
+					end
+				end
+				while nextB < stop do
+					if not res[nextB / SEG] then
+						res[nextB / SEG] = runAt * 65536 + col
+					end
+					nextB = nextB + SEG
+				end
 				if stop > c0 then
 					for _ = col > c0 and col or c0, (stop < c1 and stop or c1) - 1 do
 						n = n + 1
@@ -1475,6 +1541,8 @@ end
 -- grid, else the cells it passes and how many of them are water. The start's and the end's own cells may have no
 -- floor (someone stands there: a tree's foot, a doorway, a quest's spot in a rock): a side out of or into one is not
 -- asked.
+-- (2.1.119) M.Ground.Yield: a search's frame handed back (Search.Yield, set with it: nothing outside a search)
+M.Ground.Yield = function() end
 function M.Ground.Line(g, x0, y0, x1, y1)
 	local G = M.Ground
 	local cell, e0, s0 = g.cell, g.e0, g.s0
@@ -1505,6 +1573,9 @@ function M.Ground.Line(g, x0, y0, x1, y1)
 		else
 			nq, nr, bit = q, r + sr, 2
 			tmr = tmr + tdr
+		end
+		if bit == 2 then
+			G.Yield()   -- (2.1.119: each new row's first look can read its text: a search's frame handed back)
 		end
 		there = G.Byte(g, nr, nq)
 		if there == nil then
@@ -1595,7 +1666,7 @@ end
 
 function M.Ground.Price(d, swum)
 	local G = M.Ground
-	return d / WALK * (G.PACE * (1 - swum) + G.SWIM * swum)
+	return d / WALK * (G.PACE * (1 - swum) + G.SWIM * (G.swimK or 1) * swum)   -- (swimK: Search.Scale)
 end
 
 -- A companion link's price as merged (MergeRoads): `a`, `b` its two nodes in the companion's yards, `sx`, `sy` the
@@ -1620,15 +1691,181 @@ function M.Ground.Reprice(cost, a, b, sx, sy)
 	return cost * d / dd
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "Is there anything we can do to optimize the graph as it
+-- grows?") Thinning the learned paths as they are saved (LearnedOnly), where the baked ground is known (M.Ground.Has): one node is learned
+-- for every 10-yard cell walked, and nothing ever went. Measured on a player's saved paths: half of them within 15
+-- yards of a baked node, a third the middle of a straight run.
+--   a node within NEAR_ROAD yards of a baked one is dropped when the baked graph carries each of its links: the
+--   link's other end is at the same baked node, or the two baked nodes are linked at no more than COVER times the
+--   link's price (seen on the bench: in a capital's streets and through doors the bake has no link, and dropping
+--   those learned ones made a route a tenth dearer);
+--   the middle of a straight run (two links, BEND yards or less off the line between its neighbours, far from any
+--   baked node) is dropped, its neighbours linked at the two links' price, up to RUN yards apart.
+-- Underground nodes ("u" keys) are kept as they are.
+--------------------------------------------------------------------------------
+M.Thin = { VERSION = 1, NEAR_ROAD = 10, COVER = 1.25, BEND = 1.5, RUN = 50, CLEAR = 20 }
+
+-- the nearest baked node within r yards: its key and the node, or nil
+function M.Thin.RoadNear(g, x, y, r)
+	local cx, cy = math.floor(x / CELL), math.floor(y / CELL)
+	local span = math.ceil(r / CELL)
+	local bestKey, best, bestD = nil, nil, r
+	for i = -span, span do
+		for j = -span, span do
+			local k = (cx + i) .. ":" .. (cy + j)
+			local n = g[k]
+			if n and Links.IsRoad(n) then
+				local d = Dist(n[1], n[2], x, y)
+				if d <= bestD then
+					bestKey, best, bestD = k, n, d
+				end
+			end
+		end
+	end
+	return bestKey, best
+end
+
+function M.Thin.Graph(og, g, cont)
+	local T = M.Thin
+	if not M.Ground.Has(cont) then
+		return og
+	end
+	local keys = {}
+	for key in pairs(og) do
+		if key:sub(1, 1) ~= "u" then
+			keys[#keys + 1] = key
+		end
+	end
+	table.sort(keys)   -- (the same order every time: the same paths kept)
+	local function Drop(key)
+		local node = og[key]
+		og[key] = nil
+		for other in pairs(node[3]) do
+			local o = og[other]
+			if o then
+				o[3][key] = nil
+			end
+		end
+	end
+	-- beside the baked ground, where the baked graph carries every link
+	for _, key in ipairs(keys) do
+		local node = og[key]
+		local r = nil
+		if node then
+			_, r = T.RoadNear(g, node[1], node[2], T.NEAR_ROAD)
+		end
+		if r then
+			local carried = true
+			for other, cost in pairs(node[3]) do
+				local o = og[other] or g[other]
+				local ok_, ro = nil, nil
+				if o then
+					ok_, ro = T.RoadNear(g, o[1], o[2], T.NEAR_ROAD)
+				end
+				if not ro then
+					carried = false
+				elseif ro ~= r then
+					local c = Links.Get(r, ok_)
+					if not c or c > cost * T.COVER + 0.5 then
+						carried = false
+					end
+				end
+				if not carried then
+					break
+				end
+			end
+			if carried then
+				Drop(key)
+			end
+		end
+	end
+	-- the straight runs
+	for _, key in ipairs(keys) do
+		local node = og[key]
+		if node then
+			local a, ca, b, cb, n = nil, nil, nil, nil, 0
+			for other, cost in pairs(node[3]) do
+				n = n + 1
+				if n == 1 then a, ca = other, cost else b, cb = other, cost end
+			end
+			local A, B = n == 2 and og[a], n == 2 and og[b]
+			if A and B and Dist(A[1], A[2], B[1], B[2]) <= T.RUN
+				and not T.RoadNear(g, node[1], node[2], T.CLEAR) then
+				-- the node's distance off the line A-B
+				local dx, dy = B[1] - A[1], B[2] - A[2]
+				local len2 = dx * dx + dy * dy
+				local t = len2 > 0 and math.max(0, math.min(1, ((node[1] - A[1]) * dx + (node[2] - A[2]) * dy) / len2)) or 0
+				if Dist(node[1], node[2], A[1] + t * dx, A[2] + t * dy) <= T.BEND then
+					local c = ca + cb
+					if not A[3][b] or A[3][b] > c then
+						A[3][b] = c
+					end
+					if not B[3][a] or B[3][a] > c then
+						B[3][a] = c
+					end
+					Drop(key)
+				end
+			end
+		end
+	end
+	return og
+end
+
+-- (2.1.119, Pathfinding 2.0 Beta) Not learned at all: a step where the baked ground is known, no node in its cell yet, beside a baked
+-- node whose own links carry the step from the last one (the same baked node, or two linked at no more than COVER
+-- times the step's walk) -- what thinning would drop at the save. The last crumb's place is its cell's middle (the
+-- recorder keeps only its key; it may not have become a node). Its first step off the baked ground links to it as
+-- every new node does (AddNode's NEAR).
+function M.Thin.Skip(cont, x, y, lastKey, d)
+	local T = M.Thin
+	local g = live.graphs[cont]
+	if not (M.db and M.db.pathfinding2 and g and M.Ground.Has(cont)) or g[KeyOf(x, y)] then
+		return false
+	end
+	local _, r = T.RoadNear(g, x, y, T.NEAR_ROAD)
+	if not r then
+		return false
+	end
+	if not (lastKey and d) then
+		return true
+	end
+	local cx, cy = lastKey:match("^(-?%d+):(-?%d+)$")
+	if not cx then
+		return false
+	end
+	local pk, p = T.RoadNear(g, (tonumber(cx) + 0.5) * CELL, (tonumber(cy) + 0.5) * CELL, T.NEAR_ROAD + CELL)
+	if not p then
+		return false
+	end
+	if p == r then
+		return true
+	end
+	local c = Links.Get(r, pk)
+	return c ~= nil and c <= d / WALK * T.COVER + 0.5
+end
+
 -- The learned part of the graph: what the saved variable and the baker keep
 -- (the flight times learned by timing with it).
 -- (2.1.102; sh4dd0w on Discord: "Could you also try to optimize log out time?") `only`: the continents learned on
 -- this session (Build.touched), worked out again; every other one's saved paths (`kept`) go back as they came -- what
 -- working it out again would give, the 0.19.8 shortcut's per continent; one with none saved has nothing of the player's
 -- (the baked paths come again with every build). `only` nil: every continent worked out (a reset this session)
+-- (2.1.119; the user, 2026-12-09: "Is there anything we can do to optimize the graph as it grows?") Thinned as it
+-- is saved (M.Thin), with Pathfinding 2.0 Beta on: every continent once (a save before Thin.VERSION), then those
+-- learned on
 local function LearnedOnly(kept, only)
-	local out = { graphs = {}, pins = live.pins, flights = live.flights }
+	local thin = M.db and M.db.pathfinding2 and true or false
+	local out = { graphs = {}, pins = live.pins, flights = live.flights,
+		thinned = thin and M.Thin.VERSION or (type(kept) == "table" and kept.thinned or nil) }
 	local was = type(kept) == "table" and type(kept.graphs) == "table" and kept.graphs or {}
+	if thin and type(kept) == "table" and kept.thinned ~= M.Thin.VERSION and only then
+		-- (every continent with paths saved, once: one with none has nothing of the player's)
+		only = setmetatable({}, { __index = only })
+		for cont in pairs(was) do
+			only[tonumber(cont) or cont] = true
+		end
+	end
 	for cont, g in pairs(live.graphs) do
 		if only and not only[cont] then
 			out.graphs[cont] = was[cont] or was[tostring(cont)]
@@ -1646,7 +1883,7 @@ local function LearnedOnly(kept, only)
 					og[key] = { node[1], node[2], links }
 				end
 			end
-			out.graphs[cont] = og
+			out.graphs[cont] = thin and M.Thin.Graph(og, g, cont) or og
 		end
 	end
 	return out
@@ -1779,7 +2016,7 @@ local function BuildDocks()
 			local dcont, dx, dy = YardsOfWorld(t[11], t[12], t[13])
 			if cont and dcont then
 				docks[#docks + 1] = { cont = cont, x = x, y = y, label = t[3], dest = { dcont, dx, dy }, kind = t[1],
-					secs = tonumber(t[14]) }
+					secs = tonumber(t[14]), row = t }   -- (2.1.119: its row, the map's boat timetable's key)
 			end
 		end
 	end
@@ -1984,18 +2221,17 @@ local function RememberFlights(ids)
 	end
 end
 
--- Usable: known to this character from a flight master's map; before any
--- flight master was opened, what the world map lists; with neither, none
--- (walking and boats until the first flight master is opened).
-local function TaxiUsable(id, t)
+-- Usable: known to this character from a flight master's map; before any flight master was opened, every one of its
+-- side's. (2.1.119; the user, on a fresh character: "maybe we assume characters have flightmasters for zones around
+-- their level ... but even that is iffy. we might just be better off assuming they have flypoints until we can prove
+-- otherwise") the first flight master's map proves which (CharFlights); until then the world map's list stood in, and
+-- this client lists points there the character has not found (some, not all: neither the proof nor the assumption)
+local function TaxiUsable(id)
 	local mine = CharFlights()
 	if next(mine) then
 		return mine[id] or false
 	end
-	if discovered then
-		return discovered.ids[id] or discovered.names[t.name:lower()] or false
-	end
-	return false
+	return true
 end
 
 -- A flight point this character may use within `reach` yards of a place
@@ -2167,15 +2403,180 @@ local IsFlight   -- the block's rule for a learned flight link, which the travel
 -- for the queue to empty (M:WhenReady), the plan and the pricing pending,
 -- the pricings kept (M:Cheapest); counted, for /route and the tests: the
 -- searches run, the path ends crossed from (jumps); the seeker frame.
--- BUDGET 3 ms: a slice ends past it after at most EVERY more nodes, inside
--- the 5 ms a slow call starts at (/melloperf).
+-- BUDGET 2 ms (2.1.119, was 3; EVERY 8, was 16; a player's hitches: "Can the time allowed for each cycle, at least
+-- for routes, be reduced to around 20% of what it currently is"): a slice ends past it after at most EVERY more
+-- nodes, well inside the 5 ms a slow call starts at (/melloperf). SAME_PIN: yards within which a pin set again is
+-- the same destination (ReadWaypoint).
 -- (0.25.0, the navigation smoothed) LEG: a leg the walk grid allows, times walking (1.3 where no grid); SMOOTH_*:
 -- the way found pulled straight over walkable ground (Search.Smooth): a straight cut at most SMOOTH_MAX yards and
 -- SMOOTH_SPAN points ahead, the first looked for among the next SMOOTH_FIRST points, the farthest then found by
 -- steps doubled and halved; a cut kept if quicker, or within HUG yards of every point it leaves out (the road's own
 -- wiggle); KEEP, KEEP_SECONDS: a route being
 -- followed is changed at its refresh only for one this much quicker (Search.Planned)
-local Search = { LEG_NEAR = 80, LEG_MAX = 8, HUB_SHUT = 150, LEG_WIDE = 64, ISLAND_LEGS = 3, BUDGET = 3, EVERY = 16, PRICE_KEEP = 5, PRICE_NEAR = 30,
+--------------------------------------------------------------------------------
+-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "What about attempting to avoid monsters at or above your
+-- level because they're more likely to aggro in-route?") Hostile creatures' spawns from Questie's database
+-- (QuestSource.Lib: none without Questie), those at the player's level less avoidLevels and above, stamped on a
+-- grid of CELL yards per continent: a spawn's weight on its cell, half on the four beside it; an elite's twice, one
+-- above the player a little more. The search prices a ground link up by its share of danger (Danger.Of, 0..1, the
+-- mean of its two ends and its middle) times ALPHA: a price only raised, so the estimate stays under it. Built over
+-- frames (2 ms a frame) once wanted and again at a level gained or a setting changed; the route planned again once it
+-- is. Questie cannot tell a neutral beast from a hostile one: both are avoided.
+--------------------------------------------------------------------------------
+local Danger = { CELL = 20, ALPHA = { little = 0.75, lot = 3 }, version = 0, state = "idle", gen = 0, BUDGET = 2,
+	KEYS = { "name", "minLevel", "maxLevel", "spawns", "friendlyToFaction", "rank", "npcFlags" },
+	HIDDEN = { "Trigger", "Bunny", "DND", "DNT", "Invisible", "Dummy", "Credit" } }
+M.Danger = Danger
+
+function Danger.Key(x, y)
+	local C = Danger.CELL
+	return (math.floor(x / C) + 4096) * 16384 + math.floor(y / C) + 4096
+end
+
+-- the danger at a spot: 0 (none) .. 1 (two creatures' weight or more)
+local function DangerOf(cc, x, y)
+	local C = Danger.CELL
+	local v = cc[(math.floor(x / C) + 4096) * 16384 + math.floor(y / C) + 4096]   -- (Danger.Key, inline: the search's)
+	if not v then
+		return 0
+	end
+	v = v / 2
+	return v < 1 and v or 1
+end
+Danger.Of = DangerOf
+
+function Danger.Alpha()
+	local db = M.db
+	return db and db.pathfinding2 and Danger.ALPHA[db.avoidMobs or "little"] or nil
+end
+
+-- a setting changed or a level gained: built again when next wanted
+function Danger.Reset()
+	Danger.cells, Danger.built, Danger.state = nil, nil, "idle"
+	Danger.gen = Danger.gen + 1
+	Danger.version = Danger.version + 1
+	if Danger.runner then
+		Danger.runner:SetScript("OnUpdate", nil)
+	end
+end
+
+function Danger.Take(job, id)
+	local ok, v = pcall(job.L.Npc.GetAll, id, Danger.KEYS)
+	if not ok or type(v) ~= "table" then
+		return
+	end
+	local name, lo, hi, spawns, friendly, rank, flags = v[1], v[2], v[3], v[4], v[5], v[6], v[7]
+	if type(name) ~= "string" or type(spawns) ~= "table" or type(lo) ~= "number" or type(hi) ~= "number"
+		or lo < 1 or hi < lo or hi <= 1 or (flags and flags ~= 0) or hi < job.floor
+		or (type(friendly) == "string" and friendly:find(job.side, 1, true)) then
+		return
+	end
+	for _, w in ipairs(Danger.HIDDEN) do
+		if name:find(w, 1, true) then
+			return
+		end
+	end
+	rank = type(rank) == "number" and rank or 0
+	local w = ((rank == 1 or rank == 2 or rank == 3) and 2 or 1) * (1 + math.min(1, math.max(0, hi - job.lvl) * 0.1))
+	local maps = job.maps
+	for zone, pts in pairs(spawns) do
+		local map = type(zone) == "number" and maps[zone]
+		if map and type(pts) == "table" then
+			for _, pt in ipairs(pts) do
+				local px, py = type(pt) == "table" and pt[1], type(pt) == "table" and pt[2]
+				if type(px) == "number" and type(py) == "number" and px >= 0 and py >= 0 then
+					local cont, x, y = ToYards(map, px / 100, py / 100)
+					if cont then
+						local cc = job.cells[cont]
+						if not cc then
+							cc = {}
+							job.cells[cont] = cc
+						end
+						local C = Danger.CELL
+						for i = 0, 4 do
+							local dx = i == 1 and C or (i == 2 and -C or 0)
+							local dy = i == 3 and C or (i == 4 and -C or 0)
+							local k = Danger.Key(x + dx, y + dy)
+							cc[k] = (cc[k] or 0) + (i == 0 and w or w * 0.5)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+function Danger.Step(job)
+	if job.gen ~= Danger.gen then
+		return
+	end
+	local stop = (debugprofilestop and debugprofilestop() or 0) + Danger.BUDGET
+	local ids, n = job.ids, #job.ids
+	while job.i < n do
+		job.i = job.i + 1
+		Danger.Take(job, ids[job.i])
+		if job.i % 16 == 0 and debugprofilestop and debugprofilestop() > stop then
+			return
+		end
+	end
+	Danger.cells, Danger.built, Danger.state = job.cells, job.want, "done"
+	Danger.version = Danger.version + 1
+	Danger.runner:SetScript("OnUpdate", nil)
+	if M.Replan then
+		M.Replan()
+	end
+end
+
+function Danger.Start(want, lvl, L)
+	local ok, ids = pcall(L.Npc.GetAllIds)
+	local maps = rawget(_G, "MelloUI_AreaMaps")
+	if not ok or type(ids) ~= "table" or type(maps) ~= "table" then
+		Danger.state = "none"
+		return
+	end
+	local f = Plain(UnitFactionGroup("player"))
+	Danger.gen = Danger.gen + 1
+	local job = { gen = Danger.gen, ids = ids, i = 0, L = L, want = want, lvl = lvl, maps = maps, cells = {},
+		floor = lvl - (tonumber(M.db.avoidLevels) or 2), side = f == "Horde" and "H" or (f == "Alliance" and "A" or "-") }
+	Danger.state, Danger.building = "building", want
+	Danger.runner = Danger.runner or CreateFrame("Frame")
+	Danger.runner:SetScript("OnUpdate", function()
+		Danger.Step(job)
+	end)
+	if not Danger.events then
+		Danger.events = true
+		pcall(Danger.runner.RegisterEvent, Danger.runner, "PLAYER_LEVEL_UP")
+		Danger.runner:SetScript("OnEvent", function()
+			Danger.Reset()
+		end)
+	end
+end
+
+-- the search's: the cells per continent once built for this level and setting, else nil (a pass started)
+function Danger.Live()
+	if not Danger.Alpha() then
+		return nil
+	end
+	local ok, lvl = pcall(UnitLevel, "player")
+	lvl = ok and tonumber(Plain(lvl)) or nil
+	if not lvl then
+		return nil
+	end
+	local want = lvl .. ":" .. tostring(M.db.avoidLevels or 2)
+	if Danger.built == want then
+		return Danger.cells
+	end
+	if not (Danger.state == "building" and Danger.building == want) and Danger.state ~= "none" then
+		local QS = MelloUI.QuestSource
+		local L = QS and QS.Lib and QS.Lib()
+		if L and type(L.Npc) == "table" and L.Npc.GetAllIds and L.Npc.GetAll then
+			Danger.Start(want, lvl, L)
+		end
+	end
+	return nil
+end
+
+local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_SHUT = 150, LEG_WIDE = 64, ISLAND_LEGS = 3, BUDGET = 2, EVERY = 8, SAME_PIN = 5, PRICE_KEEP = 5, PRICE_NEAR = 30,
 	PRICE_CAP = 2, PRICE_EXTRA = 120, REPICK_MOVED = 40, queue = {}, running = nil, slice = 0, after = {}, plan = nil,
 	pricing = {}, priced = {}, runs = 0, jumps = 0, frame = nil,
 	-- (1.2.3) the estimate off the goals' continents (Search.Away): away[cont] = { n, x = {}, y = {}, k = {}, v }, its
@@ -2211,6 +2612,109 @@ local Search = { LEG_NEAR = 80, LEG_MAX = 8, HUB_SHUT = 150, LEG_WIDE = 64, ISLA
 	-- carries the longer ones, and the grid's search over a 2 km box took the best part of a second
 	HYBRID_MAX_EDGES = 400 }
 
+--------------------------------------------------------------------------------
+-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "Include the landmarks as well") Landmarks: for a few far
+-- apart spots on each continent, the least price from each to every part of it, worked out ahead
+-- (Tools/route_landmarks.py, local) over the whole baked graph with every flight master and dock of both sides:
+-- MelloUI_RouteLandmarks (RouteLandmarks.lua) = { [cont] = { cell, x0, y0, w, h, k, lo = { k strings }, hi = { k
+-- strings } }, a cell's least and most price from landmark L as two characters each (AltValue; none: no node).
+-- Since a way from n to the goal g is never cheaper than |d(L, g) - d(L, n)| (the triangle), the greatest of these
+-- over the landmarks, from the cells' bounds, is an estimate under the price: on the goal's continent, beside the
+-- straight line's (Heuristic). It knows the walls, the long way round a mountain and where the flight masters are,
+-- where the straight line at a flight's speed knows none of it. A learned shortcut can beat the baked graph a little,
+-- so it is taken at ALT_SAFE. Each cell's once a search (memo).
+--------------------------------------------------------------------------------
+Search.ALT_SAFE = 0.9
+
+-- a cell's value: two characters, base 93 (the printable ones less '"' and '\'), 8648 none
+local ALT_DIGIT = {}
+do
+	local d = 0
+	for c = 32, 126 do
+		if c ~= 34 and c ~= 92 then
+			ALT_DIGIT[c] = d
+			d = d + 1
+		end
+	end
+end
+local function AltValue(str, i)
+	local a, b = str:byte(i * 2 - 1, i * 2)
+	if not b then
+		return nil
+	end
+	local v = ALT_DIGIT[a] * 93 + ALT_DIGIT[b]
+	return v ~= 8648 and v or nil
+end
+
+-- the cell's number in a continent's table, or nil off its box
+function Search.AltCell(t, x, y)
+	local q, r = math.floor((x - t.x0) / t.cell), math.floor((y - t.y0) / t.cell)
+	if q < 0 or r < 0 or q >= t.w or r >= t.h then
+		return nil
+	end
+	return r * t.w + q + 1
+end
+
+-- a search's goal: its cell's bounds from every landmark (or the nearest cell around it that has some), else none
+function Search.AltBegin(cont, gx, gy)
+	Search.alt = nil
+	local all = rawget(_G, "MelloUI_RouteLandmarks")
+	local t = type(all) == "table" and all[cont]
+	if not (t and M.db and M.db.pathfinding2 and Search.ALT_SAFE > 0) then
+		return
+	end
+	for ring = 0, 1 do
+		for dq = -ring, ring do
+			for dr = -ring, ring do
+				local i = Search.AltCell(t, gx + dq * t.cell, gy + dr * t.cell)
+				local lo1 = i and AltValue(t.lo[1], i)
+				if lo1 then
+					local glo, ghi = {}, {}
+					for L = 1, t.k do
+						glo[L], ghi[L] = AltValue(t.lo[L], i), AltValue(t.hi[L], i)
+					end
+					-- (a neighbour's cell: its bounds widened by the cell's own breadth at a flight's speed)
+					local slack = ring > 0 and t.cell * 1.5 / FLIGHT or 0
+					for L = 1, t.k do
+						glo[L], ghi[L] = glo[L] - slack, ghi[L] + slack
+					end
+					Search.alt = { t = t, cont = cont, glo = glo, ghi = ghi, memo = {} }
+					return
+				end
+			end
+		end
+	end
+end
+
+-- the landmarks' estimate at (x, y) on the goal's continent (0 where the data has nothing)
+function Search.AltAt(x, y)
+	local A = Search.alt
+	local t = A.t
+	local i = Search.AltCell(t, x, y)
+	if not i then
+		return 0
+	end
+	local h = A.memo[i]
+	if h then
+		return h
+	end
+	h = 0
+	local glo, ghi, LO, HI = A.glo, A.ghi, t.lo, t.hi
+	for L = 1, t.k do
+		local lo, hi = AltValue(LO[L], i), AltValue(HI[L], i)
+		if not lo then
+			h = 0
+			break
+		end
+		local a, b = glo[L] - hi, lo - ghi[L]
+		if a > h then h = a end
+		if b > h then h = b end
+	end
+	h = h * Search.ALT_SAFE
+	A.memo[i] = h
+	return h
+end
+
 do
 	-- Nodes grouped in 250-yard buckets per continent, built on first use and
 	-- then kept up to date as nodes are added (memory audit, 2026-09-24: it
@@ -2222,12 +2726,19 @@ do
 		return math.floor(x / BUCKET) * 100000 + math.floor(y / BUCKET)
 	end
 
-	local function Buckets(cont)
+	-- (2.1.119; a player, of hitches while a book finder sent Route a new waypoint: "MelloUI Route taking up over
+	-- 1/10th of a second for recalcs") Built whole the first time a search asked for it -- every node of every
+	-- continent in one frame, 70 % of the first search's first slice on the route bench. Now the graph's build's last
+	-- step (Search.BuildBuckets: its frames, `slice` each node); here only when that has not run (a logout's build).
+	local function Buckets(cont, slice)
 		if not buckets then
-			buckets = {}
+			local made = {}
 			for c, g in pairs(live.graphs) do
 				local index = {}
 				for key, node in pairs(g) do
+					if slice then
+						slice()
+					end
 					local bk = BucketOf(node[1], node[2])
 					local list = index[bk]
 					if not list then
@@ -2241,10 +2752,15 @@ do
 				for bk, list in pairs(index) do
 					index[bk] = { unpack(list) }
 				end
-				buckets[c] = index
+				made[c] = index
 			end
+			buckets = buckets or made   -- (one made meanwhile by a caller outside the build: as good)
 		end
 		return buckets[cont]
+	end
+
+	function Search.BuildBuckets(slice)
+		Buckets(nil, slice)
 	end
 
 	-- Graph nodes within `radius` yards of a point, as { key = distance }.
@@ -2473,12 +2989,19 @@ do
 		local n = NearList(cont, x, y, Search.LEG_NEAR)
 		local k = math.min(Search.LEG_MAX, n)
 		NearestFirst(n, k)
+		-- (2.1.119: the hitches -- each walk grid check can decode the grid's rows; a frame handed back after each,
+		-- the nearest taken first so a search's own NearList meanwhile does not change them)
+		local nk, nd = Search.legNearK, Search.legNearD
 		for i = 1, k do
-			local node = g[nearKey[i]]
+			nk[i], nd[i] = nearKey[i], nearD[i]
+		end
+		for i = 1, k do
+			local node = g[nk[i]]
 			if node and Clear(cont, x, y, node[1], node[2]) ~= false then
 				count = count + 1
-				legKey[count], legD[count] = nearKey[i], nearD[i]
+				legKey[count], legD[count] = nk[i], nd[i]
 			end
+			Search.Yield()
 		end
 		if count > 0 then
 			return Ashore(cont, x, y, g, count)
@@ -2593,6 +3116,13 @@ do
 	local flightEnds = {}   -- [node] = a flight point this character may use is at it
 	local sBase, sFrom          -- the node being expanded: its cost so far, itself
 	local sSpeed, sHx, sHy      -- the estimate's speed, the heading
+	-- (2.1.119, Pathfinding 2.0 Beta) how much faster than WALK this character travels on the ground at its best (a
+	-- mount, a speed form: Search.Scale): a ride's own seconds -- a flight, a boat -- priced up by it, which ranks the
+	-- ways as the ground's seconds priced down would; 1 with the Beta off
+	local sK = 1
+	-- (2.1.119, Pathfinding 2.0 Beta) the monsters' danger (Danger: its ALPHA and its cells per continent, nil when
+	-- not avoided), each node's own once a search; the boats whose times are known, by their dock's id (Search.Boat)
+	local dAlpha, dCells, dNode, boatOf = nil, nil, {}, {}
 	-- the goals: `n` of them, each its id, continent and place; of[id] = its
 	-- number (0.17.1: a pricing has several, a route one, "G")
 	local goals = { n = 0, id = {}, cont = {}, x = {}, y = {}, of = {}, ids = {} }
@@ -2707,7 +3237,14 @@ do
 			if cont ~= gc[1] then
 				return Search.AwayFrom(cont, x, y)
 			end
-			return Dist(x, y, gx[1], gy[1]) / sSpeed
+			local h = Dist(x, y, gx[1], gy[1]) / sSpeed
+			if Search.alt and cont == Search.alt.cont then
+				local a = Search.AltAt(x, y)   -- (2.1.119: the landmarks')
+				if a > h then
+					return a
+				end
+			end
+			return h
 		end
 		local best, off
 		for i = 1, goals.n do
@@ -2803,7 +3340,7 @@ do
 			local d = list[i]
 			local p = d.pair and list[d.pair]
 			if p and p.cont ~= d.cont then
-				Add(d.cont, d.x, d.y, math.min(M.DockSeconds(d), M.DockSeconds(p)) + Rest(p.cont, p.x, p.y))
+				Add(d.cont, d.x, d.y, math.min(Search.DockLow(d), Search.DockLow(p)) + Rest(p.cont, p.x, p.y))
 			end
 		end
 		for i = 1, n do
@@ -2824,7 +3361,7 @@ do
 				local p = d.pair and list[d.pair]
 				local a = p and p.cont == d.cont and away[d.cont]
 				if a and a.n > 0 then
-					Add(d.cont, d.x, d.y, math.min(M.DockSeconds(d), M.DockSeconds(p)) + Search.AwayFrom(d.cont, p.x, p.y))
+					Add(d.cont, d.x, d.y, math.min(Search.DockLow(d), Search.DockLow(p)) + Search.AwayFrom(d.cont, p.x, p.y))
 				end
 			end
 		end
@@ -2941,6 +3478,20 @@ do
 		end
 	end
 
+	-- (2.1.119) a ground link's danger, 0..1: its two ends' (kept a search) and its middle's
+	local function Risk(dc, a, b)
+		local ra, rb = dNode[a], dNode[b]
+		if not ra then
+			ra = DangerOf(dc, a[1], a[2])
+			dNode[a] = ra
+		end
+		if not rb then
+			rb = DangerOf(dc, b[1], b[2])
+			dNode[b] = rb
+		end
+		return (ra + rb + DangerOf(dc, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)) / 3
+	end
+
 	-- Both ends of a flight link at a flight point this character may use
 	local function FlightEnd(cont, node)
 		local v = flightEnds[node]
@@ -2994,13 +3545,16 @@ do
 		if T then
 			for _, t in pairs(T) do
 				wipe(t)
+				Search.Yield()   -- (2.1.119: the last call's tens of thousands of cells, a frame each table)
 			end
 		else
 			T = { costOf = {}, letterOf = {}, hc = {}, hf = {}, dist = {}, prev = {}, done = {}, found = {} }
 			Search.gridT = T
 		end
 		local walkS = grid.cell * (grid.sx + grid.sy) / 2 / WALK
-		local paceS, swimS, wallS, diag = walkS * G.PACE, walkS * G.SWIM, walkS * Search.GRID_WALL, math.sqrt(2)
+		local paceS, swimS, wallS, diag = walkS * G.PACE, walkS * G.SWIM * (G.swimK or 1), walkS * Search.GRID_WALL, math.sqrt(2)
+		local dA = Search.dAlpha   -- (2.1.119: the monsters' danger, Danger)
+		local dc = dA and o.cont and Search.dCells and Search.dCells[o.cont]
 		local targets, goal, slack, SL = o.targets, o.goal, o.slack, Search.GRID_SLACK
 		if grid.edges then
 			SL = math.max(1, math.floor(Search.GRID_SLACK_YD / grid.cell + 0.5))
@@ -3079,6 +3633,9 @@ do
 						end
 					end
 				end
+				if v and dc and not ((targets and targets[c]) or c == goal) then
+					v = v * (1 + dA * DangerOf(dc, (ge0 + (q + 0.5) * cell) * gsx, (gs0 + (r + 0.5) * cell) * gsy))
+				end
 				costOf[c] = v
 			end
 			return v
@@ -3128,8 +3685,15 @@ do
 		dist[start] = 0
 		HPush(start, Guess(r0, q0))
 		local looked, most, want = 0, o.max or (grid.edges and Search.GRID_MAX_EDGES or Search.GRID_MAX), o.k or 1
+		local pops = 0
 		while hn > 0 and looked < most do
 			local c = HPop()
+			-- (2.1.119; a player's hitches) the frame handed back by pops, the stale ones (a cell done already) counted
+			-- too: a heap of them took 6 ms in one slice on the route bench, counted by cells looked at alone
+			pops = pops + 1
+			if pops % 4 == 0 then   -- (a cell's first look can decode its grid row: a few at a time)
+				Search.Yield()
+			end
 			if not done[c] then
 				done[c] = true
 				looked = looked + 1
@@ -3164,9 +3728,6 @@ do
 							end
 						end
 					end
-				end
-				if looked % 64 == 0 then
-					Search.Yield()
 				end
 			end
 		end
@@ -3272,6 +3833,38 @@ do
 	-- has none: A* from the start's cell to the goal's (Search.Grid) in the box round them; the points (start, bends,
 	-- goal, each with its price so far by its yards along) and the price, as Path's; or nil.
 	-- (route-ground) `under`: an underground capital's own grid (M.Ground.UnderGrid), both ends on its streets
+	-- (2.1.119, Pathfinding 2.0 Beta; the route bench, 2026-12-09: a goal out at sea, its cell and every one round it
+	-- shut, walked the grid's whole box -- 40,000 cells, 400 ms -- to find no way) Whether the goal's cell is sealed:
+	-- Search.Grid enters the cells beside an end (within its slack) whatever they are, and any other cell only where
+	-- the grid has it open, so with no open cell in the two rings just outside the slack nothing reaches it
+	function Search.Sealed(grid, q, r)
+		local G = M.Ground
+		local SL = grid.edges and math.max(1, math.floor(Search.GRID_SLACK_YD / grid.cell + 0.5)) or Search.GRID_SLACK
+		for ring = SL + 1, SL + 2 do
+			for dq = -ring, ring do
+				for dr = -ring, ring do
+					if math.max(math.abs(dq), math.abs(dr)) == ring then
+						local qq, rr = q + dq, r + dr
+						if qq >= 0 and rr >= 0 and qq < grid.w and rr < grid.h then
+							if grid.edges then
+								local b = G.Byte(grid, rr, qq)
+								if b and G.OPENB[b] then
+									return false
+								end
+							else
+								local letter = G.At(grid, rr, qq)
+								if letter == "w" or letter == "s" then
+									return false
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		return true
+	end
+
 	function Search.GridRoute(cont, sx, sy, gx, gy, under)
 		local grid = under or M.Ground.grids[cont]
 		local q0, r0, q1, r1
@@ -3282,6 +3875,9 @@ do
 		if not (q0 and q1) or (q0 == q1 and r0 == r1)
 			or not under and (Search.InCity(cont, sx, sy) or Search.InCity(cont, gx, gy)) then
 			return nil   -- (0.25.0: to or from a capital the streets are the way)
+		end
+		if M.db and M.db.pathfinding2 and (Search.Sealed(grid, q1, r1) or Search.Sealed(grid, q0, r0)) then
+			return nil   -- (2.1.119: an end the grid cannot enter)
 		end
 		Search.gridRoutes = Search.gridRoutes + 1
 		local m, goal = grid.edges and math.ceil(Search.GRID_BOX_YD / grid.cell) or Search.GRID_BOX, r1 * 65536 + q1
@@ -3521,6 +4117,16 @@ do
 		heapN = 0
 		Search.Yield()   -- (route-ground: a retry's wipe of the whole piece its first search walked: a slice of its own)
 		sHx, sHy = hx, hy
+		sK = Search.Scale and Search.Scale() or 1
+		Search.k = sK
+		if goals.n == 1 then
+			Search.AltBegin(goals.cont[1], goals.x[1], goals.y[1])
+		else
+			Search.alt = nil
+		end
+		dAlpha, dCells = Search.dAlpha, Search.dCells
+		wipe(dNode)
+		wipe(boatOf)
 		SetPos("S", scont, sx, sy)
 		for i = 1, goals.n do
 			SetPos(goals.id[i], goals.cont[i], goals.x[i], goals.y[i])
@@ -3536,7 +4142,12 @@ do
 			SetPos(id, d.cont, d.x, d.y)
 			LinkPoint(id, d.cont, d.x, d.y, true)
 			if d.pair then
-				AddExtra(id, "D" .. d.pair, M.DockSeconds(d))
+				AddExtra(id, "D" .. d.pair, M.DockSeconds(d) * sK)
+				local bt = Search.Boat(d)
+				if bt then
+					bt.to = "D" .. d.pair
+					boatOf[id] = bt
+				end
 			end
 			HubEnds(id, d.cont, d.x, d.y, scont, sx, sy)
 			Search.Yield()
@@ -3559,7 +4170,7 @@ do
 				LinkPoint(nid, t.cont, t.x, t.y, true)
 				for other, secs in pairs(t.links) do
 					if all[other] and TaxiUsable(other, all[other]) then
-						AddExtra(nid, "T" .. other, secs)
+						AddExtra(nid, "T" .. other, secs * sK)
 					end
 				end
 				HubEnds(nid, t.cont, t.x, t.y, scont, sx, sy)
@@ -3613,14 +4224,17 @@ do
 		local ex
 		if type(id) == "table" then
 			local g, links = live.graphs[cont], id[3]
+			local dc = dAlpha and dCells and dCells[cont]
 			local degree = 0
 			if type(links) == "table" then
 				-- (a node as built, which the build's compaction did not reach: Links)
 				for k, cost in pairs(links) do
 					-- a flight only between two flight points this character may use
 					local o = g[k]
-					if not (o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)) or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
-						Relax(o or (cont .. "|" .. k), cont, cost)
+					local flown = o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)
+					if not flown or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
+						Relax(o or (cont .. "|" .. k), cont,
+							flown and cost * sK or (dc and o and cost * (1 + dAlpha * Risk(dc, id, o))) or cost)
 					end
 					degree = degree + 1
 				end
@@ -3629,8 +4243,10 @@ do
 				for i = 4, #id - 1, 2 do
 					local k, cost = id[i], id[i + 1]
 					local o = g[k]
-					if not (o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)) or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
-						Relax(o or (cont .. "|" .. k), cont, cost)
+					local flown = o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)
+					if not flown or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
+						Relax(o or (cont .. "|" .. k), cont,
+							flown and cost * sK or (dc and o and cost * (1 + dAlpha * Risk(dc, id, o))) or cost)
 					end
 					degree = degree + 1
 				end
@@ -3662,7 +4278,11 @@ do
 			ex = extra[id]
 		end
 		if ex then
+			local bt = boatOf[id]
 			for other, cost in pairs(ex) do
+				if bt and other == bt.to then
+					cost = Search.BoatPrice(bt, sBase, sK) or cost   -- (2.1.119: the wait for the boat you can catch)
+				end
 				RelaxId(other, cost)
 			end
 		end
@@ -3734,8 +4354,14 @@ do
 					local pc, pk = prev:match("^(%d+)|(.+)$")
 					local _, nk = nid:match("^(%d+)|(.+)$")
 					local pnode = pc and live.graphs[tonumber(pc)] and live.graphs[tonumber(pc)][pk]
-					if pnode and nk and Links.Get(pnode, nk) == nil then
+					local cost = pnode and nk and Links.Get(pnode, nk)
+					if pnode and nk and cost == nil then
 						kind = "guess"
+					elseif type(cost) == "number" and IsFlight(Dist(pnode[1], pnode[2], x, y), cost) then
+						-- (2.1.119; the user: "its showing a normal navigation line for a fly point" -- Auberdine to
+						-- Astranaar, once flown) a flight the graph learned (a landing, a flight master's map) is
+						-- flown, drawn and followed as one, not walked
+						kind = "flight"
 					end
 				end
 				if isHubPrev and isHubNow then
@@ -3759,6 +4385,12 @@ do
 	-- way), "big" (past 60,000 nodes), "cap" (a pricing's other goals cost
 	-- more than PRICE_CAP times the cheapest's and PRICE_EXTRA seconds: no
 	-- choice, whatever they cost)
+	-- (2.1.119) the searches' work, for /route stats and the bench: nodes opened, walks run
+	function Search.Count(expanded)
+		Search.expanded = (Search.expanded or 0) + expanded
+		Search.walks = (Search.walks or 0) + 1
+	end
+
 	local function Walk(scont, single)
 		gScore.S = 0
 		Push("S", Heuristic("S"), scont)
@@ -3800,6 +4432,7 @@ do
 					expanded = expanded + 1
 					if expanded > 60000 then
 						scratchBig = true
+						Search.Count(expanded)
 						return "big"
 					end
 					if type(id) == "table" then
@@ -3820,6 +4453,7 @@ do
 			end
 		end
 		scratchBig = scratchBig or expanded > SCRATCH_KEEP
+		Search.Count(expanded)
 		return ended
 	end
 
@@ -3827,8 +4461,30 @@ do
 	-- search would have ended in, without walking the rest of the graph first (Search.shut says so; nothing near the
 	-- goal was reached: the last resort finds its node itself, Search.ReachNear). FindRoute keeps no "no way between
 	-- the two continents" for it (the goal's place is shut in, not its continent).
+	-- (2.1.119, Pathfinding 2.0 Beta; the route bench, 2026-12-09: a goal out at sea walked 60,000 nodes, the most of
+	-- a second, before its last resort) Whether the goal has no leg onto the graph nor a hub -- no link at all (no node
+	-- within its legs' reach), or only the start's straight guess over unknown ground (STRAIGHT_COST): nothing could
+	-- reach it but the guess, and every node cheaper than that was walked first. Shut in as Search.ShutIn's: the last
+	-- resort's way to the node nearest it at once.
+	function Search.Unlinked(gid, scont, sx, sy, gcont, gx, gy)
+		if not (M.db and M.db.pathfinding2) or scont ~= gcont then
+			return false
+		end
+		local ex = extra[gid]
+		if not ex then
+			return true   -- (the grid's own way is still tried after: a swim off the coast, the bench's Westfall)
+		end
+		for other, cost in pairs(ex) do
+			if other ~= "S" or cost < Dist(sx, sy, gx, gy) / WALK * STRAIGHT_COST * 0.99 then
+				return false   -- (a leg, a hub, or the start's straight walk over known ground: a real way)
+			end
+		end
+		return true
+	end
+
 	function Search.WalkOne(scont)
-		Search.shut = Search.ShutIn("G")
+		Search.shut = Search.ShutIn("G") or Search.Unlinked("G", scont, pos.S and pos.S[2], pos.S and pos.S[3],
+			pos.G and pos.G[1], pos.G and pos.G[2], pos.G and pos.G[3])
 		if Search.shut then
 			local nearNodes, nearYards = Search.nearNode, Search.nearD
 			for i = #nearYards, 1, -1 do
@@ -4145,6 +4801,7 @@ do
 	end
 
 	function Search.Smooth(points, cost)
+		Search.Yield()   -- (2.1.119: the way's own building done in that slice: its smoothing in the next)
 		local n = points and #points or 0
 		if n < 3 or not cost then
 			return points, cost
@@ -4233,6 +4890,7 @@ do
 	-- above or away from them (false) or not known (nil): Search.UnderMap of their maps
 	FindRoute = function(scont, sx, sy, gcont, gx, gy, hx, hy, sUnder, gUnder)
 		Search.layer.S, Search.layer.G = sUnder, gUnder
+		Search.Scale()   -- (2.1.119: the speeds and the danger, for the grid searches too)
 		-- the character's own flight points, read before the memo below (the
 		-- first read counts as a hub change); the world map's list only while
 		-- there are none, as in IsTaxiUsable
@@ -4477,6 +5135,9 @@ do
 
 	-- (route-ground) `now`: hand over whatever the slice has used -- before a search asked again, whose wipe of the
 	-- whole piece the first one walked is a slice's own
+	M.Ground.Yield = function()
+		Search.Yield()
+	end
 	function Search.Yield(now)
 		local job = Search.running
 		if job and coroutine.running() == job.co and (now or Clock() - Search.slice > Search.BUDGET) then
@@ -4493,21 +5154,61 @@ do
 		end
 	end
 
+	-- (2.1.119) the last searches' work, for /route stats: each one's kind, time spent in its slices, frames, nodes
+	-- opened, grid searches, its answer and the Beta's state then
+	Search.stats = { n = 0, at = 0, list = {} }
+	local STATS_KEEP = 20
+	local function Note(job)
+		local st = Search.stats
+		st.at = st.at % STATS_KEEP + 1
+		st.n = math.min(STATS_KEEP, st.n + 1)
+		st.list[st.at] = { kind = job.kind, ms = job.ms or 0, slices = job.slices or 0,
+			opened = (Search.expanded or 0) - (job.e0 or 0), grids = (Search.gridRuns or 0) - (job.g0 or 0),
+			found = job.kind == "price" or job.points ~= nil, cost = job.cost, k = Search.k or 1,
+			beta = M.db and M.db.pathfinding2 and true or false }
+	end
+
 	-- one slice of a job: true when it has ended
 	local function Slice(job)
 		if not job.co then
 			job.co = coroutine.create(Work)
+			job.e0, job.g0, job.ms = Search.expanded or 0, Search.gridRuns or 0, 0
 		end
 		job.slices = (job.slices or 0) + 1   -- (1.2.3: the loading bar's measure, Search.CrossShare)
-		Search.running, Search.slice = job, Clock()
+		local t0 = Clock()
+		Search.running, Search.slice = job, t0
 		local ok, err = coroutine.resume(job.co, job)
 		Search.running = nil
+		job.ms = job.ms + (Clock() - t0)
 		if not ok then
 			job.failed, job.ended = true, true   -- (never waited for again)
 			MelloUI:Print("|cffff4040Error|r in module 'Route' (finding a way): %s", tostring(err))
 			return true
 		end
-		return coroutine.status(job.co) == "dead"
+		local dead = coroutine.status(job.co) == "dead"
+		if dead then
+			Note(job)
+		end
+		return dead
+	end
+
+	-- /route stats: the last searches, newest first, and their sums
+	function Search.Report()
+		local st = Search.stats
+		MelloUI:Print("Route: the last %d searches (Pathfinding 2.0 Beta now %s):", st.n,
+			M.db and M.db.pathfinding2 and "on" or "off")
+		local ms, opened = 0, 0
+		for i = 0, st.n - 1 do
+			local e = st.list[(st.at - 1 - i) % STATS_KEEP + 1]
+			if e then
+				ms, opened = ms + e.ms, opened + e.opened
+				MelloUI:Print("  %s: %.1f ms over %d frames, %d nodes, %d grid searches, %s%s%s", e.kind or "route", e.ms,
+					e.slices, e.opened, e.grids, e.found and "found" or "no way",
+					e.cost and string.format(", price %.0f", e.cost) or "",
+					(e.beta and string.format(", Beta on, speed x%.2f", e.k) or ", Beta off"))
+			end
+		end
+		MelloUI:Print("  in all: %.1f ms, %d nodes. /route stats reset clears them.", ms, opened)
 	end
 
 	-- Search.Run(job) -> true when it has ended already (its answers in it);
@@ -4562,6 +5263,7 @@ do
 			Search.frame:Hide()
 			Build.Loaded()   -- (the loading line, if it waited for this search: never held)
 			Search.CrossTick()   -- (a route to another continent's: gone)
+			Search.MapTick()
 			return
 		end
 		local job = q[1]
@@ -4586,6 +5288,7 @@ do
 			end
 		end
 		Search.CrossTick()   -- (1.2.3: a route to another continent's loading line: its bar moved, or full and gone)
+		Search.MapTick()   -- (2.1.119: the map's "Calculating route..." line)
 	end
 
 	-- /route reset: the learned nodes go, with every link to them, and the
@@ -4650,17 +5353,25 @@ local REPLAN_SECONDS = 30      -- a followed route is refreshed this often at mo
 -- planner (a start link that points back the way the player came costs
 -- more).
 local headTrail = {}   -- the last positions { t, cont, x, y }
+local headSpare = {}   -- (2.1.119: the ones let go, used again -- a new table each few ticks while moving was garbage)
 local HEAD_YARDS = 4
 
 local function NoteHeading(cont, x, y)
 	local now = GetTime()
 	local n = #headTrail
 	if n == 0 or headTrail[n][2] ~= cont or Dist(headTrail[n][3], headTrail[n][4], x, y) >= 1 then
-		headTrail[n + 1] = { now, cont, x, y }
+		local e = headSpare[#headSpare]
+		if e then
+			headSpare[#headSpare] = nil
+		else
+			e = {}
+		end
+		e[1], e[2], e[3], e[4] = now, cont, x, y
+		headTrail[n + 1] = e
 	end
 	-- the last 3 seconds only
 	while #headTrail > 1 and now - headTrail[1][1] > 3 do
-		table.remove(headTrail, 1)
+		headSpare[#headSpare + 1] = table.remove(headTrail, 1)
 	end
 end
 
@@ -4820,6 +5531,181 @@ function Travel.Speed()
 	return WALK
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "Druid Cat form has a talent with a speed increase, hunters
+-- have a stance that increases their speed (cheetah I think?) etc. that should be assumed if a player has these
+-- abilities available. Perhaps with a gentle reminder if the player does not have them active while pathing and not
+-- in combat") The best this character can travel on the ground: the fastest it has been seen at on a mount or in a
+-- form (kept for it: each talent and mount counts once it is used), or a speed spell it knows (Travel Form, Ghost
+-- Wolf, the Cheetah's and the Pack's aspects). The search prices a flight's and a boat's seconds up by it
+-- (Search.Scale): on a mount a flight master must save real time. A gentle reminder while the way ahead is long and
+-- the player walks without it (Travel.Remind).
+--------------------------------------------------------------------------------
+Travel.FAST_SPELLS = { { 783, 1.4 }, { 2645, 1.4 }, { 5118, 1.3 }, { 13159, 1.3 } }   -- (id, the run speed's factor)
+Travel.SCALE_MOST = 2.2       -- (an epic mount's 2; never past it)
+Travel.REMIND_YARDS = 300     -- the ground ahead past which walking slow is worth a word
+
+function Travel.SpeedKey()
+	local ok, guid = pcall(UnitGUID, "player")
+	guid = ok and Plain(guid) or nil
+	return type(guid) == "string" and ("speed_" .. guid:gsub("[^%w]", "")) or nil
+end
+
+-- the run speed now, as the game says (a mount's, a form's, an aspect's included)
+function Travel.RunSpeed()
+	local unitSpeed = _G.GetUnitSpeed
+	if not unitSpeed then
+		return nil
+	end
+	local ok, _, run = pcall(unitSpeed, "player")
+	run = ok and MelloUI.Safe.Number(run) or nil
+	return run and run > 0 and run or nil
+end
+
+-- a mount's or a form's own speed noted (Tick): only those, not a potion's or a sprint's for a moment
+function Travel.NoteBest()
+	local key = Travel.SpeedKey()
+	if not (key and M.db) then
+		return
+	end
+	local mounted = _G.IsMounted and Plain(_G.IsMounted())
+	local form = _G.GetShapeshiftForm and Plain(_G.GetShapeshiftForm()) or 0
+	if not (mounted or (type(form) == "number" and form > 0)) then
+		return
+	end
+	local run = Travel.RunSpeed()
+	if run and run > (tonumber(M.db[key]) or WALK) + 0.05 and run <= WALK * Travel.SCALE_MOST + 0.1 then
+		M.db[key] = math.floor(run * 100 + 0.5) / 100
+	end
+end
+
+-- the best ground speed and what gives it: "mount" (seen), a spell's id (known), or nil (on foot)
+function Travel.Best()
+	local best, how = WALK, nil
+	local key = Travel.SpeedKey()
+	local seen = key and M.db and tonumber(M.db[key])
+	if seen and seen > best then
+		best, how = seen, "seen"
+	end
+	local known = _G.IsPlayerSpell or _G.IsSpellKnown
+	if known then
+		for _, s in ipairs(Travel.FAST_SPELLS) do
+			local ok, has = pcall(known, s[1])
+			if ok and Plain(has) and WALK * s[2] > best then
+				best, how = WALK * s[2], s[1]
+			end
+		end
+	end
+	return best, how
+end
+
+-- the search's factor (Begin, FindRoute): 1 with the Beta off. Also what goes with it: the swim's price
+-- (M.Ground.swimK: a mount does not swim, so in water the ground's own speed is lost, and a druid's Aquatic Form
+-- swims half as fast again -- the user: "druid has a swimming form that allows it to move in water faster"), the
+-- monsters' danger (Danger.Live) and the measure a route was priced at (Search.dv)
+Travel.AQUATIC = { 1066, 1.5 }
+function Search.Scale()
+	if not (M.db and M.db.pathfinding2) then
+		M.Ground.swimK, Search.dAlpha, Search.dCells, Search.dv = 1, nil, nil, nil
+		return 1
+	end
+	local k = math.max(1, math.min(Travel.SCALE_MOST, Travel.Best() / WALK))
+	local known = _G.IsPlayerSpell or _G.IsSpellKnown
+	local ok, aq = false, nil
+	if known then
+		ok, aq = pcall(known, Travel.AQUATIC[1])
+	end
+	M.Ground.swimK = k / (ok and Plain(aq) and Travel.AQUATIC[2] or 1)
+	local cells = M.Danger.Live()
+	Search.dAlpha = cells and M.Danger.Alpha() or nil
+	Search.dCells = cells
+	Search.dv = (Search.dAlpha or 0) .. ":" .. M.Danger.version .. ":" .. tostring(M.db.boatTimes ~= false)
+	return k
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "If a boat takes 4 minutes to arrive (and we have that
+-- number) is it still the fastest? should we route including the 'waiting for boat' boat times with a window for 'do
+-- we think you can make the boat when its here in this window?'") A dock whose boat the map's timetable knows
+-- (MelloUI_Map's MapBoats, MelloUI.MapBoats: its loop's times and when it was last seen) is priced as the wait from
+-- when the search reaches the dock (its price so far at the best speed: Search.Scale) for the first boat that leaves
+-- boatMargin seconds or more after, the timetable's doubt added, and the ride; else as ever (M.DockSeconds). The
+-- refresh plans again as boats come and go.
+--------------------------------------------------------------------------------
+function Search.Boat(d)
+	local B = rawget(MelloUI, "MapBoats")
+	if not (B and d.row and M.db and M.db.pathfinding2 and M.db.boatTimes ~= false) then
+		return nil
+	end
+	local ok, index = pcall(B.Index)
+	local hit = ok and type(index) == "table" and index.byRow and index.byRow[d.row]
+	if not hit then
+		return nil
+	end
+	local e, i = hit[1], hit[2]
+	local ok2, k, _, err = pcall(B.Entry, e)
+	if not (ok2 and k) then
+		return nil
+	end
+	local ok3, tm = pcall(B.Times, e)
+	local ok4, at = pcall(B.At, e, k)
+	local ok5, now = pcall(B.Now)
+	if not (ok3 and ok4 and ok5 and type(tm) == "table" and tm.c and tm.c > 0 and tm.dep[i] and tm.ride[i]
+		and tm.ride[i] > 0 and at and now) then
+		return nil
+	end
+	d.ride = tm.ride[i]   -- (the least a crossing takes: the estimate's, Search.DockLow)
+	return { c = tm.c, dep = tm.dep[i], ride = tm.ride[i], at = at, now = now,
+		margin = (tonumber(M.db.boatMargin) or 20) + (err or 0) }
+end
+
+-- the price of the crossing for a search at `g` (its price at the dock) and speed factor `k`
+function Search.BoatPrice(bt, g, k)
+	local reach = bt.now + g / k + bt.margin
+	local wait = (bt.dep - (reach - bt.at)) % bt.c + bt.margin
+	return (wait + bt.ride) * k
+end
+
+-- the least a dock's crossing can cost (the estimate): its timed ride where it is known, else its seconds
+function Search.DockLow(d)
+	local s = M.DockSeconds(d)
+	return d.ride and d.ride < s and d.ride or s
+end
+
+-- the reminder: once a while, out of a fight, with a long walk ahead and the player well under their best
+function Travel.Remind()
+	if not (M.db and M.db.pathfinding2 and M.db.speedReminder ~= false and route and destination and not M.flight.active) then
+		return
+	end
+	local now = GetTime()
+	if Travel.remindedAt and now - Travel.remindedAt < (tonumber(M.db.remindEvery) or 5) * 60 then
+		return
+	end
+	if (_G.InCombatLockdown and InCombatLockdown()) or (_G.UnitAffectingCombat and Plain(UnitAffectingCombat("player")))
+		or (_G.IsIndoors and Plain(_G.IsIndoors())) or Travel.OnTaxi() then
+		return
+	end
+	local left = route.left
+	if not (left and left > Travel.REMIND_YARDS) then
+		return
+	end
+	local best, how = Travel.Best()
+	local run = Travel.RunSpeed() or WALK
+	if not how or run >= best * 0.95 then
+		return
+	end
+	Travel.remindedAt = now
+	local text
+	if type(how) == "number" then
+		local name = _G.GetSpellInfo and _G.GetSpellInfo(how)
+		name = type(name) == "string" and name or nil
+		text = name and M.F("Route: %s would get you there faster.", name) or M.Tr("Route: you could get there faster.")
+	else
+		text = M.Tr("Route: mount up to get there faster.")
+	end
+	M:Notify(text, "track", true)
+end
+
 -- One measure: the yards moved since the last one over the time between,
 -- taken only when the player moved all the while: a tick that found them
 -- where they were (standing, or starting or stopping within the second)
@@ -4926,7 +5812,7 @@ function Travel.Ahead(r)
 			if b[4] == "boat" then
 				fixed = M.DockSeconds(a[5])   -- (route-ground: the dock it leaves from: its seconds are to the next one)
 			elseif b[4] == "flight" then
-				fixed = Travel.FlightSeconds(a, b, d)
+				fixed = Travel.LinkFlight(a, b, d) or Travel.FlightSeconds(a, b, d)   -- (a learned flight: its link's seconds)
 			else
 				fixed = Travel.LinkFlight(a, b, d) or 0
 				if fixed == 0 then
@@ -5150,6 +6036,13 @@ local function Plan(force, announce, announceText)
 		Redraw()
 		return
 	end
+	-- (2.1.119; the user: "we should not recalculate navigation while on a flight path (unless we're changing our
+	-- destination)") in the air the route stands as it is, forced replans too, till the landing; a destination of
+	-- another place is planned at once
+	if route and Travel.OnTaxi() and route.dest and route.dest[1] == destination.cont and route.dest[2] == destination.x
+		and route.dest[3] == destination.y then
+		return
+	end
 	local now = GetTime()
 	if not force then
 		-- (0.17.1) a plan for it under way: its answer comes (a long search
@@ -5177,6 +6070,12 @@ local function Plan(force, announce, announceText)
 	local r, dd = route, destination
 	local refresh = not force and r and not offRoute and not r.guess and r.dest and r.dest[1] == dd.cont
 		and r.dest[2] == dd.x and r.dest[3] == dd.y and r or nil
+	-- (2.1.119) the route on the screen is stale: another destination. (the user: "recalculation of the same route is
+	-- causing the route to disappear occasionally during automatic recalculation ... we should not clear the route
+	-- first until the new route is ready") a plan again to the same place -- the player off the route, a refresh, a
+	-- forced one -- keeps the old lines until the new route takes their place; so does an automatic move of the place
+	-- (a tracked quest's objective point shifting: Plan without `announce`). Only a destination announced as new clears
+	local stale = announce and r and not (r.dest and r.dest[1] == dd.cont and r.dest[2] == dd.x and r.dest[3] == dd.y)
 	lastPlan = now
 	offRoute = false
 	offRouteSince = nil
@@ -5186,6 +6085,15 @@ local function Plan(force, announce, announceText)
 		Redraw()
 		M.CannotPlace(nil, "you")
 		return
+	end
+	-- (2.1.119; the user: "is it possible to plan from the end of the current flight route if you change route
+	-- mid-flight?") in the air on a flight seen taken (M.flight.active: its landing's place), the route starts where it
+	-- lands, the flight master there; a flight not seen taken (a macro, a reload in the air) from where you are
+	local landing = Travel.OnTaxi() and M.flight.active
+	if landing and landing.cont and landing.x and landing.y then
+		cont, x, y, here = landing.cont, landing.x, landing.y, nil
+	else
+		landing = nil
 	end
 	M.placeMissed = nil   -- placed: a miss before was a moment's
 	local d = destination
@@ -5222,16 +6130,30 @@ local function Plan(force, announce, announceText)
 		end
 	end
 	local hx, hy = Heading(cont)
+	if landing then
+		hx, hy = nil, nil   -- (no heading at a place you are not yet)
+	end
 	local job = { kind = "route", scont = cont, sx = x, sy = y, gcont = d.cont, gx = d.x, gy = d.y, hx = hx, hy = hy,
 		d = d, announce = announce, text = announceText, done = Search.Planned, refresh = refresh,
 		sUnder = Search.UnderMap(here), gUnder = Search.UnderMap(d.mapID) }
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
 	job.cross = d.cont ~= cont and not (r and r.dest and r.dest[1] == d.cont and r.dest[2] == d.x and r.dest[3] == d.y)
+	job.at = now   -- (2.1.119: the map's "Calculating route..." line from LOADING_AFTER on, Search.MapTick)
 	Search.plan = job
 	if Search.Run(job) then
 		Search.Planned(job)
-	elseif job.cross then
+		return
+	end
+	-- (2.1.119; the user: "We should clear the existing route lines BEFORE we start a new calculation ... the old
+	-- lines can persist for a while when the route is recalculating") a search that goes on in the next frames: the
+	-- old route's lines go now when they lead elsewhere (a plan again to the same place keeps them meanwhile) -- one
+	-- found within this frame just takes its place
+	if stale and route == r then
+		route = nil
+		Redraw()
+	end
+	if job.cross then
 		C_Timer.After(Build.LOADING_AFTER, function()
 			Search.CrossShow(job)
 		end)
@@ -5280,6 +6202,70 @@ function Search.CrossTick()
 	end
 end
 
+-- (2.1.119; the user: "we need to display some sort of calculating route message when the player is on the world map,
+-- otherwise the map covers up the normal routing notification") while a plan's search runs past LOADING_AFTER, a
+-- "Calculating route..." line at the top of the open map -- the game's (its scroll frame) and MelloUI's (the frames
+-- Route draws on, M.drawOn) -- above the map's own layers; gone the frame the search ends. Each frame of a search's
+-- (OnSeek) and once at its end.
+Search.mapBadges = {}
+
+function Search.MapBadge(host)
+	local b = Search.mapBadges[host]
+	if b then
+		return b
+	end
+	b = CreateFrame("Frame", nil, host)
+	b:SetFrameStrata("FULLSCREEN_DIALOG")   -- (over the map's pins and its own strata, maximised or not)
+	b:SetPoint("TOP", host, "TOP", 0, -14)
+	local back = b:CreateTexture(nil, "BACKGROUND")
+	back:SetAllPoints()
+	local W = MelloUI.Widgets
+	if W and W.Paint then
+		W.Paint(back, "innerPanel", "fill", 0.85)   -- (the palette's dark panel, repainted with it)
+	end
+	local icon = b:CreateTexture(nil, "ARTWORK")
+	icon:SetTexture(Build.HELD.icon)
+	icon:SetSize(20, 20)
+	icon:SetPoint("LEFT", 10, 0)
+	local text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+	text:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+	b.text = text
+	b:Hide()
+	Search.mapBadges[host] = b
+	return b
+end
+
+function Search.MapTick()
+	local job = Search.plan
+	local want = job and not job.ended and not job.stale and not job.failed and M.isEnabled and job.at
+		and GetTime() - job.at >= Build.LOADING_AFTER
+	local hosts = {}
+	if want then
+		local scroll = WorldMapFrame and WorldMapFrame:IsShown() and WorldMapFrame.ScrollContainer
+		if scroll then
+			hosts[scroll] = true
+		end
+		for frame in pairs(M.drawOn or {}) do
+			if frame:IsVisible() then
+				hosts[frame] = true
+			end
+		end
+	end
+	for host in pairs(hosts) do
+		local b = Search.MapBadge(host)
+		if not b:IsShown() then
+			b.text:SetText(M.Tr("Calculating route..."))
+			b:SetSize(b.text:GetStringWidth() + 48, 32)
+			b:Show()
+		end
+	end
+	for host, b in pairs(Search.mapBadges) do
+		if not hosts[host] and b:IsShown() then
+			b:Hide()
+		end
+	end
+end
+
 -- (0.25.0) What the rest of route `r` costs as priced when found, from the player at (px, py): from their place on
 -- it (r.progress, r.atX / atY: FollowRoute) and the step back onto it; nil without the prices (a straight guess)
 function Search.LeftPrice(r, px, py)
@@ -5312,7 +6298,8 @@ function Search.Planned(job)
 	-- (0.25.0, the user, 2026-10-20: "sometimes it just spins me around") The route being followed stays at its
 	-- refresh unless the new one is clearly quicker: two ways of nearly one price swapped at every refresh, and the
 	-- player was turned round
-	if job.refresh and job.refresh == route and points and cost then
+	if job.refresh and job.refresh == route and points and cost and (route.k or 1) == (Search.k or 1)
+		and route.dv == Search.dv then
 		local left = Search.LeftPrice(route, x, y)
 		if left and not (cost < left * Search.KEEP and left - cost >= Search.KEEP_SECONDS) then
 			return
@@ -5340,7 +6327,8 @@ function Search.Planned(job)
 		guess = M.Ground.Clear(cont, x, y, d.x, d.y) ~= true
 	end
 	if points then
-		route = { points = points, cost = cost, length = RouteLength(points), dest = { d.cont, d.x, d.y }, guess = guess }
+		route = { points = points, cost = cost, length = RouteLength(points), dest = { d.cont, d.x, d.y }, guess = guess,
+			k = Search.k, dv = Search.dv }   -- (2.1.119: the ground's speed it was priced at, Search.Scale)
 		M.DrawIn.Start(d)   -- (0.21.3: a new destination's route grows in)
 	else
 		route = nil
@@ -5837,6 +6825,13 @@ local function ReadWaypoint()
 		M.CannotPlace(mapID, "point")
 		return
 	end
+	-- (2.1.119; a player's hitches: a book finder setting its pin again and again) the same spot named on another map
+	-- (the zone's, then the continent's) is the same destination: no search again
+	if destination and destination.fromWaypoint and destination.cont == cont
+		and Dist(destination.x, destination.y, x, y) < Search.SAME_PIN then
+		destination.mapID, destination.mx, destination.my = mapID, px, py
+		return
+	end
 	M.stopped = nil   -- (a new pin: the player's pick, M.StopRoute)
 	destination = { cont = cont, x = x, y = y, mapID = mapID, mx = px, my = py, fromWaypoint = true,
 		label = M.IconMark("goal_pin", 16) .. " " .. M.Tr("map pin") }
@@ -6024,6 +7019,111 @@ do
 			end
 		end
 		return nil
+	end
+
+	-- (2.1.119, Pathfinding 2.0 Beta; the user, 2026-12-09: "the hud marker doesn't direct you to the actual spot you
+	-- need to go next -- the flypoint") the way's hops: each flight master or dock the route leaves from (a point "T..."
+	-- or "D..." whose next is flown or sailed, or on another continent). Flights flown on from a landing are the same
+	-- hop (the game flies them in one go); a landing is no hop of its own.
+	local function IsHop(points, i)
+		local a, b = points[i], points[i + 1]
+		if not (a and b and type(a[5]) == "string") then
+			return false
+		end
+		if b[4] == "flight" then
+			return a[4] ~= "flight"   -- (a flight the graph learned leaves from a graph node at the flight master)
+		end
+		return a[5]:match("^[TD]%d+$") ~= nil and (b[4] == "boat" or a[1] ~= b[1])
+	end
+
+	-- the flight point a learned flight leaves from: the nearest on its continent, within 120 yards
+	local function TaxiAt(a)
+		local best, bestD = nil, 120
+		for id, t in pairs(taxis or {}) do
+			local d = t.cont == a[1] and Dist(t.x, t.y, a[2], a[3])
+			if d and d < bestD then
+				best, bestD = id, d
+			end
+		end
+		return best
+	end
+
+	-- a hop's names: the flight master's whole label (its place's name), or the dock's label as ExitDock gives it
+	local function HopLabel(a)
+		local kind, id = a[5]:match("^([TD])(%d+)$")
+		id = tonumber(id) or TaxiAt(a)
+		if kind == "D" then
+			local dock = docks and docks[id]
+			return dock and dock.label, nil
+		end
+		local node = taxis and taxis[id]
+		local short = M.flight.Short
+		local name = node and ((short and short(node.name)) or node.name)
+		return nil, M.IconMark("goal_pin", 16) .. " " .. M.F("Flight master: %s", name or M.Tr("the flight point"))
+	end
+
+	-- The next hop on the player's continent, from where they are on the route (its progress), its label (the dock's,
+	-- translated when drawn) or its whole label (a flight master's), and how many places are still ahead (the hops and
+	-- the destination). In the air: the way after the landing (the flight's end on the route); a flight to a place
+	-- the route does not land at: nil and `keep` (the stand-in left as it is until the landing)
+	local function NextHop(cont)
+		local points = route and route.points
+		if not points then
+			return nil
+		end
+		local from = route.progress or 1
+		local F = M.flight
+		local air = F.active or (Travel.OnTaxi() and F.pending) or nil
+		if air or Travel.OnTaxi() then
+			local at = nil
+			for i = 1, #points do
+				if air and air.to and points[i][5] == "T" .. air.to then
+					at = i
+					break
+				end
+			end
+			if not at then
+				return nil, nil, nil, nil, true
+			end
+			from = at
+		end
+		local first, ahead = nil, 1
+		for i = math.max(1, from), #points - 1 do
+			if IsHop(points, i) then
+				ahead = ahead + 1
+				first = first or i
+			end
+		end
+		local hop = first and points[first]
+		if not (hop and hop[1] == cont) then
+			return nil, nil, nil, ahead
+		end
+		local label, whole = HopLabel(hop)
+		return hop, label, whole, ahead
+	end
+
+	-- Which hop of how many (StandIn.count = { x, n }, while n > 1): the count fixed at the first plan for a
+	-- destination (the same quest or table, at the same place), so a plan anew from midway (its hubs behind left
+	-- out) keeps counting; a hop more found later raises it
+	local function CountHops(d, ahead)
+		if not (d and ahead) then
+			StandIn.count = nil
+			return
+		end
+		local m = StandIn.hopMemo
+		local same = m and m.cont == d.cont and Dist(m.x, m.y, d.x, d.y) < 50
+			and ((d.questID and m.questID == d.questID) or m.d == d)
+		if not same then
+			m = { d = d, questID = d.questID, cont = d.cont, x = d.x, y = d.y, hops = ahead }
+			StandIn.hopMemo = m
+		end
+		local done = math.max(0, m.hops - ahead)
+		m.hops = math.max(m.hops, done + ahead)
+		StandIn.count = m.hops > 1 and { done + 1, m.hops } or nil
+	end
+	StandIn.Hops = function(cont)   -- (for the dump: the next hop, its label and the count)
+		local hop, label, whole, ahead, keep = NextHop(cont)
+		return hop, whole or label, ahead, keep
 	end
 
 	-- The game's tracking back on the quest a stand-in held: only while the
@@ -6226,7 +7326,7 @@ do
 	local function TakenDownByGame(cont, px, py)
 		local at, s = StandIn.reachedAt, standIn
 		StandIn.reachedAt = nil
-		if not (at and s and s.step and GetTime() - at < REACHED_FOR and s.cont == cont and px) then
+		if not (at and s and (s.step or s.hop) and GetTime() - at < REACHED_FOR and s.cont == cont and px) then
 			return
 		end
 		local away = Dist(px, py, s.x, s.y)
@@ -6234,6 +7334,12 @@ do
 			return
 		end
 		held = { key = s.key, cont = s.cont, x = s.x, y = s.y, far = 2 * math.max(tonumber(M.db.arrive) or 25, away) }
+		-- (2.1.119) a hop reached (Pathfinding 2.0 Beta): the player's own pin or quest given back, so the way on
+		-- stays theirs (a pin cleared would end the route at the flight master)
+		if s.hop then
+			EndStandIn(true)
+			return
+		end
 		EndStandIn(false)
 		if IsPlace(s, WaypointYards()) and C_Map.ClearUserWaypoint then
 			pcall(C_Map.ClearUserWaypoint)
@@ -6253,9 +7359,23 @@ do
 		-- (2026-10-04) a followed quest's own place, the game's point for it off the ground
 		local atSpot = not crossContinent and d ~= nil and d.fromQuest and M.isEnabled
 			and M.db.worldMarker and QuestPointOffGround(d)
-		local want = (crossContinent or atSpot) and M.isEnabled and M.db.worldMarker
-		-- what a stand-in would stand for, for a quest (`dismissed`)
-		local key = want and d.fromQuest and (d.questID .. ":" .. (atSpot and "spot" or "dock")) or nil
+		-- (2.1.119, Pathfinding 2.0 Beta) the next flight master or dock on the way, before a quest's own spot
+		local hop, hopLabel, hopWhole, ahead, keep
+		local ours = d ~= nil and route and route.dest and route.dest[1] == d.cont
+			and Dist(route.dest[2], route.dest[3], d.x, d.y) < 1
+		if M.isEnabled and M.db.worldMarker and M.db.pathfinding2 and ours then
+			hop, hopLabel, hopWhole, ahead, keep = NextHop(cont)
+			if keep then
+				return   -- in the air to a place the route does not land at: as it is until the landing
+			end
+			if hop then
+				atSpot = false
+			end
+		end
+		CountHops(ours and M.isEnabled and M.db.pathfinding2 and d or nil, ahead)
+		local want = (crossContinent or atSpot or hop ~= nil) and M.isEnabled and M.db.worldMarker
+		-- what a stand-in would stand for, for a quest (`dismissed`); a hop's, for any destination
+		local key = hop and ("hop:" .. hop[5]) or (want and d.fromQuest and (d.questID .. ":" .. (atSpot and "spot" or "dock"))) or nil
 		-- (2026-10-31) taken down by the game on reaching it: not the player's doing
 		TakenDownByGame(cont, px, py)
 		-- the stand-in pin removed or replaced (by the player): no longer ours;
@@ -6295,8 +7415,10 @@ do
 			PlaceStandIn({ d.cont, d.x, d.y }, nil, d.label, true, true, key, d.labelKey, d.labelPrefix)
 			return
 		end
-		local dock, label
-		if want and route and route.dest and route.dest[1] == d.cont and Dist(route.dest[2], route.dest[3], d.x, d.y) < 1 then
+		local dock, label, whole
+		if hop then
+			dock, label, whole = hop, hopLabel, hopWhole
+		elseif want and route and route.dest and route.dest[1] == d.cont and Dist(route.dest[2], route.dest[3], d.x, d.y) < 1 then
 			dock, label = ExitDock(cont)
 		end
 		if not dock then
@@ -6310,7 +7432,10 @@ do
 		if standIn and standIn.cont == dock[1] and Dist(standIn.x, standIn.y, dock[2], dock[3]) < STAND_IN_MOVE then
 			return
 		end
-		PlaceStandIn(dock, label, nil, nil, nil, key)
+		PlaceStandIn(dock, label, whole, nil, nil, key)
+		if hop and standIn and standIn.key == key then
+			standIn.hop = true   -- (reached, given back and held: TakenDownByGame)
+		end
 	end
 
 	-- (2.1.63) the game's own point for a quest (the default) or Route's own pin where it seems off the ground
@@ -6628,11 +7753,15 @@ local recordSkip = ""    -- why the last Record call recorded nothing, for /rout
 local Record
 do
 	-- A flight landed: one edge from take-off to landing
-	local function Landing(cont, ax, ay, bx, by)
+	-- (2.1.119) priced by the seconds it was flown (`secs`) when known: the straight line at FLIGHT undercut the
+	-- game's winding flight, so a flight once flown won over the flight master's own, and over riding
+	local function Landing(cont, ax, ay, bx, by, secs)
 		local akey, a = AddNode(cont, ax, ay)
 		local bkey, b = AddNode(cont, bx, by)
 		if akey ~= bkey then
-			Link(cont, a, akey, b, bkey, Dist(ax, ay, bx, by) / FLIGHT + 20)
+			local straight = Dist(ax, ay, bx, by) / FLIGHT
+			local flown = type(secs) == "number" and secs > straight and secs or straight
+			Link(cont, a, akey, b, bkey, flown + 20)
 		end
 	end
 
@@ -6640,6 +7769,9 @@ do
 	-- back) when that is near; (route-ground) on an underground capital's
 	-- streets (`under`) a node of theirs
 	local function Crumb(cont, x, y, lastKey, d, under)
+		if not under and M.Thin.Skip(cont, x, y, lastKey, d) then
+			return   -- (2.1.119: the baked graph already goes this way)
+		end
 		local key, node = AddNode(cont, x, y, nil, nil, under)
 		if lastKey and key ~= lastKey and d <= LINK then
 			local prev = live.graphs[cont][lastKey]
@@ -6672,7 +7804,7 @@ do
 			if not taxiStart then
 				local cont, x, y = PlayerYards()
 				if cont then
-					taxiStart = { cont, x, y }
+					taxiStart = { cont, x, y, GetTime() }
 				end
 			end
 			last = nil
@@ -6681,7 +7813,7 @@ do
 		if taxiStart then
 			local cont, x, y = PlayerYards()
 			if cont and cont == taxiStart[1] then
-				Build.Learn(Landing, cont, taxiStart[2], taxiStart[3], x, y)
+				Build.Learn(Landing, cont, taxiStart[2], taxiStart[3], x, y, GetTime() - taxiStart[4])
 			end
 			taxiStart = nil
 		end
@@ -6924,7 +8056,63 @@ local function NewPainter(frame)
 			core:Show()
 		end
 	end
-	-- a segment in dashes: the dash and the space carry over to the next
+	-- (2.1.119; the user: "while zoomed in the lines between dots disappear and only dots show") the part of a
+	-- segment inside the painter's clip box (self.clip = { x0, y0, x1, y1 } in the segment's units, set by the caller
+	-- for its view; nil: the whole segment), as distances t0 .. t1 along it; nil: none of it inside. Zoomed in, a
+	-- segment's far end lies thousands of pixels out of the view, and the map's window clips its children: a Line
+	-- drawn whole to such an end is not drawn at all there (the Gilded Line's and the Waymarks' strokes went, their
+	-- round joints stayed), and the beads and dashes out of the view used up MAX_DOTS
+	local function ClipSpan(c, ax, ay, dx, dy, len)
+		if not c then
+			return 0, len
+		end
+		local u0, u1 = 0, 1
+		local function Edge(p, q)
+			if p == 0 then
+				return q >= 0
+			end
+			local r = q / p
+			if p < 0 then
+				if r > u1 then
+					return false
+				end
+				if r > u0 then
+					u0 = r
+				end
+			else
+				if r < u0 then
+					return false
+				end
+				if r < u1 then
+					u1 = r
+				end
+			end
+			return true
+		end
+		if Edge(-dx, ax - c[1]) and Edge(dx, c[3] - ax) and Edge(-dy, ay - c[2]) and Edge(dy, c[4] - ay) then
+			return u0 * len, u1 * len
+		end
+		return nil
+	end
+	-- the dashes' state (drawing, the length left of the piece now) moved on from t to `target` along a segment
+	local function DashAhead(t, drawing, left, target, on, off)
+		local need = target - t
+		if need < left then
+			return target, drawing, left - need
+		end
+		need = need - left
+		drawing = not drawing
+		left = drawing and on or off
+		need = need - math.floor(need / (on + off)) * (on + off)   -- (whole dash-and-space rounds skipped at once)
+		while need >= left do
+			need = need - left
+			drawing = not drawing
+			left = drawing and on or off
+		end
+		return target, drawing, left - need
+	end
+	-- a segment in dashes: the dash and the space carry over to the next (only the part in the clip box drawn, the
+	-- rest walked over at once: the dashes in the view stand where they stood drawn whole)
 	function painter:Dashes(ax, ay, bx, by, style, size, len, anchor)
 		local on, off = size * T.DASH, size * T.GAP * style.gap / STYLE.road.gap
 		if not (Finite(on, off) and on > 0 and off > 0) then
@@ -6935,13 +8123,22 @@ local function NewPainter(frame)
 		if not (left > 0 and left < math.huge) then
 			drawing, left = true, on
 		end
+		local t0, t1 = ClipSpan(self.clip, ax, ay, bx - ax, by - ay, len)
+		if not t0 then
+			local _
+			_, self.dashOn, self.carry = DashAhead(0, drawing, left, len, on, off)
+			return
+		end
 		local t = 0
-		while t < len do
+		if t0 > 0 then
+			t, drawing, left = DashAhead(0, drawing, left, t0, on, off)
+		end
+		while t < t1 do
 			if self.lused >= MAX_DOTS then
 				self.carry = 0
 				return
 			end
-			local d = math.min(left, len - t)
+			local d = math.min(left, t1 - t)
 			if drawing then
 				self:Stroke(ax + ux * t, ay + uy * t, ax + ux * (t + d), ay + uy * (t + d), size, style.alpha, anchor)
 			end
@@ -6950,6 +8147,10 @@ local function NewPainter(frame)
 				drawing = not drawing
 				left = drawing and on or off
 			end
+		end
+		if t < len then
+			local _
+			_, drawing, left = DashAhead(t, drawing, left, len, on, off)
 		end
 		self.dashOn, self.carry = drawing, left
 	end
@@ -6971,10 +8172,16 @@ local function NewPainter(frame)
 		end
 		local look = self.look
 		if look == "line" and style == STYLE.road then
-			self:Joint(ax, ay, size, style.alpha, anchor)
-			self:Stroke(ax, ay, bx, by, size, style.alpha, anchor)
-			self.lastX, self.lastY, self.lastSize, self.lastAnchor = bx, by, size, anchor
+			-- (2.1.119) the part in the clip box; a joint only on a bend in it (a cut end lies in the box's margin)
+			local t0, t1 = ClipSpan(self.clip, ax, ay, dx, dy, len)
 			self.dashOn, self.carry = true, 0
+			if not t0 then
+				return
+			end
+			local sx, sy, ex, ey = ax + dx * t0 / len, ay + dy * t0 / len, ax + dx * t1 / len, ay + dy * t1 / len
+			self:Joint(sx, sy, size, style.alpha, anchor)
+			self:Stroke(sx, sy, ex, ey, size, style.alpha, anchor)
+			self.lastX, self.lastY, self.lastSize, self.lastAnchor = ex, ey, size, anchor
 			return
 		elseif look ~= "beads" then
 			if self.lastX then
@@ -6990,8 +8197,17 @@ local function NewPainter(frame)
 		if not (at >= 0 and at < math.huge) then
 			at = 0
 		end
+		-- (2.1.119) only the beads in the clip box, at the places they had drawn whole; the next segment's spacing
+		-- carried on from the segment's end as before
+		local t0, t1 = ClipSpan(self.clip, ax, ay, dx, dy, len)
+		if not t0 then
+			t0, t1 = len, -1
+		end
+		if t0 > at then
+			at = at + math.ceil((t0 - at) / step) * step
+		end
 		local pop = self.popY0   -- (0.21.3: the route drawing in, M.DrawIn: each bead pops in as the way reaches it)
-		while at <= len do
+		while at <= t1 do
 			if self.used >= MAX_DOTS then
 				-- (every dot drawn: nothing more to walk this pass)
 				self.carry = 0
@@ -7001,7 +8217,20 @@ local function NewPainter(frame)
 				anchor)
 			at = at + step
 		end
+		if at <= len then
+			at = at + (math.floor((len - at) / step) + 1) * step
+		end
 		self.carry = at - len
+	end
+	-- (2.1.119) the clip box for the segments that follow (one table kept: the map redraws on every move); nil: none
+	function painter:ClipTo(x0, y0, x1, y1)
+		if not x0 then
+			self.clip = nil
+			return
+		end
+		local c = self.clipBox or {}
+		self.clipBox, self.clip = c, c
+		c[1], c[2], c[3], c[4] = x0, y0, x1, y1
 	end
 	function painter:End()
 		if self.lastX then
@@ -7031,6 +8260,12 @@ local function NewPainter(frame)
 				case:Hide()
 				self.jcores[i]:Hide()
 			end
+		end
+		-- (2.1.119; a player's report) the head's light out with the rest: a pass that still draws in lights it again
+		-- after this (M.DrawIn.HeadOn); one that stops early -- the route gone while it drew in (a quest abandoned) --
+		-- left it on the map, where it stayed until a later route drew in
+		if self.headOn then
+			self:Head(nil)
 		end
 	end
 	-- (0.21.3) the small light at the head of a trail drawing in (the line and
@@ -7249,22 +8484,53 @@ end
 -- on the path (route.progress / atX / atY, set by FollowRoute) onward, the
 -- first one starting at that place. A route is kept while it is followed
 -- (user, 2026-09-22), so the part behind the player is not drawn.
+-- (2.1.119) one list and one head point, filled again each time (a new list of the whole way and a new point were
+-- made at each of the minimap's 20 ticks a second): read at once by its callers, kept by none
+local aheadList, aheadHead = {}, {}
 local function RouteAhead()
 	local points = route.points
 	local from = route.progress or 1
 	if from < 1 or from >= #points then
 		return points, 2
 	end
-	local list = {}
+	local list = aheadList
 	if route.atX then
-		list[1] = { points[from][1], route.atX, route.atY, points[from][4] }
+		local p = points[from]
+		aheadHead[1], aheadHead[2], aheadHead[3], aheadHead[4] = p[1], route.atX, route.atY, p[4]
+		list[1] = aheadHead
 	else
 		list[1] = points[from]
 	end
+	local n = 1
 	for i = from + 1, #points do
-		list[#list + 1] = points[i]
+		n = n + 1
+		list[n] = points[i]
+	end
+	for i = #list, n + 1, -1 do
+		list[i] = nil
 	end
 	return list, 2
+end
+
+-- (2.1.119) the part of the game's map canvas its window shows (the canvas's part under its scroll frame), in
+-- `frame`'s units from the canvas's top left (y down: negative): x0, y0, x1, y1; nil when it does not read
+function M.WorldMapView(frame)
+	local sc = WorldMapFrame and WorldMapFrame.ScrollContainer
+	if not (sc and frame) then
+		return nil
+	end
+	local cs, ss = Plain(frame:GetEffectiveScale()), Plain(sc:GetEffectiveScale())
+	local cl, ct = Plain(frame:GetLeft()), Plain(frame:GetTop())
+	local sl, st, sr, sb = Plain(sc:GetLeft()), Plain(sc:GetTop()), Plain(sc:GetRight()), Plain(sc:GetBottom())
+	if not (cs and ss and cl and ct and sl and st and sr and sb and cs > 0) then
+		return nil
+	end
+	local x0, x1 = (sl * ss - cl * cs) / cs, (sr * ss - cl * cs) / cs
+	local y0, y1 = (sb * ss - ct * cs) / cs, (st * ss - ct * cs) / cs
+	if x1 > x0 and y1 > y0 and x0 > -math.huge and x1 < math.huge and y0 > -math.huge and y1 < math.huge then
+		return x0, y0, x1, y1
+	end
+	return nil
 end
 
 local function DrawWorldMap()
@@ -7306,6 +8572,17 @@ local function DrawWorldMap()
 		scale = 1
 	end
 	local unit = 3.5 * (tonumber(M.db.lineWidth) or 3) / scale
+	-- (2.1.119) only what the map's window shows, and a fifth of it round it (painter:ClipTo; drawn again as it pans
+	-- past half of that, Provider:OnCanvasPanChanged)
+	local x0, y0, x1, y1 = M.WorldMapView(mapFrame)
+	if x0 then
+		local mx, my = (x1 - x0) * 0.2, (y1 - y0) * 0.2
+		mapPainter:ClipTo(x0 - mx, y0 - my, x1 + mx, y1 + my)
+		mapPainter.viewX, mapPainter.viewY = x0, y0
+	else
+		mapPainter:ClipTo(nil)
+		mapPainter.viewX = nil
+	end
 	local points = RouteAhead()
 	-- (0.21.3, drawing in: the way up to its budget, the last part cut; no
 	-- call of it while nothing draws in)
@@ -7407,6 +8684,7 @@ function M:DrawOn(frame, project)
 		local first = points[1]
 		budget = DI.on and DI.Budget(points) or nil
 		local mx, my = W * 0.2, H * 0.2
+		painter:ClipTo(-mx, -(H + my), W + mx, my)   -- (2.1.119: the view and its margin, in the Segment's units)
 		local ax, ay = project(first[1], first[2], first[3], (points == route.points or not route.atX) and first or nil)
 		for i = 2, #points do
 			local a, b = points[i - 1], points[i]
@@ -7731,6 +9009,7 @@ do
 		painter.popY0 = nil
 		local unit = 3.5 * (tonumber(M.db.lineWidth) or 3)
 		local mx, my = W * 0.2, H * 0.2
+		painter:ClipTo(-mx, -(H + my), W + mx, my)   -- (2.1.119: only what the view shows, as M:DrawOn's)
 		for i = trip.at + 1, #trip.stops do
 			local points = trip.legs[i]
 			if points then
@@ -7783,6 +9062,18 @@ local function CreateProvider()
 	end
 	function Provider:OnCanvasScaleChanged()
 		DrawWorldMap()
+	end
+	-- (2.1.119) the trail is drawn only round the view (M.WorldMapView): drawn again once the map has panned past
+	-- half of the margin round it, not on every step of a drag
+	function Provider:OnCanvasPanChanged()
+		if not (mapPainter and mapPainter.viewX and route) then
+			return
+		end
+		local x0, y0, x1, y1 = M.WorldMapView(mapFrame)
+		if not x0 or math.abs(x0 - mapPainter.viewX) > (x1 - x0) * 0.1
+			or math.abs(y0 - mapPainter.viewY) > (y1 - y0) * 0.1 then
+			DrawWorldMap()
+		end
 	end
 	WorldMapFrame:AddDataProvider(Provider)
 	Perf.HookScript(WorldMapFrame, "OnShow", function() C_Timer.After(0, DrawWorldMap) end)
@@ -10223,7 +11514,13 @@ UpdateMarker = function()
 	end
 	-- the tick places it: over the destination or on the game's oval (off screen)
 	marker.nav = nav
-	marker.label:SetText((standIn and (DestinationLabel(standIn) or standIn.label)) or DestinationLabel(destination) or "")
+	local title = (standIn and (DestinationLabel(standIn) or standIn.label)) or DestinationLabel(destination) or ""
+	-- (2.1.119, Pathfinding 2.0 Beta) which hop of how many: "1/3 · ..."
+	local count = M.db.pathfinding2 and StandIn.count
+	if count then
+		title = count[1] .. "/" .. count[2] .. Travel.SEP .. title
+	end
+	marker.label:SetText(title)
 	-- a new destination (another quest, another place: not the next spot of
 	-- the same quest) while it shows (0.18.4, the user's video: it jumped
 	-- there): it comes up afresh there, its way in played as on its first show.
@@ -10370,18 +11667,38 @@ end
 -- The yards left to walk from the player's place on the route (on the part
 -- from point i, at qx, qy) to its end, boat and flight legs not counted (as
 -- the planned length does it)
-local function LeftOnRoute(i, qx, qy)
-	local points = route.points
-	local remaining = 0
-	for j = i + 1, #points do
+-- (2.1.119) the yards walked from each point on to the end, summed once a route (route.rest; the whole rest was
+-- summed again at each of the minimap's ticks)
+local function RestOf(r)
+	local rest = r.rest
+	if rest then
+		return rest
+	end
+	local points = r.points
+	rest = {}
+	local sum = 0
+	rest[#points + 1] = 0
+	for j = #points, 2, -1 do
 		local a, b = points[j - 1], points[j]
 		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" then
-			if j == i + 1 then
-				remaining = remaining + Dist(qx, qy, b[2], b[3])
-			else
-				remaining = remaining + Dist(a[2], a[3], b[2], b[3])
-			end
+			sum = sum + Dist(a[2], a[3], b[2], b[3])
 		end
+		rest[j] = sum
+	end
+	rest[1] = sum
+	r.rest = rest
+	return rest
+end
+
+local function LeftOnRoute(i, qx, qy)
+	local points = route.points
+	if i + 1 > #points then
+		return 0
+	end
+	local a, b = points[i], points[i + 1]
+	local remaining = RestOf(route)[i + 2] or 0
+	if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" then
+		remaining = remaining + Dist(qx, qy, b[2], b[3])
 	end
 	return remaining
 end
@@ -10485,7 +11802,9 @@ end
 -- under the minimap stays hidden while the World Marker is on (M.MinimapLine).
 local function FollowRoute(cont, px, py)
 	local timed = marker ~= nil and marker:IsShown()
-	if M.flight.active then
+	-- (2.1.119; the user: "we should not recalculate navigation while on a flight path") a flight not seen taken here
+	-- (a macro, a reload in the air) too: the flight's own way is no leaving the route
+	if M.flight.active or Travel.OnTaxi() then
 		if timed then
 			Travel.Update(cont, px, py)
 		else
@@ -11932,6 +13251,7 @@ do
 			if not Build.closing then
 				Links.Compact()
 				Build.FindIslands()
+				Search.BuildBuckets(Build.Slice)   -- (2.1.119: over frames, not in a search's first: Buckets)
 			end
 		end
 		Apply()
@@ -12463,6 +13783,13 @@ local function Tick()
 	end
 	tickCount = tickCount + 1
 	Record()
+	-- (2.1.119, Pathfinding 2.0 Beta) a mount's or a form's speed noted; the reminder to use it
+	if tickCount % 4 == 0 then
+		Travel.NoteBest()
+		if destination then
+			Travel.Remind()
+		end
+	end
 	-- a flight asked for or under way (the flight-master help's countdown)
 	local flight = M.flight
 	if flight.pending or flight.active then
@@ -12525,6 +13852,14 @@ function M.GuideDump()
 			end
 		end
 		Say("Route's way: %s, %d points: %s", Yards(route.length or 0), #route.points, table.concat(legs, " > "))
+		-- (2.1.119, Pathfinding 2.0 Beta) the next hop and which of how many
+		local cont = PlayerYards()
+		local hop, label, ahead, keep = StandIn.Hops(cont)
+		local count = StandIn.count
+		Say("Hops: %s%s; %s place(s) ahead; step %s (Pathfinding 2.0 Beta %s)",
+			hop and (tostring(label) .. " (" .. tostring(hop[5]) .. ")") or "none on this continent",
+			keep and ", in the air" or "", tostring(ahead or "?"),
+			count and (count[1] .. "/" .. count[2]) or "-", M.db.pathfinding2 and "on" or "off")
 	else
 		Say("Route's way: none")
 	end
@@ -12815,6 +14150,12 @@ SlashCmdList.MELLOROUTE = function(msg)
 		MelloUI:ShowLog("route dots")
 	elseif msg == "guide dump" then
 		M.GuideDump()   -- (2.1.30: a player's goose chases following Polestar)
+	elseif msg == "stats" then
+		Search.Report()   -- (2.1.119: the last searches' work, Pathfinding 2.0 Beta's measure)
+	elseif msg == "stats reset" then
+		Search.stats.n, Search.stats.at = 0, 0
+		wipe(Search.stats.list)
+		MelloUI:Print("Route: search stats cleared.")
 	elseif msg == "guide" or msg == "rxp" then
 		-- (the guide addons, Guides.lua: following their steps on or off; "rxp" its first name, RestedXP's alone)
 		M.db.followGuide = M.db.followGuide == false
@@ -13147,11 +14488,13 @@ end
 
 function M:OnSettingChanged(key, value, db)
 	self.db = db
-	if key == "worldMarker" then
+	if key == "worldMarker" or key == "pathfinding2" then
 		StandIn.Update()
 		Beacon.HoldNavigation()   -- (2.1.63: the game's in-game navigation held or given back with it)
 	elseif key == "trailLook" then
 		Beacon.Tint()   -- (the World Marker's light and flag in the new look; the maps' at the redraw)
+	elseif key == "avoidLevels" or key == "pathfinding2" then
+		M.Danger.Reset()   -- (2.1.119: the monsters' danger built again when next wanted)
 	elseif key == "chatCoords" then
 		M.Way.Chat(M.Way.ChatWanted())   -- (2.1.97: coordinates in chat as links)
 	elseif key == "followGuide" and M.Guide then
@@ -13167,6 +14510,21 @@ function M:OnSettingChanged(key, value, db)
 	UpdateMarker()
 end
 
+-- (2.1.119) the route planned again now (the monsters' danger built, Danger)
+function M.Replan()
+	if M.isEnabled and destination then
+		Plan(true)
+	end
+end
+
 MelloUI:Profile("Route", "breadcrumbs + planning tick", Tick)
 MelloUI:Profile("Route", "minimap drawing", MinimapTick)
 MelloUI:Profile("Route", "world map drawing", DrawWorldMap)
+
+-- (2.1.119) the offline route bench's way in (Tools/route_bench.py, local only): only while it runs, by its global
+if rawget(_G, "MELLOUI_ROUTE_BENCH") then
+	M.Bench = { Build = Build, Search = Search, Graphs = function() return live.graphs end,
+		FindRoute = function(...) return FindRoute(...) end, Taxis = function() return taxis end,
+		Docks = function() return docks end, LearnedOnly = function(...) return LearnedOnly(...) end,
+		Login = function() LoadBaked() AdoptSaved() BuildDocks() BuildTaxis() end }
+end

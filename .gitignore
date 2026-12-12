@@ -46,6 +46,7 @@ Tools/roads/segments.json
 Tools/roads_import.py
 Tools/roads_review.html
 Tools/route_bench.py
+Tools/route_landmarks.py
 Tools/route_show.py
 Tools/route_transports.py
 Tools/trace_roads.py

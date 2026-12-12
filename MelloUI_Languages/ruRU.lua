@@ -1850,6 +1850,22 @@ Lang:Add("ruRU", {
 	["Flights"] = "Полёты", -- draft
 	["Flight Map Help"] = "Помощь на карте полётов", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "У распорядителя полётов показывает, куда летит маршрут и сколько длится полёт.", -- draft
+	["Pathfinding 2.0 Beta"] = "Прокладка пути 2.0 (бета)", -- draft
+	["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean."] = "Тест: маркер мира ведёт к каждому распорядителю полётов и кораблю на пути и показывает, на каком вы шаге (1/3). Маршруты учитывают ваше средство передвижения или облик, так что полёт выбирается, только если экономит время, с напоминанием, если вы долго идёте пешком; недостижимое место отбрасывается быстрее. Поиск быстрее, а изученные пути остаются компактными.", -- draft
+	["Time The Boats"] = "Расписание кораблей", -- draft
+	["Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not."] = "Если время корабля известно (расписание кораблей на карте), маршрут учитывает ожидание ближайшего, на который вы успеете: корабль, который вот-вот прибудет, выгоднее полёта, а только что ушедший — возможно, нет.", -- draft
+	["Boat Margin (seconds)"] = "Запас до отплытия (секунды)", -- draft
+	["How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one."] = "За сколько секунд до отплытия нужно быть у причала, чтобы маршрут рассчитывал на этот корабль; иначе — на следующий.", -- draft
+	["Avoid Monsters"] = "Избегать монстров", -- draft
+	["Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them."] = "Маршруты обходят лагеря враждебных монстров (данные Questie; нужен Questie). Немного: обход, только если он недорог. Сильно: широко в обход.", -- draft
+	["A little"] = "Немного", -- draft
+	["A lot"] = "Сильно", -- draft
+	["Count Monsters From Levels Below You"] = "Учитывать монстров ниже вас на столько уровней", -- draft
+	["Monsters this many levels under yours and above are avoided; elites count double."] = "Избегаются монстры на столько уровней ниже вашего и выше; элитные считаются вдвойне.", -- draft
+	["Mount Up Reminder"] = "Напоминание о транспорте", -- draft
+	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "Тихая строка в чате, если вы долго идёте по маршруту без транспорта или облика для путешествий, вне боя.", -- draft
+	["Remind At Most Every (minutes)"] = "Напоминать не чаще раза в (минут)", -- draft
+	["The least time between two reminders."] = "Наименьшее время между двумя напоминаниями.", -- draft
 	["Learning"] = "Обучение", -- draft
 	["Learn Paths While Playing"] = "Запоминать пути во время игры", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "Запоминает, где вы ходите и летаете, чтобы маршруты шли по настоящим дорогам.", -- draft
@@ -2473,6 +2489,7 @@ Lang:Add("ruRU", {
 	["Only with Auto Hand In"] = "Только с «Автосдачей»", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "Только с «Автопринятием» или «Автосдачей»", -- draft
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
+	["Beta"] = "Бета", -- draft
 	["Restock List And Shop"] = "Список пополнения и покупки", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Нужно «Всплывающее окно шёпота» чата или «Минимальный» вид чата", -- draft
 	["Only with the Oldschool skin"] = "Только с обликом «Олдскул»", -- draft
@@ -2511,6 +2528,12 @@ Lang:Add("ruRU", {
 	["The people who help keep MelloUI going."] = "Люди, благодаря которым MelloUI продолжает развиваться.", -- draft
 	["Addons"] = "Аддоны", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Аддоны, с которыми работает MelloUI: что он делает с каждым и где их настройки.", -- draft
+	["New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3)."] = "Новое: прокладка пути 2.0 (бета). Маркер мира ведёт к каждому распорядителю полётов и кораблю на пути и показывает ваш шаг (1/3).", -- draft
+	["Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins."] = "Исправлено: при расчёте маршрута могли быть короткие подвисания, особенно когда другой аддон раз за разом ставил метки на карте.", -- draft
+	["Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in."] = "Исправлено: огонёк, бегущий по новому маршруту, мог застрять на карте, если маршрут исчезал, пока рисовался.", -- draft
+	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "Прокладка пути 2.0 (бета): маршруты учитывают ваше средство передвижения или облик, так что полёт выбирается, только если экономит время; недостижимое место отбрасывается быстрее.", -- draft
+	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "Прокладка пути 2.0 (бета): корабли по расписанию (ожидание ближайшего, на который вы успеете) и маршруты в обход лагерей монстров (с Questie).", -- draft
+	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "Прокладка пути 2.0 (бета): поиск быстрее, а изученные пути остаются компактными там, где уже проходят встроенные.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
@@ -3226,6 +3249,10 @@ Lang:Add("ruRU", {
 	["Part %d of %d of its chain"] = "Часть %d из %d цепочки", -- draft
 	["Next: %s"] = "Далее: %s", -- draft
 	-- MelloUI_Route/Route.lua
+	["Route: %s would get you there faster."] = "Маршрут: с %s вы добрались бы быстрее.", -- draft
+	["Route: you could get there faster."] = "Маршрут: можно добраться быстрее.", -- draft
+	["Route: mount up to get there faster."] = "Маршрут: сядьте на транспорт, чтобы добраться быстрее.", -- draft
+	["Flight master: %s"] = "Распорядитель полётов: %s", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: нет зоны с названием \"%s\". Напишите название как на карте или уберите его для зоны, где вы находитесь.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route: эти координаты — не место, куда Route может проложить путь.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: введите /way 45.2 63.8 для места на карте вашей зоны или /way Elwynn Forest 45.2 63.8.", -- draft
@@ -4307,6 +4334,8 @@ Lang:Add("ruRU", {
 -- stale: ["Take this indicator off the list (this spec only)."] = "Убрать этот индикатор из списка (только для этой специализации).", -- draft
 -- stale: ["Target of Target: move it on its own in Edit Layout."] = "Цель цели: теперь перемещается отдельно в «Изменить раскладку».", -- draft
 -- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "Цель: «Отделить полосу заклинаний» выносит полосу заклинаний вашей цели отдельно, её можно поставить куда угодно в «Изменить раскладку».", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3)."] = "Тест: маркер мира ведёт к каждому распорядителю полётов и кораблю на пути и показывает, на каком вы шаге (1/3).", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner."] = "Тест: маркер мира ведёт к каждому распорядителю полётов и кораблю на пути и показывает, на каком вы шаге (1/3). Маршруты учитывают ваше средство передвижения или облик, так что полёт выбирается, только если экономит время, с напоминанием, если вы долго идёте пешком; недостижимое место отбрасывается быстрее.", -- draft
 -- stale: ["Text Around You"] = "Текст вокруг вас", -- draft
 -- stale: ["Text height relative to the icon size."] = "Высота текста относительно размера значка.", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "Размер текста. По умолчанию следует шрифту текстовых индикаторов игры (и модулю «Шрифты»).", -- draft

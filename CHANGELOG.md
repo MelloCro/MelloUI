@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.122
+
+- Fixed: the light that runs along a new route as it draws in could stay stuck on the map when the route went away before it finished (a quest abandoned at that moment).
+- Fixed: zoomed in on the map, the Gilded Line and Waymarks trails could lose their lines and show only their round joints. The trail is now drawn only where the map shows it (and a little round it), on MelloUI's map and the game's alike.
+- Fixed: a flight the route had learned by flying it (Auberdine to Astranaar, say) was drawn and followed as a road. It is now drawn as a flight, the arrow points to its flight master, and a flight once flown is priced by how long it took rather than as a straight line.
+- New: while a route is being worked out, the open map (the game's or MelloUI's) shows "Calculating route..." at its top.
+- Fixed: when a route was worked out again for a new destination, or after you left it, the old route's lines stayed on the screen until the new one was found. They now go as soon as the new search starts.
+- Fixed: Route could hitch for a tenth of a second when a route was worked out, most of all when another addon kept setting new map pins (a book finder, a guide). A search now takes at most about 2 ms of a frame (was 3, and parts of it ran past that): the first search after logging in no longer indexes the whole map in one frame, and the wall checks next to you and the walk grid's search hand the frame back as they go. A pin set again on the same spot no longer starts a new search.
+
+- New: Pathfinding 2.0 Beta (off by default; Route > Route > Beta). When the way goes through a flight master or a boat, the World Marker leads you to it first instead of to the end, and shows which step you are on (1/3 · Flight master: Stormwind). In the air it already points on past the landing; the last step leads to your destination.
+- Pathfinding 2.0 Beta: routes count on the fastest way you travel on the ground, a mount or a speed form (Travel Form, Ghost Wolf, the Cheetah's aspect; a talent such as Feline Swiftness once you have used it), so a flight master is only taken when it saves time. Walking far without it out of a fight, you get a gentle reminder now and then.
+- Pathfinding 2.0 Beta: a destination nothing reaches (out at sea, walled in) gives up far sooner, in a few frames where it took most of a second. /route stats lists the last searches' work.
+- Pathfinding 2.0 Beta: Time The Boats. Where the map knows a boat's times, a route counts the wait for the next boat you can catch (Boat Margin: how early you must be at the dock), so a boat about to arrive can beat a flight, and a flight that catches an earlier boat can beat walking to the dock.
+- Pathfinding 2.0 Beta: Avoid Monsters (Off, A little, A lot). With Questie installed, routes keep clear of camps of creatures at your level or above (how far below you still counts is a setting; elites count double).
+- Pathfinding 2.0 Beta: swimming is priced at your swim speed (a mount does not swim; a druid's Aquatic Form swims faster). The Mount Up reminder has its own switch and how often it may speak.
+- Pathfinding 2.0 Beta: searches look at about a third fewer places (landmarks: the price from a few far-apart spots to every part of each continent, worked out ahead, tell the search which way the walls and flight masters lie). The paths you learn are kept lean: where the built-in paths already go, no new path is learned, and what was learned there is thinned when saved.
+
 ## 2.1.121
 
 - Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.

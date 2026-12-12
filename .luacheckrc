@@ -204,6 +204,11 @@ files["MelloUI_Route/RouteData.lua"] = {
 	globals = { "MelloUI_RouteData" },
 }
 
+-- (2.1.119) Route's landmarks (Pathfinding 2.0 Beta: the search's estimate), a generated data file too
+files["MelloUI_Route/RouteLandmarks.lua"] = {
+	globals = { "MelloUI_RouteLandmarks" },
+}
+
 -- The route data companion (MelloUI_Companion, loaded on demand): its data
 -- files only define their table too; Route reads them (read_globals above).
 files["MelloUI_Companion"] = {

@@ -1850,6 +1850,22 @@ Lang:Add("esES", {
 	["Flights"] = "Vuelos", -- draft
 	["Flight Map Help"] = "Ayuda del mapa de vuelo", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "En un maestro de vuelo, muestra adónde vuela tu ruta y cuánto dura el vuelo.", -- draft
+	["Pathfinding 2.0 Beta"] = "Rutas 2.0 Beta", -- draft
+	["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean."] = "Prueba: el marcador del mundo te lleva a cada maestro de vuelo y barco del camino y muestra en qué paso estás (1/3). Las rutas cuentan con tu montura o tu forma de viaje, así que solo se toma un vuelo si ahorra tiempo, con un aviso si caminas lejos sin ella; un lugar al que nada llega se abandona antes. Las búsquedas son más rápidas y los caminos aprendidos se mantienen ligeros.", -- draft
+	["Time The Boats"] = "Horarios de barcos", -- draft
+	["Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not."] = "Cuando se conocen los horarios de un barco (el horario de barcos del mapa), la ruta cuenta la espera del próximo que puedas tomar: un barco a punto de llegar gana a un vuelo y uno recién salido quizá no.", -- draft
+	["Boat Margin (seconds)"] = "Margen del barco (segundos)", -- draft
+	["How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one."] = "Cuánto antes de que salga el barco debes llegar al muelle para que la ruta cuente con él; si no, planea el siguiente.", -- draft
+	["Avoid Monsters"] = "Evitar monstruos", -- draft
+	["Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them."] = "Las rutas se apartan de los campamentos de monstruos hostiles (datos de Questie; requiere Questie). Un poco: un desvío solo si cuesta poco. Mucho: bien alrededor.", -- draft
+	["A little"] = "Un poco", -- draft
+	["A lot"] = "Mucho", -- draft
+	["Count Monsters From Levels Below You"] = "Contar monstruos desde niveles por debajo", -- draft
+	["Monsters this many levels under yours and above are avoided; elites count double."] = "Se evitan los monstruos desde estos niveles por debajo del tuyo y superiores; los élites cuentan doble.", -- draft
+	["Mount Up Reminder"] = "Recordatorio de montura", -- draft
+	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "Una línea discreta en el chat cuando caminas mucho por tu ruta sin montura ni forma de viaje, fuera de combate.", -- draft
+	["Remind At Most Every (minutes)"] = "Recordar como mucho cada (minutos)", -- draft
+	["The least time between two reminders."] = "El tiempo mínimo entre dos recordatorios.", -- draft
 	["Learning"] = "Aprendizaje", -- draft
 	["Learn Paths While Playing"] = "Aprender caminos al jugar", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "Recuerda por dónde caminas y vuelas, para que las rutas sigan caminos reales.", -- draft
@@ -2473,6 +2489,7 @@ Lang:Add("esES", {
 	["Only with Auto Hand In"] = "Solo con Entregar automáticamente", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "Solo con Aceptar o Entregar automáticamente", -- draft
 	["Only with Route on (its minimap drawing)"] = "Solo con Ruta activa (su dibujo en el minimapa)", -- draft
+	["Beta"] = "Beta", -- draft
 	["Restock List And Shop"] = "Lista de reabastecimiento y tienda", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Necesita la Ventana emergente de susurros del chat o la Vista mínima del chat", -- draft
 	["Only with the Oldschool skin"] = "Solo con la apariencia Oldschool", -- draft
@@ -2511,6 +2528,12 @@ Lang:Add("esES", {
 	["The people who help keep MelloUI going."] = "Las personas que mantienen MelloUI en marcha.", -- draft
 	["Addons"] = "Addons", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "Los addons con los que funciona MelloUI: qué hace con cada uno y dónde están sus ajustes.", -- draft
+	["New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3)."] = "Nuevo: Rutas 2.0 Beta. El marcador del mundo te lleva a cada maestro de vuelo y barco del camino, con el paso en que estás (1/3).", -- draft
+	["Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins."] = "Corregido: Ruta podía dar un tirón al calcular una ruta, sobre todo cuando otro addon colocaba marcas en el mapa una y otra vez.", -- draft
+	["Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in."] = "Corregido: la luz que recorre una ruta nueva podía quedarse fija en el mapa si la ruta desaparecía mientras se dibujaba.", -- draft
+	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "Rutas 2.0 Beta: las rutas cuentan con tu montura o tu forma de viaje, así que solo se toma un vuelo si ahorra tiempo; un lugar al que nada llega se abandona antes.", -- draft
+	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "Rutas 2.0 Beta: barcos con horario (la espera del próximo que puedas tomar) y rutas que evitan campamentos de monstruos (con Questie).", -- draft
+	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "Rutas 2.0 Beta: búsquedas más rápidas, y los caminos aprendidos se mantienen ligeros donde ya llegan los caminos integrados.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Nuevo: Llamada de mazmorra. Tu inscripción en el Buscador de grupos llama a los demás jugadores de MelloUI que encajan en la mazmorra; eligen un rol y se unen.", -- draft
 	["Report a problem"] = "Informar de un problema", -- draft
 	["Voice pack"] = "Paquete de voces", -- draft
@@ -3226,6 +3249,10 @@ Lang:Add("esES", {
 	["Part %d of %d of its chain"] = "Parte %d de %d de su cadena", -- draft
 	["Next: %s"] = "Siguiente: %s", -- draft
 	-- MelloUI_Route/Route.lua
+	["Route: %s would get you there faster."] = "Ruta: con %s llegarías antes.", -- draft
+	["Route: you could get there faster."] = "Ruta: podrías llegar antes.", -- draft
+	["Route: mount up to get there faster."] = "Ruta: monta para llegar antes.", -- draft
+	["Flight master: %s"] = "Maestro de vuelo: %s", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: no hay ninguna zona llamada \"%s\". Escribe su nombre como lo muestra el mapa, o quítalo para la zona en la que estás.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route: esas coordenadas no son un lugar al que Route pueda ir.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: escribe /way 45.2 63.8 para un lugar del mapa de tu zona, o /way Elwynn Forest 45.2 63.8.", -- draft
@@ -4307,6 +4334,8 @@ Lang:Add("esES", {
 -- stale: ["Take this indicator off the list (this spec only)."] = "Quita este indicador de la lista (solo esta especialización).", -- draft
 -- stale: ["Target of Target: move it on its own in Edit Layout."] = "Objetivo del objetivo: ahora se mueve por separado en Editar diseño.", -- draft
 -- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "Objetivo: Separar barra de lanzamiento deja la barra de lanzamiento de tu objetivo aparte, para moverla donde quieras en Editar diseño.", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3)."] = "Prueba: el marcador del mundo te lleva a cada maestro de vuelo y barco del camino y muestra en qué paso estás (1/3).", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner."] = "Prueba: el marcador del mundo te lleva a cada maestro de vuelo y barco del camino y muestra en qué paso estás (1/3). Las rutas cuentan con tu montura o tu forma de viaje, así que solo se toma un vuelo si ahorra tiempo, con un aviso si caminas lejos sin ella; un lugar al que nada llega se abandona antes.", -- draft
 -- stale: ["Text Around You"] = "Texto a tu alrededor", -- draft
 -- stale: ["Text height relative to the icon size."] = "Altura del texto respecto al tamaño del icono.", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "Tamaño del texto. Por defecto sigue la fuente del texto de la barra de estado del juego (y el módulo Fuentes).", -- draft

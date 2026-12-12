@@ -1850,6 +1850,22 @@ Lang:Add("koKR", {
 	["Flights"] = "비행", -- draft
 	["Flight Map Help"] = "비행 지도 도움", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "비행 조련사에게서 경로의 비행 목적지와 비행 시간을 보여 줍니다.", -- draft
+	["Pathfinding 2.0 Beta"] = "길찾기 2.0 베타", -- draft
+	["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean."] = "테스트: 월드 표시가 경로의 각 비행 조련사와 배로 안내하고, 지금 몇 번째 단계인지 보여줍니다 (1/3). 경로는 탈것이나 이동 형상의 속도를 기준으로 하므로 시간이 절약될 때만 비행을 이용하며, 그것 없이 오래 걸으면 알려줍니다. 갈 수 없는 장소는 더 빨리 포기합니다. 검색이 더 빠르고, 학습한 길은 가볍게 유지됩니다.", -- draft
+	["Time The Boats"] = "배 시간표 반영", -- draft
+	["Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not."] = "배 시간을 알 때(지도의 배 시간표), 경로가 탈 수 있는 다음 배까지의 대기 시간을 계산합니다. 곧 도착하는 배는 비행보다 빠르고, 막 떠난 배는 그렇지 않을 수 있습니다.", -- draft
+	["Boat Margin (seconds)"] = "배 여유 시간 (초)", -- draft
+	["How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one."] = "경로가 그 배를 타는 것으로 계산하려면 출발 몇 초 전까지 선착장에 도착해야 하는지; 늦으면 다음 배로 계획합니다.", -- draft
+	["Avoid Monsters"] = "몬스터 피하기", -- draft
+	["Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them."] = "경로가 적대적인 몬스터 무리를 피합니다 (Questie 데이터; Questie 필요). 조금: 비용이 적을 때만 돌아갑니다. 많이: 멀리 돌아갑니다.", -- draft
+	["A little"] = "조금", -- draft
+	["A lot"] = "많이", -- draft
+	["Count Monsters From Levels Below You"] = "내 레벨보다 낮은 몬스터 포함 범위", -- draft
+	["Monsters this many levels under yours and above are avoided; elites count double."] = "내 레벨보다 이만큼 낮은 몬스터부터 위로 피합니다. 정예는 두 배로 계산합니다.", -- draft
+	["Mount Up Reminder"] = "탈것 알림", -- draft
+	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "전투 중이 아닐 때 탈것이나 이동 형상 없이 경로를 오래 걸으면 대화창에 조용히 알려줍니다.", -- draft
+	["Remind At Most Every (minutes)"] = "알림 최소 간격 (분)", -- draft
+	["The least time between two reminders."] = "두 알림 사이의 최소 시간.", -- draft
 	["Learning"] = "학습", -- draft
 	["Learn Paths While Playing"] = "플레이하며 길 배우기", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "걷고 날아다닌 곳을 기억해 경로가 실제 길을 따릅니다.", -- draft
@@ -2473,6 +2489,7 @@ Lang:Add("koKR", {
 	["Only with Auto Hand In"] = "자동 완료에서만", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "자동 수락 또는 자동 완료에서만", -- draft
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
+	["Beta"] = "베타", -- draft
 	["Restock List And Shop"] = "재보충 목록과 상점", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "대화의 귓속말 팝업 창 또는 최소 대화 보기가 필요합니다", -- draft
 	["Only with the Oldschool skin"] = "올드스쿨 스킨에서만", -- draft
@@ -2511,6 +2528,12 @@ Lang:Add("koKR", {
 	["The people who help keep MelloUI going."] = "MelloUI가 계속 나아가도록 돕는 분들입니다.", -- draft
 	["Addons"] = "애드온", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "MelloUI와 함께 작동하는 애드온: 각각으로 무엇을 하는지, 설정이 어디 있는지.", -- draft
+	["New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3)."] = "신규: 길찾기 2.0 베타. 월드 표시가 경로의 각 비행 조련사와 배로 안내하고, 지금 몇 번째 단계인지 보여줍니다 (1/3).", -- draft
+	["Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins."] = "수정: 경로를 계산할 때 잠깐 끊김이 생길 수 있었습니다. 특히 다른 애드온이 지도 표시를 계속 바꿀 때 그랬습니다.", -- draft
+	["Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in."] = "수정: 새 경로가 그려지는 도중 경로가 사라지면 경로를 따라 움직이던 빛이 지도에 남아 있을 수 있었습니다.", -- draft
+	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "길찾기 2.0 베타: 경로는 탈것이나 이동 형상의 속도를 기준으로 하므로 시간이 절약될 때만 비행을 이용합니다. 갈 수 없는 장소는 더 빨리 포기합니다.", -- draft
+	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "길찾기 2.0 베타: 배 시간표 반영 (탈 수 있는 다음 배까지의 대기), 몬스터 무리를 피하는 경로 (Questie 필요).", -- draft
+	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "길찾기 2.0 베타: 검색이 더 빠르고, 기본 길이 이미 지나는 곳에서는 학습한 길을 가볍게 유지합니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -3226,6 +3249,10 @@ Lang:Add("koKR", {
 	["Part %d of %d of its chain"] = "연계 %d/%d단계", -- draft
 	["Next: %s"] = "다음: %s", -- draft
 	-- MelloUI_Route/Route.lua
+	["Route: %s would get you there faster."] = "경로: %s 사용 시 더 빨리 도착합니다.", -- draft
+	["Route: you could get there faster."] = "경로: 더 빨리 도착할 수 있습니다.", -- draft
+	["Route: mount up to get there faster."] = "경로: 탈것을 타면 더 빨리 도착합니다.", -- draft
+	["Flight master: %s"] = "비행 조련사: %s", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route: \"%s\"라는 지역이 없습니다. 지도에 나오는 이름으로 쓰거나, 지금 있는 지역이면 빼세요.", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route: 그 좌표는 Route가 갈 수 있는 곳이 아닙니다.", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route: 현재 지역 지도의 장소는 /way 45.2 63.8, 다른 지역은 /way Elwynn Forest 45.2 63.8 처럼 입력하세요.", -- draft
@@ -4307,6 +4334,8 @@ Lang:Add("koKR", {
 -- stale: ["Take this indicator off the list (this spec only)."] = "이 표시기를 목록에서 뺍니다(이 전문화만).", -- draft
 -- stale: ["Target of Target: move it on its own in Edit Layout."] = "대상의 대상: 이제 레이아웃 편집에서 따로 옮길 수 있습니다.", -- draft
 -- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "대상: 시전 바 분리를 켜면 대상의 시전 바가 따로 떨어져, 레이아웃 편집에서 원하는 곳으로 옮길 수 있습니다.", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3)."] = "테스트: 월드 표시가 경로의 각 비행 조련사와 배로 안내하고, 지금 몇 번째 단계인지 보여줍니다 (1/3).", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner."] = "테스트: 월드 표시가 경로의 각 비행 조련사와 배로 안내하고, 지금 몇 번째 단계인지 보여줍니다 (1/3). 경로는 탈것이나 이동 형상의 속도를 기준으로 하므로 시간이 절약될 때만 비행을 이용하며, 그것 없이 오래 걸으면 알려줍니다. 갈 수 없는 장소는 더 빨리 포기합니다.", -- draft
 -- stale: ["Text Around You"] = "내 주변 글자", -- draft
 -- stale: ["Text height relative to the icon size."] = "아이콘 크기에 대한 글자 높이.", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "글자 크기. 기본값은 게임의 상태바 숫자 글꼴(과 글꼴 모듈)을 따릅니다.", -- draft

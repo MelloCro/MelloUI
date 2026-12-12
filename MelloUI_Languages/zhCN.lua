@@ -1850,6 +1850,22 @@ Lang:Add("zhCN", {
 	["Flights"] = "飞行", -- draft
 	["Flight Map Help"] = "飞行地图帮助", -- draft
 	["At a flight master, shows where your route flies to and how long the flight takes."] = "在飞行管理员处，显示路线飞往哪里及飞行时间。", -- draft
+	["Pathfinding 2.0 Beta"] = "寻路 2.0 测试版", -- draft
+	["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean."] = "测试：世界标记会带你前往路线上的每个飞行管理员和船只，并显示你在第几步（1/3）。路线会按你的坐骑或移动形态计算，只有能省时间时才会选择飞行；长距离步行而未使用时会提醒你；无法到达的地点会更快放弃。搜索更快，学到的路径也保持精简。", -- draft
+	["Time The Boats"] = "船只时刻", -- draft
+	["Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not."] = "已知船只时刻时（地图的船只时刻表），路线会计算等待下一班能赶上的船的时间：即将到港的船胜过飞行，刚开走的船可能不会。", -- draft
+	["Boat Margin (seconds)"] = "赶船余量（秒）", -- draft
+	["How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one."] = "船开前多久必须到达码头，路线才会算上这班船；否则会规划下一班。", -- draft
+	["Avoid Monsters"] = "避开怪物", -- draft
+	["Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them."] = "路线会避开敌对怪物的营地（来自Questie数据；需要Questie）。少许：只在代价很小时绕路。大量：远远绕开。", -- draft
+	["A little"] = "少许", -- draft
+	["A lot"] = "大量", -- draft
+	["Count Monsters From Levels Below You"] = "计入低于你等级的怪物", -- draft
+	["Monsters this many levels under yours and above are avoided; elites count double."] = "低于你等级这么多级及以上的怪物会被避开；精英按两倍计算。", -- draft
+	["Mount Up Reminder"] = "上坐骑提醒", -- draft
+	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "在非战斗状态下，未使用坐骑或旅行形态长距离步行时，在聊天中轻声提醒。", -- draft
+	["Remind At Most Every (minutes)"] = "提醒最短间隔（分钟）", -- draft
+	["The least time between two reminders."] = "两次提醒之间的最短时间。", -- draft
 	["Learning"] = "学习", -- draft
 	["Learn Paths While Playing"] = "游戏中学习路径", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "记住你走过和飞过的地方，让路线沿真实道路。", -- draft
@@ -2473,6 +2489,7 @@ Lang:Add("zhCN", {
 	["Only with Auto Hand In"] = "仅在开启自动交任务时", -- draft
 	["Only with Auto Accept or Auto Hand In"] = "仅在开启自动接受或自动交任务时", -- draft
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
+	["Beta"] = "测试版", -- draft
 	["Restock List And Shop"] = "补货列表和购物", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "需要聊天的悄悄话弹窗或极简聊天视图", -- draft
 	["Only with the Oldschool skin"] = "仅限怀旧外观风格", -- draft
@@ -2511,6 +2528,12 @@ Lang:Add("zhCN", {
 	["The people who help keep MelloUI going."] = "帮助 MelloUI 持续发展的人们。", -- draft
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
+	["New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3)."] = "新增：寻路 2.0 测试版。世界标记会带你前往路线上的每个飞行管理员和船只，并显示你在第几步（1/3）。", -- draft
+	["Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins."] = "修复：计算路线时可能短暂卡顿，尤其是在其他插件不断设置地图标记时。", -- draft
+	["Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in."] = "修复：新路线绘制过程中若路线消失，沿路线移动的光点可能会卡在地图上。", -- draft
+	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "寻路 2.0 测试版：路线会按你的坐骑或移动形态计算，只有能省时间时才会选择飞行；无法到达的地点会更快放弃。", -- draft
+	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "寻路 2.0 测试版：按时刻表计算船只（等待下一班能赶上的船），并让路线避开怪物营地（需要Questie）。", -- draft
+	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "寻路 2.0 测试版：搜索更快，在内置路径已覆盖的地方，学到的路径保持精简。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -3226,6 +3249,10 @@ Lang:Add("zhCN", {
 	["Part %d of %d of its chain"] = "系列任务第 %d/%d 步", -- draft
 	["Next: %s"] = "下一个：%s", -- draft
 	-- MelloUI_Route/Route.lua
+	["Route: %s would get you there faster."] = "路线：使用%s可以更快到达。", -- draft
+	["Route: you could get there faster."] = "路线：你可以更快到达。", -- draft
+	["Route: mount up to get there faster."] = "路线：骑上坐骑可以更快到达。", -- draft
+	["Flight master: %s"] = "飞行管理员：%s", -- draft
 	["Route: no zone called \"%s\". Type its name as the map shows it, or leave it out for the zone you are in."] = "Route：没有叫 \"%s\" 的区域。请按地图上显示的名字输入，或省略它以使用你所在的区域。", -- draft
 	["Route: those coordinates are not a place Route can go to."] = "Route：这个坐标不是 Route 能去的地方。", -- draft
 	["Route: type /way 45.2 63.8 for a place on your zone's map, or /way Elwynn Forest 45.2 63.8."] = "Route：输入 /way 45.2 63.8 前往你所在区域地图上的位置，或 /way Elwynn Forest 45.2 63.8。", -- draft
@@ -4307,6 +4334,8 @@ Lang:Add("zhCN", {
 -- stale: ["Take this indicator off the list (this spec only)."] = "从列表中移除此指示器（仅此专精）。", -- draft
 -- stale: ["Target of Target: move it on its own in Edit Layout."] = "目标的目标：现在可以在“编辑布局”中单独移动。", -- draft
 -- stale: ["Target: Detach Cast Bar puts your target's cast bar on its own, to move anywhere in Edit Layout."] = "目标：开启“分离施法条”后，目标的施法条独立出来，可在“编辑布局”中随意移动。", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3)."] = "测试：世界标记会带你前往路线上的每个飞行管理员和船只，并显示你在第几步（1/3）。", -- draft
+-- stale: ["Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner."] = "测试：世界标记会带你前往路线上的每个飞行管理员和船只，并显示你在第几步（1/3）。路线会按你的坐骑或移动形态计算，只有能省时间时才会选择飞行；长距离步行而未使用时会提醒你；无法到达的地点会更快放弃。", -- draft
 -- stale: ["Text Around You"] = "你周围的文字", -- draft
 -- stale: ["Text height relative to the icon size."] = "文字高度相对图标大小。", -- draft
 -- stale: ["Text size. Default follows the status bar text font of the game (and the Fonts module)."] = "文字大小。默认跟随游戏的状态栏数值字体（以及字体模块）。", -- draft
