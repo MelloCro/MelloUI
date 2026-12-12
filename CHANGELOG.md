@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.122
+
+- Changed: with the painted map on, towns and cities such as Stormwind stay drawn for three more zoom levels when you zoom out, instead of fading away early.
+
 ## 2.1.121
 
 - Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.
