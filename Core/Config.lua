@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.122", lines = {
+		"New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon.",
+		"New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out.",
+		"New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count.",
+		"Map Layers: a gear next to Guild members shows or hides offline members, shares your position and grows the dots.",
+		"Map Layers tidied: one Vendors switch, the estimated boats in the boats' gear, a Map group, and a tick for each addon's pins.",
+	} },
 	{ version = "2.1.121", lines = {
 		"Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was too wide, with a see-through strip on the left.",
 	} },
@@ -190,20 +197,6 @@ local CHANGELOG = {
 	{ version = "2.1.118", lines = {
 		"Fixed: a rogue's Poisons was still missing from the Book's Professions. It has its own green ribbon at the bottom now.",
 	} },
-	{ version = "2.1.117", lines = {
-		"New (Oldschool): NPC Talk Scroll. Talk to NPCs on a scroll beside them: their words, your answers, quests and rewards, without the game's windows.",
-		"NPC Talk Scroll: with the game's Interact Key on, a tag by the NPC shows it; number keys pick a line. Its switch is under Oldschool > Painted Skins.",
-		"NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy, Shift-click to pick how many; a line opens the game's shop window for buy back.",
-		"Oldschool tooltips are calmer: plain paper or stone, the icon beside the name. Lines that say what a click does are in italics.",
-		"Oldschool: the chat, Quest Tracker, trade window, minimap and loot windows are painted; a \"Book\" bar backdrop is the new default.",
-		"Oldschool: popups, MelloUI's own windows, the bank, auction house, merchant, mail, calendar and Level Up window wear the Book's look.",
-		"Oldschool: buffs are brass rings (the new default), zone text is gold and ivory, and the cast bars, timers, meter and Edit Layout are painted.",
-		"Oldschool: item quality glows from behind the slot in the Backpack and the Book; Quest XP is amber glass; a painted durability knight.",
-		"New: Dungeon Call reminder. A call you haven't answered stays above the chat until the group fills; right-click puts it away.",
-		"Fixed: the Oldschool tooltip, the NPC Talk Scroll and the chat bubbles now show their own fonts (they could stay in your picked font).",
-		"Fixed (controller): your first map pin of a session could lead to blocked actions later. The route shows right away; the game's own pin follows when you close the map.",
-		"Fixed: a quest clicked in Questie's tracker opened two maps (it opens the Book's Quest Log again), and Questie's tracker had no scroll bar.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -214,8 +207,8 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.122"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 	["2.1.120"] = { "BagWindow.bulkMove" },
-	["2.1.117"] = { "UIModifications.TalkScroll", "TalkScroll.tag", false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
