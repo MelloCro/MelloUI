@@ -35,6 +35,8 @@ Lang:Add("esES", {
 	["Poison"] = "Veneno", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "Objeto recogido", -- draft
+	["Quest Accepted"] = "Misión aceptada", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "Una misión aceptada: un emblema aparece con la marca de misión y el título de la misión se abre bajo «Misión aceptada». Si aceptas varias a la vez, se muestra la más reciente.", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "Jugadores de MelloUI", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Avisa a otros jugadores de MelloUI de tu grupo de que tú también usas MelloUI. Su momento, en la página Animaciones, aparece cuando uno de ellos se une a ti.", -- draft
@@ -280,6 +282,8 @@ Lang:Add("esES", {
 	["The chat channels window in the kit."] = "La ventana de canales de chat con el kit.", -- draft
 	["Help window"] = "Ventana de ayuda", -- draft
 	["The help / customer support window in the kit."] = "La ventana de ayuda / asistencia al cliente con el kit.", -- draft
+	["Chat settings"] = "Ajustes del chat", -- draft
+	["The chat settings window in the Book look."] = "La ventana de ajustes del chat con el aspecto de Libro.", -- draft
 	["Unit frames"] = "Marcos de unidad", -- draft
 	["The player, target, focus, pet and party frames in the painted art."] = "Los marcos de jugador, objetivo, foco, mascota y grupo con el arte pintado.", -- draft
 	["Cast bars"] = "Barras de lanzamiento", -- draft
@@ -836,6 +840,10 @@ Lang:Add("esES", {
 	["A line when you gain money. Gains in a row add up on one line."] = "Una línea cuando ganas dinero. Las ganancias seguidas se suman en una línea.", -- draft
 	["Currencies"] = "Monedas", -- draft
 	["A line for other currencies you gain: honor, tokens and marks."] = "Una línea por otras monedas que ganas: honor, fichas y marcas.", -- draft
+	["Reputation"] = "Reputación", -- draft
+	["A line when your reputation with a faction goes up."] = "Una línea cuando tu reputación con una facción sube.", -- draft
+	["Experience"] = "Experiencia", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "Una línea cuando ganas experiencia. Las ganancias seguidas se suman en una línea.", -- draft
 	["Item Names In Quality Colour"] = "Nombres de objeto en color de calidad", -- draft
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "Nombres de objetos en su color de calidad. Desactivado: en el color del texto, más legible sobre fondo claro.", -- draft
 	["Lines"] = "Líneas", -- draft
@@ -1647,6 +1655,8 @@ Lang:Add("esES", {
 	["Channels Kit"] = "Kit de canales", -- draft
 	-- HelpPanel
 	["Help Kit"] = "Kit de ayuda", -- draft
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "Kit de ajustes del chat", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "Panel de profesiones", -- draft
 	["The professions window dressed in the painted kit on the game's own layout."] = "La ventana de profesiones vestida con el kit pintado sobre la disposición del juego.", -- draft
@@ -1689,8 +1699,6 @@ Lang:Add("esES", {
 	["Bar Texture, Dark"] = "Textura de barra, oscura", -- draft
 	["Bar Background Opacity"] = "Opacidad del fondo de las barras", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "Lo opaco que es el fondo de las barras. Más bajo deja ver el mundo.", -- draft
-	["Red gems"] = "Gemas rojas", -- draft
-	["Iron gems"] = "Gemas de hierro", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Kit de barras de lanzamiento", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Las barras de lanzamiento vestidas con el kit pintado sobre la disposición del juego.", -- draft
@@ -1700,13 +1708,12 @@ Lang:Add("esES", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "Kit de barras de acción", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Las barras de acción, el micromenú, la barra de bolsas y las barras de experiencia vestidos con el kit pintado sobre la disposición del juego.", -- draft
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo de las barras de acción: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
+	["Red gems"] = "Gemas rojas", -- draft
+	["Iron gems"] = "Gemas de hierro", -- draft
 	["Backdrop Background"] = "Material del fondo", -- draft
 	["What shows behind the buttons inside the backdrop."] = "Lo que se ve tras los botones dentro del fondo.", -- draft
 	["Button Background"] = "Fondo de botón", -- draft
 	["What an empty button shows."] = "Lo que muestra un botón vacío.", -- draft
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo del micromenú: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo de la barra de bolsas: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
 	-- BackpackPanel
 	["Backpack Kit"] = "Kit de la mochila", -- draft
 	["The bag windows dressed in the painted kit on the game's own layout."] = "Las ventanas de bolsa vestidas con el kit pintado sobre la disposición del juego.", -- draft
@@ -1944,7 +1951,6 @@ Lang:Add("esES", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Cada mazmorra y banda: sus jefes, lo que sueltan y tu propia lista de objetos que buscar.", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Los jefes de cada mazmorra y su botín junto al mapa; marca con estrella los objetos que quieres y una tirada te avisará cuando caiga uno.", -- draft
 	["Open Dungeon Info"] = "Abrir Info de mazmorras", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Abre Info de mazmorras junto al mapa. /dungeoninfo también lo abre.", -- draft
 	["At A Dungeon's Door"] = "En la puerta de una mazmorra", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "En la puerta de una mazmorra, una fila en la columna de widgets con sus jefes, tu botín allí y sus misiones.", -- draft
 	-- HealFlight
@@ -2432,6 +2438,7 @@ Lang:Add("esES", {
 	["Only with the painted Minimap skin"] = "Solo con el aspecto pintado del minimapa", -- draft
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "Usar el medidor de daño de MelloUI (sustituye al del juego)", -- draft
 	["Only for the game's meter (MelloUI's meter off)"] = "Solo para el medidor del juego (medidor de MelloUI desactivado)", -- draft
+	["Only with MelloUI's meter and its Fight History on"] = "Solo con el medidor de MelloUI y su historial de combates activos", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "Solo con La barra de carrera muestra: Tu elección", -- draft
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "Solo con los Retoques de chat activados o el chat pintado (su aspecto pintado, el rediseño activado)", -- draft
 	["Only with the Minimal Chat View"] = "Solo con la vista de chat mínima", -- draft
@@ -2468,6 +2475,8 @@ Lang:Add("esES", {
 	["Only with Route on (its minimap drawing)"] = "Solo con Ruta activa (su dibujo en el minimapa)", -- draft
 	["Restock List And Shop"] = "Lista de reabastecimiento y tienda", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Necesita la Ventana emergente de susurros del chat o la Vista mínima del chat", -- draft
+	["Only with the Oldschool skin"] = "Solo con la apariencia Oldschool", -- draft
+	["Only without the Oldschool skin"] = "Solo sin la apariencia Oldschool", -- draft
 	["Only with Heal Flight on"] = "Solo con Efectos de sanación activos", -- draft
 	["XP Bar"] = "Barra de experiencia", -- draft
 	["Bag Window"] = "Ventana de bolsas", -- draft
@@ -3009,6 +3018,8 @@ Lang:Add("esES", {
 	["In a fight"] = "En combate", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "Ruta tras el combate", -- draft
+	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "MISIÓN ACEPTADA", -- draft
 	-- Core/GroupMoment.lua
 	["%s uses MelloUI too"] = "%s también usa MelloUI", -- draft
 	["%s and %s use MelloUI too"] = "%s y %s también usan MelloUI", -- draft
@@ -3196,6 +3207,17 @@ Lang:Add("esES", {
 	["This quest has no place on the map."] = "Esta misión no tiene lugar en el mapa.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Todas las misiones de esta zona en el rastreador de misiones: haz clic para mostrarlas todas allí o quitarlas todas", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "Todas tus misiones en el rastreador de misiones: haz clic para mostrarlas todas allí o quitarlas todas", -- draft
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "Misión completada", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "Nivel %d alcanzado", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "Comprado:", -- draft
+	["You receive:"] = "Recibes:", -- draft
+	["Reputation with %s increased by %s."] = "Reputación con %s aumentada en %s.", -- draft
+	["You gain %s experience."] = "Ganas %s de experiencia.", -- draft
+	["Your skill in %s has increased to %s."] = "Tu habilidad en %s ha aumentado a %s.", -- draft
+	["Your skill in %s has increased."] = "Tu habilidad en %s ha aumentado.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Mantén Mayús para ver detalles.", -- draft
 	["Inside %s"] = "Dentro de %s", -- draft
@@ -3225,6 +3247,7 @@ Lang:Add("esES", {
 	["Dungeon call:"] = "Llamada de mazmorra:", -- draft
 	["%s open"] = "%s libre", -- draft
 	["click to answer"] = "haz clic para responder", -- draft
+	["Dungeon Call reminder"] = "Recordatorio de llamada de mazmorra", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "Niveles %d a %d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s (%s, nivel %d) busca:", -- draft
@@ -3274,6 +3297,7 @@ Lang:Add("esES", {
 	["translations"] = "traducciones", -- draft
 	-- kept: Core/ConfigLayout.lua
 	["The loot window's Discard button and Loot All Key."] = "El botón Tirar de la ventana de botín y la tecla Despojar todo.", -- draft
+	["taken"] = "ocupado", -- draft
 	-- kept: Core/EditLayoutWindows.lua
 	["Zone objectives"] = "Objetivos de zona", -- draft
 	["Back to the game's place"] = "Volver al lugar del juego", -- draft
@@ -3305,6 +3329,8 @@ Lang:Add("esES", {
 	["Level Orb"] = "Orbe de nivel", -- draft
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "La insignia del nivel en los marcos de unidad y las placas de nombre. Los marcos ya mostrados cambian tras un /reload.", -- draft
 	["Portrait Ring"] = "Anillo del retrato", -- draft
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "Estandarte de subida de nivel", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "Configuración", -- draft
 	-- kept: MelloUI_Route/Guides.lua
@@ -4065,6 +4091,7 @@ Lang:Add("esES", {
 -- stale: ["Opacity of the Dark background."] = "La opacidad del fondo Oscuro.", -- draft
 -- stale: ["Open MelloUI"] = "Abrir MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Abre el mapa de MelloUI: la rueda hace zoom hacia el cursor, arrastrar mira alrededor, un clic se desliza a la zona bajo el cursor y un clic derecho vuelve a salir. Tu tecla del mapa (M) lo abre, tu tecla del registro de misiones (L) lo abre con tus misiones al lado; /mellomap también lo abre.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Abre Info de mazmorras junto al mapa. /dungeoninfo también lo abre.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Opciones de dos en dos por línea, ninguna en gris (los ajustes de un interruptor tras su engranaje); Aspecto contiene cada fuente, textura de barra, fondo y borde.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Opciones de dos en dos por línea, ninguna en gris (los ajustes de un interruptor tras su engranaje); Aspecto reúne cada fuente, textura y borde; los perfiles conservan cada ajuste exacto.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Opciones, macros, Modo edición, lista de addons", -- draft
@@ -4310,9 +4337,12 @@ Lang:Add("esES", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "Las barras se deslizan a un nuevo valor en lugar de saltar.", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Las barras de tu experiencia y de la reputación que sigues. Siempre: nunca desvanecido. En combate: desvanecido fuera de combate, de vuelta en combate. Al pasar el ratón: desvanecido todo el tiempo, visible mientras lo señalas.", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "Las barras bajo tu personaje y la columna de escudo a su lado (Pantalla personal). En combate, también vuelven mientras lanzas. (Sin Al pasar el ratón: el puntero las atraviesa hacia el mundo.) Siempre: nunca desvanecido. En combate: desvanecido fuera de combate, de vuelta en combate.", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo de las barras de acción: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "El borde del fondo alrededor de las barras de acción (y las barras de experiencia y reputación): las gemas rojas o de hierro en sus esquinas, o uno de los estilos de borde de Oldschool > Bordes (dibujado grueso, sus esquinas interiores ingleteadas). El fondo de cada elemento se activa en Barras (su Fondo); los elementos activados colocados juntos comparten un fondo, con el aspecto del primero de ellos: barra de acción 1, las demás barras, el micromenú, la barra de bolsas.", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "El borde del fondo alrededor de la barra de bolsas: las gemas rojas o de hierro en sus esquinas, o uno de los estilos de borde de Oldschool > Bordes (dibujado grueso, sus esquinas interiores ingleteadas). El fondo de cada elemento se activa en Barras (su Fondo); los elementos activados colocados juntos comparten un fondo, con el aspecto del primero de ellos: barra de acción 1, las demás barras, el micromenú, la barra de bolsas.", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "El borde del fondo alrededor del micromenú: las gemas rojas o de hierro en sus esquinas, o uno de los estilos de borde de Oldschool > Bordes (dibujado grueso, sus esquinas interiores ingleteadas). El fondo de cada elemento se activa en Barras (su Fondo); los elementos activados colocados juntos comparten un fondo, con el aspecto del primero de ellos: barra de acción 1, las demás barras, el micromenú, la barra de bolsas.", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo de la barra de bolsas: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "El borde del fondo del micromenú: gemas rojas o de hierro, o un estilo de borde. Activa el fondo en Barras.", -- draft
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "El borde de cada marco de banda y de grupo con estilo de banda: el riel simple que llevan hoy, uno de los contornos finos de los botones, o el fondo, con sus gemas de esquina del color del fondo de las barras de acción.", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "El borde alrededor del mapa cuadrado: el marco de las ventanas con sus esquinas de gemas, un raíl de hierro simple, el marco grueso de las barras de acción con gemas rojas o de hierro, uno de los bordes finos de los botones (dibujado más grueso, al tamaño del mapa) o ninguno. Se elige con imágenes en la página Minimapa, su parte Borde. Los bordes pintados necesitan el aspecto pintado del minimapa (Oldschool); sin él el mapa lleva el panel del chat.", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "Los beneficios que te das con un tiempo de reutilización -- Muro de escudo, Bloquear con escudo, Última resistencia, Evasión, Bloque de hielo, Temeridad, el de un abalorio -- como iconos sobre la barra de salud, su tiempo girando a su alrededor y sus segundos encima, los más importantes primero: una inmunidad, luego menos daño recibido, más salud, bloqueo, evasión, el resto. A partir de los datos de hechizos del juego, para cada clase.", -- draft

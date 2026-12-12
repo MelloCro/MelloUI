@@ -189,9 +189,9 @@ local SHEETS_AFTER = {
 	{ "parchment_tooltip", "Tooltips" },
 	{ "parchment_dialog", "Dialogs" },     -- (user, 2026-09-24: the popup dialogs, "add a parchment to it")
 	-- (2.1.116; the user, 2026-12-05: the chart "With Parchment and Without it" -- "Yes, parchment default")
-	{ "parchment_minimap", "Minimap", new = "2.1.116" },
+	{ "parchment_minimap", "Minimap" },
 	-- (2.1.116; the user's pick of 2026-12-06, concept D: paper with the parchment, dark stone without)
-	{ "parchment_bubble", "Chat Bubbles", new = "2.1.116" },
+	{ "parchment_bubble", "Chat Bubbles" },
 }
 local SHEET_DESC = {
 	parchment_tracker = "The game's objective tracker on parchment, in dark ink.",

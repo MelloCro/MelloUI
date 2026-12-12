@@ -17,6 +17,7 @@ the fitted one (fitting_spec.md section 5, "Sizes").
 """
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -273,7 +274,47 @@ GEM_B = {"window": 1.875}
 # sixth, Errands, since 0.14.0; five were 34.8 in a row of 44.8); All
 # Buttons: two rows (merged: cells as wide as the map allows; loose: 26 px
 # icons in the kit's rim, the round rim or none)
-ROW_GROUPS = (198.0, (198.0 - 7 * 4) / 6 + 2 * 5, 26.0)
+# (2.1.117; the brain, 2026-12-09: the fitter's row from the one source) Groups' row by Services' own numbers and
+# rule: GROUP_CELL, MIN_GAP, ROW_SIX, MAP_HOME, GAP and the rims' ratios read from Modules/Services.lua (this copy's
+# repository, found upward), the rule its M.GroupRowFit's -- `n` groups on a map `w` wide, the kit's rim, Round Icons'
+# or none -> the row's height (a GAP above and under). ROW_GROUPS: the prototype's row, Services' six on the game's
+# map with a rim (the goldens'); a column input `groupsN` (the Lua inputs' Services.GroupCount) asks the row of that
+# many instead
+def _services_numbers():
+    here = os.path.dirname(os.path.abspath(__file__))
+    while True:
+        path = os.path.join(here, "Modules", "Services.lua")
+        if os.path.isfile(path) and os.path.isfile(os.path.join(here, "MelloUI.toc")):
+            break
+        up = os.path.dirname(here)
+        if up == here:
+            raise RuntimeError("Modules/Services.lua not found above " + __file__)
+        here = up
+    src = open(path, encoding="utf-8").read()
+    out = {}
+    for key in ("GROUP_CELL", "MIN_GAP", "ROW_SIX", "MAP_HOME", "GAP", "RIM_RATIO", "KIT_RIM_RATIO", "RINGED_GROW"):
+        m = re.search(r"^local %s = ([0-9. /*+()-]+?)\s*(--.*)?$" % key, src, re.M)
+        if not m:
+            raise RuntimeError("Services.lua: no `local %s = <number>`" % key)
+        out[key] = float(eval(m.group(1), {"__builtins__": {}}))
+    return out
+
+
+SERVICES = _services_numbers()
+
+
+def group_row(w, n, kit, round_icons):
+    """Services' M.GroupRowFit: the height of a row of n groups on a map w wide."""
+    S = SERVICES
+    ring = S["KIT_RIM_RATIO"] if kit else (S["RIM_RATIO"] if round_icons else 1.0)
+    cell = min(S["GROUP_CELL"], (S["MAP_HOME"] - (S["ROW_SIX"] + 1) * S["MIN_GAP"]) / S["ROW_SIX"])
+    reach = max(1.0, S["RINGED_GROW"] / ring)
+    n = max(int(n or S["ROW_SIX"]), 1)
+    cell = min(cell, (w - (n + 1) * S["MIN_GAP"]) / ((n + 1) * reach - 1))
+    return cell + 2 * S["GAP"]
+
+
+ROW_GROUPS = (SERVICES["MAP_HOME"], group_row(SERVICES["MAP_HOME"], SERVICES["ROW_SIX"], True, True), 26.0)
 ROW_ALL_MERGED = (198.0, 81.6, 26.0)
 ROW_ALL_KIT = (244.0, 100.6)
 ROW_ALL_ROUND = (222.0, 91.8)
@@ -348,7 +389,7 @@ def kit_row(row, sw):
     apart; never grown with a wider map (user, 2026-09-28: the buttons "stay
     at 100 %"). The other rows keep their size."""
     if row is ROW_GROUPS:
-        return (sw, min(38.0, (min(sw, MAP) - 7 * 4) / 6) + 2 * 5, row[2])
+        return (sw, group_row(sw, SERVICES["ROW_SIX"], True, True), row[2])
     if row is ROW_ALL_MERGED:
         cell = min(26 * 130 / 79.0, (min(sw, MAP) - 6 * 4) / 5)
         return (sw, 2 * cell + 3 * 4, row[2])
@@ -394,7 +435,8 @@ def column(lay, r, mello):
     row = None
     if c["bar"]:
         if c["groups"]:
-            row = ROW_GROUPS
+            n = c.get("groupsN")
+            row = (sw or MAP, group_row(sw or MAP, n, kit, c["roundIcons"]), ROW_GROUPS[2]) if n else ROW_GROUPS
         elif merged:
             row = ROW_ALL_MERGED
         elif kit:

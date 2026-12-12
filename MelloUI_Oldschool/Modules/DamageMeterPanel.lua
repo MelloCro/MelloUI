@@ -3,20 +3,12 @@
 --
 -- The game's damage meter (Blizzard_DamageMeter: `DamageMeter`, an Edit
 -- Mode system, with its session windows `DamageMeterSessionWindowN` and
--- their source / spell breakdown windows) dressed in the painted kit
--- (Modules/Kit.lua) on the game's own layout, by the rule book's fixed
--- looks and the user's pick (kit_raw/dpsmeter_catalog.png, 2026-09-21):
---   D1 / P1: every entry bar in the hollow bracket, the class-coloured fill
---   behind it filling its inner area (as the character window's bars).
---   Fixed: the meter body on L1 (single rail + stone) on the background's
---   rect, its alpha following the meter's transparency setting; the header
---   band on `lists/header`; the minimize button on minus / plus; the
---   settings button on the cog plate under its glyph; the session / type
---   dropdowns D1 and the scroll bar T2-H1-S1 by the sweep; the class icon of
---   a source entry swapped for the painted class medallion (a spec icon
---   stays). Left as the game's: the scale handles (functional grips), the
---   "not active" text (in dark ink on the meter's parchment), the entries'
---   texts.
+-- their source / spell breakdown windows) on ChatGPT's painting (2.1.117,
+-- the Book look: the Book section below, Modules/KitBookMeter.lua), dark
+-- only: the meter's Parchment is the Fight History's (Modules/MeterHistory.lua).
+-- (The kit dress of 2026-09-21, the user's pick D1 = P1, was removed
+-- 2026-12-09: unreachable since the Book look, which every Oldschool with its
+-- own Media draws.)
 -- Covers the Dark Mode group "damagemeter". /dmdump [n] [frames|reps].
 --------------------------------------------------------------------------------
 
@@ -65,47 +57,6 @@ local function Replace(region, opts)
 	return rep
 end
 
-local medallionOf = setmetatable({}, { __mode = "k" })   -- [entry] = the class whose medallion its icon shows
--- A source entry's class icon: the painted class medallion (a spec icon,
--- which the game prefers when it knows the spec, stays); put back to the
--- game's atlas on disable.
-local function Medallion(entry)
-	local icon = entry.Icon and entry.Icon.Icon
-	if not icon then
-		return
-	end
-	local ok, classFile = pcall(function() return entry.classFilename end)
-	local okS, spec = pcall(function() return entry.specIconID end)
-	if not active or not ok or Secret(classFile) or not classFile or classFile == "" or (okS and spec and not Secret(spec) and spec ~= 0) then
-		if medallionOf[entry] then
-			medallionOf[entry] = nil
-			local atlas = entry.iconAtlasElement
-			if atlas and not Secret(atlas) then
-				icon:SetAtlas(atlas)
-			end
-		end
-		return
-	end
-	local path = MelloUI.ClassIconPath and MelloUI:ClassIconPath(classFile)
-	if path then
-		MelloUI.Icons.Set(icon, path)   -- (2026-10-21: the medallion's copy for its size)
-		medallionOf[entry] = classFile
-	end
-end
-
--- An entry's contents condensed into its bracket (user, 2026-09-21: the
--- bars as well): the name and value at 0.8 of the meter's text scale, set
--- in from the bracket's arms so the rails and gems do not touch them; the
--- icon square (24 px in the XML whatever the bar height) at the entry's
--- height. Re-applied after the game's SetTextScale / UpdateStyle /
--- SetBarHeight, which set those; the game's values put back on disable.
-local ENTRY_TEXT_SCALE = 0.8
-
-local scaling = setmetatable({}, { __mode = "k" })   -- [entry] = true while its text scale is set here
-local barFresh = setmetatable({}, { __mode = "k" })   -- [entry] = true: its bar laid by the game since the last shift
-local baseTextOf = setmetatable({}, { __mode = "k" })   -- [entry] = the game's text scale
-local condensedEntries = setmetatable({}, { __mode = "k" })   -- [entry] = true: condensed
-
 -- GetPoint can briefly return no usable anchors while the game's meter rows
 -- are being rebuilt. Keep each anchor as named fields: an omitted relative
 -- frame leaves a hole in an array, so unpack() can pass the wrong arguments
@@ -151,264 +102,6 @@ local function ApplyPoints(region, points)
 	return true
 end
 
-local function CondenseEntry(entry, rep)
-	if condensedEntries[entry] then
-		return
-	end
-	condensedEntries[entry] = true
-	local bar, icon = entry.StatusBar, entry.Icon
-	local name, value = bar.Name, bar.Value
-	if not (name and value and icon) then
-		return
-	end
-	local ok, base = pcall(name.GetTextScale, name)
-	baseTextOf[entry] = (ok and base and not Secret(base)) and base or 1
-	local okW, iconW = pcall(icon.GetWidth, icon)
-	local okH, iconH = pcall(icon.GetHeight, icon)
-	local savedIcon = (okW and okH and not Secret(iconW) and not Secret(iconH)) and { iconW, iconH } or { 24, 24 }
-	-- the status bar set in from the game's anchors by the bracket's arms
-	-- (the caps stand outside the bar, `capOut`): a StatusBar's fill cannot
-	-- be re-anchored, so the bar itself ends where the gems begin. Done once
-	-- per game layout (UpdateStyle re-anchors it, then this shifts it again).
-	local savedBar = CapturePoints(bar)
-	barFresh[entry] = true
-	-- the game's own anchors for the current layout, read right after the game
-	-- set them (barFresh) and kept: every fit is computed from these, so it
-	-- can be redone at any time — after SetBarHeight, which only resizes the
-	-- row — without shifting an already shifted bar a second time
-	local basePoints
-	local function ShiftBar()
-		if barFresh[entry] or not basePoints then
-			local read = CapturePoints(bar)
-			if not read then
-				return
-			end
-			basePoints = read
-		end
-		local points = basePoints
-		local armL, armR = rep:GetArms()
-		-- the WHOLE bracket, its gem caps included, as tall as the row (user,
-		-- 2026-09-23: "scale down the artwork here on the DPS meter bars to
-		-- fit" — fitted to the bar, the caps stood out of the row and the right
-		-- one into the window's rail). The bracket follows the bar's height,
-		-- so the bar is what is shortened: to the opening the bracket has at
-		-- the scale where the whole strip is the row's height, which scales the
-		-- caps and their arms down with it. The arms below are taken at that
-		-- scale, not the current one, since the refit comes after.
-		local inset = 0
-		local okR, rowH = pcall(entry.GetHeight, entry)
-		local strip = rep.strip
-		if okR and rowH and not Secret(rowH) and rowH > 0 and strip and strip.FitWhole and strip.scale and strip.scale > 0 then
-			local fitScale, box = strip:FitWhole(rowH)
-			if fitScale then
-				local k = fitScale / strip.scale
-				armL, armR = armL * k, armR * k
-				-- the bar's height from its own top and bottom anchors on the row
-				-- (the game's default: TOP -1, BOTTOMRIGHT +1)
-				local topY, bottomY
-				for _, pt in ipairs(points) do
-					if pt.point:find("^TOP") then
-						topY = pt.y
-					elseif pt.point:find("^BOTTOM") then
-						bottomY = pt.y
-					end
-				end
-				if topY and bottomY then
-					inset = math.max(0, (rowH + topY - bottomY - box) / 2)
-				end
-			end
-		end
-		barFresh[entry] = nil
-		bar:ClearAllPoints()
-		for _, pt in ipairs(points) do
-			local point, rel, relPoint, x, y = pt.point, pt.relative, pt.relativePoint, pt.x, pt.y
-			if point == "LEFT" or point == "TOPLEFT" or point == "BOTTOMLEFT" then
-				x = x + armL
-			elseif point == "RIGHT" or point == "TOPRIGHT" or point == "BOTTOMRIGHT" then
-				x = x - armR
-			end
-			if point:find("^TOP") then
-				y = y - inset
-			elseif point:find("^BOTTOM") then
-				y = y + inset
-			end
-			local setPointOK = pcall(bar.SetPoint, bar, point, rel, relPoint, x, y)
-			if not setPointOK then
-				local parent = bar:GetParent()
-				if parent then
-					pcall(bar.SetPoint, bar, point, parent, point, x, y)
-				end
-			end
-		end
-	end
-	local function Apply()
-		if not (active and rep.GetArms) then
-			return
-		end
-		ShiftBar()
-		local k = baseTextOf[entry] * ENTRY_TEXT_SCALE
-		scaling[entry] = true
-		name:SetTextScale(k)
-		value:SetTextScale(k)
-		scaling[entry] = nil
-		-- the texts inside the bar, which now ends at the gems
-		name:SetPoint("LEFT", 4, 0)
-		value:SetPoint("RIGHT", -4, 0)
-		local okE, h = pcall(entry.GetHeight, entry)
-		if okE and h and not Secret(h) and h > 0 then
-			icon:SetSize(h, h)
-		end
-	end
-	local function Restore()
-		name:SetTextScale(baseTextOf[entry])
-		value:SetTextScale(baseTextOf[entry])
-		name:SetPoint("LEFT", 2, 0)
-		value:SetPoint("RIGHT", -3, 0)
-		icon:SetSize(savedIcon[1], savedIcon[2])
-		-- the game's latest anchors (read after its last re-anchor), else the first ones; neither readable: the bar is
-		-- left where it stands (the game re-anchors it at its next layout). (2.1.58: the first read was the raw
-		-- GetPoint's, so a secret offset went back into SetPoint when the skin let go -- "Error in module
-		-- 'DamageMeterPanel' (OnDisable): StatusBar:SetPoint(): Usage"; 2.1.60, pull request #37: the anchors as named
-		-- fields, every write guarded)
-		ApplyPoints(bar, basePoints or savedBar)
-		barFresh[entry] = true
-	end
-	hooksecurefunc(entry, "SetTextScale", function(_, textScale)
-		if scaling[entry] then
-			return
-		end
-		if textScale and not Secret(textScale) then
-			baseTextOf[entry] = textScale
-		end
-		Apply()
-	end)
-	hooksecurefunc(entry, "UpdateStyle", function()
-		barFresh[entry] = true
-		Apply()
-	end)
-	hooksecurefunc(entry, "SetBarHeight", Apply)
-	Perf.HookScript(bar, "OnSizeChanged", function()
-		if active then
-			rep:Refit()
-		end
-	end)
-	local enable, disable = rep.onEnable, rep.onDisable
-	rep.onEnable = function(...)
-		if enable then
-			enable(...)
-		end
-		Apply()
-	end
-	rep.onDisable = function(...)
-		if disable then
-			disable(...)
-		end
-		Restore()
-	end
-	Apply()
-end
-
-local iconHooked = setmetatable({}, { __mode = "k" })   -- [entry] = true: UpdateIcon hooked
--- An entry (DamageMeterEntryTemplate, 24 px: the icon frame at the left,
--- the status bar to its right with `Background` (the shadow band, its alpha
--- the meter's transparency) and `BackgroundEdge` around the fill): P1, the
--- bracket as regions of the status bar one layer above its fill, the
--- trough under the fill, the shadow pieces faded.
-local function SkinEntry(entry)
-	if not (entry and entry.StatusBar) or repOf[entry] ~= nil then
-		return
-	end
-	local bar = entry.StatusBar
-	local layer, sublevel, troughLayer, troughSub = Kit:BracketLayers(bar)
-	repOf[entry] = Replace(bar.Background, { as = "ui-damagemeters-bar-shadowbg", parent = bar, rect = bar,
-		layer = layer, sublevel = sublevel, troughLayer = troughLayer, troughSub = troughSub,
-		alsoFade = { bar.BackgroundEdge } }) or false
-	if entry.UpdateIcon and not iconHooked[entry] then
-		iconHooked[entry] = true
-		hooksecurefunc(entry, "UpdateIcon", Medallion)
-		skin.entries[#skin.entries + 1] = entry
-	end
-	Medallion(entry)
-	if repOf[entry] then
-		CondenseEntry(entry, repOf[entry])
-	end
-end
-
-local toggleSkinned = setmetatable({}, { __mode = "k" })   -- [button] = true: its minus / plus dressed
--- The minimize button: minus / plus following the atlas the game sets.
-local function SkinToggle(button)
-	if not (button and button.GetNormalTexture and button:GetNormalTexture()) or toggleSkinned[button] then
-		return
-	end
-	toggleSkinned[button] = true
-	local normal = button:GetNormalTexture()
-	local extra = { button:GetPushedTexture(), button:GetHighlightTexture() }
-	Kit:StateIconReps(button, normal, button, Replace, extra)
-	hooksecurefunc(normal, "SetAtlas", function()
-		if active then
-			Kit:StateIconReps(button, normal, button, Replace, extra)
-		end
-	end)
-end
-
--- A body backdrop (the session window's `MinimizeContainer.Background`, the
--- source window's `Background`): L1 as the container's child one level under
--- it, its alpha the session window's transparency setting.
-local function SkinBody(container, background, key, session)
-	if not (container and background) or repOf[background] ~= nil then
-		return
-	end
-	-- one level UNDER the window's, so the header plate (a region of the
-	-- window) draws over the body's rail where they cross (user,
-	-- 2026-09-21: the border covered the header artwork)
-	local rep = Replace(background, { as = key, parent = container, rect = background, level = -1 })
-	repOf[background] = rep or false
-	-- the parchment laid on the stone, inside the rails, its edge painted
-	-- (user, 2026-09-23: "lets make it on chat and dps meter aswell"); it
-	-- follows the body's opacity with it (a texture of the body's skin)
-	if rep and rep.skin and Kit.ParchmentSheet then
-		Kit:ParchmentSheet(rep.skin, rep.object, { area = "meter" })
-	end
-	-- no eye strain (user, 2026-09-24: "too much small text over a plain
-	-- brown border is just an eye strain" / "apply the eye strain rule to all
-	-- existing windows"; WINDOW-RULES 2e): the rows' names and numbers, the
-	-- gaps between the bars and the "not active" line lie on the body, so on
-	-- the stone look (the meter's parchment off) the stone inside the rails
-	-- lies under the palette's inner panel. A region of the body's skin
-	-- between the stone and the sheet (the bars, their fills and texts are
-	-- the game's frames above it), following the body's opacity with it;
-	-- Kit:SetParchment switches it against the sheet.
-	if rep and rep.skin and Kit.StoneDim then
-		Kit:StoneDim(rep.skin, { area = "meter" })
-	end
-	if not (rep and session and session.GetBackgroundAlpha) then
-		return
-	end
-	local holder = rep.object
-	local function Opacity()
-		if not active then
-			return
-		end
-		local ok, alpha = pcall(session.GetBackgroundAlpha, session)
-		if ok and alpha and not Secret(alpha) then
-			holder:SetAlpha(alpha)
-		end
-	end
-	if session.SetBackgroundAlpha then
-		hooksecurefunc(session, "SetBackgroundAlpha", Opacity)
-	end
-	local enable = rep.onEnable
-	rep.onEnable = function(...)
-		if enable then
-			enable(...)
-		end
-		Opacity()
-	end
-	if active then
-		Opacity()
-	end
-end
-
 local hoverHooked = setmetatable({}, { __mode = "k" })   -- [row] = true: its hover hooked
 -- Both windows start their hover effect (the resize grip and the scroll
 -- bar fading in) from their own OnEnter, which a cursor landing on a row
@@ -428,212 +121,555 @@ local function HandOnHover(row, window)
 end
 
 local skinned = setmetatable({}, { __mode = "k" })   -- [window] = true: dressed
-local function SkinSourceWindow(sw, session)
-	if not sw or skinned[sw] then
+--------------------------------------------------------------------------------
+-- (2.1.117) The meter on ChatGPT's painting (Kit.BookMeter; docs/plans/hud-meter-threat.md): a session window in the
+-- concept sheet 5's "Damage" panel -- its iron rails and brass caps, the stone band over the rows with the type's
+-- icon and name at its left, the timer, the session switch on its coin and the minimize button at its right end, the
+-- settings button in the band's seat, each row in its trough with the painted fill in the game's colour. Built at the
+-- window's first dressing while the look is on (nothing at login), on a frame of our own under the window; of the
+-- game's own parts its art is faded, the header's controls placed on the band (as the kit's dress places them) -- no
+-- control is re-scripted, every state the game's: the type, the session, the fold, the size, the transparencies.
+-- The body's stone is the game's Background Transparency, the window's Transparency the whole painting's (the window
+-- is its parent). The breakdown window (the game's SourceWindow) on the same painting from under its band, its rows
+-- in their troughs. The session switch (a one-letter button, 18 wide) on the Book's coin (Kit.BookHud.Round's
+-- "round_plain"), lit and pressed with it, the game's letter on it. Both scroll bars on the Book's track: its shared
+-- controls (Kit.BookWindow.Host(win), Kit:BookControl "scroll"; the window shell's), on and off with this dress; the
+-- type keeps its painted icon (the concept's, no box); the breakdown's close button keeps the kit's dress, the open
+-- dropdown menus the game's look.
+--------------------------------------------------------------------------------
+local Book = {
+	of = setmetatable({}, { __mode = "k" }),     -- [session window] = its parts
+	src = setmetatable({}, { __mode = "k" }),    -- [breakdown window] = its parts
+	rows = setmetatable({}, { __mode = "k" }),   -- [entry] = its trough (false: nothing to dress)
+	faded = {},                                  -- the game's regions the look fades, in order
+}
+local fadedBook = setmetatable({}, { __mode = "k" })   -- [region] = true: in Book.faded
+local HEADER_H = 32       -- the game's header (its XML height: a header that answers no height yet)
+local GEAR_OVER = 1.04    -- the settings button's ring across, of the seat's brass: the seat's own ring under it
+local MINI = 18           -- the minimize button's ring across (the game's button: 18 by 19)
+local ICON = 24           -- the type's icon across (the biggest of them)
+-- the session switch on the Book's coin, its letter on it as the minimize button's sign is on its own: the ring the
+-- minimize button's across, or the switch's width less this where a language's short names take two letters (the
+-- game's longShortNameWidth, 32 to the one letter's 18)
+local SESSION_IN = 6
+local DEFAULT_BAR = "UI-HUD-CoolDownManager-Bar"   -- the rows' fill in the game's XML
+-- the breakdown window's list: its top under the window's top, its end over the window's foot (the game's Lua: the
+-- scroll box 15 under the background's top, 17 over its foot)
+local SOURCE_ROWS, SOURCE_FOOT = 15, 17
+
+function Book.On()
+	return Kit.BookMeter ~= nil
+end
+
+local function BookFade(region)
+	if not region then
 		return
 	end
-	skinned[sw] = true
-	SkinBody(sw, sw.Background, "DamageMeterSourceBackground", session)
+	if not fadedBook[region] then
+		fadedBook[region] = true
+		Book.faded[#Book.faded + 1] = region
+	end
+	if active then
+		Kit:Fade(region)
+	end
+end
+
+local function Size(region)
+	local Number = MelloUI.Safe.Number
+	local ok, w, h = pcall(region.GetSize, region)
+	return ok and Number(w) or 0, ok and Number(h) or 0
+end
+
+local function Folded(win)
+	local ok, folded = pcall(win.IsMinimized, win)
+	return ok and not Secret(folded) and folded and true or false
+end
+
+local function BodyAlpha(win)
+	local ok, alpha = pcall(win.GetBackgroundAlpha, win)
+	return (ok and type(alpha) == "number" and not Secret(alpha)) and alpha or 1
+end
+
+-- a row: its trough on the game's shadow band (that band's rect: the bar and 2 units round it), the painted fill as
+-- the bar's texture (the game's colour kept on it)
+function Book.Row(entry, win)
+	local bar = entry and entry.StatusBar
+	if not bar then
+		return
+	end
+	local e = Book.rows[entry]
+	if e == nil then
+		local bg = bar.Background
+		if not bg then
+			Book.rows[entry] = false
+			return
+		end
+		e = { bar = bar, bg = bg, trough = Kit.BookHud.NewThree(bar, "BACKGROUND", -1) }
+		Book.rows[entry] = e
+		BookFade(bg)
+		BookFade(bar.BackgroundEdge)
+		local tex = bar:GetStatusBarTexture()
+		local ok, atlas = pcall(function() return tex and tex:GetAtlas() end)
+		e.atlas = (ok and type(atlas) == "string" and not Secret(atlas) and atlas ~= "") and atlas or DEFAULT_BAR
+		Perf.HookScript(bar, "OnSizeChanged", function()
+			if active and e.on then
+				Book.LayRow(entry)
+			end
+		end)
+		if win then
+			HandOnHover(entry, win)
+		end
+	end
+	if e then
+		Book.RowLook(entry, active)
+	end
+end
+
+function Book.LayRow(entry)
+	local e = Book.rows[entry]
+	local _, h = Size(e.bg)
+	if h <= 0 then
+		local _, eh = Size(entry)
+		h = eh + 2
+	end
+	if h > 0 then
+		Kit.BookHud.LayThree(e.trough, "meter_trough", e.bg, h)
+	end
+end
+
+function Book.RowLook(entry, on)
+	local e = Book.rows[entry]
+	if not e or e.on == on then
+		return
+	end
+	e.on = on
+	Kit.BookHud.ShowThree(e.trough, on)
+	local bar = e.bar
+	bar:SetStatusBarTexture(on and Kit.BookMeter.FILL or e.atlas)
+	-- (the game colours the fill only when its colour changes: given back to the texture just set)
+	local okC, colour = pcall(function() return entry.statusBarColor end)
+	local tex = bar:GetStatusBarTexture()
+	if okC and type(colour) == "table" and colour.GetRGB and tex then
+		pcall(function()
+			tex:SetVertexColor(colour:GetRGB())
+		end)
+	end
+	if on then
+		Book.LayRow(entry)
+	end
+end
+
+-- the type's icon in the band
+function Book.Icon(win)
+	local b = Book.of[win]
+	local ok, kind = pcall(win.GetDamageMeterType, win)
+	local shown = ok and not Secret(kind) and Kit.BookMeter.Icon(b.icon, kind, ICON)
+	b.icon:SetShown(shown and true or false)
+end
+
+-- a header control's anchors, kept once (the game never re-anchors them), to hand back
+local function Keep(b, region)
+	if region and not b.points[region] then
+		b.points[region] = CapturePoints(region) or false
+	end
+end
+
+function Book.Lay(win)
+	local b = Book.of[win]
+	if not (b and active) then
+		return
+	end
+	local w, h = Size(win)
+	if w <= 0 or h <= 0 then
+		return
+	end
+	local BM = Kit.BookMeter
+	local header = win.Header
+	local _, hh = Size(header)
+	local side, top, foot = BM.Out(hh > 0 and hh or HEADER_H)
+	local folded = Folded(win)
+	local back = b.back
+	back:ClearAllPoints()
+	back:SetPoint("TOPLEFT", win, "TOPLEFT", -side, top)
+	if folded then
+		local band = BM.Band()
+		back:SetPoint("BOTTOMRIGHT", win, "TOPRIGHT", side, top - band)
+		b.frame:Lay(back, w + 2 * side, band, true)
+	else
+		back:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", side, -foot)
+		b.frame:Lay(back, w + 2 * side, h + top + foot)
+	end
+	b.frame:SetBody(BodyAlpha(win))
+	-- the header's controls on the band: the settings button in its seat, the minimize button at the band's end
+	-- (before its bracket), the session switch (on the Book's coin) and the timer before it, the type's icon and name at
+	-- the band's left
+	local settings, minimize, sessionDD, typeDD, timer = win.SettingsDropdown, win.MinimizeButton, win.SessionDropdown,
+		win.DamageMeterTypeDropdown, win.SessionTimer
+	local seatIn, seatDown, brass = BM.Seat()
+	settings:ClearAllPoints()
+	settings:SetPoint("CENTER", win, "TOPRIGHT", side - seatIn, top - seatDown)
+	b.gear:Lay(settings, brass * 2 * GEAR_OVER)
+	minimize:ClearAllPoints()
+	minimize:SetPoint("RIGHT", header, "RIGHT", side - BM.Bracket() - 4, 0)
+	b.mini:Wear(folded and "meter_plus" or "meter_minus")
+	b.mini:Lay(minimize, MINI)
+	sessionDD:ClearAllPoints()
+	sessionDD:SetPoint("RIGHT", minimize, "LEFT", -4, 0)
+	local sessionW = Size(sessionDD)
+	b.session:Lay(sessionDD, math.max(MINI, sessionW - SESSION_IN))
+	timer:ClearAllPoints()
+	timer:SetPoint("RIGHT", sessionDD, "LEFT", -6, 0)
+	typeDD:ClearAllPoints()
+	typeDD:SetPoint("LEFT", header, "LEFT", 5, 0)
+	if typeDD.TypeName then
+		typeDD.TypeName:SetPoint("RIGHT", timer, "LEFT", -6, 0)
+	end
+	b.icon:ClearAllPoints()
+	b.icon:SetPoint("CENTER", typeDD, "CENTER")
+	Book.Icon(win)
+end
+
+-- a frame of ours one level under the window it backs (the window's own parts and children over the painting)
+local function Under(back, f)
+	local ok, fl = pcall(f.GetFrameLevel, f)
+	if ok and not Secret(fl) then
+		back:SetFrameLevel(math.max(0, fl - 1))
+	end
+end
+
+-- the breakdown window: the painting from under its band in from its edges (its sides where the meter window's
+-- painting ends: the window stands beside it), the body's stone at the meter window's Background Transparency
+function Book.LaySource(sw)
+	local s = Book.src[sw]
+	if not (s and active) then
+		return
+	end
+	local w, h = Size(sw)
+	local side, top, foot = Kit.BookMeter.UnderIn(SOURCE_ROWS, SOURCE_FOOT)
+	if w <= 2 * side or h <= top + foot then
+		s.frame:Hide()
+		return
+	end
+	local back = s.back
+	back:ClearAllPoints()
+	back:SetPoint("TOPLEFT", sw, "TOPLEFT", side, -top)
+	back:SetPoint("BOTTOMRIGHT", sw, "BOTTOMRIGHT", -side, foot)
+	s.frame:Lay(back, w - 2 * side, h - top - foot)
+	s.frame:SetBody(BodyAlpha(s.win))
+end
+
+function Book.Source(sw, win)
+	if not sw or Book.src[sw] then
+		return
+	end
+	local s = { sw = sw, win = win }
+	Book.src[sw] = s
+	local back = MelloUI.Safe.CreateFrame("Frame", nil, sw)
+	back:EnableMouse(false)
+	s.back = back
+	s.frame = Kit.BookMeter.Frame(back, "BACKGROUND", 0, true)
+	BookFade(sw.Background)
 	if sw.ScrollBox then
 		Kit:HookScrollBoxRows(sw.ScrollBox, function(row)
-			SkinEntry(row)
-			HandOnHover(row, sw)
+			Book.Row(row, sw)
 		end, IsActive, true)
 	end
+	Perf.HookScript(sw, "OnSizeChanged", function()
+		if active then
+			Book.LaySource(sw)
+		end
+	end)
+	Perf.HookScript(sw, "OnShow", function()
+		if active then
+			Book.LaySource(sw)
+		end
+	end)
 	Kit:SweepControls(sw, Replace, skin)
 end
 
--- The header's controls condensed into the plate's band (user, 2026-09-21:
--- the buttons and the text should sit inside the top bar): the timer, the
--- type and session dropdowns, the settings cog and the minimize button at
--- 0.8 of their size, each centred on the band's line, the outer ones kept
--- off the caps' gems (23 % of a header cap, measured); the game's own
--- anchors put back on disable. The game never re-anchors these (it only
--- sets the session dropdown's width), so once is enough.
-local HEADER_SCALE = 0.8
-local GEM_SHARE = 0.23
-
-local function CondenseHeader(win, rep)
-	local header = win.Header
-	local timer, typeDD, sessionDD, settings, minimize = win.SessionTimer, win.DamageMeterTypeDropdown, win.SessionDropdown, win.SettingsDropdown, win.MinimizeButton
-	if not (header and rep and rep.strip and minimize and settings and sessionDD and typeDD and timer) then
+function Book.ShowSource(sw)
+	local s = sw and Book.src[sw]
+	if not s then
 		return
 	end
-	local frames = { minimize, settings, sessionDD, typeDD }
-	local saved = {}
-	for _, f in ipairs(frames) do
-		local points = {}
-		for i = 1, f:GetNumPoints() do
-			points[i] = { f:GetPoint(i) }
-		end
-		saved[f] = points
+	Under(s.back, sw)
+	s.back:Show()
+	Book.LaySource(sw)
+	local box = sw.ScrollBox
+	if box and box.ForEachFrame then
+		box:ForEachFrame(function(row)
+			Book.Row(row, sw)
+		end)
 	end
-	local timerPoints = {}
-	for i = 1, timer:GetNumPoints() do
-		timerPoints[i] = { timer:GetPoint(i) }
-	end
-	local function Condense()
-		local k = HEADER_SCALE
-		local wl, wr = (rep.strip.wl or 0) * GEM_SHARE, (rep.strip.wr or 0) * GEM_SHARE
-		for _, f in ipairs(frames) do
-			f:SetScale(k)
-		end
-		timer:SetTextScale(k)
-		timer:ClearAllPoints()
-		timer:SetPoint("LEFT", header, "LEFT", wl + 4, 0)
-		typeDD:ClearAllPoints()
-		typeDD:SetPoint("LEFT", timer, "RIGHT", 0, 0)
-		minimize:ClearAllPoints()
-		minimize:SetPoint("RIGHT", header, "RIGHT", -(wr + 2) / k, 0)
-		settings:ClearAllPoints()
-		settings:SetPoint("RIGHT", minimize, "LEFT", -2, 0)
-		sessionDD:ClearAllPoints()
-		sessionDD:SetPoint("RIGHT", settings, "LEFT", -2, 0)
-		for _, fs in ipairs({ timer, typeDD.TypeName, sessionDD.SessionName }) do
-			Kit:TitleFont(fs, true)
-		end
-	end
-	local function Restore()
-		for _, fs in ipairs({ timer, typeDD.TypeName, sessionDD.SessionName }) do
-			Kit:TitleFont(fs, false)
-		end
-		for _, f in ipairs(frames) do
-			f:SetScale(1)
-			f:ClearAllPoints()
-			for _, pt in ipairs(saved[f]) do
-				f:SetPoint(unpack(pt))
+end
+
+-- a button's painted piece lit and pushed with it
+local function PressLight(b, button, key)
+	local function State(field, value)
+		return function()
+			b[key .. field] = value
+			if active then
+				b.Refresh(key)
 			end
 		end
-		timer:SetTextScale(1)
-		timer:ClearAllPoints()
-		for _, pt in ipairs(timerPoints) do
-			timer:SetPoint(unpack(pt))
-		end
 	end
-	local enable, disable = rep.onEnable, rep.onDisable
-	rep.onEnable = function(...)
-		if enable then
-			enable(...)
-		end
-		Condense()
-	end
-	rep.onDisable = function(...)
-		if disable then
-			disable(...)
-		end
-		Restore()
-	end
-	Perf.HookScript(win, "OnShow", function()
-		if active then
-			Condense()
-		end
+	Perf.HookScript(button, "OnEnter", State("Over", true))
+	Perf.HookScript(button, "OnLeave", State("Over", false))
+	Perf.HookScript(button, "OnMouseDown", State("Down", true))
+	Perf.HookScript(button, "OnMouseUp", State("Down", false))
+	Perf.HookScript(button, "OnHide", function()
+		b[key .. "Over"], b[key .. "Down"] = false, false
 	end)
-	if active then
-		Condense()
-	end
 end
 
--- The parchment rule (user, 2026-09-23: text on parchment in dark ink, in
--- its own colours with the parchment off; the Damage Meter's Parchment
--- promises it): the one string of the game's on the meter's body, the "not
--- active" line (the avoidable-damage type out of an instance), in the kit
--- sheet's inks (QuestInk.lua) while the sheet shows. The entries' names and
--- values sit on their bars and the session's name and timer on the header
--- plate: they keep their colours, as the rule has it for bars and plates.
-local inkLines = {}   -- the session windows' "not active" lines, as each window is dressed
-
-local function InkLine(fs)
-	local QI = MelloUI.QuestInk
-	if not (QI and fs) then
+function Book.Session(win)
+	if Book.of[win] then
 		return
 	end
-	if active and Kit.ParchmentOn and Kit:ParchmentOn("meter") then
-		QI.onSheet[fs] = true   -- (a kit parchment sheet: its own inks)
-		QI.InkText(fs)
-	else
-		QI.PlainText(fs)
+	local header, settings, minimize, sessionDD, typeDD, timer = win.Header, win.SettingsDropdown, win.MinimizeButton,
+		win.SessionDropdown, win.DamageMeterTypeDropdown, win.SessionTimer
+	if not (header and settings and minimize and sessionDD and typeDD and timer) then
+		return
+	end
+	local BM = Kit.BookMeter
+	local b = { win = win, points = {} }
+	Book.of[win] = b
+	local back = MelloUI.Safe.CreateFrame("Frame", nil, win)
+	back:EnableMouse(false)
+	b.back = back
+	b.frame = BM.Frame(back, "BACKGROUND", 0)
+	b.gear = BM.Round(back, "meter_gear", "gear", "ARTWORK", 1)
+	b.mini = BM.Round(back, "meter_minus", "minimize", "ARTWORK", 1)
+	-- (the session switch: the Book's coin, the game's letter on it -- the shared dropdown plate is wider than this
+	-- one-letter button)
+	b.session = Kit.BookHud.Round(back, "round_plain", "ARTWORK", 1)
+	b.icon = back:CreateTexture(nil, "ARTWORK", nil, 2)
+	function b.Refresh(key)
+		if key == "gear" then
+			b.gear:State(b.gearOver, b.gearDown)
+		elseif key == "mini" then
+			b.mini:State(b.miniOver, b.miniDown)
+		elseif key == "session" then
+			b.session:State(b.sessionOver, b.sessionDown)
+		end
+	end
+	PressLight(b, settings, "gear")
+	PressLight(b, minimize, "mini")
+	PressLight(b, sessionDD, "session")
+	-- the game's art under the painting
+	BookFade(header)
+	local container = win.MinimizeContainer
+	BookFade(container and container.Background)
+	BookFade(settings.Icon)
+	for _, tex in ipairs({ minimize:GetNormalTexture(), minimize:GetPushedTexture(), minimize:GetHighlightTexture() }) do
+		BookFade(tex)
+	end
+	BookFade(typeDD.Arrow)
+	BookFade(sessionDD.Background)
+	BookFade(sessionDD.Arrow)
+	-- the Book's shared controls (the window shell's host on this window; the breakdown window is its child): the two
+	-- scroll bars on the track -- made before the claim below and the kit's sweep, which leave a control with a dress
+	-- alone
+	local BWin = Kit.BookWindow
+	b.host = BWin and BWin.Host and BWin.Host(win) or nil
+	if b.host then
+		Kit:BookControl("scroll", container and container.ScrollBar)
+		local sw = container and container.SourceWindow
+		Kit:BookControl("scroll", sw and sw.ScrollBar)
+	end
+	-- claimed: the kit's sweep leaves the header's controls to the painting
+	for _, f in ipairs({ settings, minimize, sessionDD, typeDD }) do
+		if repOf[f] == nil then
+			repOf[f] = false
+		end
+		Keep(b, f)
+	end
+	Keep(b, timer)
+	b.typeRight = typeDD.TypeName and CapturePoints(typeDD.TypeName)
+	hooksecurefunc(win, "SetMinimized", function()
+		if active then
+			Book.Lay(win)
+		end
+	end)
+	hooksecurefunc(win, "SetBackgroundAlpha", function()
+		if active then
+			b.frame:SetBody(BodyAlpha(win))
+			local s = b.source and Book.src[b.source]
+			if s then
+				s.frame:SetBody(BodyAlpha(win))
+			end
+		end
+	end)
+	hooksecurefunc(win, "SetDamageMeterType", function()
+		if active then
+			Book.Icon(win)
+		end
+	end)
+	Perf.HookScript(win, "OnSizeChanged", function()
+		if active then
+			Book.Lay(win)
+		end
+	end)
+	Perf.HookScript(win, "OnShow", function()
+		if active then
+			Book.Lay(win)
+		end
+	end)
+	if container then
+		if container.ScrollBox then
+			Kit:HookScrollBoxRows(container.ScrollBox, function(row)
+				Book.Row(row, win)
+			end, IsActive, true)
+		end
+		Book.Row(container.LocalPlayerEntry, win)
+		b.source = container.SourceWindow
+		Book.Source(b.source, win)
+	end
+	Kit:SweepControls(win, Replace, skin)
+	Book.Show(win)
+end
+
+-- (the brain's Q2, 2026-12-09, by the user's "i want 1-1 similatiry to the concept!") the concept's band writes the
+-- meter's name and its timer in the serif (MTR's "Damage" and "01:42"; its rows stay sans): the Design Standard's
+-- serif roles of their weights at the concept's sizes, worn through the Book shell (BookWindow.Face decides -- a face
+-- the player picked stays theirs; BookWindow.Wear, and Unwear puts the game's own font object back by name); with no
+-- standard the kit's title face as before. The session switch's letter keeps the kit's title face on its coin.
+Book.SERIF = { TypeName = { "DialogueSpeaker", 18 }, SessionTimer = { "DialogueOption", 16 } }
+local function SerifText(win, key)
+	if key == "TypeName" then
+		return win.DamageMeterTypeDropdown and win.DamageMeterTypeDropdown.TypeName
+	end
+	return win[key]
+end
+
+-- a band's text in the serif (on) or back on its own font object (off) -> true: the serif worn
+function Book.Serif(win, key, on)
+	local fs, Win = SerifText(win, key), Kit.BookWindow
+	if not (fs and Win and Win.Face and Win.Wear and Win.Unwear) then
+		return false
+	end
+	if not on then
+		Win.Unwear(fs)
+		return false
+	end
+	local role = Book.SERIF[key]
+	local text = fs:GetText()
+	local face, size = Win.Face(role[1], (not Secret(text)) and text or nil, fs, nil, role[2])
+	if not face then
+		return false
+	end
+	Kit:TitleFont(fs, false)
+	if Win.Wear(fs, face, size, MelloUI.Design:Flag("DS")) then
+		return true
+	end
+	Win.Unwear(fs)
+	return false
+end
+
+-- the band's texts' faces (the look on, or the player's font pick changed)
+function Book.BandFaces(win)
+	Kit:TitleFont(win.SessionDropdown.SessionName, true)
+	for key in pairs(Book.SERIF) do
+		if not Book.Serif(win, key, true) then
+			Kit:TitleFont(SerifText(win, key), true)
+		end
 	end
 end
 
-local function InkLines()
-	for _, fs in ipairs(inkLines) do
-		InkLine(fs)
+MelloUI:On("fonts", function()
+	for win, b in pairs(Book.of) do
+		if b and b.back and b.back:IsShown() then
+			Book.BandFaces(win)
+		end
+	end
+end, "DamageMeterPanel band faces")
+
+-- the look on a window (built, and at each switch-on)
+function Book.Show(win)
+	local b = Book.of[win]
+	if not b then
+		return
+	end
+	Under(b.back, win)
+	b.back:Show()
+	if b.host then
+		b.host:Enable()
+	end
+	for _, region in ipairs(Book.faded) do
+		Kit:Fade(region)
+	end
+	Book.BandFaces(win)
+	Book.Lay(win)
+	local container = win.MinimizeContainer
+	local box = container and container.ScrollBox
+	if box and box.ForEachFrame then
+		box:ForEachFrame(function(row)
+			Book.Row(row, win)
+		end)
+	end
+	Book.Row(container and container.LocalPlayerEntry, win)
+	Book.ShowSource(b.source)
+end
+
+-- the look off: the window the game's again (its anchors, its art, its rows' fill)
+function Book.Off(win)
+	local b = Book.of[win]
+	if not b then
+		return
+	end
+	b.back:Hide()
+	if b.host then
+		b.host:Disable()
+	end
+	local s = b.source and Book.src[b.source]
+	if s then
+		s.back:Hide()
+	end
+	for region, points in pairs(b.points) do
+		if points then
+			ApplyPoints(region, points)
+		end
+	end
+	if b.typeRight then
+		ApplyPoints(win.DamageMeterTypeDropdown.TypeName, b.typeRight)
+	end
+	for key in pairs(Book.SERIF) do
+		Book.Serif(win, key, false)
+	end
+	for _, fs in ipairs({ win.SessionTimer, win.DamageMeterTypeDropdown.TypeName, win.SessionDropdown.SessionName }) do
+		Kit:TitleFont(fs, false)
+	end
+	for entry, e in pairs(Book.rows) do
+		if e then
+			Book.RowLook(entry, false)
+		end
+	end
+	for _, region in ipairs(Book.faded) do
+		Kit:Unfade(region)
+	end
+	-- (the body's ground was the game's Background Transparency, not 1)
+	local bg = win.MinimizeContainer and win.MinimizeContainer.Background
+	if bg then
+		bg:SetAlpha(BodyAlpha(win))
 	end
 end
 
 local function SkinSession(win)
-	if not win or skinned[win] then
+	-- (no Book paintings -- an Oldschool without its Media -- the game's own look)
+	if not win or skinned[win] or not Book.On() then
 		return
 	end
 	skinned[win] = true
-	if win.Header then
-		local rep = Replace(win.Header, { as = "ui-damagemeters-header-bar", rect = win.Header })
-		if rep then
-			CondenseHeader(win, rep)
-		end
+	-- (built at the window's first show: the game's meter is hidden while MelloUI's own meter stands)
+	if win:IsShown() then
+		Book.Session(win)
+	else
+		Perf.HookScript(win, "OnShow", function()
+			if active and not Book.of[win] then
+				Book.Session(win)
+			end
+		end)
 	end
-	local container = win.MinimizeContainer
-	if container then
-		SkinBody(container, container.Background, "damagemeters-background", win)
-		local body = container.Background and repOf[container.Background]
-		if Kit.RegisterShell and DamageMeter and DamageMeter.GetPrimarySessionWindow
-			and DamageMeter:GetPrimarySessionWindow() == win then
-			-- only the lit rail is registered here. The meter is dragged by
-			-- its HEADER (user, 2026-09-22: "the damage meter should be
-			-- dragable by the windows header, not the Bar"), and the grab
-			-- for it -- the band between the header's own controls -- is
-			-- made by UI Modifications' sweep, with or without the reskin,
-			-- so there is one handle and one highlight rather than two.
-			Kit:RegisterShell(DamageMeter, { outer = body or nil })
-		end
-		if container.ScrollBox then
-			Kit:HookScrollBoxRows(container.ScrollBox, function(row)
-				SkinEntry(row)
-				HandOnHover(row, win)
-			end, IsActive, true)
-		end
-		SkinEntry(container.LocalPlayerEntry)
-		HandOnHover(container.LocalPlayerEntry, win)
-		SkinSourceWindow(container.SourceWindow, win)
-		if container.NotActive then
-			inkLines[#inkLines + 1] = container.NotActive
-			InkLine(container.NotActive)
-		end
-	end
-	SkinToggle(win.MinimizeButton)
-	-- the settings button: the kit's cog IN PLACE of the game's gear, not under
-	-- it. It was laid under the glyph (noFade) and read as two gears stacked
-	-- (user, 2026-09-23: "has its reskined version under the default one"); the
-	-- other settings cogs of the kit (quest log, spell book) already fade theirs.
-	local settings = win.SettingsDropdown
-	if settings and settings.Icon and repOf[settings] == nil then
-		repOf[settings] = Replace(settings.Icon, { as = "DamageMeterSettingsIcon", button = settings }) or false
-	end
-	-- the session dropdown (current / overall segment): a WowStyle2Dropdown
-	-- (the compact common-dropdown-c-button) that the game sizes to 18 or 32 px
-	-- for a short name. The sweep below would dress it as a text dropdown with
-	-- the D1 plate, whose two caps alone are wider than the button, so it
-	-- collapsed into a stub of rail and gems (user, 2026-09-23: "looking
-	-- wierd"). It takes B6 instead, the single-rail band the user picked for the
-	-- c-button's sibling (common-dropdown-b-button), which holds at any width;
-	-- the c-button's hover arrow under it goes too. Claimed here, the sweep
-	-- skips it (its rep in MelloUI.Kept.repOf).
-	local sessionDD = win.SessionDropdown
-	if sessionDD and sessionDD.Background and repOf[sessionDD] == nil then
-		repOf[sessionDD] = Replace(sessionDD.Background, { as = "common-dropdown-b-button", rect = sessionDD, button = sessionDD,
-			parent = sessionDD, alsoFade = { sessionDD.Arrow } }) or false
-	end
-	-- the type dropdown ("Damage Done", "Healing Done", ...): a
-	-- WowStyle1ArrowDropdownTemplate with hasShadow false, whose Arrow the game
-	-- re-atlases on every state change (the -shadowless set). The kit's down
-	-- arrow takes its place and follows the button's hover / press; the game's
-	-- arrow stays faded whatever atlas it is given. (The sweep below skips this
-	-- dropdown: it has no Background / Text, so nothing dresses it twice.)
-	local typeDD = win.DamageMeterTypeDropdown
-	if typeDD and typeDD.Arrow and repOf[typeDD] == nil then
-		repOf[typeDD] = Replace(typeDD.Arrow, { as = "common-dropdown-a-button-shadowless", button = typeDD, rect = typeDD.Arrow }) or false
-	end
-	Kit:SweepControls(win, Replace, skin)
 end
 
 local function SkinAll()
@@ -650,15 +686,8 @@ local function Build()
 	if skin then
 		return
 	end
-	skin = { reps = {}, followers = {}, entries = {} }
+	skin = { reps = {}, followers = {} }
 	SkinAll()
-	-- the meter's parchment switched: its "not active" lines follow (the
-	-- bus's 'parchment', fired once the kit's sheets are switched)
-	MelloUI:On("parchment", Perf.Shared("'parchment' on the bus", function(area)
-		if area == "meter" then
-			InkLines()
-		end
-	end), M)
 	local meter = DamageMeter
 	if meter and meter.SetupSessionWindow then
 		-- secondary session windows are made on demand
@@ -679,11 +708,10 @@ local function Activate()
 	for _, rep in ipairs(skin.reps) do
 		rep:Enable()
 	end
-	for _, entry in ipairs(skin.entries) do
-		Medallion(entry)
-	end
 	SkinAll()
-	InkLines()
+	for win in pairs(Book.of) do
+		Book.Show(win)
+	end
 	Kit:Cover("damagemeter")
 end
 
@@ -695,10 +723,9 @@ local function Deactivate()
 	for _, rep in ipairs(skin.reps) do
 		rep:Disable()
 	end
-	for _, entry in ipairs(skin.entries) do
-		Medallion(entry)
+	for win in pairs(Book.of) do
+		Book.Off(win)
 	end
-	InkLines()
 	Kit:Uncover("damagemeter")
 end
 
@@ -747,6 +774,4 @@ end
 
 -- What this module keeps beside the game's frames (hard rule 1: weak-keyed
 -- tables, never keys on the frames), for the dumps and the tests: read only
-M.kept = { barFresh = barFresh, baseTextOf = baseTextOf, condensedEntries = condensedEntries,
-	hoverHooked = hoverHooked, iconHooked = iconHooked, medallionOf = medallionOf, scaling = scaling, skinned = skinned,
-	toggleSkinned = toggleSkinned }
+M.kept = { hoverHooked = hoverHooked, skinned = skinned, book = Book }

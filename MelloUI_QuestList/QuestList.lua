@@ -1979,6 +1979,11 @@ end
 function QL.TipLine(tip, text, name, wrap)
 	local c = QL.MEANING[name] or MelloUI.Look.Palette(nil, true)[name]
 	tip:AddLine(text, c[1], c[2], c[3], wrap)
+	-- (2.1.117) a click's line (the map's blue: every pinHint line says what a click or a key does) leans, as every
+	-- tooltip's hint does (W.TipLeanLast)
+	if name == "pinHint" then
+		MelloUI.Widgets.TipLeanLast(tip)
+	end
 end
 
 function QL.TipTitle(tip, text, name)
@@ -2163,11 +2168,9 @@ function QL.SetWaypoint(row, atEnder)
 			return true, R.AnnounceSounds ~= nil and R:AnnounceSounds()
 		end
 	end
-	local point = UiMapPoint.CreateFromCoordinates(mapID, x, y)
-	local ok = pcall(C_Map.SetUserWaypoint, point)
-	if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-		pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-	end
+	-- (2.1.117) through the one setter (MelloUI.Safe.SetPin, super-tracked there): a pin that waits for the game's map
+	-- in the Gamepad UI counts as set
+	local ok = MelloUI.Safe.SetPin(mapID, x, y)
 	if ok then
 		QL.trackedQuestID = row[QL.F_ID]
 	end
@@ -2187,21 +2190,12 @@ function QL.RouteToPoint(mapID, x, y, label, notice, labelKey, labelPrefix)
 		end
 		return false
 	end
-	if not (C_Map.SetUserWaypoint and UiMapPoint) then
-		return false
-	end
-	local okCan, can = pcall(C_Map.CanSetUserWaypointOnMap, mapID)
-	if okCan and can == false then
-		return false
-	end
-	local ok = pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(mapID, x, y))
-	if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-		pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-	end
-	return ok
+	-- (2.1.117) through the one setter (MelloUI.Safe.SetPin: the map it can stand on asked there, super-tracked there)
+	return (MelloUI.Safe.SetPin(mapID, x, y))
 end
 
 function QL.ClearWaypoint()
+	MelloUI.Safe.DropPin()   -- (2.1.117: a pin that still waits to go up never does)
 	if C_Map.ClearUserWaypoint then
 		pcall(C_Map.ClearUserWaypoint)
 	end

@@ -738,14 +738,9 @@ function Page.BuildGroups(canvas, width)
 		if not e then
 			return
 		end
-		local body_ = {}
-		if e.off then
-			body_[#body_ + 1] = TEXT.startsOff
-		end
-		if not e.kind and inst.ind then
-			body_[#body_ + 1] = TEXT.moveTip
-		end
-		W.ShowTooltip(r, SG.Name(e), table.concat(body_, "\n"))
+		-- (2.1.117: the drag's line under the rest, leaning: W.ShowTooltip's hint)
+		W.ShowTooltip(r, SG.Name(e), e.off and TEXT.startsOff or nil, nil, nil,
+			(not e.kind and inst.ind) and TEXT.moveTip or nil)
 	end
 
 	for i = 1, G.rows do

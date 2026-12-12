@@ -95,12 +95,19 @@ local RING_ROOM = 70         -- px kept free at each end of the band (the ring o
 
 local skin = nil          -- { reps = { every replacement }, built, ring, portrait }
 local active = false
+
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- and its controls -- only once it stands whole in the simulator; until then the kit's dress below (SHARED-FOLDER §4).
+-- On (2026-12-09, the brain's word): seen whole in the simulator with the shell's title / above / keep / foot (§9.3)
+local BOOK_READY = true
+local book = { inked = {} }   -- the Book's own: the money plate and its box, the inked coins
 local hooked = false
 
 -- what this module made or looked at, kept OFF the game's frames (weak keys)
 local done = setmetatable({}, { __mode = "k" })          -- [frame / region] = true: looked at once
 local slotStones = {}                                    -- { button, stone (Kit:SlotStone's rep), bg (the game's empty-slot picture) }
 local panels = {}                                        -- our inner-panel textures
+local fadedArt = {}                                      -- the game's art faded with no piece of its own (a Book window's coin strip)
 local found = {}                                         -- [part] = a line for /stabledump
 local info = nil                                         -- the pet info band { rect, tex, strings }
 
@@ -245,6 +252,12 @@ local function StableMaster()
 end
 
 local function PlaceTitle()
+	-- (2.1.117) a Book window: the shell mirrors the container's string on its cloth; where the game wrote none (this
+	-- client's stable), the master's name written there as before (put back on disable: Deactivate)
+	if active and skin and skin.book then
+		Kit:TitleWords(Window(), nil, true, StableMaster())
+		return
+	end
 	local rep = TitleRep()
 	if not (active and rep and rep.object and rep.object:IsShown()) then
 		return
@@ -277,7 +290,13 @@ local function SkinModel(f)
 		return
 	end
 	local inset = ms.Inset
-	if inset and repOf[inset] == nil then
+	-- (2.1.117) a Book window: the inset under the model on the Book's list panel, the strip's buttons on its brass
+	-- squares (their glyphs over them)
+	if skin.book then
+		if inset then
+			Kit:BookControl("inset", inset, { under = ms })
+		end
+	elseif inset and repOf[inset] == nil then
 		Kit:SkinInset(inset, Replace, ms)
 	end
 	local strip = ms.ControlFrame
@@ -288,6 +307,9 @@ local function SkinModel(f)
 				done[b] = true
 				total = total + 1
 				local normal = b.GetNormalTexture and b:GetNormalTexture()
+				if skin.book and Kit:BookControl("square", b) then
+					n, normal = n + 1, nil
+				end
 				if normal then
 					local rep = Replace(normal, { as = "UI-SquareButton-Up", button = b, alsoFade = List(b.GetPushedTexture and b:GetPushedTexture()) })
 					if rep then
@@ -341,6 +363,10 @@ local function FitInfo()
 end
 
 local function SkinInfo(f)
+	if skin.book then
+		found.info = "-- none on a Book window (the strings on the Book's stone)"
+		return
+	end
 	local strings = InfoStrings()
 	if #strings == 0 then
 		found.info = "-- no PetStableLevelText / PetStableLoyaltyText"
@@ -409,6 +435,22 @@ local function SkinExpBar(f)
 		return
 	end
 	done[bar] = true
+	-- (2.1.117) a Book window, the newer stable's bar (ColoredProgressBarTemplate: its trough a BACKGROUND region of the
+	-- bar, its Fill a texture the game sizes with SetWidth): the widget rows' painted trough and gold fill, the shell's
+	-- "bar" (the game's two faded under them, its length and text the game's). The older bar (a StatusBar, whose fill
+	-- the engine draws) keeps the path below
+	if skin.book and bar.Fill and bar.FillArea then
+		local trough
+		for _, region in ipairs(Kit:OtherTextures(bar, bar.Fill)) do
+			local ok, layer = pcall(region.GetDrawLayer, region)
+			if ok and layer == "BACKGROUND" then
+				trough = trough or region
+			end
+		end
+		local c = trough and Kit:BookControl("bar", trough, { fill = bar.Fill })
+		found.exp = string.format("%s: the Book's trough and fill %s", Label(bar), c and "on" or "NOT made")
+		return
+	end
 	local overlay, fill = bar.overlay, bar.StatusBar
 	if not (overlay and fill) then
 		found.exp = string.format("%s: -- no overlay / StatusBar on this client", Label(bar))
@@ -473,6 +515,21 @@ local function SkinSlot(b)
 	done[b] = true
 	local normal = b.GetNormalTexture and b:GetNormalTexture()
 	local icon = b.Icon or b.icon or _G[(NameOf(b) or "") .. "IconTexture"]
+	-- (2.1.117) a Book window: the brass square round the slot under its full-size icon in place of the slot's frame
+	-- -- the older slot's quickslot square and pressed look, the newer one's three state frames (current, stabled,
+	-- locked: ui-stables-pet-frame-*) faded; what tells the state kept: the checked look (the selected pet), the
+	-- current pet's glow, the lock, the paw of an empty open slot, the older slot's empty picture (red: not bought)
+	if skin.book then
+		local c = Kit:BookControl("square", b, { around = true, icon = true })
+		if c then
+			for _, t in ipairs(List(normal, b.GetPushedTexture and b:GetPushedTexture(), b.currentBackground,
+				b.unlockedBackground, b.lockedBackground)) do
+				c:Also(t)
+			end
+		end
+		repOf[b] = repOf[b] or false
+		return
+	end
 	if not (normal and icon) then
 		if repOf[b] == nil then
 			repOf[b] = false
@@ -508,6 +565,81 @@ end
 -- Middle / Right on the coinbox atlases) -> the coin plate B2, one level
 -- under the coins.
 --------------------------------------------------------------------------------
+-- (2.1.117) a Book window's money: the goods' parchment plate on the coin strip (its three pieces faded), the coins'
+-- amounts in ink
+local function FadeArt(region)
+	if region and not pieceOf[region] then
+		fadedArt[#fadedArt + 1] = region
+		if active then
+			Kit:Fade(region)
+		end
+	end
+end
+
+local function BookMoney(money, border)
+	for _, region in ipairs(List(border.Left, border.Middle, border.Right)) do
+		FadeArt(region)
+	end
+	book.money, book.box = Kit.BookGoods.Money(border, "BACKGROUND", 2), border
+	book.money:SetShown(active)
+	local QI = MelloUI.QuestInk
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = money[key] or _G[(money:GetName() or "") .. key]
+		local fs = b and b.GetFontString and b:GetFontString()
+		if QI and fs and not book.inked[fs] then
+			book.inked[fs] = true
+			book.inked[#book.inked + 1] = fs
+			QI.WatchColour(fs)
+			if active then
+				QI.Ink(fs, "auto")
+			end
+		end
+	end
+	found.money = string.format("%s: the goods' money plate, %d coins inked", Label(money), #book.inked)
+end
+
+-- (2.1.117) a Book window, the newer stable (the simulator's Forever build, 1.60.1.70425: Camelot/Blizzard_StableUI.xml
+-- with ui-stables-* art): the subheader and footer pictures and the lower area's inside frame faded (the painting's
+-- stone in their place, one stone per surface), the two wooden dividers (frame level 500) on the shell's rule. A
+-- client with the older stable has none of them: nothing done
+local DIET_RING = 1.45   -- the coin's ring across, of the diet icon's width (seen in the simulator)
+
+local function BookStableArt(f)
+	if done.bookArt then
+		return
+	end
+	done.bookArt = true
+	local n = 0
+	for _, region in ipairs(List(_G.TopBackground, _G.BottomBackground, f.insideFrameBottom)) do
+		local ok, parent = pcall(region.GetParent, region)
+		if ok and parent == f then
+			FadeArt(region)
+			n = n + 1
+		end
+	end
+	local rules = 0
+	for _, holder in ipairs(List(f.TopDividerFrame, f.BottomDividerFrame)) do
+		if holder.horzDivider and Kit:BookControl("rule", holder.horzDivider) then
+			rules = rules + 1
+		end
+	end
+	-- the diet's icon (PetFrameHappinessTemplate: its picture a BACKGROUND region whose coords tell the pet's mood) on
+	-- the Book's coin -- Kit.BookHud's "round_plain", the stone in its brass ring the round buttons stand on -- laid a
+	-- sublevel under the icon on the diet frame itself, so it shows and hides with it. (Kit:BookCoin is for MelloUI's
+	-- own round buttons, a kit rim of theirs; K.coin fades a button's art for a painted glyph: neither keeps the game's
+	-- picture.) Its ring DIET_RING of the icon's width: the icon stands inside the stone
+	local diet, BH = f.diet, Kit.BookHud
+	if diet and BH and BH.Part and BH.Piece("round_plain_rest") then
+		local coin = BH.Part(diet, "round_plain", BH.ROUND_SHARE, "BACKGROUND", -1)
+		local ok, w = pcall(diet.GetWidth, diet)
+		coin:Lay(diet, ((ok and not Secret(w) and w) or 24) * DIET_RING)
+		coin:SetShown(active)
+		panels[#panels + 1] = coin.tex
+		found.diet = "the diet on the Book's coin"
+	end
+	found.bookArt = string.format("%d of the newer stable's pictures faded, %d dividers on the shell's rule", n, rules)
+end
+
 local function SkinLower(f)
 	if done.lower then
 		return
@@ -520,13 +652,18 @@ local function SkinLower(f)
 		rect:EnableMouse(false)
 		rect:SetPoint("TOPLEFT", ms, "BOTTOMLEFT", 0, -2)
 		rect:SetPoint("BOTTOMRIGHT", money, "TOPRIGHT", 0, 0)
-		local tex = Panel(f, rect)
-		found.lower = string.format("inner panel %s (model's bottom to the money strip)", tex and "on" or "NOT made")
+		-- (a Book window: one level under the slots, the purchase button and the cost, which stand at the rect's level)
+		local under = _G.PetStableCurrentPet or f.purchaseButton
+		local tex = (skin.book and Kit:BookControl("inset", rect, { under = under })) or (not skin.book and Panel(f, rect)) or nil
+		found.lower = string.format("%s %s (model's bottom to the money strip)", skin.book and "the Book's list panel" or "inner panel",
+			tex and "on" or "NOT made")
 	else
 		found.lower = "-- no model scene or money frame to lay the panel between"
 	end
 	local border = money and money.Border
-	if border and border.Middle then
+	if skin.book and border and Kit.BookGoods then
+		BookMoney(money, border)
+	elseif border and border.Middle then
 		local rep = Replace(border.Middle, { as = "common-coinbox-center", parent = border, rect = border, level = -1,
 			alsoFade = List(border.Left, border.Right) })
 		found.money = string.format("%s: coin plate %s", Label(money), rep and "on" or "NOT made")
@@ -553,13 +690,22 @@ local function Build()
 	-- rail, the close button
 	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: the money under the double rail's bottom rail): the window
 	-- is filled to its edges, so the rail wraps it ("Mixed")
-	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = Portrait(f), bg = "UI-Background-Rock", outward = true })
+	-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the stable master in its ring; no crimson
+	-- plate (the window's work is a drag; buying a slot stays on the dark plate, docs/plans/windows-sheet3.md §9)
+	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = Portrait(f), bg = "UI-Background-Rock", outward = true,
+		-- (the painting laid higher, `above`: the pet's name line hangs right under the title and touched the cloth)
+		-- (foot: the bottom row sat on the bottom rail's inner line: 3 units of painting under it, its gap at the
+		-- sides' own)
+		book = BOOK_READY and { face = Portrait(f), above = true, foot = 3 } or nil })
 	found.shell = string.format("%s: NineSlice %s, page stone (Bg) %s, title container %s, close %s",
 		IsClassic(f) and "the classic stable" or "the newer list stable", tostring(f.NineSlice ~= nil),
 		tostring(f.Bg ~= nil), tostring(f.TitleContainer ~= nil), tostring(f.CloseButton ~= nil))
 	SkinPortrait(f, ring)
 
 	if IsClassic(f) then
+		if skin.book then
+			BookStableArt(f)
+		end
 		SkinModel(f)
 		SkinInfo(f)
 		SkinLoyalty(f)
@@ -598,6 +744,9 @@ local RefreshLater = Shared("Refresh a frame later", function()
 		FitPortrait()
 		PlaceTitle()
 		FitInfo()
+		if book.money then
+			book.money:Lay(book.box)
+		end
 	end
 end, "timer")
 
@@ -620,6 +769,9 @@ local function Refresh()
 			rim:Update()
 		end
 	end
+	if book.money then
+		book.money:Lay(book.box)
+	end
 	Kit:NextFrame(skin, RefreshLater)
 end
 
@@ -637,6 +789,16 @@ local function Activate()
 	end
 	for _, tex in ipairs(panels) do
 		tex:Show()
+	end
+	for _, region in ipairs(fadedArt) do
+		Kit:Fade(region)
+	end
+	if book.money then
+		book.money:SetShown(true)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and book.inked or {}) do
+		QI.Ink(fs, "auto")
 	end
 	Refresh()
 end
@@ -656,6 +818,16 @@ local function Deactivate()
 	end
 	if info then
 		info.tex:Hide()
+	end
+	for _, region in ipairs(fadedArt) do
+		Kit:Unfade(region)
+	end
+	if book.money then
+		book.money:SetShown(false)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and book.inked or {}) do
+		QI.Plain(fs, true)
 	end
 	Kit:TitleWords(Window(), nil, false)   -- (the container's own title back)
 end

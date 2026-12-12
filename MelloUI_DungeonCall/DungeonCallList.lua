@@ -77,17 +77,7 @@ local G = {
 local B = { rows = {}, places = {} }
 local timer
 
-local function ClassName(name, class)
-	local colours = rawget(_G, "RAID_CLASS_COLORS")
-	local c = colours and class and colours[class]
-	if c and c.WrapTextInColorCode then
-		local ok, text = pcall(c.WrapTextInColorCode, c, name)
-		if ok and type(text) == "string" then
-			return text
-		end
-	end
-	return name
-end
+local ClassName = Look.ClassName   -- (the player's class colours first: DungeonCallLook.lua)
 
 -- the class's name in the game's language (the game's table; else asked once of GetClassInfo, by its token)
 local classWords

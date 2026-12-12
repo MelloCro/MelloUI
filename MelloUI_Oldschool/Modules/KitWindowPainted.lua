@@ -18,6 +18,7 @@ local Kit = MelloUI.Kit
 local pieceNameOf = MelloUI.Kept.pieceNameOf
 local pieceOf = MelloUI.Kept.pieceOf
 local Num = MelloUI.Safe.Number
+local Perf = MelloUI.Perf:Scope("Kit window painted")
 local Secret = MelloUI.Safe.IsSecret
 
 local PLATE_FIT, ROUND_MASK = Kit.__.ShellPlateFit, Kit.__.RoundMask   -- (KitWindow.lua's)
@@ -48,6 +49,358 @@ local function Plate_OnDisable(rep)
 end
 
 --------------------------------------------------------------------------------
+-- MelloUI's own windows on the Book's painting (2.1.117; docs/plans/own-windows-book.md, lever (a) of
+-- docs/plans/overhaul-census.md). OPT-IN: a window NAMED in BOOK (its frame's name) wears Kit.BookWindow's dress --
+-- the shell's painting (BOOK's `which`), its ring (a painted emblem where BOOK names one, else the window's own icon
+-- as the ring's face: never empty), its title on the cloth, the close on the seat -- in place of the three steps
+-- below; the old shell's anchors (the rock, the tint, the plate's box and edges, the close's own art) faded under it.
+-- Any frame not named -- the configurator, the Book, the Backpack, MelloUI's map, every other -- takes the three
+-- steps exactly as before. BOOK_READY (Kit.OwnBook.ready) is the switch: on since 2026-12-09, after the VM's game
+-- showed the medallion whole, the titles clear and the question's main answer on crimson (CHECK minimap 8; the
+-- suite's part f124/ownbook turns it off for its O1 and on again).
+--   Kit.OwnBook.names[frameName] = { which = "dialog" | "small" | "standard", emblem = (a painted emblem's name) }
+--   Kit.OwnBook.Of(frame) -> d     the Book dress of a named own window (nil: today's dress)
+--------------------------------------------------------------------------------
+local BOOK_READY = true
+local OB = { ready = BOOK_READY, dressOf = setmetatable({}, { __mode = "k" }), names = {
+	-- (in the order a player meets them)
+	-- (2.1.117: the emblems ChatGPT painted for them, one sheet: own_window_emblems_take1, cut by
+	-- Tools/make_book_window.py as the parts' "window_emblem_<name>"; the installer keeps MelloUI's crest)
+	-- (MelloUI:Confirm as the game's popups: their dialog painting, "!" medallion and parchment card -- DialogPanel's
+	-- BOOK_CARD -- the question in dark ink in the popups' serif, OwnQuestion)
+	MelloUIConfirmDialog = { which = "dialog", emblem = "alert", card = { 6, 6, 6, 8 }, above = true, question = true },
+	MelloUIRestockList = { which = "small", emblem = "restock" },   -- (hud1's offer panel beside it: the small)
+	MelloUICopyFrame = { which = "standard", emblem = "copy" },      -- (/mellolog and the copy boxes)
+	MelloUIFightHistory = { which = "standard", emblem = "fight" },
+	-- (not the Dungeon Call list: its shell is covered by its own dress, MelloUI_DungeonCall's DungeonCallLook.lua)
+	MelloUIRoadRecorder = { which = "small", emblem = "road" },
+	MelloUIInstallerFrame = { which = "standard" },
+} }
+Kit.OwnBook = OB
+
+-- the window's entry in BOOK while the Book shell is loaded (Oldschool's Book look) and the switch is on
+local function BookSpec(shell)
+	local BW = Kit.BookWindow
+	if not (OB.ready and BW and BW.Dress and shell.frame) then
+		return nil
+	end
+	local ok, name = pcall(shell.frame.GetName, shell.frame)
+	return ok and type(name) == "string" and OB.names[name] or nil
+end
+
+-- (spec.question, MelloUI:Confirm) the question's panel (the window's W.Panel child, its panelFill) faded and its text
+-- in dark ink on the parchment card, in the popups' serif (the dress's own o.wear, role PopupQuestion at its own size --
+-- the standard's popup question, ChatGPT's "Alegreya SemiBold (600)"; the player's own face wins); the dialog's
+-- content laid again once at that first show (its shell's OnKit listeners: the question's height with the new face)
+-- (the first of a frame's children that has `key`; the first of its regions of `kind`: once, at the first show)
+local function ChildWith(frame, key, ...)
+	for i = 1, select("#", ...) do
+		local child = select(i, ...)
+		if rawget(child, key) then
+			return child
+		end
+	end
+	return nil
+end
+
+local function RegionOf(kind, ...)
+	for i = 1, select("#", ...) do
+		local region = select(i, ...)
+		if region:GetObjectType() == kind then
+			return region
+		end
+	end
+	return nil
+end
+
+local function OwnQuestion(shell, on)
+	local d = OB.dressOf[shell.frame]
+	local q = shell.bookQuestion
+	if not q and on then
+		local body = ChildWith(shell.frame, "panelFill", shell.frame:GetChildren())
+		q = body and { body = body, text = RegionOf("FontString", body:GetRegions()) }
+		if not (q and q.text and d) then
+			return
+		end
+		shell.bookQuestion = q
+		d.o.wear = { { fs = q.text, role = "PopupQuestion" } }
+		q.relay = true
+	end
+	if not q then
+		return
+	end
+	local QI = MelloUI.QuestInk
+	local parts = { q.body.panelFill }
+	for _, edge in ipairs(rawget(q.body, "panelEdges") or {}) do
+		parts[#parts + 1] = edge
+	end
+	for _, part in ipairs(parts) do
+		if on then
+			Kit:Fade(part)
+		else
+			Kit:Unfade(part)
+		end
+	end
+	if QI and QI.InkText then
+		if on then
+			QI.InkText(q.text)
+		elseif QI.PlainText then
+			QI.PlainText(q.text)
+		end
+	end
+	if on and q.relay then
+		q.relay = false
+		d:Wear(1)
+		for _, fn in ipairs(shell.onKit) do
+			pcall(fn, shell, true)   -- (this one among them: its relay already done)
+		end
+	end
+end
+
+-- the shell's own close button on the painting's seat (the painting draws the close there; the button that takes
+-- the click must stand under it): after each lay of the dress, and after the shell lays its close again
+local function BookClose(shell)
+	local d, close = OB.dressOf[shell.frame], shell.close
+	if not (d and d.on and close) then
+		return
+	end
+	local x, y, radius = d:Seat()
+	if x and radius then
+		close:ClearAllPoints()
+		close:SetSize(radius * 2, radius * 2)
+		close:SetPoint("CENTER", shell.frame, "TOPLEFT", x, -y)
+	end
+end
+
+-- the window's content on the painting's stone page, under its ring and cloth: the shell's Inset answers the page
+-- (its left in from the window's, its top under the ring's foot) while the dress is on; the old shell's own numbers
+-- when the page lies inside them, or with the dress off. (d.frame.d.page and the lay's d.g / d.t read as the dress's
+-- own d:Ring does; a public d:Page() asked of the shell, docs/plans/own-windows-book.md.)
+local PAGE_GAP = 4
+local function BookPage(d)
+	local fr = d and d.on and d.frame
+	local page = fr and type(fr.d) == "table" and fr.d.page
+	if not page then
+		return nil
+	end
+	local _, ry, _, brass = d:Ring()
+	if not (ry and brass and d.g and d.t) then
+		return nil
+	end
+	return page[1] - d.g + PAGE_GAP, math.max(page[2] - d.t, ry + brass) + PAGE_GAP
+end
+
+local function BookInset(shell, inset)
+	shell.Inset = function(sh, edge, top)
+		local e, t = inset(sh, edge, top)
+		local left, under = BookPage(OB.dressOf[sh.frame])
+		if left and e and t then
+			return math.max(e, left), math.min(t, -under)
+		end
+		return e, t
+	end
+end
+
+-- (the window's own lays again -- its shell's OnKit listeners, this dress's own skipped -- when the page moved: the
+-- first lay of the dress comes after the window laid its content)
+local function Relay(shell, own)
+	local left, under = BookPage(OB.dressOf[shell.frame])
+	local at = left and (left .. "/" .. under) or "off"
+	if shell.bookAt == at or shell.relaying then
+		return
+	end
+	shell.bookAt, shell.relaying = at, true
+	for _, fn in ipairs(shell.onKit) do
+		if fn ~= own then
+			local ok, err = pcall(fn, shell, shell.kit)
+			if not ok then
+				geterrorhandler()(err)
+			end
+		end
+	end
+	shell.relaying = false
+end
+
+-- (spec.question) the dialog's main answer on the crimson plate, the others on the dark one (the shell's W.Button in a
+-- Book dress, Kit:BookControl; the plate is chosen as the dress's controls are built, at its first enable): the main
+-- answer is the dialog's gold W.Button (W.Button's opts.gold, the module's main action, which outlines it:
+-- melloOutline), named in the dress's o.crimson before the dress goes on -- at the dialog's first show, once its
+-- buttons are made
+local function GoldButtons(crimson, ...)
+	for i = 1, select("#", ...) do
+		local b = select(i, ...)
+		local named = false
+		for j = 1, #crimson do
+			named = named or crimson[j] == b
+		end
+		if rawget(b, "melloFill") and rawget(b, "melloOutline") and not named then
+			crimson[#crimson + 1] = b
+		end
+	end
+end
+
+-- (the brain, 2026-12-09, with shell-opus's popup sizes in DialogPanel.lua) MelloUI:Confirm's answers as a game popup's
+-- beside it: the word on a plate in DialogueOption (the player's face and the game's text size on top: BW.Face), the
+-- plate as high as the game popup's -- its button's own height (read off the game's first popup, never typed) where
+-- sheet 4's plate over that word (Kit.BookWindow.data.popup, the shell's numbers) asks less, else that -- centred on our
+-- own button (o.plateRoom; a plate lower than the button is room under 0)
+local function GamePopupButtonHeight()
+	local popup = rawget(_G, "StaticPopup1")
+	local b = popup and rawget(popup, "button1") or rawget(_G, "StaticPopup1Button1")
+	if not (b and b.GetHeight) then
+		return nil
+	end
+	local ok, h = pcall(b.GetHeight, b)
+	h = ok and Num(h)
+	return h and h > 0 and h or nil
+end
+
+local function QuestionPlateRoom(_, h)
+	local BW = Kit.BookWindow
+	local popup = BW and BW.data.popup
+	local _, word = BW.Face("DialogueOption")
+	local plate = popup and word and popup.word > 0 and word * popup.plate / popup.word or nil
+	local want = math.max(plate or 0, GamePopupButtonHeight() or 0)
+	if want <= 0 then
+		return 0, 0, 0
+	end
+	local half = (want - h) / 2
+	return half, half, 0
+end
+
+-- (each question's words on the plates: a label changed at the same width -- "OK" to "Yes" -- moves no size, so the
+-- answer's plate is drawn again as its own button takes the word; once a button, at the question's show)
+local worded = setmetatable({}, { __mode = "k" })
+local function Reword(b)
+	local c = Kit.repOf[b]
+	if type(c) == "table" and c.on then
+		c:Update()
+	end
+end
+local function WordHooks(...)
+	for i = 1, select("#", ...) do
+		local b = select(i, ...)
+		if not worded[b] and rawget(b, "melloFill") then
+			worded[b] = true
+			hooksecurefunc(b, "SetText", Reword)
+		end
+	end
+end
+
+local function BookDress(K, shell, spec)
+	local frame = shell.frame
+	-- the old shell's own anchors, shown while the kit dresses the window: faded under the painting
+	-- (the calm ground too: a flat ground laid from the window's top, it would cover the cloth's foot and the title; the
+	-- painting's stone page is the window's ground, its W.Panel bodies stay dark; a card window's card is its ground)
+	local art = { shell.bg, shell.tint, shell.plateFill, shell.close, shell.calm }
+	for _, edge in ipairs(shell.plateEdges or {}) do
+		art[#art + 1] = edge
+	end
+	local emblem = spec.emblem
+	local d = K.BookWindow.Dress(frame, {
+		which = spec.which, emblem = emblem, close = shell.close, title = shell.title, art = art,
+		-- (the ring never empty: a painted emblem, else the window's own icon in it)
+		face = not emblem and shell.plainEmblem or nil, portrait = emblem and shell.plainEmblem or nil,
+		card = spec.card, above = spec.above, crimson = spec.question and {} or nil,
+		label = spec.question and "DialogueOption" or nil, plateRoom = spec.question and QuestionPlateRoom or nil,
+	})
+	if not d then
+		return
+	end
+	OB.dressOf[frame] = d
+	shell.book = d
+	-- (one of the shell's reps: on and off with the window's look; the question's from its first show)
+	if spec.question then
+		shell.reps[#shell.reps + 1] = {
+			Enable = function()
+				if shell.bookShown then
+					d:Enable()
+				end
+			end,
+			Disable = function()
+				d:Disable()
+			end,
+		}
+	else
+		BookInset(shell, shell.Inset)
+		shell.reps[#shell.reps + 1] = d
+		if shell.kit and not shell.covered then
+			d:Enable()
+		end
+	end
+	local Again
+	function Again()
+		if spec.question and not shell.bookShown and frame:IsShown() then
+			shell.bookShown = true
+			GoldButtons(d.o.crimson, frame:GetChildren())
+			if shell.kit and not shell.covered then
+				d:Enable()
+			end
+		end
+		BookClose(shell)
+		if spec.question then
+			WordHooks(frame:GetChildren())
+			OwnQuestion(shell, d.on)
+		else
+			Relay(shell, Again)
+		end
+	end
+	-- (after the dress's own lay: its hooks came first, at its first enable)
+	Perf.HookScript(frame, "OnSizeChanged", Again)
+	Perf.HookScript(frame, "OnShow", Again)
+	shell:OnKit(Again)
+	Again()
+end
+
+-- Keybind Mode's bar (MelloUIKeybindBar: a W.Panel, no shell): the small painting without a seat (it has no close),
+-- a key in its ring, its title on the cloth; dressed at its first start (a post-hook on MelloUI.KeybindMode.Start),
+-- on and off with the own windows' look ("config")
+local KEY_ICON = "Interface\\Icons\\INV_Misc_Key_03"
+local function KeybindBook()
+	local bar = rawget(_G, "MelloUIKeybindBar")
+	local BW = Kit.BookWindow
+	if not (OB.ready and bar and BW and BW.Dress) or OB.dressOf[bar] then
+		return
+	end
+	-- (2.1.117) ChatGPT's painted key in the ring ("window_emblem_keybind"); the game's key icon only where the piece
+	-- is missing (the ring never empty)
+	local BH = Kit.BookHud
+	local emblem = BH and BH.Piece and BH.Piece("window_emblem_keybind") and "keybind" or nil
+	local face = bar:CreateTexture(nil, "ARTWORK")
+	pieceOf[face] = true   -- (ours: not among the bar's own regions the dress fades)
+	if emblem then
+		face:Hide()
+	else
+		MelloUI.Icons.Set(face, KEY_ICON, 64)
+		local mask = bar:CreateMaskTexture()
+		mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		mask:SetAllPoints(face)
+		face:AddMaskTexture(mask)
+	end
+	-- (its panel's fill and edges, the bar's own regions: faded under the painting)
+	local d = BW.Dress(bar, { which = "small", emblem = emblem, face = not emblem and face or nil, title = bar.title,
+		art = { bar } })
+	if not d then
+		return
+	end
+	OB.dressOf[bar] = d
+	local function Follow(on)
+		face:SetShown((on and not emblem) and true or false)
+		if on then
+			d:Enable()
+		else
+			d:Disable()
+		end
+	end
+	Follow(Kit:IsOn("config"))
+	MelloUI:On("look:config", Follow, "Keybind Mode's Book dress")
+end
+local KM = rawget(MelloUI, "KeybindMode")
+if type(KM) == "table" and KM.Start then
+	hooksecurefunc(KM, "Start", KeybindBook)
+end
+
+--------------------------------------------------------------------------------
 -- The kit's dressing (through shell:Kit: now, or at the first switch on)
 --------------------------------------------------------------------------------
 
@@ -55,6 +408,11 @@ end
 -- shell registration: the rail Edit Layout lights while the window is
 -- dragged, Kit.shells[frame].outer, and its shade)
 local function DressFrame(K, shell)
+	-- (a window named for the Book's painting: its dress instead of the three steps)
+	local spec = BookSpec(shell)
+	if spec then
+		return BookDress(K, shell, spec)
+	end
 	local frame = shell.frame
 	-- (a painted window -- the configurator, opts.painting -- has no rock: its painting is the page)
 	if shell.bg then
@@ -77,6 +435,9 @@ end
 -- the ring in place of the plain emblem, its disc in the palette's inner
 -- panel, the emblem on the disc (sized by the kit: no size of its own)
 local function DressRing(K, shell)
+	if shell.book then
+		return   -- (the Book's painting has its own ring)
+	end
 	if shell.gameCorner then
 		-- (ring.game: the game's own corner art where the game puts it, shown with the painted look; the emblem is
 		-- the crest's own, the game's portrait: shell.plainEmblem)
@@ -128,6 +489,9 @@ end
 -- the plate: the short one under the crest, or the standard one on the rail
 -- (its title carried by the rule, 2c)
 local function DressPlate(K, shell)
+	if shell.book then
+		return   -- (the title on the Book's cloth)
+	end
 	local plate = shell.plate
 	local rep
 	if shell.plateKind == "rail" then
@@ -282,6 +646,10 @@ function Kit:ChoicePicture(tile, kind, choice)
 	if setStrip then
 		setStrip:Hide()
 	end
+	local bookIcon = rawget(tile, "melloBookIcon")   -- (2.1.117: the Book's ring's round icon, drawn by the choice before)
+	if bookIcon then
+		bookIcon:Hide()
+	end
 	tile.none:Hide()
 	if self.BorderPictureOff then
 		self:BorderPictureOff(tile)   -- (a border of the library's, drawn by the choice shown before)
@@ -297,7 +665,32 @@ function Kit:ChoicePicture(tile, kind, choice)
 		self.Sets.Picture(Layer(tile, LAYER_OWN, 1), pic, choice, size)
 		return
 	end
-	if kind == "rim" and choice.style and self.BorderPicture then
+	if kind == "rim" and choice.book and self.BookAura then
+		-- (2.1.117) the Book's brass ring round a round spell icon on stone, as your buff rows wear it (Kit.BookAura,
+		-- Modules/KitBookAuras.lua): the ring's outer edge 0.8 of the tile, the icon round by a mask of the tile's own
+		Stone(tile)
+		local BA = self.BookAura
+		local side = size * 0.8 / BA.data.ring
+		local ring = Layer(tile, LAYER_RIM, 2)
+		BA.Piece(ring, "ring")
+		ring:ClearAllPoints()
+		ring:SetPoint("CENTER", pic, "CENTER")
+		ring:SetSize(side, side)
+		if not bookIcon then
+			bookIcon = pic:CreateTexture(nil, "ARTWORK", nil, 1)
+			local mask = pic:CreateMaskTexture()
+			mask:SetTexture(BA.MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			mask:SetAllPoints(bookIcon)
+			bookIcon:AddMaskTexture(mask)
+			rawset(tile, "melloBookIcon", bookIcon)
+		end
+		bookIcon:SetTexture(SampleIcon())
+		bookIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		bookIcon:ClearAllPoints()
+		bookIcon:SetPoint("CENTER", pic, "CENTER")
+		bookIcon:SetSize(side * BA.data.icon, side * BA.data.icon)
+		bookIcon:Show()
+	elseif kind == "rim" and choice.style and self.BorderPicture then
 		-- (0.19.8) a style of the border library's (Modules/KitBorders.lua):
 		-- drawn by it round the sample icon, at a button's weight
 		Stone(tile)

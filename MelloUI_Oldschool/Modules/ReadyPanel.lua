@@ -60,6 +60,7 @@ local M = MelloUI:RegisterModule("ReadyPanel", {
 
 local AREA = "dialog"            -- the Dialogs' parchment option (parchment_dialog)
 local SURFACE = "readycheck"     -- this module's QuestInk surface
+local SURFACE_BOOK = "readycheck_book"   -- the Book look's ready check (its parchment card)
 local MEDALLION_TO_RING = 0.759  -- the class medallion's size in the portrait ring (WINDOW-RULES 2b)
 
 -- The popups, by the names the game gives them
@@ -173,7 +174,7 @@ local function Keep(popup)
 		keep[body] = true
 	end
 	local skin = skins[popup]
-	if skin then
+	if skin and skin.nine then
 		keep[skin.nine] = true
 	end
 	return keep
@@ -456,9 +457,80 @@ end
 -- inner panel for the stone look (Kit:SetParchment switches the two), the
 -- buttons, the portrait and the title.
 --------------------------------------------------------------------------------
+-- the Book look (Oldschool's; docs/plans/window-shell.md §13, sheet 4's Ready Check): the ready check on ChatGPT's
+-- painted frame at the small panels' density (Kit.BookWindow's "small"), the title on the crimson cloth, the
+-- initiator's portrait IN the medallion ring (where the game puts it: o.face), the message and the buttons on the
+-- parchment card right of the ring, Ready on the green plate (the dark one until it is cut), Not Ready on the
+-- crimson; no hook of its own on the popup (quiet). The dungeon / battleground popups keep the kit's dress.
+local BOOK_CARD = { 44, 31, 12, 8 }   -- the card, units in from the check's edges: clear of the ring at its top row
+local function BookOn()
+	local BW = Kit and Kit.BookWindow
+	return BW ~= nil and BW.data.frames.small ~= nil and BW.data.frames.card ~= nil
+end
+
+local function BookCheck(popup)
+	return popup == _G.ReadyCheckFrame and BookOn()
+end
+
+-- (the brain's GO, 2026-12-08, sheet 4: the question and the buttons' labels in the standard's serif -- Kit.BookWindow's
+-- o.wear / o.label) the question's foot at least this over the buttons' tops; lower, the face steps down
+local BOOK_TEXT_GAP = 4
+
+local function Edge(r, get)
+	local ok, v = pcall(r[get], r)
+	v = ok and v or nil
+	return (type(v) == "number" and not Secret(v)) and v or nil
+end
+
+-- the game's question still clear of the buttons under it (the check's height is the game's, fixed)
+local function BookFits(body)
+	local text = body.Text
+	local low = text and Edge(text, "GetBottom")
+	if not low then
+		return true
+	end
+	for _, b in ipairs({ body.YesButton, body.NoButton }) do
+		local top = Edge(b, "GetTop")
+		if top and low < top + BOOK_TEXT_GAP - 0.5 then
+			return false
+		end
+	end
+	return true
+end
+
+local function DressBook(popup)
+	local body = Body(popup)
+	local buttons = Buttons(popup)
+	local o = { which = "small", quiet = true, face = Portrait(popup), title = TitleText(popup), card = BOOK_CARD,
+		crimson = { body.NoButton }, green = { body.YesButton }, art = GameArt(popup), label = "DialogueOption" }
+	local text = body.Text
+	if text and text.GetObjectType and text:GetObjectType() == "FontString" then
+		o.wear = { { fs = text, role = "DialogueText" } }
+		o.fits = function()
+			return BookFits(body)
+		end
+	end
+	local d = Kit.BookWindow.Dress(body, o)
+	if not d then
+		return nil
+	end
+	local skin = { book = d }
+	skins[popup] = skin
+	for _, b in ipairs(buttons) do
+		pcall(SkinButton, b)
+	end
+	if active then
+		d:Enable()
+	end
+	return skin
+end
+
 local function Dress(popup)
 	if skins[popup] or not (Kit and Kit.NineSlice) then
 		return skins[popup]
+	end
+	if BookCheck(popup) then
+		return DressBook(popup)
 	end
 	local body = Body(popup)
 	local ok, nine = pcall(Kit.NineSlice, Kit, body, { prefix = "window/single", scale = Kit.scale * (Kit.frameScale or 1.6),
@@ -514,6 +586,7 @@ local function Surface()
 	end
 	if surfaceMade then
 		QI.RefreshSurface(SURFACE)
+		QI.RefreshSurface(SURFACE_BOOK)
 		return
 	end
 	surfaceMade = true
@@ -541,7 +614,28 @@ local function Surface()
 		end
 		return QI.DefaultSkip(fs)
 	end
-	QI.Surface(SURFACE, { on = InkOn, sheet = true, skip = Skip, roots = function() return unpack(Popups()) end })
+	-- (the Book's ready check is a surface of its own: its card is parchment whatever the Dialogs' option says)
+	local function Roots()
+		local list = {}
+		for _, popup in ipairs(Popups()) do
+			if not BookCheck(popup) then
+				list[#list + 1] = popup
+			end
+		end
+		return unpack(list)
+	end
+	QI.Surface(SURFACE, { on = InkOn, sheet = true, skip = Skip, roots = Roots })
+	if BookOn() then
+		local function BookSkip(fs)
+			local skin = skins[_G.ReadyCheckFrame]
+			if skin and skin.book and fs == skin.book.title then
+				return true   -- the title on the crimson cloth
+			end
+			return QI.DefaultSkip(fs)
+		end
+		QI.Surface(SURFACE_BOOK, { on = function() return active end, sheet = true, skip = BookSkip,
+			roots = function() return Body(_G.ReadyCheckFrame) end })
+	end
 end
 
 -- the Dialogs' parchment switched: this module's strings follow (the ink
@@ -559,7 +653,9 @@ end), M)
 --------------------------------------------------------------------------------
 local function ShowSkin(popup)
 	local skin = Dress(popup)
-	if skin then
+	if skin and skin.book then
+		skin.book:Enable()   -- (the dress fades the game's art itself)
+	elseif skin then
 		skin.nine:Show()
 		FadeArt(popup)
 	end
@@ -590,7 +686,9 @@ local function Deactivate()
 	active = false
 	for _, popup in ipairs(Popups()) do
 		local skin = skins[popup]
-		if skin then
+		if skin and skin.book then
+			skin.book:Disable()
+		elseif skin then
 			skin.nine:Hide()
 		end
 		UnfadeArt(popup)
@@ -600,6 +698,7 @@ local function Deactivate()
 	end
 	if surfaceMade and MelloUI.QuestInk then
 		MelloUI.QuestInk.RefreshSurface(SURFACE)
+		MelloUI.QuestInk.RefreshSurface(SURFACE_BOOK)
 	end
 end
 
@@ -627,6 +726,7 @@ local function OnPopupShown(popup)
 		end)
 		if surfaceMade and MelloUI.QuestInk then
 			MelloUI.QuestInk.RefreshSurface(SURFACE)
+			MelloUI.QuestInk.RefreshSurface(SURFACE_BOOK)
 		end
 	end)
 end
@@ -755,9 +855,15 @@ local function DumpPopup(e)
 		okLv and Num(lv) or "?", tostring(popup:GetFrameStrata()), active and "on" or "off", tostring(Kit.ParchmentOn and Kit:ParchmentOn(AREA)))
 	local body = Body(popup)
 	Found("drawn by", body, body ~= popup and " (the listener: the part shown to those asked)" or " (the popup itself)")
-	Found("kit rail + stone", skin and skin.nine, skin and string.format(" shown %s, sheet %s (shown %s), inner panel %s (shown %s)",
-		Shown(skin.nine), tostring(skin.sheet ~= nil), skin.sheet and Shown(skin.sheet) or "-", tostring(skin.dim ~= nil),
-		skin.dim and Shown(skin.dim) or "-") or " (not dressed yet)")
+	if skin and skin.book then
+		local d = skin.book
+		Found("Book frame (small)", d.back, string.format(" on %s, shown %s, card %s", tostring(d.on), d.back and Shown(d.back) or "-",
+			tostring(d.card ~= nil)))
+	else
+		Found("kit rail + stone", skin and skin.nine, skin and string.format(" shown %s, sheet %s (shown %s), inner panel %s (shown %s)",
+			Shown(skin.nine), tostring(skin.sheet ~= nil), skin.sheet and Shown(skin.sheet) or "-", tostring(skin.dim ~= nil),
+			skin.dim and Shown(skin.dim) or "-") or " (not dressed yet)")
+	end
 	for _, key in ipairs({ "Border", "NineSlice", "Bg" }) do
 		local part = body[key] or popup[key]
 		if part then

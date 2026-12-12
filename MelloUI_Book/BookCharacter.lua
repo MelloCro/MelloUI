@@ -76,7 +76,10 @@ local BOX = {
 }
 local LINE = 25            -- px a row
 local HEAD_W = 140         -- px the header plate holds
-local QUALITY_EDGE = 4     -- px the quality's edge round a slot's icon (about 3 px on the user's screen)
+-- the item quality glow (Book.Quality, BookQuality.lua: the Backpack's too) round a slot's painted frame: its brass's
+-- outer edge FRAME_OUT px outside the painted slot (3 to 5 px, measured on character.tga 2026-12-09), its corners cut
+-- CHAMFER px
+local FRAME_OUT, CHAMFER = 4, 7
 -- Enchant Marks on the book's slots: the game window's 18 units on its 37-unit slots, as large on the book's; each on
 -- the model's side of its column (the right column's at the top: its durability is at the bottom left), the weapons'
 -- at their top right
@@ -246,6 +249,36 @@ local function BuildSlots(book)
 			Book.Secure(b, SlotSecure, { fight = true, page = "character", over = MarkOver })
 		end
 	end
+	-- the quality glow's halo under the slots (the user's pick C, 2026-12-09: light from behind each frame), cut at a
+	-- painted neighbour's frame: the frames are the painting's, the halo lies over it
+	local under = CreateFrame("Frame", nil, book)
+	under:SetFrameLevel(book:GetFrameLevel() + 9)
+	under:SetAllPoints(book)
+	under:EnableMouse(false)
+	-- (the brass's width: from its outer edge to the icon's, the button's own)
+	local U, out = Book.U, Book.U(FRAME_OUT + 1.5)
+	for _, b in ipairs(slots) do
+		local r = b.rect
+		local x0, y0, x1, y1 = r[1] - FRAME_OUT, r[2] - FRAME_OUT, r[3] + FRAME_OUT, r[4] + FRAME_OUT
+		local reach = {}
+		for _, o in ipairs(slots) do
+			local q = o.rect
+			local ox0, oy0, ox1, oy1 = q[1] - FRAME_OUT, q[2] - FRAME_OUT, q[3] + FRAME_OUT, q[4] + FRAME_OUT
+			if o ~= b and oy1 > y0 and oy0 < y1 then   -- beside it
+				if ox1 <= x0 then reach[1] = min(reach[1] or x0 - ox1, x0 - ox1) end
+				if ox0 >= x1 then reach[3] = min(reach[3] or ox0 - x1, ox0 - x1) end
+			end
+			if o ~= b and ox1 > x0 and ox0 < x1 then   -- above or under it
+				if oy1 <= y0 then reach[2] = min(reach[2] or y0 - oy1, y0 - oy1) end
+				if oy0 >= y1 then reach[4] = min(reach[4] or oy0 - y1, oy0 - y1) end
+			end
+		end
+		for i = 1, 4 do
+			reach[i] = reach[i] and U(reach[i])
+		end
+		Book.Quality.Attach(b, under, { out = { out, out, out, out }, band = { out, out, out, out }, chamfer = U(CHAMFER),
+			reach = reach })
+	end
 end
 
 -- the icon cut to the slot's shape from its middle (the painted slots are a little wider than tall), the icon's own
@@ -265,28 +298,6 @@ local function DressSlot(b)
 	b.icon = b:CreateTexture(nil, "ARTWORK")
 	b.icon:SetAllPoints()
 	Crop(b.icon, b.aspect)
-	-- the item's quality (the user in game, 2026-12-04: the game's thin outline is "hard to notice"): an edge of
-	-- QUALITY_EDGE px in the quality's colour round the icon, and the game's own inner glow in it
-	b.edges = {}
-	local e = Book.U(QUALITY_EDGE)
-	for i, side in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, -e, "h" }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, e, "h" },
-		{ "TOPLEFT", "BOTTOMLEFT", e, 0, "v" }, { "TOPRIGHT", "BOTTOMRIGHT", -e, 0, "v" } }) do
-		local t = b:CreateTexture(nil, "OVERLAY", nil, 2)
-		t:SetPoint(side[1])
-		t:SetPoint(side[2])
-		if side[5] == "h" then
-			t:SetHeight(e)
-		else
-			t:SetWidth(e)
-		end
-		t:Hide()
-		b.edges[i] = t
-	end
-	b.glow = b:CreateTexture(nil, "OVERLAY", nil, 1)
-	b.glow:SetAllPoints()
-	b.glow:SetAtlas("bags-glow-white")
-	b.glow:SetBlendMode("ADD")
-	b.glow:Hide()
 	b.cooldown = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
 	b.cooldown:SetAllPoints()
 	b.dura = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
@@ -295,8 +306,7 @@ local function DressSlot(b)
 	b.count:SetPoint("BOTTOMRIGHT", -2, 2)
 	b.fits = b:CreateTexture(nil, "OVERLAY", nil, 1)
 	b.fits:SetAllPoints()
-	b.fits:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	b.fits:SetBlendMode("ADD")
+	MelloUI.Widgets.SquareLight(b.fits)
 	b.fits:Hide()
 	-- the game's shade on a piece the waiting enchant (or an open scrapper, ...) can't take: ContextShade
 	b.context = b:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -304,8 +314,7 @@ local function DressSlot(b)
 	b.context:Hide()
 	local hl = b:CreateTexture(nil, "HIGHLIGHT")
 	hl:SetAllPoints()
-	hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	hl:SetBlendMode("ADD")
+	MelloUI.Widgets.SquareLight(hl)
 end
 
 local function Colour(name)
@@ -314,21 +323,6 @@ local function Colour(name)
 		return c:GetRGB()
 	end
 	return 1, 1, 1
-end
-
--- the quality's edge and glow in the game's colour of it (ITEM_QUALITY_COLORS), or none (common and poor: none, as
--- the game's own outline)
-local function ShowQuality(b, qc)
-	for _, t in ipairs(b.edges) do
-		if qc then
-			t:SetColorTexture(qc.r, qc.g, qc.b)
-		end
-		t:SetShown(qc and true or false)
-	end
-	if qc then
-		b.glow:SetVertexColor(qc.r, qc.g, qc.b)
-	end
-	b.glow:SetShown(qc and true or false)
 end
 
 -- the game's item context (an enchant, a stone or a kit waiting for its item; the scrapper open; ...): a piece it can't
@@ -388,8 +382,7 @@ function Page.UpdateSlot(b)
 		else
 			b.icon:SetVertexColor(1, 1, 1)
 		end
-		local q = Num(GetInventoryItemQuality("player", id))
-		ShowQuality(b, q and q >= 2 and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] or nil)
+		Book.Quality.Set(b, GetInventoryItemQuality("player", id))
 		local start, duration, enable = GetInventoryItemCooldown("player", id)
 		if CooldownFrame_Set then
 			CooldownFrame_Set(b.cooldown, start, duration, enable)
@@ -400,7 +393,7 @@ function Page.UpdateSlot(b)
 		b.icon:SetTexture(b.emptyTexture)
 		b.icon:SetDesaturated(false)
 		b.icon:SetVertexColor(1, 1, 1)
-		ShowQuality(b, nil)
+		Book.Quality.Set(b, nil)
 		b.cooldown:Hide()
 		b.count:SetText("")
 	end

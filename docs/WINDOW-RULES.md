@@ -705,7 +705,16 @@ Lint workflow) fails when a copy is added and names the system to use.
   inner panel over the stone: Restock's shop list), the palette parts
   `W.PaletteSwatch`, `W.PaletteValues` and `W.PaletteName` (Look's Palette
   row, Home's Your setup and the installer's cards: a picture of one
-  palette, or the one in use painted by key) and `W.ShowTooltip`. Each builder takes `skin` (the window's shell, or nil for
+  palette, or the one in use painted by key) and `W.ShowTooltip`; a tooltip's hint (a line that says what a
+  click or a key does: "Click: ...", "Right-click: not now") goes on with `W.TipHint(tip, text, r, g, b, wrap)` in place
+  of AddLine and leans (2.1.117, the user: "in italic to separate it from the actual important information"): the
+  game's line on the italic cut of its face (`MelloUI.LeanFace`; none for a face without one), Oldschool's panel row in
+  the Design Standard's TooltipHint type and link ink (`W.IsTipHint`, `FIT.IsHint`; KIT-MAPPING's tooltip section). Every tooltip's click lines lean ("Yes, all of them"): `W.ShowTooltip`'s
+  6th argument `hint` goes under the body, `W.TipLine(tip, english, ...)` leans a line whose English words say a click
+  (`W.IsHintText`, told before the translation, so pass the English key), `W.TipLeanLast(tip)` leans the line just
+  added (the game's own instruction lines), `Book.TipHint` the Book's, `QL.TipLine`'s "pinHint" the Quest List's, and
+  a map pin's tip hands its click back as a third value. Never join a click's words into a body: nothing can lean
+  them there (f124/tiphints S2). Each builder takes `skin` (the window's shell, or nil for
   the plain look) and asks it for the kit (`skin:Kit`, `skin.replace`,
   `skin:Anchor`); it never reaches for `MelloUI.Kit` itself. Kit and Fonts
   load after Widgets.lua and Config.lua: nothing of theirs is bound at file
@@ -1041,7 +1050,13 @@ Lint workflow) fails when a copy is added and names the system to use.
   game's character-window tab kit, the Play of Custom Sounds' Window Tab
   row); Dungeon Call's arrival, "dungeon_call" (2.1.116: each look its own,
   `skinned` -- Modern's file, Oldschool's `oldschool` file, the Default
-  skin's game kit -- on the Master channel). A new sound is one row of Core's SOUNDS
+  skin's game kit -- on the Master channel); the book's Talents page's
+  "talent_spend", "talent_refund", "talent_apply", "talent_done",
+  "talent_spec" (2.1.116: the game's own talent sounds, as its talent
+  window plays them: a rank learned, one taken back, Apply Changes, the
+  change done, another spec activated); the book's page turn "book_turn",
+  "book_riffle2", "book_riffle3" (2.1.116: one leaf, then two or three
+  leaves of a far jump, each slap on its leaf's landing). A new sound is one row of Core's SOUNDS
   table; Custom Sounds is asked first and its PlaySound hook swaps a game
   kit as it does any game click.
 - **Secret values: `MelloUI.Safe`.** Bound plainly at load, `local Secret =

@@ -580,7 +580,9 @@ local Column = {
 	-- cells min(38, (198 - 7 x 4) / 6) = 28.33 with 5 above and under -- the
 	-- sixth, Errands, since 0.14.0; five were 34.8 in a row of 44.8; All
 	-- Buttons: two rows -- merged as wide as the map, loose 26 px icons in the
-	-- kit's rim, the round rim or none)
+	-- kit's rim, the round rim or none. 2.1.117: ROW_GROUPS is the prototype's
+	-- row, kept for a world without Services (the fitter's goldens); in game
+	-- Groups' row is asked of Services for the groups it shows, Column.GroupsRow)
 	ROW_GROUPS = { 198, (198 - 7 * 4) / 6 + 2 * 5, 26 }, ROW_ALL_MERGED = { 198, 81.6, 26 },
 	ROW_ALL_KIT = { 244, 100.6 }, ROW_ALL_ROUND = { 222, 91.8 }, ROW_ALL_PLAIN = { 160, 67 },
 	LINE_GAP = 2, LINE_H = 12,   -- Route's distance line (MinimapPanel LINE_GAP, LINE_H)
@@ -1125,6 +1127,10 @@ local function MelloFrom(inputs)
 		end
 	end
 	local border = Str(c.border, D.border)
+	-- (2.1.117) the Book frame's measures (Column.BookOf) and Groups' count, plain numbers only
+	local book = border == "book" and Column.BookOf(c.book) or nil
+	local groupsN = Num(c.groupsN)
+	groupsN = (groupsN and groupsN >= 1) and floor(groupsN) or nil
 	local size, perRow = Num(a.size), Num(a.perRow)
 	perRow = perRow and floor(perRow)
 	-- (2.1.107) your rows' flow standing free -- Buff Layout's Spacing, Grow and New Rows -- and the debuffs' own
@@ -1143,7 +1149,9 @@ local function MelloFrom(inputs)
 		return min(Column.MAP_MAX, max(Column.MAP_MIN, v))
 	end
 	return {
-		column = { kit = Bool(c.kit, D.kit), shape = Str(c.shape, D.shape), border = Column.RAILS[border] and border or D.border,
+		column = { kit = Bool(c.kit, D.kit), shape = Str(c.shape, D.shape),
+			border = (Column.RAILS[border] or (border == "book" and book)) and border or D.border,
+			groupsN = groupsN, book = book,
 			merge = Bool(c.merge, D.merge), bar = Bool(c.bar, D.bar), groups = Bool(c.groups, D.groups), barOffset = Num(c.barOffset) or D.barOffset,
 			roundIcons = Bool(c.roundIcons, D.roundIcons), match = Bool(c.match, D.match), mapW = MapSide(c.mapW), mapH = MapSide(c.mapH),
 			allRows = max(1, floor(Num(c.allRows) or 2)),   -- (2.1.50) All Buttons' rows: Column.AllRows
@@ -1164,7 +1172,8 @@ local function MelloFrom(inputs)
 		-- (el-12: relPoint, the screen's point its own place hangs from -- the side its corner stood in; none: the top-right)
 		tracker = { pos = type(pos) == "table" and { x = pos.x, y = pos.y, relPoint = AXX[Str(pos.relPoint, "")] and pos.relPoint or nil }
 			or nil, width = width or 300, maxHeight = height or 440,
-			gameW = width ~= nil and width <= 0, gameH = height ~= nil and height <= 0, scale = (scale and scale > 0) and scale or 1 },
+			gameW = width ~= nil and width <= 0, gameH = height ~= nil and height <= 0, scale = (scale and scale > 0) and scale or 1,
+			rise = type(t.rise) == "table" and Num(t.rise[1]) and Num(t.rise[2]) and { Num(t.rise[1]), Num(t.rise[2]) } or nil },
 		hideBagBar = inputs.hideBagBar and true or false,
 		statsOn = inputs.statsOn and true or false,
 		bars = BarsFor(inputs),
@@ -1598,6 +1607,53 @@ function Column.ShownOf(f)
 	return nil
 end
 
+-- (2.1.117; the brain, 2026-12-09: "the fitter is wrong twice" -- a seventh group since Dungeon Call, 2.1.116, and
+-- the Book frame's 268-wide map) Groups' row as Services lays it: its height Services' own rule for the groups this
+-- character's row shows (c.groupsN, from Services' M.GroupCount) on a map `w` wide (the kit's shown map, else the
+-- game's 198) with the kit's rim, Round Icons' or none (Services' M.GroupRowAt, GroupRow's one rule) -- into
+-- col.rowBuf; nil where the inputs carry no count or Services is not loaded (the prototype's goldens: ROW_GROUPS, its
+-- six on the game's map, then KitRow)
+function Column.GroupsRow(col, c, w, kit)
+	local sv = MelloUI.modules and MelloUI.modules.Services
+	if not (c.groupsN and sv and sv.GroupRowAt) then
+		return nil
+	end
+	local _, h = sv.GroupRowAt(w, c.groupsN, kit, c.roundIcons)
+	local buf = col.rowBuf
+	buf[1], buf[2], buf[3] = w, h, Column.ROW_GROUPS[3]
+	return buf
+end
+
+-- (2.1.117) the Book frame's painting over MelloUI's tracker as a line, { a, k } (rise = a + k x the tracker's width,
+-- its own units): QuestTracker's PaintRiseLine; nil without it (or without the module)
+function Column.RiseOf(qt)
+	if not (type(qt) == "table" and qt.PaintRiseLine) then
+		return nil
+	end
+	local ok, a, k = pcall(qt.PaintRiseLine)
+	a, k = ok and Num(a) or nil, ok and Num(k) or nil
+	return (a and k) and { a, k } or nil
+end
+
+-- (2.1.117) the Book frame's measures (MinimapPanel's BookModel: the painting's, per unit of the map's width) as plain
+-- numbers in a table of the inputs' own; nil if any is missing
+Column.BOOK_KEYS = { "l", "t", "r", "foot", "edge", "rowH", "step", "reachX", "reachY", "perRow", "barHome", "reachM",
+	"reachC", "barH", "barReach", "barDrop" }
+function Column.BookOf(v)
+	if type(v) ~= "table" then
+		return nil
+	end
+	local out = {}
+	for _, key in ipairs(Column.BOOK_KEYS) do
+		local x = Num(v[key])
+		if not x then
+			return nil
+		end
+		out[key] = x
+	end
+	return out
+end
+
 -- The Services row (Modules/Services.lua LayoutBar) under the Minimap Kit's
 -- shown map, sw wide: Groups as one row as wide as the map (GroupRow: six
 -- cells as they fit the game's 198 map 4 apart, 28.33, smaller only on a
@@ -1674,10 +1730,11 @@ function Column.Model(f)
 	local panel = border == "panel"
 	local chart = kit and square and border == "chart"
 	local merged = kit and square and (border == "window" or border == "single" or panel) and c.merge and c.bar or false
+	local book = kit and square and border == "book" and c.book or nil
 	local row
 	if c.bar and not chart then
 		if c.groups then
-			row = Column.ROW_GROUPS
+			row = Column.GroupsRow(col, c, sw or Column.MAP, kit) or Column.ROW_GROUPS
 		elseif merged then
 			row = Column.ROW_ALL_MERGED
 		elseif kit then
@@ -1696,7 +1753,42 @@ function Column.Model(f)
 	end
 	local map, frame, piece = Column.Put(col.map, mL, mT, mR, mB), col.frame, col.piece
 	local loose, bar = nil, nil
-	if merged then
+	-- (what the frame's look paints under the frame and under a loose bar: the Book frame's brackets)
+	local below, looseBelow = 0, 0
+	if book then
+		-- (2.1.117) the Book frame, its painting's measures per unit of the map's width (MinimapKit's Gild.Model): its
+		-- sides and top past the map, its corner buttons reaching past them (the piece); Services merged: their rows in
+		-- its own foot from the opening's lower line, one row the foot's height, a further one its step (Groups: one
+		-- row of what shows unless more than the rail holds; All Buttons: Services' rows of five on the rail's rows, as
+		-- the chart's); not merged: the closed foot, the bar under it by Bar Distance From The Minimap counted from the
+		-- foot (MinimapPanel's ColumnSlot: `barHome` right under it) -- the Book frame's own bar (the brain's decision 6,
+		-- 2026-12-09: as wide as the frame, its rows the merged rail's, its top under the closed frame's brackets), the
+		-- core's row where its painting is missing; the painting's brackets under its rails, the merged foot's or the
+		-- closed frame's, and the bar's own (the brain's decision 8: the column's foot is the painting's lowest row)
+		local u = mR - mL
+		Column.Put(frame, mL - book.l * u, mT - book.t * u, mR + book.r * u, mB + book.foot * u)
+		local n = c.groups and (c.groupsN or 1) or c.allRows * Column.CHART.allPerRow
+		below = book.reachC * u
+		if c.bar and c.merge then
+			local bt = mB - book.edge * u
+			frame[4] = bt + (book.rowH + (ceil(n / book.perRow) - 1) * book.step) * u
+			bar = Column.Put(col.barRect, frame[1], bt, frame[3], frame[4])
+			below = book.reachM * u
+		elseif c.bar and book.barH > 0 then
+			local bt = frame[4] + book.barDrop * u - (c.barOffset - book.barHome) * k
+			loose = Column.Put(col.loose, frame[1], bt, frame[3],
+				bt + (book.barH + (ceil(n / book.perRow) - 1) * book.step) * u)
+			bar = loose
+			looseBelow = book.barReach * u
+		elseif row then
+			local cx = (frame[1] + frame[3]) / 2
+			local bt = frame[4] - (c.barOffset - book.barHome) * k
+			loose = Column.Put(col.loose, cx - row[1] / 2 * k, bt, cx + row[1] / 2 * k, bt + row[2] * k)
+			bar = loose
+		end
+		Column.Put(piece, frame[1] - book.reachX * u, frame[2] - book.reachY * u, frame[3] + book.reachX * u,
+			frame[4] + below)
+	elseif merged then
 		local bt = mB + row[3] * k
 		local bb = bt + row[2] * k
 		Column.Put(frame, mL - rim[1] * rk, mT - rim[2] * rk, mR + rim[3] * rk, bb + rim[4] * rk)
@@ -1745,13 +1837,16 @@ function Column.Model(f)
 	-- it no room (M:ColumnSlot("route"))
 	local lt = mB + Column.LINE_GAP * k
 	local lb = lt + Column.LINE_H * k
-	if loose and lb > loose[2] and lt < loose[4] then
+	if book then
+		-- (the Book frame: the line over the map's lower edge, inside its frame -- MinimapKit's ChartLine)
+		lb = frame[4]
+	elseif loose and lb > loose[2] and lt < loose[4] then
 		lt = loose[4] + Column.LINE_GAP * k
 		lb = lt + Column.LINE_H * k
 	end
-	local bottom = max(frame[4] + ((kit and square) and Column.GEM_B[border] or 0) * k, lb)
+	local bottom = max(frame[4] + below + ((kit and square) and Column.GEM_B[border] or 0) * k, lb)
 	if loose then
-		bottom = max(bottom, loose[4])
+		bottom = max(bottom, loose[4] + looseBelow)
 	end
 	local block = (kit and square and border ~= "none") and frame or map
 	col.ref = block
@@ -1927,7 +2022,21 @@ local function TrackerRect(f)
 	local pos = t.pos
 	if pos == nil then
 		local r = f.R["12:-1"]
-		return r[3] - w, r[2], r[3], r[2] + h
+		local top = r[2]
+		-- (2.1.117; the brain, 2026-12-09: the model's tracker top the live one) with the Book frame's painting over it
+		-- (t.rise) it hangs as QuestTracker lays it: glued while it matches the map's width (Glue), else kept clear of
+		-- the column standing over it (ColumnDrop) -- COLUMN_GAP and the painting's rise, in its own units, under the
+		-- column's foot
+		local rise = t.rise
+		if rise then
+			local under = col.bottom + (GAP + rise[1] + rise[2] * w / s) * s
+			if col.match then
+				top = under
+			elseif col.right > r[3] - w and col.left < r[3] and col.frame[2] < top then
+				top = max(top, under)
+			end
+		end
+		return r[3] - w, top, r[3], top + h
 	end
 	-- (el-12) hung by its top right from the screen's point its place names (none: the top-right)
 	local rp = pos.relPoint or "TOPRIGHT"
@@ -4626,12 +4735,41 @@ function LayoutFit:Fit(info, W, H, inputs, opts)
 	return fitted, places, report
 end
 
+-- (2.1.117; the brain, 2026-12-09) For a test's or a tool's question: the column the model lays round the minimap for
+-- `info` on a W x H screen with `inputs` -- Column.Model's map, frame, bar, piece and bottom (UIParent units, y down),
+-- the fitter's own picture of it, set against the live one (f124/minimapbook); nil without a layout
+function LayoutFit:ColumnOf(info, W, H, inputs)
+	Tables()
+	local f = NewState(info, nil)
+	if not f then
+		return nil
+	end
+	Reset(f, W, H, type(inputs) == "table" and inputs or EMPTY)
+	F0Store(f)
+	Solve(f)
+	return Column.Model(f)
+end
+
 -- (2.1.107) For the bake (Tools/installer/bake_full.py), a tool's question: which of the store's places of layout
 -- records -- Edit Layout's EditMode.* copies -- put their record just where `info` itself has it on a W x H screen
 -- (each record solved with its place and without, the rects within a fifth of a unit). Such a copy says nothing
 -- the layout does not, but it pins its record: no rule and no scaled layout moves a pinned piece, so a shipped
 -- profile full of them (the user's export of 2026-12-01: twenty-three) fits no other screen. -> same { key, ... },
 -- other { { key, why }, ... } (a copy that differs from the layout, or one this model has no size for: both stay).
+-- (2.1.117) For checks: MelloUI's tracker as the model hangs it, with its column -> l, t, r, b, the column
+function LayoutFit:TrackerOf(info, W, H, inputs)
+	Tables()
+	local f = NewState(info, nil)
+	if not f then
+		return nil
+	end
+	Reset(f, W, H, type(inputs) == "table" and inputs or EMPTY)
+	F0Store(f)
+	Solve(f)
+	local l, t, r, b = TrackerRect(f)
+	return l, t, r, b, Column.Model(f)
+end
+
 function LayoutFit:SameAsLayout(info, W, H, inputs)
 	Tables()
 	local f = NewState(info, nil)
@@ -4724,6 +4862,9 @@ local function KeyOf(info, W, H, inputs, opts, job)
 	parts[#parts + 1] = format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", tostring(c.kit), c.shape, c.border, tostring(c.merge), tostring(c.bar),
 		tostring(c.groups), tostring(c.barOffset), tostring(c.roundIcons), tostring(c.match), tostring(a.rows), tostring(a.attached),
 		tostring(a.size), tostring(a.perRow), tostring(a.fit), tostring(c.mapW), tostring(c.mapH), tostring(c.fitMap), tostring(c.allRows))
+	-- (2.1.117) Groups' count (AddOns' group comes with addon buttons mid-session) and whether the Book frame's
+	-- measures came (they are its painting's, the same all session)
+	parts[#parts + 1] = format("%s|%s", tostring(c.groupsN), c.book and "book" or "-")
 	local names = {}
 	for name in pairs(m.positions) do
 		names[#names + 1] = name
@@ -4910,6 +5051,15 @@ function LayoutFit:Inputs(read)
 		end
 	end
 	local pos = read("QuestTracker", "pos")
+	-- the map's Width and Height by MinimapPanel's own rule (2.1.117: the Book frame's map 268 wide, its height the
+	-- painting's, unless the size is the player's own -- MinimapPanel.MapSizeFor), else as saved
+	local mp = MelloUI.modules and MelloUI.modules.MinimapPanel
+	local mapW, mapH
+	if mp and mp.MapSizeFor then
+		mapW, mapH = mp.MapSizeFor(read)
+	else
+		mapW, mapH = tonumber(read("MinimapPanel", "width")), tonumber(read("MinimapPanel", "height"))
+	end
 	return {
 		positions = positions,
 		-- the minimap column (layout E) and your buff rows by it; a missing
@@ -4927,8 +5077,15 @@ function LayoutFit:Inputs(read)
 			-- (2.1.50) All Buttons' rows: the character's, not a setting (a hunter's Stable Master makes three)
 			allRows = MelloUI.modules and MelloUI.modules.Services and MelloUI.modules.Services.AllRows
 				and MelloUI.modules.Services.AllRows() or 2,
+			-- (2.1.117; the brain, 2026-12-09: the row from the one source) Groups: how many the row shows for this
+			-- character (Services' M.GroupCount: Dungeon Call's with its addon, AddOns with addon buttons, a hunter's
+			-- Stable Master), the row then asked of Services (Column.GroupsRow); and the Book frame's measures per
+			-- unit of the map's width, from its painting (MinimapPanel's BookModel), nil without it
+			groupsN = MelloUI.modules and MelloUI.modules.Services and MelloUI.modules.Services.GroupCount
+				and MelloUI.modules.Services.GroupCount() or nil,
+			book = mp and mp.BookModel and mp.BookModel() or nil,
 			match = (read("QuestTracker") and read("QuestTracker", "matchMinimap") ~= false) and true or false,
-			mapW = tonumber(read("MinimapPanel", "width")), mapH = tonumber(read("MinimapPanel", "height")) },
+			mapW = mapW, mapH = mapH },
 		auras = { rows = (read("Auras") and read("Auras", "player") ~= false) and true or false, attached = read("Auras", "playerColumn") ~= false,
 			size = tonumber(read("Auras", "playerSize")), perRow = tonumber(read("Auras", "playerPerRow")),
 			-- (2.1.107) their flow standing free, and the debuffs' own block's (a key not set: Auras' default, MelloFrom)
@@ -4937,7 +5094,10 @@ function LayoutFit:Inputs(read)
 				spacing = tonumber(read("Auras", "debuffSpacing")), grow = read("Auras", "debuffGrow"),
 				newRows = read("Auras", "debuffNewRows") } },
 		tracker = { pos = type(pos) == "table" and { x = pos.x, y = pos.y } or nil, width = tonumber(read("QuestTracker", "width")),
-			maxHeight = tonumber(read("QuestTracker", "maxHeight")), scale = tonumber(read("QuestTracker", "scale")) },
+			maxHeight = tonumber(read("QuestTracker", "maxHeight")), scale = tonumber(read("QuestTracker", "scale")),
+			-- (2.1.117) the Book frame's painting over the tracker's top, a + k x its width (QuestTracker's
+			-- PaintRiseLine: Kit.BookMinimap's measure), nil without it -- the hang under the column counts it
+			rise = Column.RiseOf(MelloUI.modules and MelloUI.modules.QuestTracker) },
 		-- (el-11) the screen the profile's places were made on, when it says (F0s)
 		placesFor = read("UIModifications", "placesFor"),
 		hideBagBar = (read("Tweaks") and read("Tweaks", "hideBagBar")) and true or false,

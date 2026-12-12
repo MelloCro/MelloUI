@@ -70,6 +70,14 @@ local pieceOf = MelloUI.Kept.pieceOf
 -- corner, at the heavy weight (the minimap's size class); `preview` for the
 -- picker
 local BORDERS = {
+	-- (2.1.117; the user, 2026-12-08: "It looks good now, start on the minimap") the Book frame: the minimap as ChatGPT
+	-- drew it for the Design Standard (docs/plans/design-overhaul.md) -- the chart's machinery in a third look
+	-- (`sheet`: MinimapKit's Gild), the frame ChatGPT's painting whole round the map, the zone name on its parchment
+	-- label, the clock on its time plate, the tracking button and the calendar on rings over its top corners, zoom on
+	-- rings down the map's side, Services on its rail plate as its foot. The first value and the default. (Reworked to
+	-- the concept, docs/plans/minimap-rework.md: ChatGPT's painting for the game's map laid whole under it, the map's
+	-- height following its width while it is worn -- Size.Wanted --, Services' rows in its channel)
+	{ value = "book", label = "Book frame", chart = true, sheet = true, file = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Minimap\\preview" },
 	-- (2.1.116; the user's pick D of docs/plans/minimap-oldschool.md, 2026-12-05: "Yes, build it") the chart: MinimapKit's
 	-- one frame round the map with its parchment margin or without (UI Modifications' parchment_minimap), the zone name
 	-- on its label, the clock in its time box, the buttons on its brass caps, Services on its rail under it (LaySquare);
@@ -113,9 +121,17 @@ local Num = MelloUI.Safe.Number
 -- units; the game's map is 198 at 100 % (the range Edit Mode's Size had,
 -- 50 - 200 %: every old Size is kept when taken over, Size.Migrate)
 local MAP_BASE, MAP_MIN, MAP_MAX, MAP_STEP = 198, 98, 400, 2
+-- (2.1.117) the Book frame's own Width: the map its painting is made for (Core/LayoutFit.lua's DESIGN, the width
+-- every layout fit gave it), its height following from the painting -- the Book frame's alone: every other border,
+-- the round map among them, keeps the saved Width and Height (the default the game's 198 x 198), and a size of the
+-- player's own wins under the Book frame too (Size.Book)
+local MAP_WIDE = 268
 local function MapSizeText(v)
 	return tostring(math.floor(v + 0.5))
 end
+-- the Width / Height the sliders show: the map's as it is laid (Size.Shown, below; the Book frame's 268 while the
+-- saved size is not the player's own)
+local SizeShown
 
 -- (onelook D7) no `window`: no longer a panel UI Modifications switches with the reskin (its painted half is
 -- MinimapKit's, which is), but MelloUI's minimap with a switch of its own (the Minimap page's header); `role` look:
@@ -127,11 +143,11 @@ local M = MelloUI:RegisterModule("MinimapPanel", {
 	-- (2.1.116, the user, 2026-12-05: "Yes, make it default": the Chart frame the default Square Border; without
 	-- Oldschool's painted minimap it falls back to the Chat panel as the window frame did: Border. Then "Make Shape
 	-- default to Square too": Square the default Shape, was round -- without the painted skin the map was square
-	-- already: Square)
-	defaults = { shape = "square", squareBorder = "chart", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
+	-- already: Square; 2.1.117: the Book frame the default Square Border, the Chart frame still a value)
+	defaults = { shape = "square", squareBorder = "book", servicesMerge = true, width = MAP_BASE, height = MAP_BASE },
 	-- the old Size taken over once (Size.Migrate): this machine's step, never
 	-- in a profile
-	keep = { "sizeMigrated" },
+	keep = { "sizeMigrated", "bookBorder" },
 	options = {
 		{ type = "dropdown", key = "shape", name = "Shape", values = SHAPES,
 		  desc = "The painted minimap's shape: round in its ring, or square in the Square Border." },
@@ -140,10 +156,10 @@ local M = MelloUI:RegisterModule("MinimapPanel", {
 		{ type = "toggle", key = "servicesMerge", name = "Merge With Services",
 		  desc = "The square minimap, its zone name and the Services bar share one frame." },
 		{ type = "slider", key = "width", name = "Width", min = MAP_MIN, max = MAP_MAX, step = MAP_STEP,
-		  format = MapSizeText,
+		  format = MapSizeText, get = function(db) return SizeShown(db, 1) end,
 		  desc = "How wide the minimap is. The Quest Tracker under it follows its width." },
 		{ type = "slider", key = "height", name = "Height", min = MAP_MIN, max = MAP_MAX, step = MAP_STEP,
-		  format = MapSizeText,
+		  format = MapSizeText, get = function(db) return SizeShown(db, 2) end,
 		  desc = "How tall the square minimap is." },
 	},
 })
@@ -176,7 +192,7 @@ end
 -- The Square Border laid: the saved one while the core draws it (the Chat panel, None) or the painted skin dresses
 -- the map, else the Chat panel (the user's pick 1C: a painted border needs the painted skin)
 local function Border()
-	local b = BORDER[M.db and M.db.squareBorder or "chart"] or BORDER.chart
+	local b = BORDER[M.db and M.db.squareBorder or "book"] or BORDER.book
 	if b.panel or b.value == "none" then
 		return b
 	end
@@ -350,10 +366,61 @@ function Size.Wanted()
 	local db = M.db
 	local w = Num(db and db.width) or MAP_BASE
 	local h = Num(db and db.height) or MAP_BASE
-	w = math.min(MAP_MAX, math.max(MAP_MIN, w))
-	h = math.min(MAP_MAX, math.max(MAP_MIN, h))
 	if not Square() then
-		h = w
+		w = math.min(MAP_MAX, math.max(MAP_MIN, w))
+		return w, w
+	elseif Border().sheet then
+		local bw, bh = Size.Book(w, h, db and db.sizeOwn)
+		if bw then
+			return bw, bh
+		end
+	end
+	return math.min(MAP_MAX, math.max(MAP_MIN, w)), math.min(MAP_MAX, math.max(MAP_MIN, h))
+end
+
+-- (2.1.117) the Book frame's map for the saved Width and Height and the player's own flag: ChatGPT's painting is made
+-- for a map MAP_WIDE wide, its height following its width (the painting's opening, MinimapKit's ChartRatio). Its
+-- Width the saved one when it is the player's own -- `sizeOwn`, set by the sliders and the old Size's takeover; a size
+-- that is not the old default 198 x 198 was the player's before the flag was kept --, else MAP_WIDE. nil without the
+-- painting (Oldschool's minimap not loaded)
+function Size.Book(w, h, own)
+	local k = dresser and dresser.ChartRatio and dresser:ChartRatio()
+	if not k then
+		return nil
+	end
+	if not (own or math.abs(w - MAP_BASE) > 0.5 or math.abs(h - MAP_BASE) > 0.5) then
+		w = MAP_WIDE
+	end
+	w = math.min(MAP_MAX, math.max(MAP_MIN, w))
+	return w, math.min(MAP_MAX, math.max(MAP_MIN, w * k))
+end
+
+-- the sliders' Width (i 1) or Height (i 2): the map's as it is laid while this module is on, else the saved one
+function SizeShown(db, i)
+	local v = db and db[i == 1 and "width" or "height"]
+	if M.isEnabled and db == M.db then
+		local w, h = Size.Wanted()
+		v = i == 1 and w or h
+		v = MAP_MIN + math.floor((v - MAP_MIN) / MAP_STEP + 0.5) * MAP_STEP
+	end
+	return v
+end
+
+-- (2.1.117) the map's Width and Height for a reader of settings (read(module, key) -> value, read(module) -> whether
+-- it is on: Core/LayoutFit.lua's Inputs, the live settings or the installer's target), by Size.Wanted's rule: the
+-- round map W x W, the Book frame's (Size.Book) while the painted Minimap dresses a square map in it
+function M.MapSizeFor(read)
+	local w = tonumber(read("MinimapPanel", "width")) or MAP_BASE
+	local h = tonumber(read("MinimapPanel", "height")) or MAP_BASE
+	local kit = read("MinimapKit") and true or false
+	if kit and read("MinimapPanel", "shape") == "round" then
+		return w, w
+	end
+	if kit and (read("MinimapPanel", "squareBorder") or "book") == "book" then
+		local bw, bh = Size.Book(w, h, read("MinimapPanel", "sizeOwn"))
+		if bw then
+			return bw, bh
+		end
 	end
 	return w, h
 end
@@ -846,6 +913,7 @@ function Size.Migrate(k)
 	local v = MAP_MIN + math.floor((MAP_BASE * k - MAP_MIN) / MAP_STEP + 0.5) * MAP_STEP
 	v = math.min(MAP_MAX, math.max(MAP_MIN, v))
 	db.width, db.height = v, v
+	db.sizeOwn = true   -- (2.1.117: a Size the player had set: theirs under the Book frame too, Size.Book)
 	return true
 end
 
@@ -966,13 +1034,15 @@ function M:WantsServices()
 		or false
 end
 
--- (2.1.116) Services' row on the chart's rail under the frame: nil unless the chart is laid with Services merged; else
--- the dresser's numbers for it (the frame's width, the slots' size, how many a row: MinimapKit's ChartServices)
+-- (2.1.116) Services' row on the chart's rail under the frame: nil unless the chart is laid; else the dresser's numbers
+-- for it (the frame's width, the slots' size, how many a row: MinimapKit's ChartServices) -- merged, or (2.1.117; the
+-- brain's decision 6, 2026-12-09) not merged on the Book frame's own bar under its closed frame (nil in the chart's
+-- other looks: Services' own row)
 function M:ServicesChart()
-	if not (ChartOn() and skin and skin.square and self:WantsServices()) then
+	if not (ChartOn() and skin and skin.square) then
 		return nil
 	end
-	return dresser:ChartServices(skin.square)
+	return dresser:ChartServices(skin.square, not self:WantsServices())
 end
 
 -- (2.1.116) the chart's rail and slots off Services' bar and buttons (its row laid another way)
@@ -1578,6 +1648,9 @@ local function LaySquare()
 	end
 	local over = 1   -- UI px: the rail's inner edge just over the map's, no line of world between
 	f:ClearAllPoints()
+	-- (2.1.117) what a look draws past the frame's sides and its top, in the frame's units (the Book frame's corner
+	-- buttons: the dresser's LayChart): M:DrawnRect counts them
+	f.reachX, f.reachY = 0, 0
 	-- (0.24.0, the chat's look: the user's pick 1C) the Chat panel: the
 	-- palette's dark panel PANEL.pad round the map, its zone row PANEL.title
 	-- over it (the band laid there: PlaceBand), a thin line round the map; with
@@ -1629,7 +1702,8 @@ local function LaySquare()
 		if skin.divider then
 			skin.divider:Hide()
 		end
-		if not dresser:LayChart(f, b, map, over) then
+		-- (2.1.117: `merged` -- on the Book frame Services' plate is the frame's foot)
+		if not dresser:LayChart(f, b, map, over, merged) then
 			PlaceBand(false)
 			f:Hide()
 			return
@@ -1963,8 +2037,24 @@ function MapHidden.Sync()
 end
 M.MapHidden = MapHidden   -- (read only: the tests)
 
+-- (2.1.117) The Book frame takes over from the Chart frame, once. A default is written into every install's settings
+-- the first time it is read, so 2.1.116's "Chart frame" stands in them as if picked, and the new default alone would
+-- reach no one who has played. A player on the Chart frame gets the Book frame at this version's first login; the
+-- Chart frame picked again after it stays (`bookBorder`: this machine's step, never in a profile). Any other border
+-- is the player's own pick and is left as it is.
+local function BookBorderOnce(db)
+	if type(db) ~= "table" or db.bookBorder then
+		return
+	end
+	db.bookBorder = true
+	if db.squareBorder == "chart" then
+		db.squareBorder = "book"
+	end
+end
+
 function M:OnEnable(db)
 	self.db = db
+	BookBorderOnce(db)
 	Hook()
 	if MinimapCluster then
 		Activate()
@@ -2239,9 +2329,15 @@ function Column.BarRect(bar)
 		return nil
 	end
 	local _, height = ServicesRow()
-	local s = height and EffScale(bar)
-	if s then
+	local s = EffScale(bar)
+	if height and s then
 		b = t - height * s
+	end
+	-- (2.1.117; the brain's decision 8, 2026-12-09: the Quest Tracker touched the merged foot) what the minimap's look
+	-- paints under the bar: the Book frame's brackets (MinimapKit's ChartBarReach)
+	local reach = (s and Dress.on and dresser.ChartBarReach) and dresser:ChartBarReach(bar) or 0
+	if reach > 0 then
+		b = b - reach * s
 	end
 	return l, b, r, t
 end
@@ -2256,15 +2352,16 @@ function M:ColumnSlot(part)
 	-- while the coordinates stand left of it
 	local f = ChartOn() and skin and skin.square
 	if f then
-		local y, inL, inR, drop = dresser:ChartLine()
+		local y, inL, inR, drop, alone = dresser:ChartLine()
 		if part == "services" then
 			if Column.Merged() then
 				return f, "BOTTOM", 0, -drop
 			end
-			-- (not merged: its own box, Bar Distance From The Minimap from the frame's foot -- its default right under it)
+			-- (not merged: its own box, Bar Distance From The Minimap from the frame's foot -- its default right under it;
+			-- 2.1.117: the Book frame's own bar under its closed frame's brackets, `alone`)
 			local services = MelloUI:GetModule("Services")
 			local db = services and services.db
-			return f, "BOTTOM", 0, (tonumber(db and db.barOffset) or BAR_HOME) - BAR_HOME - drop
+			return f, "BOTTOM", 0, (tonumber(db and db.barOffset) or BAR_HOME) - BAR_HOME - (alone or drop)
 		else
 			local top = y + (Column.SlotHeight() or LINE_H) / 2
 			if part == "route" and Column.CoordsHeight() then
@@ -2362,6 +2459,22 @@ function Column.Painted(block, l, b, r, t)
 	return l, b, r, t
 end
 
+-- (2.1.117; the brain, 2026-12-09: the fitter's column from the one source) the Book frame's measures per unit of the
+-- map's width for LayoutFit's model -- its painting's (the dresser's BookModel: MinimapKit's Gild.Model) -- and Bar
+-- Distance From The Minimap's home under its foot (BAR_HOME, ColumnSlot's); nil without the painting. One table,
+-- filled again each ask (made on the first)
+function M.BookModel()
+	if not (dresser and dresser.BookModel) then
+		return nil
+	end
+	Size.model = Size.model or {}
+	local m = dresser:BookModel(Size.model)
+	if m then
+		m.barHome = BAR_HOME
+	end
+	return m
+end
+
 function M:ColumnRect()
 	-- (2.1.35) the map away under a scanner's cursor (MapHidden): unread, so every follower keeps its place (the
 	-- buffs by the map, the Quest Tracker, the rims, Route's line); the column laid again as the map comes back
@@ -2412,6 +2525,17 @@ function M:DrawnRect()
 	local bl, bb, br, bt = self:ColumnPart("band")
 	if bl then
 		l, b, r, t = math.min(l, bl), math.min(b, bb), math.max(r, br), math.max(t, bt)
+	end
+	-- (2.1.117; the Book frame's corner buttons cut by the screen's edge in the test game) what the frame's look draws
+	-- past its sides and its top (LaySquare's reachX, reachY): the plate, the snapping and the screen's clamp go by it
+	local block = Column.Block()
+	if block ~= M:MapFrame() then
+		local rx, ry = block.reachX or 0, block.reachY or 0
+		local s = (rx > 0 or ry > 0) and EffScale(block)
+		local fl, _, fr, ft = ScreenRect(block)
+		if s and fl then
+			l, r, t = math.min(l, fl - rx * s), math.max(r, fr + rx * s), math.max(t, ft + ry * s)
+		end
 	end
 	return l, b, r, t
 end
@@ -2643,8 +2767,9 @@ end
 function M:OnSettingChanged(key, _, db)
 	self.db = db
 	if key == "width" or key == "height" then
-		-- a size of the player's own: the old Size is never taken over after it
+		-- a size of the player's own: the old Size is never taken over after it; the Book frame keeps it (Size.Book)
 		db.sizeMigrated = true
+		db.sizeOwn = true
 		-- the map's size first: the Services row takes its width (Size.Changed)
 		if Kit.NextFrame then
 			Kit:NextFrame("Minimap size", Size.Changed)

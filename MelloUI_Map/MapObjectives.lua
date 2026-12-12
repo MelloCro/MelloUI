@@ -231,13 +231,13 @@ local function GuideTip(pin)
 	end
 	if pin.members then
 		lines[#lines + 1] = first.lines and first.lines[1] or nil
-		lines[#lines + 1] = GUIDE_ZOOM
-	else
-		for _, line in ipairs(first.lines or NONE) do
-			lines[#lines + 1] = line
-		end
+		-- (2.1.117: the click on a line of its own, leaning: Map.lua's tip)
+		return first.text, table.concat(lines, "\n"), GUIDE_ZOOM
 	end
-	return first.text, table.concat(lines, "\n")
+	for _, line in ipairs(first.lines or NONE) do
+		lines[#lines + 1] = line
+	end
+	return first.text, table.concat(lines, "\n"), type(first.hint) == "string" and first.hint or nil
 end
 
 local function GuideClick(pin, button)

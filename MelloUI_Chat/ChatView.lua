@@ -58,11 +58,14 @@ local RAIL_W, ROW_H, ICON, LETTER, PAD = 112, 34, 24, 24, 6
 local GAP_RUN, GAP_LINE, GAP_PLAIN, INDENT, RUN_SECONDS = 10, 2, 3, 10, 120
 local GAP_ONE = 5   -- (2.1.75, One Line Per Message: between two speakers' lines, the sketch's)
 View.RAIL_W = RAIL_W   -- (the whisper window's people list as wide: its divider under the rail's, ChatWhispers.lua)
+View.ROW_H = ROW_H     -- (2.1.117: the button row's height, the Book frame's foot round it -- ChatPanel.lua)
+View.TAB_X = 4 + 6 + ICON / 2   -- (2.1.117: a rail tab's middle from the view's left: the rail's inset, the tab's in it)
 -- (2.1.37; NiceGuyBadGamer in feature-requests, "Move chat tabs": the rail takes room the messages need on a small
 -- screen; the user offered "the option to colapse the channel names into icons only" -- "Sure would!") the rail
 -- folded to its round icons (Chat's railIcons: the Chat page's switch, or the fold handle on the rail's edge), the
 -- names in the tabs' tooltips, the lines taking the room
 local RAIL_ICONS_W = 44
+View.RAIL_ICONS_W = RAIL_ICONS_W   -- (2.1.117: a skin's frame knows the folded rail's width)
 -- (lk-12, stage 5; the user's pick 2A of default_windows_sketch, 2026-10-29: "the four channels as the game's tabs on
 -- top; the twelve buttons in one row under the typing box") Under the Default skin the rail's tabs are the game's chat
 -- tabs (MelloUI.Skin.ChatTab) in a row along the view's top, the lines and the line you type in across the whole
@@ -249,9 +252,9 @@ function View.Gem(r, g, b, fs)
 	return QI.GemCode(r, g, b, ok and Num(size) or nil) or ""
 end
 
--- a soft shadow on the dark panel, none on the paper
-function View.Shadow(fs)
-	if View.paper then
+-- a soft shadow on the dark panel, none on the paper (`off`: the string does not lie on the paper)
+function View.Shadow(fs, off)
+	if View.paper and not off then
 		fs:SetShadowOffset(0, 0)
 	else
 		fs:SetShadowOffset(1, -1)
@@ -263,7 +266,12 @@ end
 -- face, size and flags), at a share of its size. On the paper the chat's parchment face and size (the Fonts module's
 -- Chat On Parchment, as the painted chat's windows wear it there) without an outline (the parchment ink rule): the
 -- same with the reskin on or off -- without the painted cover the game's windows are not on paper (one look)
-function View.Font(fs, scale, from)
+-- (2.1.117, the Design Standard: ChatGPT's chat roles -- docs/DESIGN-STANDARD.md, "Chat and speech bubbles") `role`:
+-- what the text is ("ChatText", "ChatPlayerName", "ChatTimestamp" ...). While a look types the view (View.SetTyped:
+-- Oldschool's painted chat) the text wears its role's face, at the chat's own size times the role's share of the
+-- chat text's -- the player's chat size still sizes it all; without one, or for a role the look does not answer, the
+-- chat's font at `scale` as ever.
+function View.Font(fs, scale, from, role)
 	local src = from or (type(View.tab) == "table" and View.tab) or ChatFrame1   -- (a channel's tab: General's)
 	local ok, face, size, flags = pcall(src.GetFont, src)
 	if not (ok and Plain(face) and Num(size)) then
@@ -280,8 +288,49 @@ function View.Font(fs, scale, from)
 			end
 		end
 	end
+	if role and View.typed then
+		local rface, share = View.typed(role)
+		if rface then
+			face, scale = rface, share
+		end
+	end
 	-- (2.1.1: the chat's own faces for the other alphabets -- a Russian line in boxes else)
 	MelloUI:SetFace(fs, face, size * (scale or 1), flags, _G.ChatFontNormal)
+end
+
+-- A text of the view that keeps a game font's size (a count, a round button's letter, the whisper window's names):
+-- its role's face while a look types the view -- at `size`, else the role's own, else the size its font object
+-- gives it -- and its font object's again without one. True while it wears the role's.
+function View.Type(fs, role, object, size)
+	local face, _, own
+	if View.typed then
+		face, _, own = View.typed(role)
+	end
+	if not face then
+		fs:SetFontObject(object)
+		return false
+	end
+	size = size or own
+	if not size then
+		fs:SetFontObject(object)
+		local ok, _, at = pcall(fs.GetFont, fs)
+		size = ok and Num(at) or 12
+	end
+	MelloUI:SetFace(fs, face, size, "")
+	return true
+end
+
+-- The look that types the view: fn(role) -> the role's face, its size as a share of the chat text's, its own size
+-- (nil: that text as the chat's font has it); nil for none. Every text of the view and of the whisper window again.
+function View.SetTyped(fn)
+	fn = type(fn) == "function" and fn or nil
+	if View.typed == fn then
+		return
+	end
+	View.typed = fn
+	if View.FontChanged then
+		View.FontChanged()
+	end
 end
 
 -- (one look: nothing of the view follows the chat cover -- the painted kit, Oldschool's -- any more: the rims and
@@ -649,10 +698,10 @@ end
 --------------------------------------------------------------------------------
 
 local function RowFonts(row)
-	View.Font(row.body)
-	View.Font(row.name)
-	View.Font(row.tag, 0.85)
-	View.Font(row.time, 0.85)
+	View.Font(row.body, nil, nil, "ChatText")
+	View.Font(row.name, nil, nil, "ChatPlayerName")
+	View.Font(row.tag, 0.85, nil, "ChatChannelLabel")
+	View.Font(row.time, 0.85, nil, "ChatTimestamp")
 end
 
 local function Row(k)
@@ -684,10 +733,28 @@ function View.Fonts()
 	end
 	-- the rail's names (the Chat Size slider's) and the tabs' spacing with them
 	for _, t in pairs(View.tabs) do
-		View.Font(t.label, 1, ChatFrame1)
+		View.Font(t.label, 1, ChatFrame1, "ChatTabLabel")
+		if t.button and t.button.countText then
+			View.Type(t.button.countText, "ChatUnreadCount", "MelloUIFont_GameFontNormalSmall")
+		end
 	end
 	if View.whisperTab then
-		View.Font(View.whisperTab.label, 1, ChatFrame1)
+		View.Font(View.whisperTab.label, 1, ChatFrame1, "ChatTabLabel")
+		local b = View.whisperTab.button
+		if b and b.countText then
+			View.Type(b.countText, "ChatUnreadCount", "MelloUIFont_GameFontNormalSmall")
+		end
+	end
+	-- (the row's round buttons: a channel's letter)
+	if View.buttons then
+		for _, b in ipairs(View.buttons) do
+			if b.label then
+				View.Type(b.label, "ChatButtonLetter", "MelloUIFont_GameFontNormal")
+			end
+		end
+	end
+	if View.FitRail then
+		View.FitRail()
 	end
 	if View.PlaceRail then
 		View.PlaceRail()
@@ -1327,6 +1394,7 @@ local function Count(b)
 		local fs = holder:CreateFontString(nil, "OVERLAY", "MelloUIFont_GameFontNormalSmall")
 		fs:SetPoint("CENTER", holder, "CENTER", 0, 0)
 		W.Paint(fs, "selectedTrim", "text")
+		View.Type(fs, "ChatUnreadCount", "MelloUIFont_GameFontNormalSmall")
 		b.countFrame, b.countDisc, b.countText = holder, disc, fs
 	end
 	return b.countFrame, b.countText
@@ -1368,7 +1436,7 @@ end
 
 -- a tab's name in the chat's font (General's: the Chat Size slider's, the game's size of its window)
 local function LabelFont(label)
-	View.Font(label, 1, ChatFrame1)
+	View.Font(label, 1, ChatFrame1, "ChatTabLabel")
 end
 
 local function Label(parent)
@@ -1396,8 +1464,9 @@ local function Folded()
 end
 
 -- the rail's width now, and a tab's strip on it (its round button and, unfolded, its name)
+-- (2.1.117: unfolded as wide as its names need while a look types them in its own face, View.FitRail)
 local function RailW()
-	return Folded() and RAIL_ICONS_W or RAIL_W
+	return Folded() and RAIL_ICONS_W or (RAIL_W + (View.railMore or 0))
 end
 View.RailW = RailW
 
@@ -2028,6 +2097,7 @@ function View.Rail()
 		end
 		View.Ground()
 	end
+	View.FitRail()
 	View.PlaceRail()
 	View.Counts()
 end
@@ -2049,9 +2119,15 @@ function View.RailSoon()
 end
 
 local function Lit(t, on)
-	View.Colour(t.label, on and "selectedTrim" or "text")
-	View.Shadow(t.label)
-	W.Paint(t.button.icon, on and "selectedTrim" or "text", "vertex")
+	local key = on and "selectedTrim" or "text"
+	if View.framed then
+		-- (2.1.117) the rail on the skin's frame's stone (View.SetFramed): its names in their own colours, not the ink
+		t.label:SetTextColor(Pal(key))
+	else
+		View.Colour(t.label, key)
+	end
+	View.Shadow(t.label, View.framed)
+	W.Paint(t.button.icon, key, "vertex")
 	if View.topLaid then
 		-- (lk-12: a game tab along the top: its selected art, no mark on a divider)
 		if t.topArt then
@@ -2291,6 +2367,7 @@ local function ButtonRow(frame)
 				letter:SetTextColor(info.r, info.g, info.b)
 			end
 			letter:SetText(pick[1])
+			View.Type(letter, "ChatButtonLetter", "MelloUIFont_GameFontNormal")
 			b.label = letter
 			b.slash, b.tipTitle, b.tipText = pick[2], pick[4], pick[5]
 			Perf.SetScript(b, "OnClick", PickClick)
@@ -2354,7 +2431,7 @@ function View.Fit()
 			end
 		end)
 	end
-	area:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, ROW_H + 10 + lift)
+	area:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, ROW_H + 10 + lift + View.framePad.foot)
 end
 
 -- (2.1.37) the fold handle: its arrow pointing the way a click folds the rail, its tooltip saying so
@@ -2362,6 +2439,10 @@ function View.FoldLook()
 	local fold = View.fold
 	if fold then
 		W.FlatDir(fold.arrow, Folded() and "right" or "left")
+		-- (2.1.117: a skin's frame draws the handle itself -- View.SetFramed's pad.fold)
+		local own = not (View.framed and View.framePad.fold)
+		W.FlatShown(fold.plate, own)
+		W.FlatShown(fold.arrow, own)
 	end
 end
 
@@ -2372,15 +2453,50 @@ local FoldClick = Perf.Shared("OnClick on the chat view's fold handle", function
 end, "script")
 
 local FoldEnter = Perf.Shared("OnEnter on the chat view's fold handle", function(f)
-	W.FlatState(f.plate, true)
+	if not (View.framed and View.framePad.fold) then
+		W.FlatState(f.plate, true)
+	end
 	local folded = Folded()
 	W.ShowTooltip(f, W.Tr(folded and TEXT.unfold or TEXT.fold), W.Tr(folded and TEXT.unfoldTip or TEXT.foldTip))
 end, "script")
 
 local FoldLeave = Perf.Shared("OnLeave on the chat view's fold handle", function(f)
-	W.FlatState(f.plate, false)
+	if not (View.framed and View.framePad.fold) then
+		W.FlatState(f.plate, false)
+	end
 	W.TipLeave(f)
 end, "script")
+
+-- (2.1.117) The rail's room for its names. While a look types the rail's names in its own face (View.typed: the
+-- Design Standard's tab label, larger than the view's own), the rail is as wide as its longest name needs, up to
+-- RAIL_MORE over its own width (a longer name ends in dots as before); the frame, the line you type in and the
+-- whisper window's people follow. Asked when the names or their face change (View.Rail, View.Fonts); in a fight
+-- once it is over. True: the width changed.
+local RAIL_MORE, RAIL_NAME = 48, RAIL_W - 54   -- (RAIL_NAME: a name's room on the rail, PlaceRail's anchors, less 4 of air)
+
+function View.FitRail()
+	local more = 0
+	if View.frame and View.typed and not View.topLaid and View.typed("ChatTabLabel") then
+		for _, t in ipairs(View.order) do
+			local ok, w = pcall(t.label.GetUnboundedStringWidth, t.label)
+			more = math.max(more, (ok and Num(w) or 0) - RAIL_NAME)
+		end
+		more = math.min(RAIL_MORE, math.ceil(more))
+	end
+	if more == (View.railMore or 0) or WhenCalm(View.FitRail, "Chat view: the rail's width") then
+		return false
+	end
+	View.railMore = more
+	View.LayFrame()
+	if View.on then
+		View.PlaceEditBoxes(true)
+	end
+	local WV = View.Whispers
+	if WV and WV.Width then
+		WV.Width()
+	end
+	return true
+end
 
 -- the rail folded or unfolded (railIcons changed): the frame laid again, the tabs, the line you type in. In a fight
 -- once it is over (the tabs' stand-ins cannot follow there)
@@ -2429,12 +2545,82 @@ function View.LayFrame()
 		View.fold:SetShown(not top)
 		View.FoldLook()
 	end
-	View.divider:SetShown(not top)
+	-- (2.1.117) in a skin's frame (View.SetFramed) its lines stand for these: no edge, divider or row line of the view's
+	local own = not top and not View.framed
+	View.divider:SetShown(own)
 	if top then
 		View.mark:Hide()
 	end
 	for _, edge in ipairs(frame.panelEdges or {}) do
-		edge:SetShown(not top)
+		edge:SetShown(own)
+	end
+	if View.hair then
+		View.hair:SetShown(not View.framed)
+	end
+end
+
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md) a frame of the skin's own round the view --
+-- Oldschool's Book frame, laid by MelloUI_Oldschool's ChatPanel.lua on the view's own frame: its stone under the rail
+-- and the button row, the paper between -- the view's own edge, divider and row line stand down, the rail's names keep
+-- their colours (they lie on the frame's stone, not on the paper).
+-- `pad` (a painted frame's own room, units; without it the view's): boxL / boxR / boxB -- the line you type in, in
+-- from the rail's edge and from the view's right, and over the button row; foot -- what the lines' foot stands higher;
+-- fold -- true: the frame draws the fold handle itself (the view's plate and arrow stand down); bar -- the lines'
+-- scroll bar further in from the view's right and top (onto the frame's page); outL / outT / outR / outB -- what the
+-- frame draws past the view's sides (View.DrawnRect counts them: the plate, the snapping, the screen's clamp)
+View.framePad = { boxL = 4, boxR = 4, boxB = 2, foot = 0, fold = false, bar = 0, outL = 0, outT = 0, outR = 0, outB = 0 }
+
+-- the lines' scroll bar inside the view's right edge, over the lines' foot
+function View.LayBar()
+	local bar, frame = View.lineBar, View.frame
+	if bar and frame then
+		local P = View.framePad
+		bar:ClearAllPoints()
+		bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(4 + P.bar), -(12 + P.bar))
+		bar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -(4 + P.bar), ROW_H + 10 + P.foot)
+	end
+end
+
+function View.SetFramed(on, pad)
+	on = on and true or false
+	local P = View.framePad
+	local boxL, boxR, boxB = on and pad and pad.boxL or 4, on and pad and pad.boxR or 4, on and pad and pad.boxB or 2
+	local foot, fold = on and pad and pad.foot or 0, (on and pad and pad.fold) and true or false
+	local bar = on and pad and pad.bar or 0
+	local outL, outT = on and pad and pad.outL or 0, on and pad and pad.outT or 0
+	local outR, outB = on and pad and pad.outR or 0, on and pad and pad.outB or 0
+	local reach = P.outL == outL and P.outT == outT and P.outR == outR and P.outB == outB
+	local same = P.boxL == boxL and P.boxR == boxR and P.boxB == boxB and P.foot == foot and P.fold == fold
+		and P.bar == bar
+	if not reach then
+		-- (the frame's reach past the view: its plate and its clamp on the screen again -- the Book frame's left rail
+		-- stood past the screen's edge in the test game, the chat at its place by the edge)
+		P.outL, P.outT, P.outR, P.outB = outL, outT, outR, outB
+		if View.alerts.on then
+			View.Alerts()   -- (the alert stack over the frame's top)
+		end
+		if View.on then
+			MelloUI:Fire("drawn", "chat")
+		end
+	end
+	if (View.framed or false) == on and same then
+		return
+	end
+	local turned = (View.framed or false) ~= on
+	View.framed = on
+	P.boxL, P.boxR, P.boxB, P.foot, P.fold, P.bar = boxL, boxR, boxB, foot, fold, bar
+	if turned then
+		View.LayFrame()
+		View.Lit()
+	else
+		View.FoldLook()
+	end
+	if not same then
+		View.LayBar()
+		View.Fit()
+		if View.on and View.PlaceEditBoxes and not InCombatLockdown() then
+			View.PlaceEditBoxes(true)
+		end
 	end
 end
 
@@ -2811,6 +2997,8 @@ local function Build()
 	hair:SetHeight(1)
 	hair:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 8, ROW_H)
 	hair:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -8, ROW_H)
+	hair:SetShown(not View.framed)
+	View.hair = hair
 	-- the lines' holder: clips, takes the wheel and the links
 	local area = CreateFrame("Frame", nil, frame)
 	area:SetPoint("TOPLEFT", frame, "TOPLEFT", RailW() + 16, -12)
@@ -3083,8 +3271,10 @@ local function PlaceEditBoxes(on)
 			end
 			box:SetFrameLevel(View.frame:GetFrameLevel() + 20)
 			box:ClearAllPoints()
-			box:SetPoint("BOTTOMLEFT", View.frame, "BOTTOMLEFT", (View.topLaid and 0 or RailW()) + 4, ROW_H + 2)
-			box:SetPoint("BOTTOMRIGHT", View.frame, "BOTTOMRIGHT", -4, ROW_H + 2)
+			-- (2.1.117: in a skin's painted frame its own room, View.SetFramed's pad)
+			local P = View.framePad
+			box:SetPoint("BOTTOMLEFT", View.frame, "BOTTOMLEFT", (View.topLaid and 0 or RailW()) + P.boxL, ROW_H + P.boxB)
+			box:SetPoint("BOTTOMRIGHT", View.frame, "BOTTOMRIGHT", -P.boxR, ROW_H + P.boxB)
 			if not boxHooked[box] then
 				boxHooked[box] = true
 				Perf.HookScript(box, "OnShow", FitBox)
@@ -3618,7 +3808,139 @@ function View.DrawnRect()
 	if not (View.on and View.frame) then
 		return nil
 	end
-	return MelloUI.Safe.ScreenRect(View.frame)
+	local l, b, r, t = MelloUI.Safe.ScreenRect(View.frame)
+	-- (2.1.117) with a skin's painted frame round the view: what it draws past the view's sides too (View.SetFramed)
+	local P = View.framePad
+	if l and (P.outL > 0 or P.outT > 0 or P.outR > 0 or P.outB > 0) then
+		local ok, s = pcall(View.frame.GetEffectiveScale, View.frame)
+		s = ok and Num(s) or 1
+		l, b, r, t = l - P.outL * s, b - P.outB * s, r + P.outR * s, t + P.outT * s
+	end
+	return l, b, r, t
+end
+
+-- The alert stack on the view (2.1.117; the brain, 2026-12-09, from the shell's VM turn 16: the world refresh notice,
+-- its minimize button, the play time alert and the Battle.net toast stood up to 18 units past the screen's left).
+-- The game hangs its chat alert stack (ChatAlertFrame: BOTTOMLEFT on ChatFrame1ButtonFrame's TOPLEFT -1, 27, its
+-- XML place; every alert lays itself on the stack) from its chat's button frame, which the view leaves standing left
+-- of the chat. While the view is on, in every look, the stack hangs from the view's own top left (over the frame a
+-- skin paints round it: View.framePad's outT); off, the game's place again (its anchors as the game last set them).
+-- Out of combat only: in a fight, once it ends. A post-hook on the stack's SetPoint (the game sets it from its XML
+-- alone; an addon may move it -- never per frame) keeps the new place as the game's and hangs it on the view again,
+-- our own call passed by
+View.alerts = { X = 6, Y = 4, home = nil, on = false, hooked = false, busy = false,
+	moved = setmetatable({}, { __mode = "k" }) }
+
+-- the stack's anchors as the game (or an addon) set them, to give back; none kept while any reads as a secret or
+-- names the view
+function View.AlertsKeep(stack)
+	local okN, n = pcall(stack.GetNumPoints, stack)
+	if not okN or type(n) ~= "number" or Secret(n) then
+		return
+	end
+	local home = {}
+	for i = 1, n do
+		local ok, p, rel, rp, x, y = pcall(stack.GetPoint, stack, i)
+		if not ok or Secret(p) or Secret(rel) or Secret(rp) or Secret(x) or Secret(y) or rel == View.frame then
+			return
+		end
+		home[#home + 1] = { p, rel, rp, x, y }
+	end
+	View.alerts.home = home
+end
+
+function View.Alerts()
+	local A, stack = View.alerts, _G.ChatAlertFrame
+	if not (stack and stack.SetPoint and stack.ClearAllPoints) or WhenCalm(View.Alerts, "Chat view: the alert stack") then
+		return
+	end
+	if not A.hooked then
+		A.hooked = true
+		hooksecurefunc(stack, "SetPoint", View.AlertsMoved)
+		if type(stack.UpdateAnchors) == "function" then
+			hooksecurefunc(stack, "UpdateAnchors", View.AlertsChain)
+		end
+	end
+	if View.on and View.frame then
+		if not A.on then
+			View.AlertsKeep(stack)
+			A.on = true
+		end
+		A.busy = true
+		stack:ClearAllPoints()
+		stack:SetPoint("BOTTOMLEFT", View.frame, "TOPLEFT", A.X, View.framePad.outT + A.Y)
+		A.busy = false
+	elseif A.on then
+		A.on = false
+		local home = A.home
+		if home and #home > 0 then
+			A.busy = true
+			stack:ClearAllPoints()
+			for _, p in ipairs(home) do
+				stack:SetPoint(p[1], p[2], p[3], p[4], p[5])
+			end
+			A.busy = false
+		end
+	end
+	View.AlertsChain()
+end
+
+-- (the VM's game, 2026-12-09: the Battle.net toast stayed 18 units past the screen's left) the stack lays the Friends
+-- button first (QuickJoinToastButton, priority 0) and hangs the next alert -- the Battle.net toast -- on its top; with
+-- Chat Buttons on, MelloUI_Chat keeps that button in the game's button column (Chat.lua's Social), which the view
+-- leaves off the screen's left. While the view is on, an alert the stack hung on the Friends button standing off the
+-- stack hangs where the stack's first alert stands (the stack's own justification); after each of the game's layouts
+-- (an alert coming or going, never per frame: a post-hook on the stack's UpdateAnchors) and when the view comes on;
+-- off, its anchors back where the game had them (until the game lays it again)
+function View.AlertsChain()
+	local A, stack, social = View.alerts, _G.ChatAlertFrame, _G.QuickJoinToastButton
+	if not stack or WhenCalm(View.AlertsChain, "Chat view: the alert chain") then
+		return
+	end
+	if not A.on then
+		for f, m in pairs(A.moved) do
+			local ok, _, rel = pcall(f.GetPoint, f, 1)
+			if ok and not Secret(rel) and rel == stack then
+				f:ClearAllPoints()
+				f:SetPoint(m[1], m[2], m[3], m[4], m[5])
+			end
+			A.moved[f] = nil
+		end
+		return
+	end
+	local subs = rawget(stack, "alertFrameSubSystems")
+	if not (social and social.GetPoint and type(subs) == "table") then
+		return
+	end
+	local okS, _, home = pcall(social.GetPoint, social, 1)
+	if not okS or Secret(home) or home == stack then
+		return
+	end
+	local okJ, point, relPoint = pcall(stack.GetPointsForJustification, stack, stack)
+	if not (okJ and type(point) == "string" and type(relPoint) == "string") then
+		point, relPoint = "BOTTOMLEFT", "BOTTOMLEFT"
+	end
+	for _, sub in ipairs(subs) do
+		local f = type(sub) == "table" and rawget(sub, "anchorFrame")
+		if type(f) == "table" and f ~= social and f.GetPoint and f.SetPoint then
+			local ok, p, rel, rp, x, y = pcall(f.GetPoint, f, 1)
+			if ok and not (Secret(p) or Secret(rel) or Secret(rp) or Secret(x) or Secret(y)) and rel == social then
+				A.moved[f] = { p, rel, rp, x, y }
+				f:ClearAllPoints()
+				f:SetPoint(point, stack, relPoint, 0, 0)
+			end
+		end
+	end
+end
+
+-- (the post-hook) someone else set the stack's place: kept as the game's, the view's again
+function View.AlertsMoved(stack)
+	local A = View.alerts
+	if A.busy or not A.on then
+		return
+	end
+	View.AlertsKeep(stack)
+	View.Alerts()
 end
 
 -- on, off, or laid again (the Chat module's Apply, a setting, a whisper window opened)
@@ -3656,6 +3978,7 @@ function View.Apply()
 		Log.Keep(true)   -- (2.1.46: the combat log's fight lines kept coming under the view)
 		Log.Show()
 		View.Lay()
+		View.Alerts()   -- (2.1.117: the game's alert stack on the view's top left)
 		if not was then
 			MelloUI:Fire("drawn", "chat")   -- (the dock's plate: View.DrawnRect)
 		end
@@ -3683,6 +4006,7 @@ function View.Apply()
 		Log.Show()
 		View.frame:Hide()
 		View.PlaceStands()   -- (hidden with the view; after a fight)
+		View.Alerts()   -- (the game's place for its alert stack again)
 		MelloUI:Fire("drawn", "chat")
 	end
 	if M.Copy then

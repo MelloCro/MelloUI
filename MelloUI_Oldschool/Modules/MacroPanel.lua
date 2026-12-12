@@ -80,6 +80,8 @@ local iconRims = {}                                     -- the icon rims' holder
 local tabReps = {}                                      -- the tabs' cards { rep, region } (kept hidden while the kit is off)
 local fadedArt = {}                                     -- art faded with no piece standing in (the button bar's dividers)
 local stats = { icons = 0, tabs = 0, bars = 0 }         -- for /macrodump
+-- the Book's look (its section is over Build): [button] = true once on its square, the game's art it fades
+local Book = { icons = setmetatable({}, { __mode = "k" }), fade = {} }
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -506,7 +508,9 @@ local function SkinBars(f)
 			end
 			if match then
 				done[region] = true
-				if Replace(region, { as = "UI-ClassTrainer-HorizontalBar" }) then
+				-- (the Book's look: the shell's rule on the bar)
+				if (Book.dress and Kit:BookControl("rule", region))
+					or (not Book.dress and Replace(region, { as = "UI-ClassTrainer-HorizontalBar" })) then
 					stats.bars = stats.bars + 1
 				end
 			end
@@ -674,7 +678,10 @@ local MACRO_ICON = "Interface\\MacroFrame\\MacroFrame-Icon"
 local function PortraitCandidates(f)
 	local list, seen = {}, {}
 	local pc = f.PortraitContainer
-	for _, t in ipairs({ Portrait(f), pc and pc.portrait, f.portrait, _G.MacroFramePortrait }) do
+	-- (MacroFramePortrait first: this client draws the macro picture there, Blizzard_MacroUI.xml, 58 x 58 at the
+	-- window's top left; the brain's review, 2026-12-09: with the template's portrait taken first in the VM's game the
+	-- picture stood unfitted over the ring's lower left and the first tab)
+	for _, t in ipairs({ _G.MacroFramePortrait, Portrait(f), pc and pc.portrait, f.portrait }) do
 		if t and not seen[t] and t.GetObjectType and t:GetObjectType() == "Texture" then
 			seen[t] = true
 			list[#list + 1] = t
@@ -904,6 +911,129 @@ end
 --------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's batch 2, docs/plans/windows-sheet3.md §8) The Book's look, in the kit's place (Build below:
+-- the kit's dress stays for a client without the Book's art): the window on the shared painted shell
+-- (Kit:SkinWindowShell's `book`: its frame, the macro icon IN its ring, the title on the cloth, the painted close),
+-- the two top tabs on the Book's text tabs (Kit:BookControl "ptab", standing on the window), the grid on the dark
+-- list panel (the window's inset faded: the command box on a panel of its own), each macro's icon and the chosen
+-- macro's on the brass square (the game's empty square under it faded,
+-- its gold selection the game's), the command box on the dark list panel (text on a dark panel), the bars across the
+-- window on the Book's rule, every button on the dark plate (Delete no main answer), the scroll bars the
+-- Book's (the sweep). The icon picker keeps the kit's box (its controls the Book's where its window is). Nothing of
+-- the game's moved, sized or re-scripted.
+--------------------------------------------------------------------------------
+-- a texture of the game's faded with the dress (back with it)
+function Book.Fade(t)
+	if t and t.GetObjectType and t:GetObjectType() == "Texture" then
+		Book.fade[#Book.fade + 1] = t
+		if active then
+			Kit:Fade(t)
+		end
+	end
+end
+
+function Book.FadeAll(...)
+	for i = 1, select("#", ...) do
+		Book.Fade((select(i, ...)))
+	end
+end
+
+-- a macro's (or the chosen macro's) icon button on the brass square, the game's empty square under it faded
+function Book.Icon(b, back)
+	if not (b and b.GetRegions) or Book.icons[b] then
+		return
+	end
+	Book.icons[b] = true
+	-- (the button's own empty-slot square, and the window's picture round the selected macro's slot where given)
+	for _, t in ipairs({ BackOf(b, IconOf(b)) or false, back or false }) do
+		if t then
+			Book.Fade(t)
+		end
+	end
+	-- (icon: a selector button's normal texture IS its icon -- SelectorButtonTemplate's NormalTexture parentKey="Icon";
+	-- seen faded with the states in the test client 2026-12-09)
+	Kit:BookControl("square", b, { around = true, icon = true })
+end
+
+function Book.Grid(box)
+	if box and box.ForEachFrame and (not box.HasView or box:HasView()) then
+		pcall(box.ForEachFrame, box, function(b)
+			Book.Icon(b)
+		end)
+	end
+end
+
+-- (one rep in skin.reps: the game's art the Book's pieces stand in for, faded with the dress)
+local BookRep = { key = "MacroBook" }
+
+function BookRep.Enable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Fade(t)
+	end
+end
+
+function BookRep.Disable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Unfade(t)
+	end
+end
+
+function BookRep.SetShown()
+	-- (the window's own show and hide carry the pieces)
+end
+
+function Book.Build(f)
+	Book.dress = skin.book
+	for _, tab in ipairs(Tabs(f)) do
+		Kit:BookControl("ptab", tab, { top = true })
+	end
+	local bg = _G.MacroFrameSelectedMacroBackground or f.SelectedMacroBackground
+	Book.Icon(SelectedButton(f), bg and bg.GetObjectType and bg:GetObjectType() == "Texture" and bg or nil)
+	local box = TextBox(f)
+	if box then
+		Kit:BookControl("inset", box, { under = box })
+	end
+	SkinBars(f)
+	CollectDividers()
+	local grid = GridBox(f)
+	skin.grid = grid
+	-- (the brain's review, 2026-12-09: the command box read as bare stone -- its list panel lay on the one the
+	-- window's inset laid under everything) the window's inset faded to the page's stone; the grid (its scroll bar
+	-- with it) and the command box each on a list panel of its own, as the concepts' panels stand on the stone
+	local inset = f.Inset
+	if inset then
+		Book.Fade(inset.Bg)
+		local nine = inset.NineSlice
+		if nine and nine.GetRegions then
+			Book.FadeAll(nine:GetRegions())
+		end
+	end
+	local list = grid or GridFrame(f, grid)
+	if list then
+		Kit:BookControl("inset", list, { under = list })
+	end
+	local add = ScrollUtil and (ScrollUtil.AddInitializedFrameCallback or ScrollUtil.AddAcquiredFrameCallback)
+	if grid and add and not boxHooked[grid] then
+		boxHooked[grid] = true
+		add(grid, function(_, b)
+			if active then
+				Book.Icon(b)
+			end
+		end, Book, false)
+	end
+	for _, b in ipairs(NamedGridButtons()) do
+		Book.Icon(b)
+	end
+	skin.reps[#skin.reps + 1] = BookRep
+	Kit:SweepControls(f, Replace, skin, grid)
+	SkinPopup()
+	local popup = Popup()
+	if popup then
+		Kit:SweepControls(popup, Replace, skin, PopupBox(popup))
+	end
+end
+
 local function Build()
 	local f = Window()
 	if not f then
@@ -921,8 +1051,27 @@ local function Build()
 	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: Delete / New / Exit under the double rail's bottom rail,
 	-- Save / Cancel under its right one): the window is filled to its edges, so the rail wraps it ("Mixed"); the icon
 	-- picker, hung on its top right corner, goes out with the right rail
+	-- (2.1.117) on the Book list: the shared painted shell, the macro icon in its ring (the portrait that holds a
+	-- picture: this client draws the icon in MacroFramePortrait, the template's own portrait empty), every button on
+	-- the dark plate (the brain's review, 2026-12-09: crimson is a window's main answer, and Delete is none)
+	local face = portrait
+	for _, t in ipairs(PortraitCandidates(f)) do
+		local ok, file = pcall(t.GetTexture, t)
+		if ok and not Secret(file) and file ~= nil and file ~= "" and file ~= 0 then
+			face = t
+			break
+		end
+	end
 	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, bg = "UI-Background-Rock",
-		outward = true, right = { _G.MacroPopupFrame } })
+		outward = true, right = { _G.MacroPopupFrame }, book = { face = face,
+		-- (the brain's review, 2026-12-09: the bottom buttons stood on the painting's foot rail -- the page's foot 6.9 units
+		-- over the window's lower edge, the game's buttons 4 to 5 over it) the painting's foot 6 units lower: the buttons
+		-- on the stone, about 3 clear of the rail
+		foot = 6 } })
+	if skin.book then
+		Book.Build(f)
+		return
+	end
 	if ring then
 		-- 2b: the icon at the class medallion's size on the dark disc, drawn
 		-- by the kit in the ring (SkinPortrait above: the game's own portrait
@@ -972,6 +1121,19 @@ local function Refresh()
 	end
 	for _, entry in ipairs(skin.followers) do
 		entry.rep:SetShown(entry.region:IsShown())
+	end
+	if Book.dress then
+		-- (the Book's look: the title's words in the container's string the cloth mirrors -- this window writes them
+		-- into an unnamed string of its own, seen as the game's small line on the cloth in the test client
+		-- 2026-12-09 --, the grid's buttons it made since, the sweep, the picker's grid)
+		Kit:TitleWords(f, (TitleStrings(f)), true)
+		Book.Grid(skin.grid)
+		Kit:SweepControls(f, Replace, skin, skin.grid)
+		local popup = Popup()
+		if popup and popup:IsShown() then
+			WalkBox(PopupBox(popup), true)
+		end
+		return
 	end
 	WalkBox(skin.grid, true)
 	SkinSelected(f)
@@ -1026,8 +1188,12 @@ local function Deactivate()
 	for _, obj in ipairs(fadedArt) do
 		Kit:Unfade(obj)
 	end
-	-- the title strings back where the game put them, in its font
-	PlaceTitles(false)
+	-- the title strings back where the game put them, in its font (the Book's: the container's own words again)
+	if Book.dress then
+		Kit:TitleWords(Window(), nil, false)
+	else
+		PlaceTitles(false)
+	end
 	-- (the ring's onDisable put the portrait back)
 end
 

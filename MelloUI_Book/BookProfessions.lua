@@ -23,7 +23,8 @@
 --     ringed in the middle, its requirements, description and cooldown, its reagents in slots with "have/need" on a
 --     plate under each, "You can make N", Track, the count, Create All and Create on the bench's plates.
 --   The ribbons: Overview, then one a profession with a crafting window (the game's side tabs, in its order); a
---     profession's ribbon casts it (secure), the open one only turns to it.
+--     profession's ribbon casts it (secure), the open one only turns to it. A rogue's Poisons: its own, green, under
+--     the book's lower edge (2.1.118, the user's idea).
 --   The banner: the title, the search (the game's: a name, or "N", "N-M", "~N" an item level range).
 --   Closing the book on the recipes (or turning away) closes the trade skill; the trade skill closed by the game
 --     (walked away, another window took the room) closes the book there, not on the Overview.
@@ -144,8 +145,15 @@ local MEDIA = "Interface\\AddOns\\MelloUI_Book\\Media\\Oldschool\\"
 local FLY = MEDIA .. "flyout.tga"
 local MARKS = MEDIA .. "professions_marks.tga"
 local BENCH_ART = MEDIA .. "professions_bench.tga"
+local POISON_ART = MEDIA .. "poison_ribbon.tga"   -- (ChatGPT's, Tools/make_book_poison.py: at rest, lit; 128 x 132 of 256)
+local POISONS, POISON_SPELL = 40, 2842   -- (its skill line; the spell that opens it, learned at 20)
 local L = {
 	TITLE = { 610, 152, 860, 204 },
+	-- (2.1.118; the user, 2026-12-09, their mark on the book's lower edge: "maybe add a ribbon on the bottom size, and
+	-- in green") Poisons' ribbon, hanging from under the lower rail: its click, its picture (a cell of POISON_ART, the
+	-- lit one's glow in it), its icon's frame, its name's middle and width
+	POISON = { 1118, 942, 1242, 1070 }, POISON_CELL = { 1116, 940, 1244, 1072 },
+	POISON_FRAME = { 1149, 950, 1211, 1006 }, POISON_NAME = { 1180, 1024, 96 },
 	SEARCH = { 920, 157, 1250, 201 },
 	NAME_L = { 200, 266, 564, 308 }, NAME_R = { 826, 266, 1190, 308 },   -- the pages' names (their middles 382, 1008)
 	-- the Overview: a primary at full slot size, a secondary at the Spellbook's; the text right of it, its bar, its
@@ -277,23 +285,43 @@ local function Profession(index, slot)
 end
 
 -- the Overview's five (prof1, prof2, Cooking, Fishing, First Aid: the book page's order) and the ribbons (Overview,
--- then each with a crafting window in GetProfessions' order: Camelot's RefreshRightTabs)
+-- then each with a crafting window in GetProfessions' order: Camelot's RefreshRightTabs). It hands out two more (a
+-- rogue's Poisons): ribbons alone, the book page has no place for them, as the game's has not. Poisons' the last one,
+-- drawn under the book (2.1.118: the five others fill the side's six places)
 local function ReadOverview()
-	local ok, prof1, prof2, faid, fish, cook = pcall(GetProfessions)
+	local ok, prof1, prof2, faid, fish, cook, sec4, sec5 = pcall(GetProfessions)
 	if not ok then
-		prof1, prof2, faid, fish, cook = nil, nil, nil, nil, nil
+		prof1, prof2, faid, fish, cook, sec4, sec5 = nil, nil, nil, nil, nil, nil, nil
 	end
 	local list = { Profession(prof1, 1), Profession(prof2, 2), Profession(cook, 3), Profession(fish, 4),
-		Profession(faid, 5) }
+		Profession(faid, 5), Profession(sec4, 6), Profession(sec5, 7) }
 	D.profs = list
 	wipe(D.ribbons)
+	D.poison = nil
 	D.ribbons[1] = { overview = true }
 	local line = OpenLine()
-	for _, p in ipairs({ list[1], list[2], list[5], list[4], list[3] }) do
+	for _, p in ipairs({ list[1], list[2], list[5], list[4], list[3], list[6], list[7] }) do
 		if p.known and p.crafts then
-			D.ribbons[#D.ribbons + 1] = { prof = p, spell = p.spells[1].spell, open = line ~= nil and p.skillLine == line }
+			local rb = { prof = p, spell = p.spells[1].spell, open = line ~= nil and p.skillLine == line }
+			if p.skillLine == POISONS then
+				D.poison = rb
+			else
+				D.ribbons[#D.ribbons + 1] = rb
+			end
 		end
 	end
+	-- (the game's list without it, a rogue who knows the spell: the ribbon from the spell)
+	if not D.poison then
+		local known = rawget(_G, "IsPlayerSpell")
+		local okK, yes = pcall(known or error, POISON_SPELL)
+		if okK and yes == true then
+			D.poison = { prof = { known = true, crafts = true, skillLine = POISONS, icon = SpellIcon(POISON_SPELL),
+				name = Txt(Api("C_Spell", "GetSpellName", POISON_SPELL)) or Tr("Poisons") },
+				spell = POISON_SPELL, open = line == POISONS }
+		end
+	end
+	D.side = #D.ribbons
+	D.ribbons[#D.ribbons + 1] = D.poison
 	D.line = line
 end
 Page.ReadOverview = ReadOverview
@@ -599,6 +627,14 @@ local REASON = { cooldown = "PROFESSIONS_RECIPE_COOLDOWN", reagents = "PROFESSIO
 local REASON_EN = { cooldown = "Recipe is on cooldown.", reagents = "Missing reagents.",
 	requirement = "Missing requirement." }
 
+-- Create Several (Modules/Tweaks.lua's M.Craft, the same switch and the same count as in the game's window) while it is
+-- on, else nil
+local function Several()
+	local tweaks = MelloUI.GetModule and MelloUI:GetModule("Tweaks")
+	local craft = tweaks and tweaks.Craft
+	return craft and craft.On and craft.On() and craft or nil
+end
+
 -- the workbench's recipe: its product, reagents, texts, and Create's rules (ProfessionsCraftingPageMixin:
 -- ValidateControls / ValidateCraftRequirements)
 local function ReadBench()
@@ -650,7 +686,13 @@ local function ReadBench()
 		local ok, v = pcall(craftable or error, r.recipeID)
 		most = ok and Num(v) or 0
 	end
-	B.max = max(0, most)
+	-- (2.1.119, a player: "cannot create poisons ... i have the legacy point Reagent Economy") a recipe that costs no
+	-- reagents, by the game's own word (the live build's hasNoReagentCost): nothing to count, its Create on all the
+	-- same, its Create All and its Track off; Create Several's count and its own Create on Create All's plate
+	local free = TS("HasNoReagentCost", r.recipeID) == true
+	B.free = free
+	B.max = free and 1 or max(0, most)
+	B.several = free and not B.enchant and Several() or nil
 	-- the texts: what it needs (a tool, a place: red while not met), its description, its cooldown or charges, a
 	-- disabled one's reason, where the next rank is learned
 	local reqs, unmet = {}, false
@@ -693,7 +735,7 @@ local function ReadBench()
 	local own = not (TS("IsTradeSkillGuild") or TS("IsTradeSkillGuildMember") or TS("IsTradeSkillLinked"))
 	local npc = TS("IsNPCCrafting") == true
 	B.show = r.learned and (own or npc) and not r.isRecraft and not r.isDummyRecipe and not r.isGatheringRecipe or false
-	B.canMulti = r.canCreateMultiple and not B.enchant or false
+	B.canMulti = r.canCreateMultiple and not B.enchant and not free or false
 	local verb = B.enchant and G("CREATE_PROFESSION_ENCHANT", "Enchant")
 		or Txt(r.abilityVerb) or Txt(r.alternateVerb) or G("CREATE_PROFESSION", "Create")
 	B.label = verb
@@ -719,7 +761,7 @@ local function ReadBench()
 	end
 	B.tracked = TS("IsRecipeTracked", r.recipeID, false) == true
 	B.canTrack = own and not r.isSalvageRecipe and not r.isDummyRecipe and not r.isGatheringRecipe and not r.isRecraft
-		and TS("IsRuneforging") ~= true
+		and TS("IsRuneforging") ~= true and not free
 	B.favourite = first.favorite and true or false
 end
 Page.ReadBench = ReadBench
@@ -728,13 +770,19 @@ Page.ReadBench = ReadBench
 -- most you can make; 0 while you can make none
 local function ResetCount()
 	local B = C.bench
+	if B.several then
+		D.count = B.several.count
+		return
+	end
 	local left = Num(TS("GetRemainingRecasts")) or 0
 	D.count = (B.max or 0) > 0 and max(1, min(left + 1, B.max)) or 0
 end
 
 local function ClampCount()
 	local B = C.bench
-	if (B.max or 0) <= 0 then
+	if B.several then
+		D.count = B.several.count
+	elseif (B.max or 0) <= 0 then
 		D.count = 0
 	else
 		D.count = max(1, min(D.count or 1, B.max))
@@ -851,8 +899,7 @@ local function MakeSpell(holder)
 	rim:SetFrameLevel(s.cooldown:GetFrameLevel() + 1)
 	s.frame = Texture(rim, "ARTWORK", 1)
 	s.light = Texture(rim, "OVERLAY", 1)
-	s.light:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	s.light:SetBlendMode("ADD")
+	W.SquareLight(s.light)
 	s.light:Hide()
 	s.name = Line(holder, "GameFontNormal")
 	s.sub = Line(holder, "GameFontNormalSmall")
@@ -1560,8 +1607,7 @@ local function MakeReagent(holder)
 	b.icon = Texture(b, "ARTWORK", 1)
 	b.frame = Texture(b, "ARTWORK", 2)
 	b.light = Texture(b, "OVERLAY", 1)
-	b.light:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	b.light:SetBlendMode("ADD")
+	W.SquareLight(b.light)
 	b.light:Hide()
 	b.plate = Texture(holder, "ARTWORK", 3)
 	Fly(b.plate, PLATE)
@@ -1673,12 +1719,13 @@ end
 
 local function DrawCount()
 	local B = C.bench
-	local on = B.show and B.canMulti and B.enabled or false
+	local on = B.show and (B.canMulti or B.several ~= nil) and B.enabled or false
+	local least, most = B.several and B.several.MIN or 1, B.several and B.several.MAX or B.max or 0
 	P.count:SetText(D.count or 0)
 	P.count:SetEnabled(on)
 	P.count:SetAlpha(on and 1 or L.DIM_A)
-	P.minus:SetEnabled(on and (D.count or 0) > 1)
-	P.plus:SetEnabled(on and (D.count or 0) < (B.max or 0))
+	P.minus:SetEnabled(on and (D.count or 0) > least)
+	P.plus:SetEnabled(on and (D.count or 0) < most)
 	for _, b in ipairs({ P.minus, P.plus }) do
 		b.face:SetAlpha(b:IsEnabled() and 1 or L.DIM_A)
 	end
@@ -1725,7 +1772,7 @@ function DrawBench()
 	end
 	DrawInfo()
 	DrawReagents()
-	P.make:Show()
+	P.make:SetShown(not B.free)
 	P.make:SetText(Tr("You can make %d"):format(B.max or 0))
 	-- the controls along the foot: Track, the count, Create All and Create on the bench
 	P.track:SetShown(B.canTrack)
@@ -1733,9 +1780,10 @@ function DrawBench()
 	local show = B.show
 	P.bench:SetShown(show)
 	P.create:SetShown(show)
-	P.createAll:SetShown(show and B.canMulti)
+	local many = B.canMulti or B.several ~= nil
+	P.createAll:SetShown(show and many)
 	for _, part in ipairs({ P.minus, P.plus, P.countPlate, P.count }) do
-		part:SetShown(show and B.canMulti)
+		part:SetShown(show and many)
 	end
 	if show then
 		local label = B.label
@@ -1749,10 +1797,11 @@ function DrawBench()
 		P.create:SetEnabled(B.enabled)
 		P.create.tipTitle = B.why and label or nil
 		P.create.tipLine = B.why
-		P.createAll.text:SetText(B.allLabel)
+		local all = B.several and fmt:format(label, D.count or 0) or B.allLabel
+		P.createAll.text:SetText(all)
 		Book.Fit(P.createAll.text, U(L.CREATE_ALL[3] - L.CREATE_ALL[1] - 24))
-		P.createAll:SetEnabled(B.enabled and B.canMulti)
-		P.createAll.tipTitle = B.why and B.allLabel or nil
+		P.createAll:SetEnabled(B.enabled and many)
+		P.createAll.tipTitle = B.why and all or nil
 		P.createAll.tipLine = B.why
 		DrawCount()
 	end
@@ -1762,26 +1811,37 @@ end
 -- drawing the page
 --------------------------------------------------------------------------------
 
+local function DrawRibbon(S, r, rb, width)
+	r:SetShown(rb ~= nil)
+	r.art:SetShown(rb ~= nil)
+	r.ribbon = rb
+	if rb then
+		local picked = rb.overview and Page.view ~= "craft" or (not rb.overview and rb.open and Page.view == "craft")
+		r.rest:SetShown(not picked)
+		r.lit:SetShown(picked)
+		local name = rb.overview and G("TRADE_SKILLS", "Professions") or rb.prof.name
+		r.icon:SetTexture(rb.overview and OVERVIEW_ICON or rb.prof.icon)
+		r.label:SetText(name)
+		if S then
+			Book.Fit(r.label, U(width))
+		end
+		Book.Light(r.label, picked and "lit" or "plate")
+		r.tipTitle = name
+	end
+end
+
 local function DrawRibbons()
 	local S = Spells()
 	for i, r in ipairs(P.ribbons) do
-		local rb = D.ribbons[i]
-		r:SetShown(rb ~= nil)
-		r.art:SetShown(rb ~= nil)
-		r.ribbon = rb
-		if rb then
-			local picked = rb.overview and Page.view ~= "craft" or (not rb.overview and rb.open and Page.view == "craft")
-			r.rest:SetShown(not picked)
-			r.lit:SetShown(picked)
-			local name = rb.overview and G("TRADE_SKILLS", "Professions") or rb.prof.name
-			r.icon:SetTexture(rb.overview and OVERVIEW_ICON or rb.prof.icon)
-			r.label:SetText(name)
-			if S then
-				Book.Fit(r.label, U(S.L.RIB_NAME[3]))
-			end
-			Book.Light(r.label, picked and "lit" or "plate")
-			r.tipTitle = name
-		end
+		DrawRibbon(S, r, i <= D.side and D.ribbons[i] or nil, S and S.L.RIB_NAME[3])
+	end
+	if P.poison then
+		DrawRibbon(S, P.poison, D.poison, L.POISON_NAME[3])
+	end
+	-- (2.1.118) another number of them (a profession learned with the page open): their covers laid again (Update)
+	local n = #D.ribbons
+	if P.drawn ~= n then
+		P.drawn, P.recover = n, true
 	end
 end
 
@@ -1955,6 +2015,13 @@ local function Update()
 	Turned()
 	Draw()
 	Arm()
+	-- (2.1.118) another number of ribbons: their covers over them again (in a fight as it ends: BookFight)
+	if P.recover then
+		P.recover = nil
+		if Book.page == Page and Book.LaySecure and not InCombatLockdown() then
+			Book.LaySecure()
+		end
+	end
 end
 Page.Update = Update
 
@@ -2037,7 +2104,9 @@ function Page.Create(all)
 		return
 	end
 	local n = all and B.max or (D.count or 1)
-	if B.enchant or not B.canMulti then
+	if B.several then
+		n = all and D.count or 1
+	elseif B.enchant or not B.canMulti then
 		n = 1
 	end
 	if n < 1 then
@@ -2058,6 +2127,9 @@ end
 
 local function SetCount(n)
 	D.count = n
+	if C.bench.several then
+		C.bench.several.Set(n)
+	end
 	ClampCount()
 	DrawBench()
 end
@@ -2466,6 +2538,38 @@ local function MakeRibbons(holder)
 			Secure(r)
 		end
 	end
+	-- Poisons' own, under the book (2.1.118: L.POISON); made as the side's are (BookSpells' MakeRibbon)
+	local r = CreateFrame("Button", nil, holder)
+	Book.Rect(r, unpack(L.POISON))
+	r:SetFrameLevel(holder:GetFrameLevel() + 20)
+	local art = CreateFrame("Frame", nil, holder)
+	art:SetAllPoints(holder)
+	art:SetFrameLevel(holder:GetFrameLevel() + 2)
+	for k, key in ipairs({ "rest", "lit" }) do
+		local tex = Texture(art, "ARTWORK", 1)
+		tex:SetTexture(POISON_ART)
+		tex:SetTexCoord((k - 1) / 2, k / 2, 0, 132 / 256)
+		Book.Rect(tex, unpack(L.POISON_CELL))
+		r[key] = tex
+	end
+	r.icon = Texture(art, "ARTWORK", 2)
+	r.frame = Texture(art, "ARTWORK", 3)
+	S.InFrame(r.frame, r.icon, unpack(L.POISON_FRAME))
+	r.label = W.Text(art, "GameFontNormalSmall")
+	Book.Light(r.label, "plate")
+	r.label:SetPoint("CENTER", Book.frame, "TOPLEFT", U(L.POISON_NAME[1]), -U(L.POISON_NAME[2]))
+	r.label:SetWidth(U(L.POISON_NAME[3]))
+	r.label:SetWordWrap(false)
+	r.label:SetJustifyH("CENTER")
+	r.art = art
+	r:SetScript("OnClick", function(self)
+		Page.SpellClick(self)
+	end)
+	Book.Tip(r)
+	r:Hide()
+	art:Hide()
+	P.poison = r
+	Secure(r)
 end
 
 local function MakeCountBox(holder)

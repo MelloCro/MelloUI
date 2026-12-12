@@ -1034,7 +1034,8 @@ RowEnter = Shared("OnEnter on a Fight History row", function(row)
 	end
 	if row.entry then
 		row.lit:Show()
-		W.ShowTooltip(row, NameOf(row.entry), W.Tr(win.tab == "deaths" and TEXT.clickDeath or TEXT.clickTip))
+		-- (the English text: W.ShowTooltip translates it and tells it a hint)
+		W.ShowTooltip(row, NameOf(row.entry), win.tab == "deaths" and TEXT.clickDeath or TEXT.clickTip)
 	end
 end, "script")
 

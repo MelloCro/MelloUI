@@ -492,8 +492,7 @@ local function MakeSlot(holder, i)
 	s.frame = Texture(s, "ARTWORK", 2)
 	s.ring = Texture(s, "OVERLAY", 1)
 	s.light = Texture(s, "OVERLAY", 2)
-	s.light:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-	s.light:SetBlendMode("ADD")
+	W.SquareLight(s.light)
 	s.light:Hide()
 	s.badge = Texture(s, "OVERLAY", 3)
 	Fly(s.badge, PLATE)
@@ -1238,6 +1237,11 @@ local function Tooltip(s)
 			end
 		else
 			Coloured(G("TALENT_BUTTON_TOOLTIP_REFUND_INSTRUCTIONS", "Right click to unlearn"), "DISABLED_FONT_COLOR")
+		end
+		-- (2.1.117: what a click does leans -- the line just added, MelloUI.Widgets.TipLeanLast)
+		local Lean = MelloUI.Widgets and MelloUI.Widgets.TipLeanLast
+		if Lean then
+			Lean(GameTooltip)
 		end
 	end
 	if s.state == "invalid" then

@@ -48,6 +48,9 @@ local slotStoneOf = MelloUI.Kept.slotStoneOf
 -- since 0.18.5: each element's backdrop has its own switch (the core's
 -- ELEMENTS, Modules/ActionBars.lua).
 local BACKDROP_VALUES = {
+	-- (2.1.117; the user's pick "HUD A" of docs/plans/hud-trade-oldschool.md) the Character Book's iron rail and
+	-- brass caps, on its own stone (KitBackdrop.lua's DrawBook)
+	{ value = "book", label = "Book" },
 	{ value = "red", label = "Red gems" },
 	{ value = "iron", label = "Iron gems" },
 }
@@ -75,7 +78,7 @@ local GROUPS = {
 local defaults = {}
 local options = {}
 for _, g in ipairs(GROUPS) do
-	defaults[g.keys.backdrop] = "red"
+	defaults[g.keys.backdrop] = "book"
 	defaults[g.keys.background], defaults[g.keys.buttonBackground] = "stone", "stone"
 	if g.id ~= "bars" then
 		options[#options + 1] = { type = "subheader", name = g.title }
@@ -83,7 +86,7 @@ for _, g in ipairs(GROUPS) do
 	local what = g.id == "bars" and "the action bars'" or (g.id == "micro" and "the micro menu's" or "the bag bar's")
 	-- (the buttons' rim: UI Modifications' Button Border, every window's)
 	options[#options + 1] = { type = "dropdown", key = g.keys.backdrop, name = "Backdrop", values = BACKDROP_VALUES,
-		desc = "The border of " .. what .. " backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars." }
+		desc = "The border of " .. what .. " backdrop: the Book's iron rail with brass caps (on the Book's stone when the background is Stone), red or iron gems, or a border style. Turn the backdrop on in Bars." }
 	options[#options + 1] = { type = "dropdown", key = g.keys.background, name = "Backdrop Background", values = BACKGROUND_VALUES,
 		desc = "What shows behind the buttons inside the backdrop." }
 	options[#options + 1] = { type = "dropdown", key = g.keys.buttonBackground, name = "Button Background", values = BACKGROUND_VALUES,
@@ -351,12 +354,58 @@ end
 -- Button Background: the texture in a button's opening where it shows no
 -- icon (the stone by default), swapped on every button of the group at once
 -- (Kit:SetButtonBackground)
+-- (2.1.117) The action bars' buttons in the Book's slot as ChatGPT painted it (Kit:BookSlot, Modules/KitBookBar.lua)
+-- while the bars' Backdrop is the Book's: the painted edge in the rim's place, and the painted ground in the empty
+-- slot while Button Background is Stone (another value keeps the player's pick).
+-- With them the button's texts in the Design Standard's roles (docs/DESIGN-STANDARD.md, the action bars' rows: the
+-- key Noto Sans SemiBold 10, a count Bold 11, a macro's name Regular 10; outlined, as texts over a picture are) --
+-- on the template's own font objects again when the slots go.
+local BOOK_TEXTS = { { "HotKey", "ActionBarKeybind", "NumberFontNormalSmallGray" }, { "Count", "ActionBarStackCount", "NumberFontNormal" },
+	{ "Name", "ActionBarMacroName", "GameFontHighlightSmallOutline" } }
+local bookTyped = setmetatable({}, { __mode = "k" })   -- [button] = true: its texts wear the roles
+
+local function TypeBookTexts(button, on)
+	local Design = MelloUI.Design
+	on = (on and Design and Design:Ready()) and true or false
+	if (bookTyped[button] or false) == on then
+		return
+	end
+	bookTyped[button] = on or nil
+	for _, t in ipairs(BOOK_TEXTS) do
+		local fs = button[t[1]]
+		if type(fs) == "table" and fs.SetFontObject then
+			if on then
+				Design:Type(fs, t[2], "OUTLINE")
+			else
+				fs:SetFontObject(t[3])
+			end
+		end
+	end
+end
+
+local function ApplyBookSlots()
+	if not (skin and Kit.BookSlot) then
+		return
+	end
+	local g = GROUP.bars
+	local on = (active and Setting(g, "backdrop") == "book") or false
+	local background = Setting(g, "buttonBackground") or "stone"
+	for _, button in ipairs(GroupButtons(g)) do
+		if Kit:BookSlot(button, on, background) then
+			TypeBookTexts(button, on)
+		end
+	end
+end
+
 local function ApplyButtonBackground(g, value)
 	if not skin then
 		return
 	end
 	for _, button in ipairs(GroupButtons(g)) do
 		Kit:SetButtonBackground(button, value)
+	end
+	if g.id == "bars" then
+		ApplyBookSlots()   -- (the painted ground stands for the stone)
 	end
 end
 
@@ -380,6 +429,9 @@ local function SkinBar(bar)
 	for _, button in ipairs(buttons) do
 		Kit:SkinActionButton(button, Replace, pitch, { as = Kit:ButtonRimRule() })
 		AddToGroup("bars", button)
+	end
+	if active then
+		ApplyBookSlots()   -- (a bar skinned after the look came on)
 	end
 	if bar.UpdateGridLayout then
 		hooksecurefunc(bar, "UpdateGridLayout", function()
@@ -550,6 +602,7 @@ local FRAME_PIECE = FRAME_PIECES.red
 -- (label, and the piece a preview is drawn with)
 M.choices = {
 	barBackdrop = {
+		{ value = "book", label = "Book", file = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Hud\\bar_preview" },
 		{ value = "red", label = "Red gems", piece = FRAME_PIECES.red },
 		{ value = "iron", label = "Iron gems", piece = FRAME_PIECES.iron },
 	},
@@ -578,7 +631,7 @@ local function LookOf(id)
 	-- all the same, DrawLibrary)
 	local value = Setting(g, "backdrop")
 	look.piece = FRAME_PIECES[value] or FRAME_PIECE
-	look.styleId = not FRAME_PIECES[value] and value or nil
+	look.styleId = not FRAME_PIECES[value] and value or nil   -- (2.1.117: "book" too, KitBackdrop.lua's DrawBook)
 	look.background = Setting(g, "background") or "stone"
 	return look
 end
@@ -1308,7 +1361,12 @@ local function SkinStatusContainer(container)
 		end
 		Perf.HookScript(container, "OnSizeChanged", function()
 			if active then
-				Kit:WhenOutOfCombat(function() rep:Refit() end)
+				Kit:WhenOutOfCombat(function()
+					rep:Refit()
+					if skin.bookTroughs then
+						skin.bookTroughs()   -- (2.1.117: the painted trough round the bar's new size)
+					end
+				end)
 			end
 		end)
 		-- the bracket's shadow on the container's shade frame (BACKGROUND,
@@ -1335,6 +1393,57 @@ local function SkinDividers(container)
 	for divider in pool:EnumerateActive() do
 		if divider.BarDividerTexture and repOf[divider] == nil then
 			repOf[divider] = Replace(divider.BarDividerTexture, { as = "UI-HUD-ExperienceBar-Divider" }) or false
+		end
+	end
+end
+
+-- (2.1.117) The status bars in the Book's trough as ChatGPT painted it (Kit.BookBar's, Modules/KitBookBar.lua) while
+-- the bars' Backdrop is the Book's: the painted trough under the fill, its opening on the bar's own rect, and the
+-- kit's bracket, its trough and the segment ticks standing down (ChatGPT's ruling on its painting, 2026-12-08: the
+-- trough without marks is the look). The fill is the strip ChatGPT painted for that trough, in the game's colour
+-- (Kit.BookBar.Fill, handed to the Bar Textures module as the status bars' look fill: a picture the player picked
+-- for the Experience & Reputation Bars themselves still wins there).
+local function ApplyBookTroughs()
+	local BB = Kit.BookBar
+	if not (skin and skin.statusUnder and BB) then
+		return
+	end
+	local on = (active and Setting(GROUP.bars, "backdrop") == "book") or false
+	local textures = MelloUI:GetModule("BarTextures")
+	if textures and textures.SetLookFill then
+		if on then
+			textures:SetLookFill("statusbars", BB.Fill())
+		else
+			textures:SetLookFill("statusbars", nil)
+		end
+	end
+	skin.statusBook = skin.statusBook or {}
+	for container, under in pairs(skin.statusUnder) do
+		local r = skin.statusRep[container]
+		local g = skin.statusBook[container]
+		if r and (on or g) then
+			if not g then
+				g = BB.NewTrough(under, "ARTWORK", 1)
+				skin.statusBook[container] = g
+			end
+			local laid = (on and BB.LayTrough(g, container)) or false
+			BB.ShowTrough(g, laid)
+			if laid or g.stoodIn then
+				g.stoodIn = laid or nil
+				r:SetShown(not laid)
+				if r.trough then
+					r.trough:SetAlpha(laid and 0 or 1)
+				end
+				local pool = container.HorizontalDividersPool
+				if pool then
+					for divider in pool:EnumerateActive() do
+						local tick = repOf[divider]
+						if tick then
+							tick:SetShown(not laid)
+						end
+					end
+				end
+			end
 		end
 	end
 end
@@ -1375,6 +1484,7 @@ local function ResyncStatus()
 			r:SetBar(style)
 		end
 	end
+	ApplyBookTroughs()   -- (a border laid again: put away again for the painted trough)
 end
 
 local dividersHooked = setmetatable({}, { __mode = "k" })   -- [status container] = true: UpdateDividers hooked
@@ -1410,7 +1520,10 @@ local function SkinStatusBars()
 			dividersHooked[container] = true
 			hooksecurefunc(container, "UpdateDividers", function(c)
 				if active then
-					Kit:WhenOutOfCombat(function() SkinDividers(c) end)
+					Kit:WhenOutOfCombat(function()
+						SkinDividers(c)
+						ApplyBookTroughs()   -- (new ticks stand down with the others)
+					end)
 				end
 			end)
 		end
@@ -1493,6 +1606,9 @@ local function Activate()
 			ApplyButtonBackground(g, value)   -- the chosen backing (the buttons were skinned on stone)
 		end
 	end
+	ApplyBookSlots()
+	skin.bookTroughs = ApplyBookTroughs   -- (for a status bar's size hook, made before it)
+	ApplyBookTroughs()
 	for _, group in ipairs({ "actionbars", "micromenu", "bagbar", "statusbars" }) do
 		Kit:Cover(group)
 	end
@@ -1503,6 +1619,8 @@ local function Deactivate()
 		return
 	end
 	active = false
+	ApplyBookSlots()   -- (off: the rims as themselves before they are put away)
+	ApplyBookTroughs()
 	for _, rep in ipairs(skin.reps) do
 		rep:Disable()
 	end
@@ -1528,6 +1646,10 @@ function M:OnSettingChanged(key, value, db)
 		ApplyButtonBackground(g, value)
 	elseif active then
 		Bars.Layout()             -- its gems or its background (on every backdrop it leads)
+		if g.id == "bars" and role == "backdrop" then
+			ApplyBookSlots()      -- (the Book's backdrop brings the Book's slots and its trough)
+			ApplyBookTroughs()
+		end
 	end
 end
 

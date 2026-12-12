@@ -53,6 +53,9 @@ QL.MARK_ATLAS = "QuestTurnin"   -- the title's icon: the game's quest mark (MapA
 QL.REDO = 0.2                   -- Questie's Update again once its lines took their faces (its own throttle: 0.1)
 
 local S = { on = false, hooked = false, panel = nil, busy = false, redo = false }
+-- (2.1.117, QL.ItemsRight) [Questie's quest item] = the quest's line it stands at the right of; [a quest's line] =
+-- its buttons and where its text ends
+S.righted, S.itemRows = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local owners = setmetatable({}, { __mode = "k" })   -- [Questie's line text] = its line (the hook laid)
 local heads = setmetatable({}, { __mode = "k" })    -- [Questie's text: title, zone] = our text over it
 local glyphs = setmetatable({}, { __mode = "k" })   -- [Questie's + / -, a zone line] = our glyph's holder
@@ -262,11 +265,48 @@ local function Inward(room, out, scale)
 	return math.max(0, math.min(out, out - room)) / scale
 end
 
+-- (2.1.117; the user, 2026-12-07: "you keep insisting on Recreating the Artwork Chat GPT Creates instead of just using
+-- the thing that he made for you") While Oldschool's Book frame is ChatGPT's painting whole (Kit.BookHud's sheet), its
+-- stone band is the painting's for the panel's width -- taller than Questie's title row. The panel stands UP past
+-- Questie's frame by what the band lacks: its lower line QL.BAND_AIR over Questie's first line (its header's foot).
+-- 0 without that painting, in the game's look, and with Questie's title at the foot.
+QL.BAND_AIR = 5
+QL.RimOut = function()
+	local Rims = rawget(MelloUI, "Rims")
+	local T = type(Rims) == "table" and Rims.T or nil
+	return T and (Number(T.band) or 0) - (Number(T.tuck) or 0) or 3.5
+end
+
+function QL.BandUp(base, panel)
+	local Kit = MelloUI.Kit
+	local BH = Kit and Kit.BookHud
+	local header = rawget(_G, "Questie_HeaderFrame")
+	if not (type(BH) == "table" and BH.TrackerSheet and BH.TrackerSheet() and not panel.game and header
+		and header:IsShown()) then
+		return 0
+	end
+	local top, bottom = Number(base:GetTop()), Number(base:GetBottom())
+	local hTop, hBottom = Number(header:GetTop()), Number(header:GetBottom())
+	local width = Number(base:GetWidth())
+	if not (top and bottom and hTop and hBottom and width and width > 0)
+		or (hTop + hBottom) / 2 < (top + bottom) / 2 then
+		return 0
+	end
+	local bTop, room, line = BH.SheetBand(width, QL.RimOut())
+	return math.max(0, math.floor((bTop + room + line + QL.BAND_AIR - (top - hBottom)) * 100 + 0.5) / 100)
+end
+
 local function Seat(base, panel)
 	local inL, inB, inR, inT = 0, 0, 0, 0
 	local Rims = rawget(MelloUI, "Rims")
 	local T = type(Rims) == "table" and Rims.T or nil
 	local out = T and (Number(T.band) or 0) - (Number(T.tuck) or 0) or 0
+	-- (2.1.117: the painting whole stands out by its corners' caps too -- Kit.BookHud's sheet)
+	local BH = MelloUI.Kit and MelloUI.Kit.BookHud
+	local bw = Number(base:GetWidth())
+	if out > 0 and bw and bw > 0 and type(BH) == "table" and BH.TrackerSheet and BH.TrackerSheet() then
+		out = out + BH.SheetPast(bw, out)
+	end
 	if out > 0 and not panel.game then
 		local Rect = MelloUI.Safe.ScreenRect
 		local l, b, r, t = Rect(base)
@@ -278,10 +318,11 @@ local function Seat(base, panel)
 			inR, inT = Inward(sr - r, px, scale), Inward(st - t, px, scale)
 		end
 	end
-	if panel.inL ~= inL or panel.inB ~= inB or panel.inR ~= inR or panel.inT ~= inT then
-		panel.inL, panel.inB, panel.inR, panel.inT = inL, inB, inR, inT
+	local up = S.up or 0   -- (the painting's band over Questie's title row: QL.BandUp)
+	if panel.inL ~= inL or panel.inB ~= inB or panel.inR ~= inR or panel.inT ~= inT or panel.up ~= up then
+		panel.inL, panel.inB, panel.inR, panel.inT, panel.up = inL, inB, inR, inT, up
 		panel:ClearAllPoints()
-		panel:SetPoint("TOPLEFT", base, "TOPLEFT", inL, -inT)
+		panel:SetPoint("TOPLEFT", base, "TOPLEFT", inL, up - inT)
 		panel:SetPoint("BOTTOMRIGHT", base, "BOTTOMRIGHT", -inR, inB)
 	end
 end
@@ -331,7 +372,20 @@ local function Unfollow(base)
 	end
 end
 
-local function HangUnder(base)
+-- (2.1.117; the brain, 2026-12-09) the Book frame's painting over the panel's top: its rails and its brass caps
+-- (Kit.BookMinimap.TrackerRise, as MelloUI's own tracker's Art.PaintRise) -- the column's gap is kept under that paint;
+-- 0 without the painting (the game's look, the parchment off, Questie's title row hidden: QL.BandUp's case)
+function QL.PaintRise(base, panel)
+	local Kit = MelloUI.Kit
+	local BM = Kit and Kit.BookMinimap
+	local header = rawget(_G, "Questie_HeaderFrame")
+	if not (panel and not panel.game and type(BM) == "table" and BM.TrackerRise and header and header:IsShown()) then
+		return 0
+	end
+	return BM.TrackerRise(Number(base:GetWidth()))
+end
+
+local function HangUnder(base, panel)
 	local mp = Unplaced() and MelloUI:GetModule("MinimapPanel")
 	if not (mp and mp.isEnabled and type(mp.ColumnAnchor) == "function") then
 		Unfollow(base)
@@ -345,7 +399,9 @@ local function HangUnder(base)
 		return
 	end
 	-- (a thousandth of a unit: a column that did not move lays the same)
-	local y = math.floor((dy / scale - QL.COLUMN_GAP) * 1000 + 0.5) / 1000
+	-- (under the column by the gap, by what its panel stands up past its frame -- QL.BandUp -- and by what the painting
+	--  stands over its panel: QL.PaintRise)
+	local y = math.floor((dy / scale - QL.COLUMN_GAP - (S.up or 0) - QL.PaintRise(base, panel)) * 1000 + 0.5) / 1000
 	local at, rel, relPoint, x0, y0 = base:GetPoint(1)
 	if not (base:GetNumPoints() == 1 and at == "TOPRIGHT" and rel == region and relPoint == point
 		and Number(x0) == 0 and Number(y0) and math.abs(y0 - y) < 0.005) then
@@ -392,14 +448,72 @@ end
 -- minimizeTrackerInInstances, the third of Questie's settings MelloUI writes at the user's word; these while the look is
 -- on only)
 QL.SET_KEYS = { "TrackerWidth", "TrackerHeight", "trackerFontSizeQuest", "trackerFontSizeZone",
-	"trackerFontSizeObjective", "trackerFontSizeHeader", "trackerSortObjectives" }
+	"trackerFontSizeObjective", "trackerFontSizeHeader", "trackerSortObjectives",
+	"trackerZoneSort", "trackerQuestSort", "trackerQuestSortReversed", "trackerQuestPadding" }
 QL.SET_BY = { width = true, matchMinimap = true, maxHeight = true, textSize = true, headerSize = true, nearestFirst = true }
 QL.SORT_NEAR = "byProximity"
 QL.SORT_OWN = "byZone"   -- (Questie's default sort)
+-- Questie 12.18 on: its one sort became a zone sort and a quest sort (its Migration 58), and the one key is read by
+-- nothing any more -- seen in the test client's new Questie, 2026-12-08: Nearest Quest First wrote the old key, so
+-- its quests stayed under a heading a zone. The nearest first is no zone sort (one group, "Quests") and its quests By
+-- Proximity; Questie's own is its defaults
+QL.SPLIT_NEAR = { trackerZoneSort = "none", trackerQuestSort = "proximity", trackerQuestSortReversed = false }
+QL.SPLIT_OWN = { trackerZoneSort = "alphabetical", trackerQuestSort = "level", trackerQuestSortReversed = false }
 S.want, S.wrote = {}, {}   -- [Questie's key] = MelloUI's value; the value it had after the last write (or look)
 
 local function Round(v)
 	return math.floor(v + 0.5)
+end
+
+-- (2.1.117) The drawing's measures of a quest's row, each of the painting's width (ChatGPT's concept, its frame 572 px
+-- wide) -- the user, 2026-12-08, of the first build in their game: "you have moved the icons from the concept
+-- placement, you have squished the quests together instead of spreading them out a bit and giving them room to
+-- breathe ... i want 1-1 similatiry to the concept!"
+QL.ROW = {
+	medal = 0.094,      -- a quest's medallion (54 px), never past `most`
+	most = 40,
+	toRule = 0.026,     -- the medallion to the short rule beside it (15 px)
+	toText = 0.023,     -- that rule to the quest's text (13 px)
+	apart = 0.047,      -- one quest's medallion to the next one's (27 px)
+	ruleEnd = 0.06,     -- the rule between two quests ends this far in from the frame's right edge (35 px)
+	plate = 0.066,      -- the section plate's height (38 px), 16 to 26
+	plateGap = 0.03,    -- the plate to the first medallion under it (17 px)
+	bandGap = 0.012,    -- the band's lower line to the plate (5 px), never under 3
+	pageIn = 3,         -- a medallion's least room from the page's left edge
+	padLeast = 4, padMost = 30,
+}
+
+-- those measures for a tracker `width` wide -> S.row
+function QL.RowPlan(width)
+	local R, row = QL.ROW, S.row
+	if not row then
+		row = {}
+		S.row = row
+	end
+	local W = math.max(1, width) + 2 * QL.RimOut()
+	row.W = W
+	row.medal = math.max(QL.MEDAL.least, math.min(R.most, W * R.medal))
+	row.toRule, row.toText, row.apart, row.ruleEnd = W * R.toRule, W * R.toText, W * R.apart, W * R.ruleEnd
+	row.plate = math.max(16, math.min(26, W * R.plate))
+	row.plateGap, row.bandGap = W * R.plateGap, math.max(3, W * R.bandGap)
+	return row
+end
+
+-- Questie's room under a quest (its trackerQuestPadding) for the drawing's air between two medallions: a medallion
+-- stands past a quest of a name and one objective by what it is taller
+function QL.RowPad(width, fontQuest, fontObjective)
+	local row = QL.RowPlan(width)
+	local two = fontQuest + fontObjective + 3
+	return math.max(QL.ROW.padLeast, math.min(QL.ROW.padMost, Round(row.apart + math.max(0, row.medal - two)) - 2))
+end
+
+-- Questie's heading size (its trackerFontSizeZone) that makes a section's line hold the plate and the plate's gap to
+-- the first medallion under it: Questie's heading line is its text's height and 4, and its list clips what stands
+-- past it (seen in the test client: a plate lifted over the line was cut away)
+function QL.HeadSize(width, fontQuest, fontObjective)
+	local row = QL.RowPlan(width)
+	local over = math.max(0, (row.medal - (fontQuest + fontObjective + 3)) / 2)
+	return math.max(fontQuest, Round(row.plate + row.plateGap + over - 4))
 end
 
 -- the minimap column's width in Questie's units, while the tracker matches it (nil: Width's own)
@@ -426,6 +540,45 @@ local function Sizing()
 	return TB ~= nil and rawget(TB, "isSizing") == true
 end
 
+-- Nearest Quest First into Questie's sort -> true while Questie lists its quests under sections, not zones
+local function SortWants(profile, db, want, own)
+	if profile.trackerQuestSort ~= nil then
+		-- (the two sorts: SPLIT_NEAR. Off: Questie's own back, its defaults where its own was a nearness)
+		want.trackerSortObjectives = nil
+		local near = db.nearestFirst ~= false
+		local was = own and own.trackerQuestSort
+		if type(was) ~= "string" then
+			was = profile.trackerQuestSort
+		end
+		local keep = not near and was ~= QL.SPLIT_NEAR.trackerQuestSort
+		for k, v in pairs(QL.SPLIT_NEAR) do
+			if near then
+				want[k] = v
+			elseif keep then
+				local o = own and own[k]
+				if o == nil then
+					o = profile[k]
+				end
+				want[k] = o
+			else
+				want[k] = QL.SPLIT_OWN[k]
+			end
+		end
+		return want.trackerZoneSort == "none"
+	end
+	for k in pairs(QL.SPLIT_NEAR) do
+		want[k] = nil
+	end
+	if db.nearestFirst ~= false then
+		want.trackerSortObjectives = QL.SORT_NEAR
+	else
+		local kept = own and own.trackerSortObjectives
+		local was = type(kept) == "string" and kept or profile.trackerSortObjectives
+		want.trackerSortObjectives = (type(was) == "string" and not was:find("^byProximity")) and was or QL.SORT_OWN
+	end
+	return not want.trackerSortObjectives:find("^byZone")
+end
+
 -- what MelloUI's settings make of Questie's (S.want)
 local function Wants(base, profile, db)
 	local want = S.want
@@ -436,12 +589,20 @@ local function Wants(base, profile, db)
 	want.trackerFontSizeZone = text
 	want.trackerFontSizeObjective = math.max(6, text - 1)
 	want.trackerFontSizeHeader = Round(tonumber(db.headerSize) or 16)
-	if db.nearestFirst ~= false then
-		want.trackerSortObjectives = QL.SORT_NEAR
+	local own = type(db.questieOwn) == "table" and db.questieOwn or nil
+	local sections = SortWants(profile, db, want, own)
+	-- (2.1.117) the painting's look: room under each quest for the drawing's air (QL.RowPad), and a section's heading
+	-- line as tall as its plate and the plate's gap to the first medallion -- Questie's heading text, out of sight
+	-- under ours, at the size that makes the line so (QL.HeadSize). Questie's own again without the painting
+	local BH = MelloUI.Kit and MelloUI.Kit.BookHud
+	local wide = want.TrackerWidth > 0 and want.TrackerWidth or (Number(base.GetWidth and base:GetWidth()) or 0)
+	if type(BH) == "table" and BH.TrackerSheet and BH.TrackerSheet() and wide > 0 then
+		want.trackerQuestPadding = QL.RowPad(wide, want.trackerFontSizeQuest, want.trackerFontSizeObjective)
+		if sections then
+			want.trackerFontSizeZone = QL.HeadSize(wide, want.trackerFontSizeQuest, want.trackerFontSizeObjective)
+		end
 	else
-		local own = type(db.questieOwn) == "table" and db.questieOwn.trackerSortObjectives
-		local was = type(own) == "string" and own or profile.trackerSortObjectives
-		want.trackerSortObjectives = (type(was) == "string" and not was:find("^byProximity")) and was or QL.SORT_OWN
+		want.trackerQuestPadding = own and own.trackerQuestPadding
 	end
 end
 
@@ -771,16 +932,22 @@ local MarkClick = Perf.Shared("OnClick on a Questie quest line's MelloUI mark", 
 	end
 end, "script")
 
-local MarkEnter = Perf.Shared("OnEnter on a Questie quest line's MelloUI mark", function(self)
+QL.MarkClick = MarkClick
+function QL.MarkTip(self)
 	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	if not (self.questID and pcall(GameTooltip.SetHyperlink, GameTooltip, "quest:" .. self.questID)) then
 		GameTooltip:SetText(" ")
 	end
 	local c = MelloUI.Look.TipPalette().text   -- (a hint: small text is never mutedText)
 	local W = MelloUI.Widgets
-	GameTooltip:AddLine(W and W.Tr and W.Tr(QL.MARK_HINT) or QL.MARK_HINT, c[1], c[2], c[3], true)
+	if W and W.TipHint then
+		W.TipHint(GameTooltip, W.Tr(QL.MARK_HINT), c[1], c[2], c[3], true)   -- (a hint leans)
+	else
+		GameTooltip:AddLine(QL.MARK_HINT, c[1], c[2], c[3], true)
+	end
 	GameTooltip:Show()
-end, "script")
+end
+local MarkEnter = Perf.Shared("OnEnter on a Questie quest line's MelloUI mark", QL.MarkTip, "script")
 
 -- Questie's focus picture back (no mark of ours over it)
 local function Uncover(focus)
@@ -802,6 +969,7 @@ local function Unroute(line)
 	if m then
 		m:Hide()
 	end
+	QL.Unmedal(line)
 	local focus = rawget(line, "questFocus")
 	if focus then
 		Uncover(focus)
@@ -816,13 +984,14 @@ local function ItemsOn(line)
 		if not btn then
 			break
 		end
-		if btn:IsShown() and btn:GetParent() == line then
+		if btn:IsShown() and btn:GetParent() == line and S.righted[btn] ~= line then   -- (one at the row's right: aside)
 			n = n + 1
 			w = w or Number(btn:GetWidth())
 		end
 	end
 	return n, w
 end
+QL.ItemsOn = ItemsOn
 
 -- the mark laid again on a quest's title line (its follow and done state as they are now)
 local function RouteMark(line)
@@ -851,6 +1020,22 @@ local function RouteMark(line)
 			return
 		end
 	end
+	-- (2.1.117) the drawing's look: MelloUI's tracker's medallion in the mark's stead
+	if focus and QL.Medal(line, focus, id, tracker, Act) then
+		if routeMarks[line] then
+			routeMarks[line]:Hide()
+		end
+		covered[focus] = true
+		local nt, hl = focus:GetNormalTexture(), focus:GetHighlightTexture()
+		if nt then
+			nt:SetAlpha(0)
+		end
+		if hl then
+			hl:SetAlpha(0)
+		end
+		return
+	end
+	QL.Unmedal(line)
 	local m = routeMarks[line]
 	if not m then
 		m = CreateFrame("Button", nil, line)
@@ -907,6 +1092,7 @@ function QL.RefreshMarks()
 			RouteMark(line)
 		end
 	end
+	QL.RefreshMedals()
 end
 
 --------------------------------------------------------------------------------
@@ -956,6 +1142,1084 @@ local function DressHeader(base, panel)
 	end
 end
 
+-- (2.1.117; the user's pick HUD A of docs/plans/hud-trade-oldschool.md: "no chrimson Cloth on chat and Quest
+-- Tracker") Questie's tracker in Oldschool's Book frame, as MelloUI's own (Modules/QuestTracker.lua's Art.Book): the
+-- title row in the frame's stone band on its heading plate (the row's foot: Questie's header's, under the panel's top),
+-- our heading out of the ink (it lies on the stone); the panel's edge and the title's hairline stand down. The title at
+-- the foot (Questie's header under its lines) keeps the panel's own look. Laid at every dressing (after DressHeader)
+--
+-- (2.1.117; the user, 2026-12-07: "make sure that the "Objectives" text and its background are centered in the middle
+-- as "Quests" is, both in this quest Tracker and Reskined Questie Tracker, i want them both to share the same Look")
+-- With the painting whole, the title row is MelloUI's tracker's: Questie's title in the standard's TrackerTitle face in
+-- the very middle of the band on its plate (QL.Heading; smaller where the row does not hold it), and two round coins of
+-- the drawing -- the fold at the right (a click is Questie's title's own: its tracker folded and opened), Questie's own
+-- mark at the left (its icon's clicks and tooltip: its options, its journey). Questie's two buttons stay where it laid
+-- them, out of sight and off the mouse while the coins stand for them (QL.Unheading gives both back); a drag on a coin
+-- is Questie's own drag.
+QL.COIN = 0.8          -- a coin's size, of the band's height (the drawing's)
+QL.COIN_AT = 0.092     -- its middle in from the painting's outer edge, of the painting's width (the drawing's)
+QL.TITLE_MIN = 9
+local coinOf = {}      -- [a coin] = Questie's button it stands for
+
+local CoinClick = Perf.Shared("OnClick on a coin of Questie's tracker title", function(self, button)
+	local own = coinOf[self]
+	if own and own.Click and not InCombatLockdown() then
+		own:Click(button)
+	end
+end, "script")
+local CoinEnter = Perf.Shared("OnEnter on a coin of Questie's tracker title", function(self)
+	self.ring:State(true, false)
+	local own = coinOf[self]
+	local fn = self.tip and own and own:GetScript("OnEnter")
+	if fn then
+		pcall(fn, self)
+	end
+end, "script")
+local CoinLeave = Perf.Shared("OnLeave on a coin of Questie's tracker title", function(self)
+	self.ring:State(false, false)
+	GameTooltip:Hide()
+end, "script")
+local CoinDrag = Perf.Shared("OnDragStart on a coin of Questie's tracker title", function(self)
+	local own = coinOf[self]
+	local fn = own and own:GetScript("OnDragStart")
+	if fn then
+		pcall(fn, own, "LeftButton")
+	end
+end, "script")
+local CoinDrop = Perf.Shared("OnDragStop on a coin of Questie's tracker title", function(self)
+	local own = coinOf[self]
+	local fn = own and own:GetScript("OnDragStop")
+	if fn then
+		pcall(fn, own, "LeftButton")
+	end
+end, "script")
+
+-- a text of ours on stone (a plate, a coin): out of the parchment's ink before it is dressed -- QuestInk's Plain hands
+-- the string its own font back, so it comes first
+function QL.OffInk(fs)
+	local QI = rawget(MelloUI, "QuestInk")
+	if type(QI) == "table" and QI.noInk then
+		QI.noInk[fs] = true
+		if QI.Plain then
+			QI.Plain(fs)
+		end
+	end
+end
+
+-- a glyph of the widget sheet on a coin's dark stone: the standard's selected ink for it (the area's palette is the
+-- parchment's: its gold is an ink, dark on the stone -- seen in the test client)
+function QL.CoinInk(tex)
+	local Design = rawget(MelloUI, "Design")
+	local r, g, b
+	if type(Design) == "table" and Design.Ink then
+		r, g, b = Design:Ink("DS", "SelectedText")
+	end
+	if r then
+		MelloUI.Look.Unpaint(tex)
+		tex:SetVertexColor(r, g, b, 1)
+	else
+		MelloUI.Widgets.Paint(tex, "selectedTrim", "vertex")
+	end
+end
+
+-- a coin's glyph, `across` wide: ChatGPT's painted one, as made (the user, 2026-12-08: "dont ever use icons that are
+-- not generated by ChatGPT, these ones clearly dont fit" -- of MelloUI's own drawn glyphs on these coins); MelloUI's
+-- drawn one in the coin's ink only where the sheet has none of that name
+function QL.CoinGlyph(tex, name, across)
+	local BH = MelloUI.Kit and MelloUI.Kit.BookHud
+	tex:SetSize(across, across)
+	if type(BH) == "table" and BH.Icon and BH.Icon(tex, name, across) then
+		return
+	end
+	MelloUI.Widgets.Glyph(tex, name)
+	QL.CoinInk(tex)
+end
+
+local function Coin(panel, key, base)
+	local c = panel[key]
+	if c then
+		return c
+	end
+	local BH = MelloUI.Kit.BookHud
+	c = CreateFrame("Button", nil, panel)
+	c:SetFrameLevel(base:GetFrameLevel() + 20)
+	c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	c:RegisterForDrag("LeftButton")
+	c.ring = BH.Round(c, "round_small", "BACKGROUND", 1)
+	c.glyph = c:CreateTexture(nil, "ARTWORK", nil, 1)
+	c.glyph:SetPoint("CENTER", c, "CENTER", 0, 0)
+	Perf.SetScript(c, "OnClick", CoinClick)
+	Perf.SetScript(c, "OnEnter", CoinEnter)
+	Perf.SetScript(c, "OnLeave", CoinLeave)
+	Perf.SetScript(c, "OnDragStart", CoinDrag)
+	Perf.SetScript(c, "OnDragStop", CoinDrop)
+	panel[key] = c
+	return c
+end
+
+local function CoinLay(c, panel, size, x, mid, glyph, turned)
+	c:SetSize(size, size)
+	c:ClearAllPoints()
+	c:SetPoint("CENTER", panel, x < 0 and "TOPRIGHT" or "TOPLEFT", x, -mid)
+	c.ring:Lay(c, size)
+	local across = math.floor(size * 0.56 + 0.5)
+	if c.kind ~= glyph or c.across ~= across then
+		c.kind, c.across = glyph, across
+		QL.CoinGlyph(c.glyph, glyph, across)
+	end
+	c.glyph:SetRotation(turned and math.pi or 0)
+	c:Show()
+end
+
+function QL.Unheading(panel)
+	if not (panel and panel.headed) then
+		return
+	end
+	panel.headed = nil
+	for _, key in ipairs({ "foldCoin", "menuCoin" }) do
+		local c = panel[key]
+		if c then
+			c:Hide()
+			local own = coinOf[c]
+			if own and own.EnableMouse then
+				own:EnableMouse(true)
+			end
+		end
+	end
+	if panel.book then
+		panel.book.wide, panel.book.keep, panel.book.drop = nil, nil, nil
+	end
+end
+
+-- -> true where the heading is laid (the frame then lays its plate round `fs`)
+function QL.Heading(base, panel, tracked, label, fs, icon)
+	local Kit, Design, W = MelloUI.Kit, rawget(MelloUI, "Design"), MelloUI.Widgets
+	local BH = Kit.BookHud
+	local width = Number(panel:GetWidth())
+	if not (width and width > 0 and type(Design) == "table" and Design.Ready and Design:Ready() and BH.Round
+		and type(W) == "table" and W.Glyph and W.Paint) then
+		return false
+	end
+	local out = QL.RimOut()
+	local top, room = BH.SheetBand(width, out)
+	local mid = top + room / 2
+	local size = math.max(12, math.floor(room * QL.COIN + 0.5))
+	local at = QL.COIN_AT * (width + 2 * out) - out
+	local keep = at + size / 2 + 5
+	-- the two coins
+	local fold = Coin(panel, "foldCoin", base)
+	coinOf[fold] = tracked
+	CoinLay(fold, panel, size, -at, mid, "chevron", rawget(tracked, "mode") == 0)
+	tracked:EnableMouse(false)
+	local menu = panel.menuCoin
+	if icon then
+		menu = Coin(panel, "menuCoin", base)
+		menu.tip = true
+		coinOf[menu] = icon
+		CoinLay(menu, panel, size, at, mid, "question", false)
+		icon:EnableMouse(false)
+		local tex = marks[icon]
+		if tex then
+			tex:Hide()   -- (the coin is its mark now; Questie's own picture stays out of sight: Mark)
+		end
+	elseif menu then
+		menu:Hide()
+	end
+	-- the title: the standard's face, in the band's very middle; smaller where the row does not hold it
+	QL.OffInk(fs)
+	local text = MelloUI.Safe.Text(fs:GetText()) or ""
+	local face = Design:Role("TrackerTitle", text)
+	local _, want = label:GetFont()
+	want = Number(want) or 12
+	if Kit.TitleFont and Kit.fontSavedOf and Kit.fontSavedOf[fs] then
+		pcall(Kit.TitleFont, Kit, fs, false)
+	end
+	fs.questieSize = nil   -- (Head's own face again at the next dressing without this heading)
+	fs:SetWidth(0)
+	local h = math.max(10, math.min(room - 4, room))
+	local ends = 2 * (BH.EndWidth("head", h) + 2)
+	local free = math.max(20, width - 2 * keep - ends)
+	local worn = MelloUI:SetFace(fs, face, want, "")
+	local wide = Number((fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs))
+	if wide and wide > free then
+		want = math.max(QL.TITLE_MIN, math.floor(want * free / wide * 2) / 2)
+		worn = MelloUI:SetFace(fs, face, want, "")
+		wide = Number((fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs))
+	end
+	fs:SetShadowOffset(0, 0)
+	fs:SetJustifyH("LEFT")
+	if wide then
+		fs:SetWidth(wide + 2)
+	end
+	local r, g, b = Design:Ink("BI", "HeadingText")
+	if r then
+		MelloUI.Look.Unpaint(fs)
+		fs:SetTextColor(r, g, b, 1)
+	end
+	local drop = worn and BH.TitleDrop and BH.TitleDrop(want, face, fs) or nil
+	fs:ClearAllPoints()
+	if drop then
+		fs:SetPoint("TOP", panel, "TOP", 0, -(mid - drop))
+	else
+		fs:SetPoint("CENTER", panel, "TOP", 0, -mid)
+	end
+	panel.book.wide, panel.book.keep, panel.book.drop = 0.5, keep, drop
+	panel.headed = true
+	return true
+end
+
+-- (2.1.121; a player's report, 2026-12-11, "Questie Tracker Width looking funky") with the parchment off Questie's own
+-- title row stands on the plate, and it starts too near the frame's left side for the plate's point. The frame stepped
+-- out by that, the panel under it did not: a strip of the game's world inside its left rail, and the tracker wider
+-- than the minimap it matches. So Questie's mark -- its title hangs on it -- stands in by it instead, and a title the
+-- row does not hold then is drawn smaller, as QL.Heading's. Questie's Update lays the mark at its own place each time,
+-- and this follows it. -> true: the title changed, the plate to lay again
+function QL.TitleIn(base, panel, icon, fs)
+	local inset = Number(panel.book.inset)
+	local left, right, at = Number(panel:GetLeft()), Number(panel:GetRight()), icon and Number(icon:GetLeft())
+	if not (inset and left and right and at) then
+		return false
+	end
+	local changed = false
+	local by = inset - (at - left)
+	if by > 0.05 then
+		local point, rel, relPoint, x, y = icon:GetPoint(1)
+		x, y = Number(x), Number(y)
+		if not (point == "TOPLEFT" and rel and x and y) then
+			return false
+		end
+		icon:SetPoint(point, rel, relPoint, x + by, y)
+		S.titleIn = true
+		DressHeader(base, panel)   -- (the title's width from its new place)
+		changed = true
+	end
+	local from = Number(fs:GetLeft())
+	local wide = Number((fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs))
+	local free = from and right - inset - from - 2   -- (the glyphs' outline, and a size rounded)
+	if free and wide and wide > free then
+		local path, size, flags = fs:GetFont()
+		size = Number(size)
+		if path and size and size > QL.TITLE_MIN then
+			MelloUI:SetFace(fs, path, math.max(QL.TITLE_MIN, math.floor(size * free / wide * 2) / 2), flags or "")
+			fs.questieSize = nil   -- (Head's own size again at the next dressing)
+			changed = true
+		end
+	end
+	return changed
+end
+
+function QL.Book(base, panel)
+	local Kit = MelloUI.Kit
+	local header = rawget(_G, "Questie_HeaderFrame")
+	local tracked = header and rawget(header, "trackedQuests")
+	local label = tracked and rawget(tracked, "label")
+	local fs = label and heads[label]
+	local head
+	if fs and fs:IsShown() and not panel.game and Kit and Kit.BookTracker then
+		local top, bottom = Number(base:GetTop()), Number(base:GetBottom())
+		local pTop, hTop, hBottom = Number(panel:GetTop()), Number(header:GetTop()), Number(header:GetBottom())
+		if top and bottom and pTop and hTop and hBottom and (hTop + hBottom) / 2 >= (top + bottom) / 2 then
+			head = pTop - hBottom
+		end
+	end
+	local laid, plain = false, false
+	if head then
+		-- (the plate round Questie's icon and the title: the user in the game, 2026-12-07)
+		local icon = rawget(header, "questieIcon")
+		panel.book = panel.book or Kit:BookTracker(panel)
+		local BH = Kit.BookHud
+		-- (the painting whole: MelloUI's tracker's title row -- QL.Heading; else the plate round Questie's own)
+		local headed = type(BH) == "table" and BH.TrackerSheet and BH.TrackerSheet()
+			and QL.Heading(base, panel, tracked, label, fs, (icon and icon:IsShown()) and icon or nil)
+		if headed then
+			laid = panel.book:Lay(head, fs, fs)
+		else
+			QL.Unheading(panel)
+			local from = (icon and icon:IsShown()) and icon or fs
+			laid = panel.book:Lay(head, from, fs)
+			plain = laid
+			if laid and QL.TitleIn(base, panel, icon, fs) then
+				laid = panel.book:Lay(head, from, fs)
+			end
+		end
+	else
+		QL.Unheading(panel)
+		if panel.book then
+			panel.book:Hide()
+		end
+	end
+	if not laid then
+		QL.Unheading(panel)
+	end
+	if S.titleIn and not plain then
+		S.titleIn = nil
+		S.redo = true   -- (Questie's mark at its own place again: its next Update)
+	end
+	panel.booked = laid
+	for _, edge in ipairs(panel.panelEdges or {}) do
+		edge:SetShown(not panel.game and not laid)
+	end
+	if laid then
+		panel.hair:Hide()
+	end
+	local QI = rawget(MelloUI, "QuestInk")
+	if fs and type(QI) == "table" and QI.noInk then
+		QI.noInk[fs] = laid or nil
+		if laid and QI.Plain and not panel.headed then   -- (QL.Heading's title is out of the ink already)
+			QI.Plain(fs)
+			MelloUI.Look.Paint(fs, "selectedTrim", "text")
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117; the user, 2026-12-07: "i want them both to share the same Look, Modify the Questie Tracker to look the
+-- same"; and of the buttons: "what we need is the active quest button, finished quest button, tracked quest button for
+-- navigation and a separate quest item button ... i dont want 10 different icons to be shown at any moment ... mousing
+-- over that icon should give other addon buttons expanded so that people can click it without cluttering the screen,
+-- same effect like we do with the reminders") Questie's rows in the drawing's look while its title row is (the
+-- panel's `headed`): Questie's lines, their order and their clicks stay Questie's.
+--   a quest: ONE mark, MelloUI's tracker's medallion (its M.MedalNew / M.MedalSet: "!" under way, "?" to hand in, the
+--            flag while Route follows it), hung from Questie's focus slot out into the margin, as big as the quest's
+--            lines leave it; the short rule beside it and the rule under the quest, as there. Questie's own + / - is
+--            out of sight: it comes out of the medallion under the pointer as a coin (the Reminders' way, Anim:Expand)
+--            and goes back in when the pointer leaves both. Questie's quest item buttons stand at the row's right
+--            (QL.ItemsRight), the text clear of them.
+--   a zone:  its name in the standard's TrackerCategory face in the row's middle on the section plate, a small
+--            chevron coin at the right for its fold (a picture: the click is the line's own, Questie's)
+--------------------------------------------------------------------------------
+local function BH_ShowThree(three, on)
+	local BH = MelloUI.Kit and MelloUI.Kit.BookHud
+	if type(BH) == "table" and BH.ShowThree then
+		BH.ShowThree(three, on)
+	end
+end
+
+-- (the drawing's fine lines, of its frame's 572 px: the short rule beside a medallion 1 px wide and 48 of the
+-- medallion's 54 tall, its middle 4.5 px over the medallion's; the line between two quests 1.5 px. The user,
+-- 2026-12-08: "the vertical and horizontal separation lines should match their concept art at all times" -- the same
+-- in every row, whatever the quest holds)
+QL.MEDAL = { least = 13, bar = 1 / 572, rule = 1.5 / 572, barTall = 48 / 54, barUp = 4.5 / 54, coin = 16, coinGap = 3,
+	wide = 0.5 }
+local medals = setmetatable({}, { __mode = "k" })    -- [a quest line of Questie's] = { m, bar, rule }
+local blockH = setmetatable({}, { __mode = "k" })    -- [a quest line] = its quest's height down to the next one
+local blockEnd = setmetatable({}, { __mode = "k" })  -- [a quest line] = true: its zone ends with it
+local textH = setmetatable({}, { __mode = "k" })     -- [a quest line] = its text's height: its name to its last line
+local plates = setmetatable({}, { __mode = "k" })    -- [a zone line] = { the plate's three, slot, hit }
+-- (hid: [a button of Questie's under a medallion's look] = true while it is out of sight and off the mouse)
+local fan = { coins = {}, opts = { count = 0 }, owner = nil, hid = setmetatable({}, { __mode = "k" }) }
+local extent = {}
+
+-- each shown quest's height (its name's line down to the next quest's or zone's; the last one's to the last line)
+local function Extent(line)
+	if not line:IsShown() then
+		return
+	end
+	local mode = rawget(line, "mode")
+	local top, bottom = Number(line:GetTop()), Number(line:GetBottom())
+	local label = rawget(line, "label")
+	local low = type(label) == "table" and label.GetBottom and Number(label:GetBottom()) or bottom
+	if mode == "quest" or mode == "zone" then
+		if extent.line and extent.top and top then
+			blockH[extent.line] = extent.top - top
+			blockEnd[extent.line] = (mode ~= "quest") or nil
+			textH[extent.line] = extent.low and (extent.top - extent.low) or nil
+		end
+		extent.line, extent.top, extent.low = (mode == "quest") and line or nil, top, nil
+	end
+	extent.low = low or extent.low
+	extent.bottom = bottom or extent.bottom
+end
+
+function QL.Extents()
+	extent.line, extent.top, extent.bottom, extent.low = nil, nil, nil, nil
+	QL.EachLine(Extent)
+	if extent.line and extent.top and extent.bottom then
+		blockH[extent.line] = extent.top - extent.bottom
+		blockEnd[extent.line] = true
+		textH[extent.line] = extent.low and (extent.top - extent.low) or nil
+	end
+end
+
+-- a quest's medallion -> its size, the quest's text's height (its name down to its last line, read from the lines'
+-- own texts) and the quest's whole height (Questie's room under it with it). The medallion's middle is its text's.
+-- Every quest's medallion is the same size (the user, 2026-12-08: "i dont know why the last quest in the Quest Tracker
+-- has its icon smaller than the rest" -- its size went by the quest's height, and the list's last quest has no room
+-- under it)
+function QL.MedalFit(line)
+	local row = S.row
+	local h = blockH[line] or (Number(line:GetHeight()) or 14)
+	local text = textH[line]
+	if not (text and text > 0) then
+		text = math.max(8, h - (S.rowPad or 6))
+	end
+	return row and row.medal or 24, text, h
+end
+
+-- (2.1.117) The drawing's look: the quests' text starts where the drawing's does (QL.ROW.text of the width in from the
+-- frame's edge), so the medallion has its room left of it. Questie's rows start 10 in and its slots (its focus, voice
+-- and quest item buttons) put the text elsewhere: its rows stand right or left by the difference (its first line's
+-- anchor: every other line hangs from it; never left of its frame), and its lines end as much earlier (its
+-- TrackerLayout.MARGIN_RIGHT), short of the quest items' column at the right too while one shows (QL.ItemsRight).
+-- -> true when it changed (Questie's Update then measures its lines again). Both Questie's own again as the look goes
+-- (QL.Unshift)
+QL.ROW.text, QL.ROW.shiftMost = 0.21, 32
+local function FirstLine()
+	local pool = Questie("TrackerLinePool")
+	local first = pool and pool.GetLine and pool.GetLine(1) or rawget(_G, "linePool1")
+	local TL = Questie("TrackerLayout")
+	if type(first) == "table" and first.GetPoint and TL and type(TL.GetMargins) == "function" then
+		return first, TL
+	end
+	return nil
+end
+
+function QL.Shift()
+	local first, TL = FirstLine()
+	local row = S.row
+	if not (first and row) then
+		return false
+	end
+	local ok, mg = pcall(TL.GetMargins)
+	local quest = ok and type(mg) == "table" and Number(mg.quest) or nil
+	local point, rel, relPoint, x, y = first:GetPoint(1)
+	x, y = Number(x), Number(y)
+	if not (quest and point == "TOPLEFT" and rel and x and y) then
+		return false
+	end
+	if S.lineX == nil then
+		S.lineX, S.marginR = x, Number(TL.MARGIN_RIGHT)   -- (Questie's own)
+	end
+	-- (the row's content: the quest's text, the same place whether a quest item shows in the list or not -- the item
+	-- stands at the row's right in this look, QL.ItemsRight; Questie's empty item column left of the text is the
+	-- medallion's room. Its rows may stand left of Questie's own start, never left of its frame)
+	local by = math.max(-S.lineX, math.min(QL.ROW.shiftMost,
+		Round(row.W * QL.ROW.text - QL.RimOut() - (S.lineX + quest))))
+	-- (2.1.117; the user, 2026-12-08: "quest items on the quest tracker dislocate the text, put the quest icon on the
+	-- opposite side") while one shows, Questie measures its lines short of the item's column at the right: they end
+	-- before the button (the column from the rules' end, QL.ItemRight, to Questie's own end of its lines)
+	local col = 0
+	local edge = S.itemLeft and S.marginR and QL.ItemRight()
+	local baseR = edge and Number(TL.GetBaseFrame and TL.GetBaseFrame() and TL.GetBaseFrame():GetRight())
+	local size = Number(mg.itemButtonSize)
+	if baseR and size then
+		col = math.max(0, Round(baseR + S.lineX - S.marginR - (edge - size - QL.ITEM.gap)))
+	end
+	if S.shift == by and S.col == col then
+		return false
+	end
+	S.shift, S.col = by, col
+	first:ClearAllPoints()
+	first:SetPoint("TOPLEFT", rel, relPoint, S.lineX + by, y)
+	if S.marginR then
+		TL.MARGIN_RIGHT = S.marginR + by + col
+	end
+	return true
+end
+
+-- the item column's right edge on the screen: the rules' end between the quests (QL.Medal's), inside the paper; nil
+-- without the panel or its rows' plan
+QL.ITEM = { gap = 4, pair = 2 }   -- the text to the button; one button to the next (Questie's own slot gap)
+function QL.ItemRight()
+	local panel, row = S.panel, S.row
+	local panelR = panel and Number(panel:GetRight())
+	if not (panelR and row and row.ruleEnd) then
+		return nil
+	end
+	return panelR + QL.RimOut() - row.ruleEnd
+end
+
+-- (2.1.117) Questie's quest items at the row's right in the drawing's look: a quest's button (and its second one, left
+-- of it) right-aligned on the rules' end, centred on the quest's name; the quest's name and objectives start where
+-- every row's do (Questie's indent behind a second button undone) and end before the buttons. Laid once after each of
+-- Questie's Updates (it anchors its buttons there, at their left column), out of a fight: Questie's are secure
+-- buttons, and neither its Update nor this lays a thing in one. Their anchor stays Questie's line
+function QL.ItemsRight()
+	local righted = S.righted
+	wipe(righted)
+	local right = QL.ItemRight()
+	local TL = Questie("TrackerLayout")
+	local ok, mg = false, nil
+	if TL and type(TL.GetMargins) == "function" then
+		ok, mg = pcall(TL.GetMargins)
+	end
+	local quest, objective = ok and type(mg) == "table" and Number(mg.quest), ok and type(mg) == "table" and Number(mg.objective)
+	if not (right and quest and objective) or InCombatLockdown() then
+		return
+	end
+	local rows = S.itemRows
+	wipe(rows)
+	for i = 1, 50 do
+		local btn = rawget(_G, "Questie_ItemButton" .. i)
+		if not btn then
+			break
+		end
+		local line = btn:IsShown() and btn:GetParent()
+		if line and rawget(line, "mode") == "quest" and line:IsShown() then
+			local r = rows[line] or {}
+			rows[line] = r
+			if rawget(line, "altButton") == btn then
+				r.second = btn
+			else
+				r.first = btn
+			end
+		end
+	end
+	for line, r in pairs(rows) do
+		local first = r.first or r.second
+		local label = rawget(line, "label")
+		local lineL = Number(line:GetLeft())
+		if label and lineL then
+			-- (centred on the quest's name: its first line where it runs to more)
+			local fontH = Number(select(2, label:GetFont())) or 12
+			local nameH = Number(label:GetHeight()) or fontH
+			local mid = (nameH < 2 * fontH and nameH or fontH) / 2
+			first:ClearAllPoints()
+			first:SetPoint("RIGHT", line, "TOPLEFT", right - lineL, -mid)
+			righted[first] = line
+			local w = Number(first:GetWidth()) or 0
+			if r.second and r.first then
+				r.second:ClearAllPoints()
+				r.second:SetPoint("RIGHT", r.first, "LEFT", -QL.ITEM.pair, 0)
+				righted[r.second] = line
+				w = w + QL.ITEM.pair + (Number(r.second:GetWidth()) or 0)
+				-- (Questie moved the name right behind its second button: back to the row's start)
+				label:ClearAllPoints()
+				label:SetPoint("TOPLEFT", line, "TOPLEFT", quest, 0)
+			end
+			r.edge = right - w - QL.ITEM.gap
+		end
+	end
+	-- each quest's name and objectives end before its buttons
+	local at
+	QL.EachLine(function(line)
+		local mode = rawget(line, "mode")
+		if mode == "quest" then
+			at = rows[line]
+		elseif mode ~= "objective" then
+			at = nil
+		end
+		local label = at and at.edge and rawget(line, "label")
+		if not (label and line:IsShown()) then
+			return
+		end
+		if mode == "objective" and at.second and at.first then
+			label:ClearAllPoints()
+			label:SetPoint("TOPLEFT", line, "TOPLEFT", objective, 0)
+		end
+		local left = Number(label:GetLeft())
+		if left then
+			label:SetWidth(math.max(1, at.edge - left))
+		end
+	end)
+end
+
+function QL.Unshift()
+	if S.lineX == nil then
+		return
+	end
+	local first, TL = FirstLine()
+	if first then
+		local point, rel, relPoint, _, y = first:GetPoint(1)
+		if point == "TOPLEFT" and rel then
+			first:ClearAllPoints()
+			first:SetPoint("TOPLEFT", rel, relPoint, S.lineX, Number(y) or 0)
+		end
+		if S.marginR then
+			TL.MARGIN_RIGHT = S.marginR
+		end
+	end
+	S.lineX, S.marginR, S.shift, S.col = nil, nil, nil, nil
+end
+
+local function FanOver()
+	local m = fan.owner
+	if m and m:IsMouseOver() then
+		return true
+	end
+	for i = 1, fan.opts.count do
+		if fan.coins[i]:IsMouseOver() then
+			return true
+		end
+	end
+	return false
+end
+
+function QL.FanShut(now)
+	local m = fan.owner
+	if not m then
+		return
+	end
+	if now then
+		for _, c in ipairs(fan.coins) do
+			c:Hide()
+		end
+	elseif FanOver() then
+		return
+	else
+		MelloUI.Anim:Collapse(fan.coins, m, fan.opts)
+	end
+	fan.owner = nil
+end
+local function FanLater()
+	QL.FanShut(false)
+end
+
+local FanClick = Perf.Shared("OnClick on a coin of a Questie quest's medallion", function(self)
+	local own = coinOf[self]
+	QL.FanShut(true)
+	if own and own.Click and not InCombatLockdown() then
+		own:Click("LeftButton")
+	end
+end, "script")
+local FanEnter = Perf.Shared("OnEnter on a coin of a Questie quest's medallion", function(self)
+	self.ring:State(true, false)
+	-- (the pointer crossed the frame's edge from the medallion: the coins stay, a way back in called off)
+	if self.medal and self.medal:IsShown() then
+		QL.FanOpen(self.medal)
+	end
+end, "script")
+local FanLeave = Perf.Shared("OnLeave on a coin of a Questie quest's medallion", function(self)
+	self.ring:State(false, false)
+	C_Timer.After(0.2, FanLater)
+end, "script")
+
+-- one of Questie's buttons of a quest's line, shown by the medallion's look in its stead (its focus under the
+-- medallion's follow, its + / - and its voice button out of the medallion under the pointer): out of sight and off
+-- the mouse, its click still its own (the coin's: FanClick) -- and back (QL.Unmedal)
+local function Quiet(btn)
+	if btn then
+		btn:SetAlpha(0)
+		btn:EnableMouse(false)
+		fan.hid[btn] = true
+	end
+end
+local function Unquiet(btn)
+	if btn and fan.hid[btn] then
+		fan.hid[btn] = nil
+		btn:SetAlpha(1)
+		btn:EnableMouse(true)
+	end
+end
+
+-- the i-th coin out of the medallion `m`, standing for Questie's button `own`
+local function FanCoin(i, m, own, glyph, turned, moved)
+	local c = fan.coins[i]
+	local size = QL.MEDAL.coin
+	if not c then
+		c = CreateFrame("Button", nil, m)
+		c:RegisterForClicks("LeftButtonUp")
+		c.ring = MelloUI.Kit.BookHud.Round(c, "round_small", "BACKGROUND", 1)
+		c.glyph = c:CreateTexture(nil, "ARTWORK", nil, 1)
+		c.glyph:SetPoint("CENTER", c, "CENTER", 0, 0)
+		Perf.SetScript(c, "OnClick", FanClick)
+		Perf.SetScript(c, "OnEnter", FanEnter)
+		Perf.SetScript(c, "OnLeave", FanLeave)
+		c:Hide()
+		fan.coins[i] = c
+	end
+	coinOf[c] = own
+	c.medal = m
+	-- (the panel's child, not the medallion's: Questie's list cuts away what stands past it, and the coins go out
+	-- past the frame's left edge. In the strata of Questie's lines and over them -- a coin on the panel at the panel's
+	-- own level lay under the line, which took its click; seen in the test client, 2026-12-08)
+	local host = S.panel or m
+	if c:GetParent() ~= host then
+		c:SetParent(host)
+	end
+	c:SetFrameStrata(m:GetFrameStrata())
+	c:SetFrameLevel(m:GetFrameLevel() + 5)
+	c:SetSize(size, size)
+	c.ring:Lay(c, size)
+	local across = math.floor(size * 0.56 + 0.5)
+	if c.glyphName ~= glyph then
+		c.glyphName = glyph
+		QL.CoinGlyph(c.glyph, glyph, across)
+	end
+	c.glyph:SetRotation(turned and math.pi or 0)
+	if moved then
+		-- (to the left, out past the frame's edge: the user, 2026-12-08, "the expanding buttons should be expanding
+		-- towards the left since there is more room there"; to the right, over the quest, only where the screen ends
+		-- left of the tracker)
+		local step = (i - 1) * (size + QL.MEDAL.coinGap)
+		local x
+		if fan.left then
+			x = -(fan.left + size / 2 + step)
+		else
+			x = (Number(m:GetWidth()) or size) / 2 + QL.MEDAL.coinGap + size / 2 + step
+		end
+		c:ClearAllPoints()
+		c:SetPoint("CENTER", m, "CENTER", x, 0)
+	end
+end
+
+-- how far left of a medallion's middle its coins start: past the frame's left edge (nil: the screen ends there, the
+-- coins go right)
+local function FanLeft(m)
+	local M = QL.MEDAL
+	local mx, pl = Number((m:GetCenter())), S.panel and Number(S.panel:GetLeft())
+	if not (mx and pl) then
+		return nil
+	end
+	local out = mx - (pl - QL.RimOut()) + M.coinGap
+	if mx - out - 2 * (M.coin + M.coinGap) < 0 then
+		return nil
+	end
+	return out
+end
+
+-- Questie's voice button of a line (Spoken's or VoiceOver's) -> "stop" while its quest's line is read out, else "play"
+-- (its own picture tells: its file's name)
+local function VoiceGlyph(pb)
+	local nt = pb.GetNormalTexture and pb:GetNormalTexture()
+	local file
+	if nt then
+		local ok, got = pcall(nt.GetTexture, nt)
+		file = ok and type(got) == "string" and MelloUI.Safe.Text(got) or nil
+	end
+	return (file and file:lower():find("stop", 1, true)) and "stop" or "play"
+end
+
+-- the pointer on a quest's medallion: Questie's own buttons of that quest come out of it (the user, 2026-12-07: "i
+-- dont want 10 different icons to be shown at any moment ... mousing over that icon should give other addon buttons
+-- expanded"; 2026-12-08, of Spoken's voice button standing in the row: "instead of adding it to the mouseover
+-- expendable main button")
+function QL.FanOpen(m)
+	local line = m:GetParent()
+	local eq = line and rawget(line, "expandQuest")
+	local pb = line and rawget(line, "playButton")
+	if fan.owner and fan.owner ~= m then
+		QL.FanShut(true)
+	end
+	if InCombatLockdown() then
+		return
+	end
+	local moved, n = fan.owner ~= m, 0
+	if moved then
+		fan.left = FanLeft(m)
+	end
+	if eq and eq:IsShown() then
+		n = n + 1
+		FanCoin(n, m, eq, "chevron", rawget(eq, "mode") == 0, moved)
+	end
+	if pb and pb:IsShown() then
+		n = n + 1
+		FanCoin(n, m, pb, VoiceGlyph(pb), false, moved)
+	end
+	for i = n + 1, #fan.coins do
+		fan.coins[i]:Hide()
+	end
+	if n == 0 then
+		return
+	end
+	fan.owner, fan.opts.count = m, n
+	MelloUI.Anim:Expand(fan.coins, m, fan.opts)
+end
+
+local MedalEnter = Perf.Shared("OnEnter on a Questie quest line's medallion", function(self)
+	self.lit = true
+	self.ring:State(true, false)
+	QL.MarkTip(self)
+	QL.FanOpen(self)
+end, "script")
+local MedalLeave = Perf.Shared("OnLeave on a Questie quest line's medallion", function(self)
+	self.lit = nil
+	self.ring:State(self.followed, false)
+	GameTooltip:Hide()
+	C_Timer.After(0.2, FanLater)
+end, "script")
+
+function QL.Unmedal(line)
+	local t = medals[line]
+	if t then
+		if fan.owner == t.m then
+			QL.FanShut(true)
+		end
+		t.m:Hide()
+		t.bar.slot:Hide()
+		t.rule.slot:Hide()
+	end
+	Unquiet(rawget(line, "questFocus"))
+	Unquiet(rawget(line, "expandQuest"))
+	Unquiet(rawget(line, "playButton"))
+end
+
+-- Questie's slots left of a quest's name, read from its own layout (TrackerLayout.GetMargins) -> where its quest
+-- item's column starts, from the line's left, while one shows in the list (nil: none shows, or an older Questie)
+function QL.ItemColumn()
+	local TL = Questie("TrackerLayout")
+	if not (TL and type(TL.GetMargins) == "function") then
+		return nil
+	end
+	local ok, mg = pcall(TL.GetMargins)
+	if not (ok and type(mg) == "table") then
+		return nil
+	end
+	local quest, left, button = Number(mg.quest), Number(mg.itemButtonLeft), Number(mg.buttonSize)
+	if quest and left and button and quest - left > button + 4 then
+		return left
+	end
+	return nil
+end
+
+-- -> true where the quest's medallion is laid (its place Questie's focus slot: `focus`)
+function QL.Medal(line, focus, id, tracker, Act)
+	local Kit = MelloUI.Kit
+	local BH = Kit and Kit.BookHud
+	local panel = S.panel
+	if not (panel and panel.headed and type(BH) == "table" and BH.LayThreeDown and type(tracker.MedalNew) == "function"
+		and type(tracker.MedalSet) == "function") then
+		QL.Unmedal(line)
+		return false
+	end
+	local M = QL.MEDAL
+	local t = medals[line]
+	if not t then
+		t = { m = tracker.MedalNew(line) }
+		t.m:SetFrameLevel(line:GetFrameLevel() + 3)
+		Perf.SetScript(t.m, "OnClick", QL.MarkClick)
+		Perf.SetScript(t.m, "OnEnter", MedalEnter)
+		Perf.SetScript(t.m, "OnLeave", MedalLeave)
+		for _, key in ipairs({ "bar", "rule" }) do
+			local g = BH.NewThree(line, "ARTWORK", 1)
+			g.slot = CreateFrame("Frame", nil, line)
+			g.slot:EnableMouse(false)
+			if MelloUI.Shade and MelloUI.Shade.RoundToPixel then
+				MelloUI.Shade:RoundToPixel(g.slot)   -- (a line a pixel thin stands on the screen's pixels)
+			end
+			for i = 1, 3 do
+				g[i]:SetParent(g.slot)
+			end
+			t[key] = g
+		end
+		medals[line] = t
+	end
+	local m = t.m
+	m.questID = id
+	-- the drawing's row, from the line's left edge: the medallion, the short rule, the quest's text (Questie's, where
+	-- its slots put it) -- the medallion's middle the text's, the rule under the quest in the middle of its room
+	local row, label = S.row, rawget(line, "label")
+	local lineL, panelL, panelR = Number(line:GetLeft()), Number(panel:GetLeft()), Number(panel:GetRight())
+	local textX = label and lineL and Number(label:GetLeft())
+	if not (row and textX and panelL and panelR) then
+		QL.Unmedal(line)
+		return false
+	end
+	textX = textX - lineL
+	local size, text, h = QL.MedalFit(line)
+	-- (the row's content starts at the quest's text, in every row alike -- its quest item stands at the row's right,
+	-- QL.ItemsRight: the short rule and the medallion stand left of the text)
+	local barW, ruleH = row.bar or 1, row.rule or 1
+	local ruleX = textX - row.toText - barW
+	local right = ruleX - row.toRule
+	local pw = panelR - panelL
+	local page = (BH.SheetPage and BH.SheetPage(pw, QL.RimOut()) or 4) + QL.ROW.pageIn
+	size = math.max(M.least, math.min(size, right - (panelL + page - lineL)))
+	m:ClearAllPoints()
+	m:SetPoint("CENTER", line, "TOPLEFT", right - size / 2, -text / 2)
+	local okC, done = pcall(C_QuestLog.IsComplete, id)
+	tracker.MedalSet(m, size, okC and MelloUI.Safe.Value(done) == true, Act.Followed() == id)
+	m:Show()
+	Quiet(focus)
+	Quiet(rawget(line, "expandQuest"))
+	Quiet(rawget(line, "playButton"))
+	-- the short rule beside it: the drawing's, the same in every row (its height the medallion's share, not the quest's)
+	local bar, rule = t.bar, t.rule
+	local tall = size * M.barTall
+	bar.slot:ClearAllPoints()
+	bar.slot:SetPoint("TOPLEFT", line, "TOPLEFT", ruleX, -text / 2 + size * M.barUp + tall / 2)
+	bar.slot:SetSize(barW, tall)
+	BH.LayThreeDown(bar, "quest_bar", bar.slot, barW)
+	bar.slot:Show()
+	-- the line under the quest towards the next one of its section, midway between the two quests' texts
+	if not blockEnd[line] then
+		rule.slot:ClearAllPoints()
+		rule.slot:SetPoint("TOPLEFT", line, "TOPLEFT", ruleX, -(text + h) / 2 + ruleH / 2)
+		rule.slot:SetSize(math.max(10, (panelR + QL.RimOut() - row.ruleEnd - lineL) - ruleX), ruleH)
+		BH.LayThree(rule, "quest_rule", rule.slot, ruleH)
+		rule.slot:Show()
+	else
+		rule.slot:Hide()
+	end
+	return true
+end
+
+-- a zone's fold while the quests are sorted by zone, in the drawing's look: ChatGPT's small coin at the right end of
+-- the zone's name with its chevron, turned round for a folded zone (a picture: the click is the line's own,
+-- Questie's). -> true where it stands; false in every other look (the Configurator's + / - there)
+function QL.ZoneCoin(layer, label, width, folded)
+	local BH = MelloUI.Kit and MelloUI.Kit.BookHud
+	local c = layer.coin
+	if not (S.panel and S.panel.headed and type(BH) == "table" and BH.Icon and BH.Round) then
+		if c then
+			c.slot:Hide()
+		end
+		return false
+	end
+	if not c then
+		c = { slot = CreateFrame("Frame", nil, layer) }
+		c.slot:EnableMouse(false)
+		c.ring = BH.Round(c.slot, "round_small", "ARTWORK", 1)
+		c.glyph = c.slot:CreateTexture(nil, "ARTWORK", nil, 2)
+		c.glyph:SetPoint("CENTER", c.slot, "CENTER", 0, 0)
+		layer.coin = c
+	end
+	local size = math.max(12, (Number(select(2, label:GetFont())) or 12) + 2)
+	local across = math.floor(size * 0.56 + 0.5)
+	if not BH.Icon(c.glyph, "chevron", across) then
+		c.slot:Hide()
+		return false
+	end
+	c.slot:SetSize(size, size)
+	c.slot:ClearAllPoints()
+	c.slot:SetPoint("RIGHT", label, "LEFT", width, 0)
+	c.ring:Lay(c.slot, size)
+	c.glyph:SetSize(across, across)
+	c.glyph:SetRotation(folded and math.pi or 0)
+	c.slot:Show()
+	return true
+end
+
+function QL.RefreshMedals()
+	for line, t in pairs(medals) do
+		if t.m:IsShown() then
+			RouteMark(line)
+		end
+	end
+end
+
+function QL.Unplate(line)
+	local p = plates[line]
+	if p then
+		BH_ShowThree(p.three, false)
+		p.hit:Hide()
+	end
+	Unquiet(rawget(line, "expandZone"))
+end
+
+-- the rows planned for the tracker's width before its lines are dressed: the drawing's measures (S.row), the room
+-- Questie keeps under a quest, its quest item's column, where its rows start (QL.Shift), each quest's height
+-- -> true when Questie has to measure its lines again
+function QL.PlanRows(width)
+	local row = QL.RowPlan(width)
+	local profile = Profile()
+	S.rowPad = (profile and Number(profile.trackerQuestPadding) or 4) + 2
+	S.itemLeft = QL.ItemColumn()
+	-- the drawing's fine lines in whole pixels of the screen, never under one (a line between two pixels is a smear)
+	local Icons = MelloUI.Icons
+	local ppu = Icons and Icons.PixelsPerUnit and Icons.PixelsPerUnit(S.panel) or 1
+	row.bar = math.max(1, Round(row.W * QL.MEDAL.bar * ppu)) / ppu
+	row.rule = math.max(1, Round(row.W * QL.MEDAL.rule * ppu)) / ppu
+	local moved = QL.Shift()
+	QL.ItemsRight()   -- (its quest items at the rows' right, before the lines' heights are read)
+	QL.Extents()
+	return moved
+end
+
+-- Questie's headings are sections ("Quests", "Recipes": the drawing's plate, one a kind) while it sorts by no zone, and
+-- zones' names while it sorts by one: those keep the quiet line (a name, a hairline), never a plate each -- the user,
+-- 2026-12-08, of a plate over every zone: "it looks awfull"
+function QL.Sections()
+	local profile = Profile()
+	if not profile then
+		return false
+	end
+	local zone = profile.trackerZoneSort
+	if zone ~= nil then
+		return zone == "none"
+	end
+	local sort = profile.trackerSortObjectives   -- (before Questie 12.18: its one sort)
+	return type(sort) == "string" and not sort:find("^byZone")
+end
+
+QL.plated = setmetatable({}, { __mode = "k" })   -- [our heading] = true while it is dressed for a plate's stone
+
+-- a heading off its plate (Questie sorting by zone again, the plate's look gone) -> true where its text was dressed
+-- for the stone: the parchment's ink takes it again, and Head faces it anew
+function QL.Unzone(line, fs)
+	QL.Unplate(line)
+	if not QL.plated[fs] then
+		return false
+	end
+	QL.plated[fs] = nil
+	local QI = rawget(MelloUI, "QuestInk")
+	if type(QI) == "table" and QI.noInk then
+		QI.noInk[fs] = nil
+	end
+	fs.questieSize = nil
+	return true
+end
+
+-- -> true where the section's name is laid on its plate (`fs`: our heading over Questie's, Head)
+function QL.ZonePlate(line, layer, label, fs)
+	local Kit, Design = MelloUI.Kit, rawget(MelloUI, "Design")
+	local BH = Kit and Kit.BookHud
+	local panel = S.panel
+	if not (panel and panel.headed and type(BH) == "table" and BH.NewThree and type(Design) == "table"
+		and Design.Ready and Design:Ready()) then
+		QL.Unplate(line)
+		return false
+	end
+	local M = QL.MEDAL
+	local p = plates[line]
+	if not p then
+		p = { three = BH.NewThree(layer, "BACKGROUND", 1), slot = layer:CreateTexture(nil, "BACKGROUND") }
+		p.slot:Hide()   -- (the plate's place: anchored by, never drawn)
+		-- (the fold: the plate's own click, handed to Questie's heading -- which lies under ours, off the mouse. The
+		-- drawing has no button beside the plate)
+		p.hit = CreateFrame("Button", nil, layer)
+		p.hit:RegisterForClicks("LeftButtonUp")
+		Perf.SetScript(p.hit, "OnClick", CoinClick)
+		plates[line] = p
+	end
+	local pl, pr, ll = Number(panel:GetLeft()), Number(panel:GetRight()), Number(line:GetLeft())
+	if not (pl and pr and ll) then
+		QL.Unplate(line)
+		return false
+	end
+	local ph = S.row and S.row.plate or 20
+	QL.OffInk(fs)
+	QL.plated[fs] = true
+	local text = MelloUI.Safe.Text(fs:GetText()) or ""
+	local _, size = label:GetFont()
+	-- (Questie's heading size, never past what the plate holds)
+	size = math.max(10, math.min(Number(size) or 12, Round(ph * 0.62)))
+	if Kit.TitleFont and Kit.fontSavedOf and Kit.fontSavedOf[fs] then
+		pcall(Kit.TitleFont, Kit, fs, false)
+	end
+	fs.questieSize = nil
+	fs:SetWidth(0)
+	MelloUI:SetFace(fs, (Design:Role("TrackerCategory", text)), size, "")
+	fs:SetShadowOffset(0, 0)
+	local wide = Number((fs.GetUnboundedStringWidth or fs.GetStringWidth)(fs)) or 40
+	fs:SetWidth(wide + 2)
+	local r, g, b = Design:Ink("BI", "HeadingText")
+	if r then
+		MelloUI.Look.Unpaint(fs)
+		fs:SetTextColor(r, g, b, 1)
+	end
+	local e = BH.EndWidth("section", ph) + 3
+	local pw = pr - pl
+	-- (the plate in the panel's middle, half the panel wide as the drawing's, at the head of its line: the line is as
+	-- tall as the plate and its gap to the first medallion -- QL.HeadSize)
+	local w = math.min(pw - 48, math.max(wide + 2 * e, M.wide * pw))
+	local mid = (pl + pr) / 2 - ll
+	p.slot:ClearAllPoints()
+	p.slot:SetPoint("TOP", line, "TOPLEFT", mid, 0)
+	p.slot:SetSize(math.max(w, 2 * e), ph)
+	fs:ClearAllPoints()
+	fs:SetPoint("CENTER", p.slot, "CENTER", 0, 0)
+	BH.LayThree(p.three, "section", p.slot, ph)
+	BH_ShowThree(p.three, true)
+	local ez = rawget(line, "expandZone")
+	coinOf[p.hit] = ez
+	p.hit:ClearAllPoints()
+	p.hit:SetAllPoints(p.slot)
+	p.hit:SetShown(ez ~= nil)
+	Quiet(ez)
+	return true
+end
+
 local function DressLine(line)
 	local label = rawget(line, "label")
 	if not label then
@@ -972,19 +2236,40 @@ local function DressLine(line)
 		local inR = S.panel and S.panel.inR or 0   -- (the panel in from the screen's edge: Seat)
 		local width = right and left and math.max(1, right - inR - QL.EDGE - left) or (Number(label:GetWidth()) or 100)
 		-- (its name up to the +/- at the right end)
-		Head(label, layer, math.max(1, width - (Number(select(2, label:GetFont())) or 12) - 4))
-		Rule(line, layer, label, width)
+		local headWide = math.max(1, width - (Number(select(2, label:GetFont())) or 12) - 4)
+		local fs = Head(label, layer, headWide)
 		local ez = rawget(line, "expandZone")
-		local g = Glyph(line, layer, ez and rawget(ez, "mode") == 0 and "plus" or "minus")
-		if g then
-			local s = Number(select(2, label:GetFont())) or 12
-			g:SetSize(s, s)
-			g:ClearAllPoints()
-			g:SetPoint("RIGHT", label, "LEFT", width, 0)
+		local folded = ez and rawget(ez, "mode") == 0
+		if QL.Sections() and QL.ZonePlate(line, layer, label, fs) then
+			-- (the drawing's section plate: no hairline, the fold a coin)
+			if rules[line] then
+				rules[line]:Hide()
+			end
+			Unglyph(line)
+			if layer.coin then
+				layer.coin.slot:Hide()
+			end
+		else
+			if QL.Unzone(line, fs) then
+				Head(label, layer, headWide)   -- (it stood on a plate: its own face and ink again)
+			end
+			Rule(line, layer, label, width)
+			if QL.ZoneCoin(layer, label, width, folded) then
+				Unglyph(line)   -- (the drawing's look: ChatGPT's coin and chevron, no drawn + / -)
+			else
+				local g = Glyph(line, layer, folded and "plus" or "minus")
+				if g then
+					local s = Number(select(2, label:GetFont())) or 12
+					g:SetSize(s, s)
+					g:ClearAllPoints()
+					g:SetPoint("RIGHT", label, "LEFT", width, 0)
+				end
+			end
 		end
 	else
 		Unhead(label)
 		Unglyph(line)
+		QL.Unplate(line)
 		if layers[line] then
 			layers[line]:Hide()
 		end
@@ -994,9 +2279,13 @@ local function DressLine(line)
 	end
 	local eq = rawget(line, "expandQuest")
 	if eq and eq:IsShown() then
-		local g = Glyph(eq, eq, rawget(eq, "mode") == 0 and "plus" or "minus")
-		if g then
-			g:SetAllPoints(eq)
+		if S.panel and S.panel.headed then
+			Unglyph(eq)   -- (the drawing's look: it comes out of the quest's medallion under the pointer, QL.FanOpen)
+		else
+			local g = Glyph(eq, eq, rawget(eq, "mode") == 0 and "plus" or "minus")
+			if g then
+				g:SetAllPoints(eq)
+			end
 		end
 		local own = rawget(eq, "texture")
 		if own and own.SetAlpha then
@@ -1007,7 +2296,12 @@ local function DressLine(line)
 end
 
 local function Undress()
+	QL.FanShut(true)
+	for line in pairs(plates) do
+		QL.Unplate(line)
+	end
 	if S.panel then
+		QL.Unheading(S.panel)
 		S.panel:Hide()
 	end
 	for over in pairs(heads) do
@@ -1034,6 +2328,11 @@ local function Undress()
 	for line in pairs(routeMarks) do
 		Unroute(line)
 	end
+	for line in pairs(medals) do
+		Unroute(line)   -- (a line that only ever wore the medallion)
+	end
+	QL.Unshift()
+	wipe(S.righted)   -- (its quest items: in its own column again at the Update that follows, QL.Dress)
 end
 
 -- Questie's lines as many as its pool used (its accessors; the line globals named by index as a fallback)
@@ -1047,6 +2346,7 @@ local function Lines(fn)
 		end
 	end
 end
+QL.EachLine = Lines
 
 -- (2.1.52, Core/QuestMoments.lua: an item picked up flies to its line) Questie's tracker line of a quest's objective,
 -- shown: its text (or the line), else nil. Read only: the line's own fields as Questie sets them (TrackerLinePool:
@@ -1151,25 +2451,88 @@ end
 -- tracker's scroll bar (its ScrollFrameTemplate's, the game's MinimalScrollBar) in the Book's groove and knob while the
 -- look is on and Oldschool's controls are: Widgets' BookScrollBar, which follows the look's switch by itself and leaves
 -- a bar of another shape as it is; given back with the rest of the look. Nothing is written on Questie's frames
-function QL.Bar(on)
-	local W = MelloUI.Widgets
-	if type(W.BookScrollBar) ~= "function" then
+-- (2.1.117; the user, 2026-12-09, from their game: "the Questie Tracker and MelloUI Quest Tracker do not have a scroll
+-- bar anymore ... people in the past asked for a fully clickable and functionable scroll bar") Questie hides that bar
+-- once, at its making (TrackerQuestFrame: its own tracker grows with its list), and the template stands it outside the
+-- tracker's right edge (ScrollFrame_OnLoad: TOPLEFT on the frame's TOPRIGHT). MelloUI holds the tracker to its own
+-- height (Apply), so the list can be longer than the panel (seen in the test client's game: a range of 13 units, the
+-- last quest cut off, no bar): while the look dresses the tracker the bar stands inside the panel's right edge, between
+-- the rules' end and the frame (QL.BAR_IN), shown whenever the list is longer than the panel (its scroll range: read at
+-- each dress and told by the scroll frame's OnScrollRangeChanged, a script hook, once) and hidden when it fits; given
+-- back with the look (its own places, hidden, as Questie keeps it). It is the game's own bar, which the template wired:
+-- the wheel, a stepper at each end, a click on its track and its knob dragged all scroll the list
+-- (ScrollUtil.InitScrollFrameWithScrollBar)
+QL.BAR_IN = 5   -- the bar's right edge this far in from the list's (the bar 8 wide: its middle 9 in)
+
+local function BarFit()
+	local bar = S.ownBar
+	local scroll = bar and S.barScroll
+	if not scroll then
 		return
 	end
+	local ok, range = pcall(scroll.GetVerticalScrollRange, scroll)
+	range = ok and Number(range) or 0
+	bar:SetShown(range > 0.5)
+end
+
+local function BarOwn(scroll, bar)
+	if S.ownBar ~= bar then
+		local points = {}
+		for i = 1, bar:GetNumPoints() do
+			points[i] = { bar:GetPoint(i) }
+		end
+		S.ownBar, S.barScroll, S.barPoints = bar, scroll, points
+	end
+	bar:ClearAllPoints()
+	bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -QL.BAR_IN, 0)
+	bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", -QL.BAR_IN, 0)
+	if S.barHooked ~= scroll then
+		S.barHooked = scroll
+		scroll:HookScript("OnScrollRangeChanged", function(self)
+			if S.ownBar and S.barScroll == self then
+				BarFit()
+			end
+		end)
+	end
+	BarFit()
+end
+
+local function BarGiveBack()
+	local bar, points = S.ownBar, S.barPoints
+	S.ownBar, S.barScroll, S.barPoints = nil, nil, nil
+	if not bar then
+		return
+	end
+	bar:ClearAllPoints()
+	for _, p in ipairs(points or {}) do
+		bar:SetPoint(unpack(p))
+	end
+	bar:Hide()
+end
+
+function QL.Bar(on)
+	local W = MelloUI.Widgets
 	if not on then
+		BarGiveBack()
 		local bar = S.bar
 		if bar then
 			S.bar = nil
-			W.BookScrollBar(bar, false)
+			if type(W.BookScrollBar) == "function" then
+				W.BookScrollBar(bar, false)
+			end
 		end
 		return
 	end
 	local scroll = rawget(_G, "TrackedQuestsScrollFrame")
 	local bar = type(scroll) == "table" and scroll.ScrollBar or nil
-	if bar and bar ~= S.bar then
+	if not (bar and bar.GetNumPoints) then
+		return
+	end
+	if bar ~= S.bar and type(W.BookScrollBar) == "function" then
 		S.bar = bar
 		W.BookScrollBar(bar)
 	end
+	BarOwn(scroll, bar)
 end
 
 function QL.Dress()
@@ -1226,7 +2589,8 @@ function QL.Dress()
 		return
 	end
 	panel:Show()
-	HangUnder(base)   -- (2.1.52: under MelloUI's minimap column where nobody placed it; then its rim, at that place)
+	S.up = QL.BandUp(base, panel)   -- (2.1.117: the painting's band over Questie's title row)
+	HangUnder(base, panel)   -- (2.1.52: under MelloUI's minimap column where nobody placed it; then its rim, there)
 	Seat(base, panel)
 	Opacity(panel)
 	-- (2.1.53) the Quest Tracker's sizes, text and sort written into Questie's: laid by its next Update (S.redo)
@@ -1235,6 +2599,20 @@ function QL.Dress()
 	end
 	DressHeader(base, panel)
 	QL.Bar(true)
+	QL.Book(base, panel)   -- (2.1.117: Oldschool's Book frame)
+	if panel.headed then
+		-- (the drawing's look: the rows planned for the width, each quest's height for its medallion and rules)
+		if QL.PlanRows(Number(base:GetWidth()) or 258) then
+			S.redo = true
+		end
+	else
+		QL.Unshift()
+		if next(S.righted) then
+			-- (its quest items stood at the rows' right: Questie's next Update lays them in its own column again)
+			wipe(S.righted)
+			S.redo = true
+		end
+	end
 	Lines(DressLine)
 	for i = 1, 25 do
 		local btn = rawget(_G, "Questie_ItemButton" .. i)
@@ -1841,7 +3219,9 @@ local ICON_KEYS = { mapPins = true, objectiveMarks = true, objectiveMinimap = tr
 -- the Blizzard Default Map and Quest Log, it should open our Custom map if its enabled"). While MelloUI's map is on
 -- (the game's map and quest log keys are its own then: MelloUI_Map/Map.lua), Questie's quest log opener
 -- (TrackerUtils:ShowQuestLog: a quest line's click, its menu's) opens the quest's page in MelloUI's map's quest log,
--- as MelloUI's own tracker's click does (QuestActs.Open), and its map opener (QuestieCompat.OpenWorldMap: Show on Map,
+-- as MelloUI's own tracker's click does (QuestActs.Open; 2.1.117: the quest's letter in the Oldschool book's Quest Log
+-- first, while the book stands in -- LogOurs, the line's own click kept by TrackerQuestLogButton.Attach), and its map
+-- opener (QuestieCompat.OpenWorldMap: Show on Map,
 -- its icons' clicks, its focus button) opens MelloUI's map on that zone (MelloUI.Map:Show). Lua wrappers put in
 -- Questie's own module tables once at login: Questie calls both through those tables, and neither ever yields (not
 -- hooksecurefunc: no C function in its call). Its own function runs while MelloUI's map is off, in the Gamepad UI
@@ -1883,6 +3263,33 @@ local function OursOpen()
 	return MapOurs() and not MelloUI.Safe.GamepadUI()
 end
 
+-- (2.1.117) MelloUI opens a quest's log: the Oldschool book stands in for the quest log (MelloUI_Book: Book.OpenQuest)
+-- or MelloUI's map is on; never in the Gamepad UI
+local function LogOurs()
+	if MelloUI.Safe.GamepadUI() then
+		return false
+	end
+	local book = rawget(MelloUI, "Book")
+	if type(book) == "table" and book.standing and type(book.Active) == "function" then
+		local ok, on = pcall(book.Active)
+		if ok and on then
+			return true
+		end
+	end
+	return MapOurs()
+end
+
+-- (2.1.117; the user, 2026-12-09: a click on a quest in the tracker "opens my MelloUI and the Normal map, and spoken
+-- "Place Story" at the same time ... clicking on the quest should open that quest in our own Book Quest Log") Questie
+-- 12.18 on Forever opens a quest line's log through a secure button of its own laid over the hovered line
+-- (TrackerQuestLogButton: its PreClick opens the quest's map through QuestieCompat.OpenWorldMap -- MelloUI's map here,
+-- the wrapper below -- and has the button click the quest's title in the game's map's quest log, or the header of its
+-- block in the game's hidden tracker: the game's map opened beside MelloUI's, MelloUI's map's place story with it),
+-- never through TrackerUtils:ShowQuestLog. While MelloUI opens quests (LogOurs) that button is not laid over a line
+-- (Attach answered by Questie's own Detach): the click falls on the line itself, Questie's own OnClick, which runs
+-- every shortcut as Questie binds it (link, share, untrack, TomTom, the menu) and its "open quest log" through
+-- ShowQuestLog, wrapped here: the quest's letter in the book's Quest Log (QuestActs.Open: the book, else MelloUI's
+-- map's quest page, else the game's).
 local function WrapOpeners()
 	local TU = Questie("TrackerUtils")
 	local own = TU and rawget(TU, "ShowQuestLog")
@@ -1890,11 +3297,21 @@ local function WrapOpeners()
 		TU.ShowQuestLog = function(self, quest, ...)
 			local id = type(quest) == "table" and Number(rawget(quest, "Id")) or nil
 			local Act = rawget(MelloUI, "QuestActs")
-			if id and OursOpen() and type(Act) == "table" and type(Act.Open) == "function" then
+			if id and LogOurs() and type(Act) == "table" and type(Act.Open) == "function" then
 				Act.Open(id, "log")
 				return
 			end
 			return own(self, quest, ...)
+		end
+	end
+	local QB = Questie("TrackerQuestLogButton")
+	local attach, detach = QB and rawget(QB, "Attach"), QB and rawget(QB, "Detach")
+	if type(attach) == "function" and type(detach) == "function" then
+		QB.Attach = function(line, ...)
+			if LogOurs() then
+				return detach()
+			end
+			return attach(line, ...)
 		end
 	end
 	local QC = Questie("QuestieCompat")

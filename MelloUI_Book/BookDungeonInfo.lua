@@ -634,11 +634,11 @@ function V.Tip(row)
 		GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 		GameTooltip:SetText(d.name or "")
 		Book.TipLine(J.Panel.Where(d.inst))
-		Book.TipLine(DT("rowTip"), "GREEN_FONT_COLOR")
+		Book.TipHint(DT("rowTip"), "GREEN_FONT_COLOR")
 		GameTooltip:Show()
 	elseif d.kind == "diitem" then
 		J.Panel.ItemTip(row, d.e.id, d.e.d)
-		Book.TipLine(Tr(TEXT.mineTip), "GREEN_FONT_COLOR")
+		Book.TipHint(Tr(TEXT.mineTip), "GREEN_FONT_COLOR")
 		GameTooltip:Show()
 	end
 end
@@ -851,7 +851,7 @@ local function Boss_OnEnter(self)
 	self.lit:Show()
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(self.name:GetText() or "")
-	Book.TipLine(Tr(TEXT.bossTip), "GREEN_FONT_COLOR")
+	Book.TipHint(Tr(TEXT.bossTip), "GREEN_FONT_COLOR")
 	GameTooltip:Show()
 end
 
@@ -944,7 +944,7 @@ local function Quest_OnEnter(self)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(self.title:GetText() or "")
 	Book.TipLine(J.Panel.QuestLine(self.q))
-	Book.TipLine(DT("questTip"), "GREEN_FONT_COLOR")
+	Book.TipHint(DT("questTip"), "GREEN_FONT_COLOR")
 	GameTooltip:Show()
 end
 
@@ -1185,7 +1185,7 @@ local function Stop_OnEnter(self)
 	if J and self.stop then
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText(self.title:GetText() or "")
-		Book.TipLine(W.Tr(J.Trip.TEXT.rowTip), "GREEN_FONT_COLOR")
+		Book.TipHint(W.Tr(J.Trip.TEXT.rowTip), "GREEN_FONT_COLOR")
 		GameTooltip:Show()
 	end
 end

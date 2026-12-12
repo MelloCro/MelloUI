@@ -11,6 +11,13 @@
 -- centred on the parchment under the gate's picture, a rule under the levels, the roles in D's rings on D's plates
 -- (the role and how many are open on the plate), D's buttons on the strip at the foot. The pad walks it
 -- (MelloUI.Gamepad). Made at its first open.
+-- (2.1.117) Oldschool's is take B now (the user's pick of 2026-12-09, "7. Dungeon Call card: B"; the design
+-- overhaul's concept DCC0) wherever MelloUI_Oldschool's Book shell is there (Look.Book): the card inside the Book's
+-- window painting (Kit.BookWindow -- its rail, the gatehouse in its ring, the title on the crimson banner, the close
+-- on its seat, the parchment card; called, never edited), the gatehouse picture under the banner, the words on the
+-- parchment, the roles as B's medallions on B's plates (the plain one taken, the lit one open), Join on the crimson
+-- plate and Not now on the dark one. The pieces are ChatGPT's for take B (DCC1), cut by Tools/make_dungeon_call_b.py;
+-- D's own painting stays where the shell is not.
 --
 --   D.OpenCard(call)   D.CloseCard()   D.CardEnded(call)
 --------------------------------------------------------------------------------
@@ -61,20 +68,28 @@ local G = {
 	CLOSE = { 50, 12, 24 },
 }
 
-local B = { roles = {} }   -- the parts: frame, ground, title, head, levels, from, rule, roles, join, no, close
-local shown, picked, laidTheme
+-- (2.1.117) take B's places, in units from the painting's stone page (the dress's d:Page()): the picture's top and
+-- its gap to the parchment card, the card's sides in from the page; from the card's top the dungeon, its levels, the
+-- rule, who calls, the medallions' middles (B's medallions, MEDAL across, MEDAL_STEP apart), the role plates' tops (B's
+-- plates from DCC1, PLATE_W across at their painting's shape: taken the plain one, open the lit one; a role's word and
+-- its line WORD and SUB under a plate's top) and the card's room under them; the buttons on the stone under the card.
+-- CARD the card's own height.
+local BK = {
+	W = 360, PROVISIONAL_H = 420, FRAME = "standard",   -- (the standard painting: B's ring, ~71 units across)
+	PIC_TOP = 2, CARD_GAP = 3, CARD_SIDE = 4,
+	HEAD = 20, LEVELS = 40, RULE = 52, FROM = 66, FROM_IN = 12,
+	MEDAL = 60, MEDAL_Y = 114, MEDAL_STEP = 100, PLATE = 148, PLATE_W = 90, WORD = 11, SUB = 25.5, CARD = 189,
+	ROLE_FACE = "DialogueOption", ROLE_SIZE = 17,
+	BTN_GAP = 8, BTN_H = 30, BTN_FOOT = 8, JOIN_W = 150, NO_W = 112, BTN_SPACE = 12,
+	ROLE = { T = "TANK", H = "HEALER", D = "DAMAGER" },   -- (the medallions: Kit:BookRole's, Oldschool's own art)
+	OPEN = "b_plate_open", TAKEN = "b_plate_taken",
+}
 
-local function ClassName(name, class)
-	local colours = rawget(_G, "RAID_CLASS_COLORS")
-	local c = colours and class and colours[class]
-	if c and c.WrapTextInColorCode then
-		local ok, text = pcall(c.WrapTextInColorCode, c, name)
-		if ok and type(text) == "string" then
-			return text
-		end
-	end
-	return name
-end
+local B = { roles = {} }   -- the parts: frame, ground, title, head, levels, from, rule, roles, join, no, close (B's:
+                           -- dress, picture, emblem, joinC, noC; a role's bmedal)
+local shown, picked, laidTheme, laidBook
+
+local ClassName = Look.ClassName   -- (the player's class colours first: DungeonCallLook.lua)
 
 -- the role you can take: open in the call and your class's
 local function Takes(c, letter)
@@ -93,6 +108,52 @@ local function Ended(c)
 	return c.ended or (D.Now() - c.at > T.LIFE)
 end
 
+-- (the user, 2026-12-09, from their game: "there is a line on top of the text" -- a long name wrapped who calls to two
+-- lines round its middle, the first over the rule) who calls hangs from its TOP: one line where it always stood (its
+-- middle `mid` units under the card's top), its top never above the rule's foot (RULE_GAP under it: the concept's one
+-- line sits right under the rule, the face's own room over its capitals the gap), a second line under the first; the
+-- medallions, the plates, the card and the buttons move down by what it takes past that one line (the card grows: the
+-- words stay at the concept's size, readability first). FROM_LINES at most (the concept's two), cut past them.
+-- -> its top, and how far its foot is past the one line's
+local FROM_LINES, RULE_GAP = 2, 0
+local Num = MelloUI.Safe.Number
+local function FromPlace(mid, ruleFoot)
+	local fs = B.from
+	local h, n = Num(fs:GetStringHeight()), Num(fs.GetNumLines and fs:GetNumLines() or 1)
+	if not (h and n and h > 0 and n >= 1) then
+		return mid, 0
+	end
+	local line = h / n
+	local top = math.max(mid - line / 2, ruleFoot + RULE_GAP)
+	return top, math.max(0, math.floor(top + h - (mid + line / 2) + 0.5))
+end
+
+-- (B's) a role's plate laid with DCC1's piece `kind`, BK.PLATE_W across at the painting's own shape
+local function BookPlate(r, theme, kind)
+	Look.Lay(r.plate, theme, kind)
+	local w, h = Look.Size(theme, kind)
+	r.plate:SetSize(BK.PLATE_W, h * BK.PLATE_W / w)
+end
+
+-- (B's) a plate's line in the concept's serif (the brain, 2026-12-09, by the user's "i want 1-1 similatiry to the
+-- concept!": where the concept draws serif, the standard's serif role of its weight -- DialogueOption's Alegreya
+-- SemiBold, at the concept's size, ROLE_SIZE (its words span two thirds of the plate); the player's own font pick
+-- still wins: the Book shell's BW.Face),
+-- written with its text so the face covers its alphabet; its own font object back by name outside take B (Unbook)
+local roleBooked = {}   -- [a role's text] = true: it wears the role's face
+local ROLE_FONT = "MelloUIFont_GameFontHighlightSmall"
+local function RoleText(fs, text)
+	local BW, Design = MelloUI.Kit.BookWindow, MelloUI.Design
+	local face, size
+	if BW and BW.Face then
+		face, size = BW.Face(BK.ROLE_FACE, text, fs, nil, BK.ROLE_SIZE)
+	end
+	if face and MelloUI:SetFace(fs, face, size, Design:Flag("LP")) then
+		roleBooked[fs] = true
+	end
+	fs:SetText(text)
+end
+
 -- the roles, the Join button's words, as the call and your pick stand
 local function Refresh()
 	local c = shown
@@ -105,18 +166,41 @@ local function Refresh()
 	for _, letter in ipairs(T.ORDER) do
 		local r = B.roles[letter]
 		local can = Takes(c, letter) and not over
-		local medal = gate and r.dmedal or r.medal
-		medal:SetOn(can)
-		medal:SetAlpha(can and 1 or 0.5)
-		r.glow:SetShown(can and picked == letter)
+		local medal = (laidBook and r.bmedal) or (gate and r.dmedal) or r.medal
 		local n = D.Wants(c, letter)
-		r.word:SetText(D.RoleName(letter))
-		if n <= 0 then
-			r.sub:SetText(Tr(TEXT.taken))
+		if laidBook then
+			-- (B's: the medallion as painted; greyed only where a place is open but not yours -- a taken one's plate
+			-- says so)
+			local mine = can or n <= 0
+			medal:SetOn(mine)
+			medal:SetAlpha(mine and 1 or 0.5)
 		else
-			r.sub:SetText(Tr(TEXT.open):format(n))
+			medal:SetOn(can)
+			medal:SetAlpha(can and 1 or 0.5)
 		end
-		if gate then
+		r.glow:SetShown(can and picked == letter)
+		local sub = n <= 0 and Tr(TEXT.taken) or Tr(TEXT.open):format(n)
+		if laidBook then
+			RoleText(r.word, D.RoleName(letter))
+			RoleText(r.sub, sub)
+		else
+			r.word:SetText(D.RoleName(letter))
+			r.sub:SetText(sub)
+		end
+		if laidBook then
+			-- (B's plate as the role stands: the plain one taken, the lit one open -- faint, words and all, only where
+			-- a place is open but not yours, as the medallion; dark ink on the parchment)
+			local mine = can or n <= 0
+			local a = mine and 1 or G.FADED
+			local kind = n <= 0 and BK.TAKEN or BK.OPEN
+			if r.plateKind ~= kind then
+				r.plateKind = kind
+				BookPlate(r, theme, kind)
+			end
+			Look.Ink(r.word, theme, "title", nil, a)
+			Look.Ink(r.sub, theme, "title", nil, a)
+			r.plate:SetAlpha(a)
+		elseif gate then
 			-- (on D's plate: both lines in the title ink, the plate and its words faint when not yours to take)
 			local a = can and 1 or G.FADED
 			Look.Ink(r.word, theme, "title", nil, a)
@@ -130,7 +214,10 @@ local function Refresh()
 	local can = picked and not over
 	B.join.text:SetText(Tr(TEXT.joinAs):format(D.RoleName(picked or "D")))
 	B.join:SetEnabled(can and true or false)
-	if gate then
+	if laidBook then
+		-- (the Book's plate shows its off state; the label in the plates' light ink, faint while off)
+		Look.Ink(B.join.text, theme, can and "plate" or "faint")
+	elseif gate then
 		B.join:SetAlpha(1)   -- (D's off piece shows it)
 	else
 		B.join.art:SetDesaturated(not can)
@@ -178,6 +265,11 @@ local function Live()
 	return D.M.isEnabled
 end
 
+-- a take-B medallion lit (yours to take) or greyed
+local function BookMedalOn(m, on)
+	m.art:SetDesaturated(not on)
+end
+
 local function Build()
 	if B.frame then
 		return B.frame
@@ -199,8 +291,14 @@ local function Build()
 	B.head = W.Text(f, "MelloUIFont_GameFontNormalLarge", nil, "selectedTrim")
 	B.levels = W.Text(f, "MelloUIFont_GameFontHighlight", nil, "text")
 	B.from = W.Text(f, "MelloUIFont_GameFontHighlight", nil, "text")
+	B.from:SetMaxLines(FROM_LINES)
 	-- (D's rule under the levels)
 	B.rule = f:CreateTexture(nil, "ARTWORK")
+	-- (take B's: the gatehouse picture under the banner, the gatehouse in the shell's ring -- shown with the dress)
+	B.picture = f:CreateTexture(nil, "ARTWORK", nil, 1)
+	B.picture:Hide()
+	B.emblem = f:CreateTexture(nil, "ARTWORK")
+	B.emblem:Hide()
 	for _, letter in ipairs(T.ORDER) do
 		local r = {}
 		r.glow = f:CreateTexture(nil, "ARTWORK")
@@ -216,6 +314,17 @@ local function Build()
 		r.dmedal:SetIcon(C.ICONS .. C.ICON[letter])
 		r.dmedal.letter = letter
 		Perf.SetScript(r.dmedal, "OnClick", RoleClick)
+		-- (take B's: the role's medallion as painted, its ring and colour its own -- Kit:BookRole, one look for a role
+		-- wherever a painted piece shows one)
+		local bm = CreateFrame("Button", nil, f)
+		bm:SetSize(BK.MEDAL, BK.MEDAL)
+		bm.art = bm:CreateTexture(nil, "ARTWORK")
+		bm.letter = letter
+		bm.SetOn = BookMedalOn
+		W.HoverLight(bm, "round")
+		Perf.SetScript(bm, "OnClick", RoleClick)
+		bm:Hide()
+		r.bmedal = bm
 		r.plate = f:CreateTexture(nil, "BORDER")
 		r.word = W.Text(f, "MelloUIFont_GameFontHighlightSmall", nil, "text")
 		r.word:SetJustifyH("CENTER")
@@ -313,8 +422,12 @@ local function LayGate(theme, A)
 		fs:SetJustifyH("CENTER")
 		Look.Ink(fs, theme, line[3])
 	end
-	-- (who calls: kept on the parchment, a long name in another language wrapping to a second line)
+	-- (who calls: kept on the parchment, a long name in another language wrapping to a second line under the first)
 	B.from:SetWidth(px1 - px0 - 2 * G.FROM_IN)
+	local fromTop, extra = FromPlace(G.FROM, G.RULE[1] + G.RULE[3])
+	B.from:ClearAllPoints()
+	B.from:SetPoint("TOP", f, "TOPLEFT", cx, -(py0 + fromTop))
+	B.fromExtra = extra
 	local rule = G.RULE
 	Look.Lay(B.rule, theme, "rule")
 	B.rule:SetSize(rule[2], rule[3])
@@ -329,7 +442,7 @@ local function LayGate(theme, A)
 		r.medal:Hide()
 		local m = r.dmedal
 		m:ClearAllPoints()
-		m:SetPoint("CENTER", f, "TOPLEFT", mx, -(py0 + G.MEDAL_Y))
+		m:SetPoint("CENTER", f, "TOPLEFT", mx, -(py0 + G.MEDAL_Y + extra))
 		m:Show()
 		r.glow:SetSize(G.MEDAL * C.GLOW_K, G.MEDAL * C.GLOW_K)
 		r.glow:ClearAllPoints()
@@ -337,7 +450,7 @@ local function LayGate(theme, A)
 		Look.Lay(r.plate, theme, "plate2")
 		r.plate:SetSize(plate[2], plate[3])
 		r.plate:ClearAllPoints()
-		r.plate:SetPoint("TOP", f, "TOPLEFT", mx, -(py0 + plate[1]))
+		r.plate:SetPoint("TOP", f, "TOPLEFT", mx, -(py0 + plate[1] + extra))
 		r.plate:Show()
 		r.word:ClearAllPoints()
 		r.word:SetPoint("CENTER", r.plate, "TOP", 0, -G.WORD)
@@ -359,17 +472,218 @@ local function LayGate(theme, A)
 	B.close:SetPoint("TOPLEFT", f, "TOPLEFT", A.w - close[1], -(A.title - close[2]))
 end
 
+-- (2.1.117) take B's words in the concept's serif faces (the Design Standard's roles: the dungeon in the compact
+-- chapter heading, the levels and who calls in the popup question's SemiBold -- the concept's dark ink at that weight,
+-- the brain 2026-12-09: the story's Regular read light and thin there, the levels line SemiBold too as the concept
+-- draws it; the player's own font pick still wins), in the parchment's inks; each written with its text, so the face
+-- covers its alphabet. Their own font objects back by name outside take B.
+local BOOK_TEXT = { head = { "ChapterHeadingCompact", "HeadingText", "MelloUIFont_GameFontNormalLarge" },
+	levels = { "PopupQuestion", "PrimaryText", "MelloUIFont_GameFontHighlight" },
+	from = { "PopupQuestion", "PrimaryText", "MelloUIFont_GameFontHighlight" } }
+local booked = {}   -- [key] = true: its text wears the role's face
+
+local function BookText(key)
+	local Design, t, fs = MelloUI.Design, BOOK_TEXT[key], B[key]
+	if not (laidBook and Design and Design.Ready and Design:Ready()) then
+		return
+	end
+	booked[key] = true
+	Design:Text(fs, t[1], "LP", t[2], nil, fs:GetText())
+end
+
+-- take B's parts put away and D's / the drawn card's own art back (another look, or the shell gone)
+local function Unbook()
+	for key in pairs(booked) do
+		local fs = B[key]
+		fs:SetFontObject(BOOK_TEXT[key][3])
+		if fs.SetSpacing then
+			fs:SetSpacing(0)
+		end
+		booked[key] = nil
+	end
+	for fs in pairs(roleBooked) do
+		fs:SetFontObject(ROLE_FONT)
+		if fs.SetSpacing then
+			fs:SetSpacing(0)
+		end
+		roleBooked[fs] = nil
+	end
+	if B.dress and B.dress.on then
+		B.dress:Disable()
+	end
+	B.picture:Hide()
+	B.emblem:Hide()
+	for _, letter in ipairs(T.ORDER) do
+		B.roles[letter].bmedal:Hide()
+	end
+	B.ground:Show()
+	B.title:Show()
+	for _, b in ipairs({ B.join, B.no, B.close }) do
+		b.art:SetAlpha(1)
+	end
+end
+
+-- take B: the card inside the Book's window painting (its banner over the frame's top: the frame is the page under
+-- it), the picture and the parchment card on the stone page, the words and roles on the card, the buttons on the Book's
+-- plates under it. The frame's height follows the page's insets, known once the dress is on.
+local function LayBook(theme)
+	local f, Kit = B.frame, MelloUI.Kit
+	B.ground:Hide()
+	B.title:Hide()   -- (the shell writes the title on its banner)
+	B.rule:Hide()
+	if not B.dress then
+		f:SetSize(BK.W, BK.PROVISIONAL_H)
+		Look.Lay(B.emblem, theme, "b_emblem")
+		B.cardBox = { 0, 0, 0, 0 }
+		B.dress = Kit.BookWindow.Dress(f, { which = BK.FRAME, above = true, side = 0, titleText = Tr(TEXT.title),
+			close = B.close, face = B.emblem, card = B.cardBox, crimson = { B.join } })
+		if not B.dress then
+			return false
+		end
+		B.joinC = Kit:BookControl("button", B.join, { flat = true })
+		B.noC = Kit:BookControl("button", B.no, { flat = true })
+	end
+	local d = B.dress
+	d.o.titleText = Tr(TEXT.title)
+	if not d.on then
+		d:Enable()
+	end
+	B.emblem:Show()
+	local pl, pt, pr = d:Page()
+	if not pl then
+		return false
+	end
+	pt = math.max(pt, 0)
+	-- the picture under the page's top, as wide as the parchment card under it (B's: the painting drawn larger, never
+	-- stretched -- ~2 px a unit), the buttons under the card: the frame as long as these
+	local pw, ph = Look.Size(theme, "b_picture")
+	local wide = BK.W - pl - pr - 2 * BK.CARD_SIDE
+	pw, ph = wide, ph * wide / pw
+	local picTop = pt + BK.PIC_TOP
+	local cardTop = picTop + ph + BK.CARD_GAP
+	-- (who calls as wide as the card lets it, measured before the card's height: FromPlace)
+	B.from:SetWidth(BK.W - pl - pr - 2 * (BK.CARD_SIDE + BK.FROM_IN))
+	local fromTop, extra = FromPlace(BK.FROM, BK.RULE + G.RULE[3])
+	B.fromExtra = extra
+	local btnTop = cardTop + BK.CARD + extra + BK.BTN_GAP
+	local _, _, _, pb = d:Page()
+	local h = btnTop + BK.BTN_H + BK.BTN_FOOT + math.max(pb or 0, 0)
+	local card = B.cardBox
+	card[1], card[2], card[3], card[4] = pl + BK.CARD_SIDE, cardTop, pr + BK.CARD_SIDE, h - cardTop - BK.CARD - extra
+	f:SetSize(BK.W, h)
+	d:Lay()
+	local cx = (pl + BK.W - pr) / 2
+	Look.Lay(B.picture, theme, "b_picture")
+	B.picture:SetSize(pw, ph)
+	B.picture:ClearAllPoints()
+	B.picture:SetPoint("TOPLEFT", f, "TOPLEFT", cx - pw / 2, -picTop)
+	B.picture:Show()
+	for _, line in ipairs({ { B.head, BK.HEAD, "title" }, { B.levels, BK.LEVELS, "text" }, { B.from, BK.FROM, "text" } }) do
+		local fs = line[1]
+		fs:ClearAllPoints()
+		fs:SetPoint("CENTER", f, "TOPLEFT", cx, -(cardTop + line[2]))
+		fs:SetJustifyH("CENTER")
+		Look.Ink(fs, theme, line[3])
+	end
+	B.from:ClearAllPoints()
+	B.from:SetPoint("TOP", f, "TOPLEFT", cx, -(cardTop + fromTop))
+	local rule = G.RULE
+	Look.Lay(B.rule, theme, "rule")
+	B.rule:SetSize(rule[2], rule[3])
+	B.rule:ClearAllPoints()
+	B.rule:SetPoint("TOPLEFT", f, "TOPLEFT", cx - rule[2] / 2, -(cardTop + BK.RULE))
+	B.rule:SetAlpha(rule[4])
+	B.rule:Show()
+	for i, letter in ipairs(T.ORDER) do
+		local r = B.roles[letter]
+		local mx = cx + (i - 2) * BK.MEDAL_STEP
+		r.medal:Hide()
+		r.dmedal:Hide()
+		local m = r.bmedal
+		MelloUI.Kit:BookRole(m.art, BK.ROLE[letter])
+		m.art:ClearAllPoints()
+		m.art:SetAllPoints(m)
+		m:SetSize(BK.MEDAL, BK.MEDAL)
+		m:ClearAllPoints()
+		m:SetPoint("CENTER", f, "TOPLEFT", mx, -(cardTop + BK.MEDAL_Y + extra))
+		m:Show()
+		r.glow:SetSize(BK.MEDAL * C.GLOW_K, BK.MEDAL * C.GLOW_K)
+		r.glow:ClearAllPoints()
+		r.glow:SetPoint("CENTER", m, "CENTER")
+		BookPlate(r, theme, r.plateKind or BK.OPEN)
+		r.plate:ClearAllPoints()
+		r.plate:SetPoint("TOP", f, "TOPLEFT", mx, -(cardTop + BK.PLATE + extra))
+		r.plate:Show()
+		r.word:ClearAllPoints()
+		r.word:SetPoint("CENTER", r.plate, "TOP", 0, -BK.WORD)
+		r.sub:ClearAllPoints()
+		r.sub:SetPoint("CENTER", r.plate, "TOP", 0, -BK.SUB)
+	end
+	-- the buttons on the Book's plates (Join on the crimson one), their own art stood down; the labels in the plates'
+	-- light ink
+	local left = cx - (BK.JOIN_W + BK.BTN_SPACE + BK.NO_W) / 2
+	for _, b in ipairs({ { B.join, BK.JOIN_W, left }, { B.no, BK.NO_W, left + BK.JOIN_W + BK.BTN_SPACE } }) do
+		local btn = b[1]
+		btn.kind, btn.laid = nil, nil
+		btn.art:SetAlpha(0)
+		local hl = btn.GetHighlightTexture and btn:GetHighlightTexture()
+		if hl then
+			hl:SetAlpha(0)
+		end
+		btn:SetSize(b[2], BK.BTN_H)
+		btn:ClearAllPoints()
+		btn:SetPoint("TOPLEFT", f, "TOPLEFT", b[3], -btnTop)
+		btn.text:ClearAllPoints()
+		btn.text:SetPoint("CENTER", btn, "CENTER", 0, 0)
+		Look.Ink(btn.text, theme, "plate")
+	end
+	-- the close on the painting's seat (the shell holds it there and draws its art)
+	B.close.kind, B.close.laid = nil, nil
+	B.close.art:SetAlpha(0)
+	local hl = B.close.GetHighlightTexture and B.close:GetHighlightTexture()
+	if hl then
+		hl:SetAlpha(0)
+	end
+	local _, _, seat = d:Seat()
+	if seat then
+		B.close:SetSize(seat * 2, seat * 2)
+	end
+	return true
+end
+
 -- the card laid in the look in use (the drawing, the places of the words, the buttons)
-local function Lay()
+local Lay
+-- (after who calls was written: laid again if its lines are not the ones it was laid for -- a name, a face, the
+-- call's end; a rarely shown card, nothing per frame)
+local function Fit()
+	if not (B.frame and laidTheme) then
+		return
+	end
+	local mid, foot = G.FROM, G.RULE[1] + G.RULE[3]
+	if laidBook then
+		mid, foot = BK.FROM, BK.RULE + G.RULE[3]
+	end
+	local _, extra = FromPlace(mid, foot)
+	if extra ~= B.fromExtra then
+		Lay()
+		Refresh()
+	end
+end
+
+function Lay()
 	local theme = Look.Theme()
 	local A = Look.Art(theme).cardAt
 	local f = B.frame
-	f:SetSize(A.w, A.h)
-	Look.Lay(B.ground, theme, "card")
-	if Look.Gatehouse(theme) then
-		LayGate(theme, A)
-	else
-		LayDrawn(theme, A)
+	laidBook = Look.Book(theme) and LayBook(theme) or false
+	if not laidBook then
+		Unbook()
+		f:SetSize(A.w, A.h)
+		Look.Lay(B.ground, theme, "card")
+		if Look.Gatehouse(theme) then
+			LayGate(theme, A)
+		else
+			LayDrawn(theme, A)
+		end
 	end
 	B.no.text:SetText(Tr(TEXT.notNow))
 	laidTheme = theme
@@ -394,6 +708,10 @@ function D.OpenCard(c)
 	end
 	-- (the caller's name in the class colour: deepened to stand on D's parchment)
 	B.from:SetText(Look.Codes(from, laidTheme))
+	BookText("head")
+	BookText("levels")
+	BookText("from")
+	B.fromExtra = nil   -- (laid before its words: Fit lays it again for them)
 	-- the first role you can take is picked
 	picked = nil
 	for _, letter in ipairs(T.ORDER) do
@@ -403,6 +721,7 @@ function D.OpenCard(c)
 		end
 	end
 	Refresh()
+	Fit()
 	if not f:IsShown() then
 		if f:GetNumPoints() == 0 then
 			CardPlace(f)   -- (a place of the player's own is put back as it shows: the mover)
@@ -424,6 +743,7 @@ end
 function D.CardEnded(c)
 	if shown == c and B.frame and B.frame:IsShown() then
 		Refresh()
+		Fit()
 	end
 end
 

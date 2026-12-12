@@ -95,6 +95,8 @@ local controls = {}                                     -- the model's control b
 local buttons = {}                                      -- the text buttons { label, button, rep }
 local panels = {}                                       -- the side panels { label, panel, rep }
 local found = {}                                        -- [part] = a line for /dressupdump
+-- the Book's look (its section is over Build): [row] = a set row's light (false: none), the game's art it fades
+local Book = { rows = setmetatable({}, { __mode = "k" }), fade = {} }
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -587,6 +589,140 @@ end
 -- built while the window has never been shown this session; its first show
 -- builds it (the OnShow hook in Hook, below, before its first frame is drawn)
 -- and it is kept from then on.
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's batch 2, docs/plans/windows-sheet3.md §8) The Book's look, in the kit's place (Build below:
+-- the kit's dress stays for a client without the Book's art): the window on the shared painted shell
+-- (Kit:SkinWindowShell's `book`: its frame, the player's portrait IN its ring, "Dressing Room" on the cloth, the
+-- painted close), the model's race picture the game's on the dark list panel (Kit:BookControl "inset" one level
+-- under the scene: the picture over it, the panel's brass round it), Reset / Close / Undress / Link and Save on the
+-- dark plates, the outfit dropdown on the Book's, the two side panels (the outfit's items, a set's list) on the dark
+-- list panel with their own frame and backings faded, a set row's light (lit under the pointer, gold while the game
+-- selects it). The model's zoom and turn buttons and the maximize / minimize button stay the game's (the Book has
+-- no piece for them). Nothing of the game's moved, sized or re-scripted.
+--------------------------------------------------------------------------------
+local function BookAdd(list, t)
+	if IsTexture(t) and not pieceOf[t] then
+		list[#list + 1] = t
+	end
+	return list
+end
+
+function Book.Light(row)
+	local c = Book.rows[row]
+	if c then
+		local ok, over = pcall(row.IsMouseOver, row)
+		local sel = row.SelectedTexture
+		c:Light(ok and not Secret(over) and over == true, IsTexture(sel) and Shown(sel))
+	end
+end
+
+-- a transmog set row (DressUpFrameTransmogSetButtonTemplate): its light, its backing, highlight and selected glow
+-- faded under it (made once a row: the scroll box uses its rows again)
+function Book.SetRow(row)
+	if not (row and row.GetRegions) then
+		return
+	end
+	local c = Book.rows[row]
+	if c == nil then
+		local fade = {}
+		BookAdd(fade, row.BackgroundTexture)
+		BookAdd(fade, row.SelectedTexture)
+		BookAdd(fade, row.GetHighlightTexture and row:GetHighlightTexture())
+		c = Kit:BookControl("light", row, { hover = fade }) or false
+		Book.rows[row] = c
+		if c then
+			local function Again()
+				if active then
+					Book.Light(row)
+				end
+			end
+			Perf.HookScript(row, "OnEnter", Again)
+			Perf.HookScript(row, "OnLeave", Again)
+			local sel = row.SelectedTexture
+			if IsTexture(sel) then
+				hooksecurefunc(sel, "Show", Again)
+				hooksecurefunc(sel, "Hide", Again)
+				hooksecurefunc(sel, "SetShown", Again)
+			end
+		end
+	end
+	if c then
+		Book.Light(row)
+	end
+end
+
+-- (one rep in skin.reps: the game's side panel art faded with the dress)
+local BookRep = { key = "DressUpBook" }
+
+function BookRep.Enable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Fade(t)
+	end
+end
+
+function BookRep.Disable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Unfade(t)
+	end
+end
+
+function BookRep.SetShown()
+	-- (the window's own show and hide carry the pieces)
+end
+
+function Book.Build(f)
+	Book.dress = skin.book
+	local model = Model(f)
+	local inset = InsetOf(f)
+	if inset then
+		Kit:BookControl("inset", inset, { under = model })
+	end
+	for _, entry in ipairs(TextButtons(f)) do
+		if entry[2] then
+			Kit:BookControl("button", entry[2])
+		end
+	end
+	local dd = f.CustomSetDropdown or _G.DressUpFrameCustomSetDropdown
+	if dd then
+		Kit:BookControl("drop", dd)
+	end
+	for _, panel in ipairs({ f.CustomSetDetailsPanel or false, f.SetSelectionPanel or false }) do
+		if panel then
+			BookAdd(Book.fade, SideFrameArt(panel))
+			BookAdd(Book.fade, panel.BlackBackground)
+			BookAdd(Book.fade, panel.ClassBackground)
+			-- (the brain, 2026-12-09: the side panel wears the bare frame -- shell-opus's "small_bare": the rail, its
+			-- brass corner brackets and the stone, no cloth, ring or seat; its rails' outer edges on the panel's, under
+			-- the panel's content, shown and hidden with it; a rep of the window's skin, on and off with the look)
+			local d = Kit.BookWindow.Dress(panel, { which = "small_bare" })
+			if d then
+				skin.reps[#skin.reps + 1] = d
+			else
+				Kit:BookControl("inset", panel, { under = panel })
+			end
+		end
+	end
+	local box = f.SetSelectionPanel and f.SetSelectionPanel.ScrollBox
+	if box and not done[box] and ScrollUtil and ScrollUtil.AddAcquiredFrameCallback then
+		done[box] = true
+		ScrollUtil.AddAcquiredFrameCallback(box, function(_, row)
+			if active then
+				Book.SetRow(row)
+			end
+		end, Book, false)
+	end
+	skin.reps[#skin.reps + 1] = BookRep
+	Kit:SweepControls(f, Replace, skin, model)
+end
+
+-- after a show or resize: the set list's rows it already holds
+function Book.Refresh(f)
+	local box = f.SetSelectionPanel and f.SetSelectionPanel.ScrollBox
+	if box and box.ForEachFrame and (not box.HasView or box:HasView()) then
+		pcall(box.ForEachFrame, box, Book.SetRow)
+	end
+end
+
 local function Build()
 	local f = Window()
 	if not f or (skin and skin.built) or not f:IsShown() then
@@ -602,8 +738,19 @@ local function Build()
 	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: the bottom row's buttons under the double rail, the
 	-- side panel button under its right side): the window is filled to its edges, so the rail wraps it ("Mixed");
 	-- the side panels hung on its top right (the outfit's list, the set list) go out with the right rail
+	-- (2.1.117) on the Book list: the shared painted shell, the player's portrait in its ring (the Book's section above)
 	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, bg = f.Bg and "UI-Background-Rock" or nil,
-		outward = true, right = { f.CustomSetDetailsPanel, f.SetSelectionPanel } })
+		outward = true, right = { f.CustomSetDetailsPanel, f.SetSelectionPanel }, book = { face = portrait,
+			-- (the brain's review, 2026-12-09: the set's dropdown and Save stood on the cloth's lower edge -- they start 31
+			-- units under the window's top, the page 44.9) the cloth over the window's top (above)
+			-- (the brain's review, 2026-12-09: the bottom buttons stood on the painting's foot rail -- the page's foot 6.9 units
+			-- over the window's lower edge, the game's buttons 4 to 5 over it) the painting's foot 6 units lower: the buttons
+			-- on the stone, about 3 clear of the rail
+			above = true, foot = 6 } })
+	if skin.book then
+		Book.Build(f)
+		return
+	end
 	found.shell = string.format("NineSlice %s, page stone (Bg) %s, title container %s, close %s, maximize / minimize %s",
 		tostring(f.NineSlice ~= nil), tostring(f.Bg ~= nil), tostring(f.TitleContainer ~= nil), tostring(f.CloseButton ~= nil),
 		tostring(f.MaximizeMinimizeFrame ~= nil))
@@ -642,6 +789,10 @@ end, "timer")
 local function Refresh()
 	local f = Window()
 	if not (active and skin and f) then
+		return
+	end
+	if Book.dress then
+		Book.Refresh(f)
 		return
 	end
 	SkinControls(f)

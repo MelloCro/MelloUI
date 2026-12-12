@@ -448,8 +448,8 @@ local function HubTip(pin)
 	for i, k in ipairs(order) do
 		lines[i] = W.Tr(T.HUB_LINE):format(W.Tr(k.label), count[k])
 	end
-	lines[#lines + 1] = W.Tr(T.HUB_CLICK)
-	return W.Tr(T.HUB_TITLE), table.concat(lines, "\n")
+	-- (2.1.117: the click on a line of its own, leaning: Map.lua's tip)
+	return W.Tr(T.HUB_TITLE), table.concat(lines, "\n"), T.HUB_CLICK
 end
 
 Town.HubSpec = { icon = T.ICONS .. T.SEAL, size = T.HUB_SIZE, tint = T.SEAL_GOLD, core = T.SEAL_DISC, rim = 2,

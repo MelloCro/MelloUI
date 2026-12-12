@@ -91,6 +91,8 @@ local tagGame = {}        -- [tag] = { r, g, b }: the colour the game last gave 
 local tagShadow = {}      -- [tag] = { r, g, b, a }: its shadow before the ink
 local tagsInked = false
 local tagSetting = false
+-- the Book's look (its section is over Build): the game's art the painting stands in for
+local Book = { fade = {} }
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -646,6 +648,10 @@ local function Refresh()
 	if not win then
 		return
 	end
+	if Book.dress then
+		Kit:SweepControls(win.frame, Replace, skin)
+		return
+	end
 	FitPageRect(win)
 	UpdatePortrait(win)
 	PlaceTitles(win, true)
@@ -676,6 +682,64 @@ end
 -- built while the window has never been shown this session; its first show
 -- builds it (the OnShow hook in Hook, below, before its first frame is drawn)
 -- and it is kept from then on.
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's batch 2, docs/plans/windows-sheet3.md §8) The Book's look, in the kit's place (Build below:
+-- the kit's dress stays for a client without the Book's art): the window on the shared painted shell
+-- (Kit:SkinWindowShell's `book`: its frame, the window's book icon IN its ring, the item's name on the cloth, the
+-- painted close), the page the game's own (its parchment, the large book's page or a material's picture: the
+-- letter's look) in the game's own colours for it, on the painting's stone (the inset's frame and marble and the
+-- window's rock faded), the page arrows on the Book's arrow box, the scroll bar the Book's (the sweep). The
+-- translation bar keeps the kit's bar border (the Book has no bar piece). Nothing of the game's moved, sized or
+-- re-scripted.
+--------------------------------------------------------------------------------
+local function BookAdd(t)
+	if IsTexture(t) and not pieceOf[t] then
+		Book.fade[#Book.fade + 1] = t
+	end
+end
+
+-- (one rep in skin.reps: the game's art the painting stands in for, faded with the dress)
+local BookRep = { key = "ItemTextBook" }
+
+function BookRep.Enable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Fade(t)
+	end
+end
+
+function BookRep.Disable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Unfade(t)
+	end
+end
+
+function BookRep.SetShown()
+	-- (the window's own show and hide carry the pieces)
+end
+
+function Book.Build(win, frame)
+	Book.dress = skin.book
+	local inset = frame.Inset
+	if inset then
+		BookAdd(inset.Bg)
+		for _, t in ipairs(inset.NineSlice and Kit:OtherTextures(inset.NineSlice) or {}) do
+			BookAdd(t)
+		end
+	end
+	if win.rock and win.rock ~= frame.Bg then
+		BookAdd(win.rock)
+	end
+	for _, a in ipairs(ARROWS) do
+		local b = _G[a[1]]
+		if b then
+			Kit:BookControl("arrow", b, { turn = a[1]:find("Prev", 1, true) and -1 or 1 })
+		end
+	end
+	SkinStatusBar()
+	skin.reps[#skin.reps + 1] = BookRep
+	Kit:SweepControls(frame, Replace, skin)
+end
+
 local function Build()
 	local frame = Window()
 	if not frame or not Kit then
@@ -688,7 +752,8 @@ local function Build()
 		return false
 	end
 	skin = { reps = {}, followers = {} }
-	local win = { frame = frame, followers = skin.followers, titleMoved = {}, titleFaded = {} }
+	-- (reps: the Book's shell adds its dress to the module's list through the shell's skin, `win` here)
+	local win = { frame = frame, followers = skin.followers, reps = skin.reps, titleMoved = {}, titleFaded = {} }
 	skin.win = win
 	win.pageBg = _G.ItemTextFramePageBg
 	win.rock = FindRock(frame, win.pageBg)
@@ -701,7 +766,14 @@ local function Build()
 	if win.rock then
 		body = false
 	end
-	win.ring = Kit:SkinWindowShell(frame, Replace, win, { portrait = (pc and pc.portrait) or portraits[1], body = body })
+	-- (2.1.117) on the Book list: the shared painted shell, the window's book icon in its ring (the Book's section above)
+	win.ring = Kit:SkinWindowShell(frame, Replace, win, { portrait = (pc and pc.portrait) or portraits[1], body = body,
+		book = { face = portraits[1] } })
+	if win.book then
+		skin.book = win.book
+		Book.Build(win, frame)
+		return true
+	end
 	for i = first, #skin.reps do
 		if skin.reps[i].key == "TitleBar" then
 			win.title = skin.reps[i]
@@ -744,6 +816,9 @@ local function Activate()
 	for _, rep in ipairs(skin.reps) do
 		rep:Enable()
 	end
+	if Book.dress then
+		return
+	end
 	for _, f in ipairs(skin.followers) do
 		f.rep:SetShown(f.region:IsShown())
 	end
@@ -767,6 +842,9 @@ local function Deactivate()
 	active = false
 	for _, rep in ipairs(skin.reps) do
 		rep:Disable()
+	end
+	if Book.dress then
+		return
 	end
 	for _, entry in ipairs(arrowReps) do
 		local tex = entry.rep.object

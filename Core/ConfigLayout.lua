@@ -61,6 +61,8 @@
 --                      by Core itself with Tweaks off (Core/Notice.lua,
 --                      Core/CentreText.lua, MelloUI:Notice)
 --          gate        "Module.key": live only while that switch is on
+--          always      true (2.1.120): works with its key's own module off too,
+--                      so that switch never puts the row to sleep
 --          owner       "Module": while the key's own module is off, the row
 --                      sleeps with THAT module's switches instead (any-of:
 --                      a setting a core module reads from a kit panel's key
@@ -178,7 +180,8 @@ L.pages = {
 		-- interface after the tab's own sections -- Core/Config.lua's Lay.Card; the frames' pages link here)
 		cards = { Fonts = { "Unit Frames", "Party & Raid", "Buffs & Debuffs", "Personal Display", "Quest Tracker",
 			"FPS / Latency" }, Textures = { "Bars", "Backgrounds", "Borders" },   -- (2.1.85: Combat Text's size in its own tab)
-			Colours = { "Class Colours", "Power Colours", "NPC Colours" } } },
+			-- (2.1.117: 2.1.54's type border wheels named here too -- their card was made at its first row, last)
+			Colours = { "Class Colours", "Power Colours", "NPC Colours", "Debuff Type Colours" } } },
 	-- (1.0, the user, 2026-10-20: "once you disable MelloUI_OldSchool, the "Window" category disappears from the
 	-- Configurator, but that means that people cant configure their Bag anymore") made with or without
 	-- MelloUI_Oldschool: its picker's `own` windows are the ones MelloUI's own settings belong to (the bag window and
@@ -212,7 +215,7 @@ L.pages = {
 		tabs = { "General", "Frames", "Nameplates", "Bars & Windows", "Travel" },
 		cards = { Frames = { "Heal Effects", "Cooldown Effects", "MelloUI Players", "Personal Display" },
 			["Bars & Windows"] = { "Action Bars", "XP Bar", "Bag Window", "Quest Tracker", "Quest Moments", "Role Picker",
-				"Dungeon Call", "Book", "Services Bar" } } },
+				"Dungeon Call", "Book", "NPC Talk Scroll", "Services Bar" } } },
 	-- (one look C8, the user 2026-10-15: one designer per family) the player, target, focus, pet, your buffs, the
 	-- party and raid frames (MelloUI's own) and the Personal Display: pick a frame, then a part of it; its own
 	-- options under the part's (docs/plans/onelook-designer/c7-lite.md, ugf-audit.md)
@@ -792,7 +795,8 @@ function L.Define(R, Link)
 	-- (0.21.1, the user: "modification to bank aswell" -- the bank by kind, inside the game's bank window: its switch on
 	-- the Bank pick, beside the bank's look; the kinds are the bags' Kinds list)
 	R("Windows", "Windows", "General", { BankPanel = "BagWindow.bank" }, { free = true })
-	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true })   -- (2.1.109: Deposit By Kind)
+	-- (2.1.109: Deposit By Kind; 2.1.120: in the game's bank window, the bag window on or off)
+	R("Windows", "Windows", "Behaviour", { BankPanel = "BagWindow.bulkMove" }, { free = true, always = true })
 	R("Windows", "Windows", "Look", { from = "windows" }, { name = "Painted Skin" })
 	-- (0.19.4, the options audit: under the whole window's parchment the character window's body is its own stone)
 	R("Windows", "Windows", "Look", { CharacterPanel = "CharacterPanel.windowBackground", BackpackPanel = "BackpackPanel.windowBackground", BankPanel = "BackpackPanel.windowBackground" }, { name = "Window Background", picture = true,
@@ -1097,6 +1101,12 @@ function L.Define(R, Link)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.NameplatePanel", { name = "Nameplates" })
 	-- (2.1.116) MelloUI's own chat bubbles in the book's look, over the game's (Oldschool's ChatBubblePanel)
 	R("Oldschool", "Painted Skins", "Look", "UIModifications.ChatBubblePanel", { name = "Chat Bubbles" })
+	-- (2.1.117) talking to an NPC on a scroll beside them, in place of the game's talk and quest windows (Oldschool's
+	-- TalkScroll), a vendor's goods too; on with the look's other panels
+	R("Oldschool", "Painted Skins", "Look", "UIModifications.TalkScroll", { name = "NPC Talk Scroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.tag", { gate = "UIModifications.TalkScroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.keys", { gate = "UIModifications.TalkScroll" })
+	R("Oldschool", "Painted Skins", "Behaviour", "TalkScroll.shop", { gate = "UIModifications.TalkScroll" })
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.marks", { name = "Elite and Rare Marks: Nameplates" })
 	-- (stage G, Q12: Name Shade's Whole plate, the kit's own switch; it needs the UI Shade)
 	R("Oldschool", "Frame Art", "Look", "NameplatePanel.plateShade", { when = { key = "UIModifications.uiShade", value = true,
@@ -1208,7 +1218,11 @@ function L.Define(R, Link)
 	-- (2.1.41: MelloUI's own line, in the place of Hide Minimap Coordinates)
 	R("Minimap", "minimap:coords", "General", "Tweaks.minimapCoords")
 	R("Minimap", "minimap:element", "Layout", "MinimapPanel.width")
-	R("Minimap", "minimap:element", "Layout", "MinimapPanel.height", { when = SQUARE })
+	-- (2.1.117: the Book frame is ChatGPT's painting for its map -- its height follows the width while it is worn)
+	R("Minimap", "minimap:element", "Layout", "MinimapPanel.height", { when = { all = { SQUARE, { any = {
+		{ key = "MinimapPanel.squareBorder", notValue = "book" }, { key = "UIModifications.MinimapKit", value = false },
+		{ key = "UIModifications.reskin", value = false } } } },
+		line = "Only for a square map without the Book frame (the Book frame keeps the height to the width)" } })
 	-- (the frame round the square map: only the minimap wears it -- a link on Oldschool > Borders)
 	R("Minimap", "minimap:border", "Look", "MinimapPanel.squareBorder", { picture = true, when = SQUARE })
 	-- (2.1.116: the Chart frame's parchment, its one place on Oldschool > Parchment)
@@ -1254,7 +1268,11 @@ function L.Define(R, Link)
 		when = { key = "Meter.!enabled", value = false, line = "Only for the game's meter (MelloUI's meter off)" } })
 	-- (1.2.4, the user, 2026-10-27: "fix the parchment option") the meter's paper is MelloUI's own part's (the Fight
 	-- History's; Kit.ownParchments): its own row here, live whatever the reskin; Oldschool > Parchment links to it
-	R("BarsMeters", "Damage Meter", "Look", "UIModifications.parchment_meter", { name = "Parchment", free = true })
+	-- (2.1.117) the game's meter wears the Book look in Oldschool, dark only (DamageMeterPanel.lua) and no paper in the
+	-- other looks: the switch lays the Fight History's paper alone, asleep while it has none
+	R("BarsMeters", "Damage Meter", "Look", "UIModifications.parchment_meter", { name = "Parchment", free = true,
+		when = { all = { { key = "Meter.!enabled", value = true }, { key = "Meter.history", value = true } },
+			line = "Only with MelloUI's meter and its Fight History on" } })
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.pins")
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.barWidth")
 	R("BarsMeters", "Damage Meter", "Layout", "Meter.railHeight")   -- (onelook B: Race Bar Thickness, Height's place)
@@ -1739,7 +1757,15 @@ function L.Define(R, Link)
 	-- (0.17.0) money, the other currencies and the names' quality colour
 	R("QualityOfLife", "Gains", "General", "Gains.money")
 	R("QualityOfLife", "Gains", "General", "Gains.currencies")
-	R("QualityOfLife", "Gains", "Look", "Gains.qualityNames")
+	-- (2.1.117; the user, 2026-12-08: "Old school only") reputation and experience: Oldschool's lines, asleep in
+	-- Modern and Default (Gains' DRESS_ONLY: no such line there)
+	local OLDSCHOOL_LINES = { key = "UIModifications.reskin", value = true, line = "Only with the Oldschool skin" }
+	R("QualityOfLife", "Gains", "General", "Gains.reputation", { when = OLDSCHOOL_LINES })
+	R("QualityOfLife", "Gains", "General", "Gains.experience", { when = OLDSCHOOL_LINES })
+	-- (2.1.117; the brain, 2026-12-09: Oldschool's lines draw an item's name in its quality colour, as the concept
+	-- paints it -- MelloUI_Oldschool/Modules/GainsPainted.lua -- so the switch is Modern's and Default's, dimmed there)
+	R("QualityOfLife", "Gains", "Look", "Gains.qualityNames", { when = { key = "UIModifications.reskin", value = false,
+		line = "Only without the Oldschool skin" } })
 	R("QualityOfLife", "Gains", "Behaviour", "Gains.hold")
 
 	-- (2.1.116, MelloUI_DungeonCall; the user, 2026-12-03: on by default, "a easy way to opt in and out of this
@@ -1804,10 +1830,13 @@ function L.Define(R, Link)
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.progress", { card = "Quest Moments" })
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.objective", { card = "Quest Moments" })
 	R("Animations", "Bars & Windows", "Look", "QuestMoments.quest", { card = "Quest Moments" })
+	R("Animations", "Bars & Windows", "Look", "QuestMoments.accepted", { card = "Quest Moments" })   -- (2.1.117)
 	-- (2.1.55; the user, 2026-11-16: the role picker above the character, "A, but make it animated", the pick "B, 4, B")
 	R("Animations", "Bars & Windows", "Look", "RolePicker.motion", { card = "Role Picker" })
 	R("Animations", "Bars & Windows", "Look", "DungeonCall.motion", { card = "Dungeon Call" })   -- (2.1.116: the call's arrival)
 	R("Animations", "Bars & Windows", "Look", "Book.pageTurn", { card = "Book" })   -- (2.1.116: the book's page turn)
+	-- (2.1.117: the NPC talk scroll unrolls, rolls for each page, seals a quest)
+	R("Animations", "Bars & Windows", "Look", "TalkScroll.motion", { card = "NPC Talk Scroll", gate = "UIModifications.TalkScroll" })
 	R("Animations", "Bars & Windows", "Look", "Services.trayDrawer", { card = "Services Bar" })   -- (0.22.1: the trays slide out)
 	R("Animations", "Travel", "General", "Route.drawIn")
 	R("Animations", "Travel", "General", "Route.markerWisp")

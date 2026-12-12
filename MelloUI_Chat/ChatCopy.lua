@@ -230,6 +230,10 @@ local function Button()
 		end
 		Left()
 	end)
+	-- (2.1.117) the chat's round rim, as the view's other buttons (Oldschool's painted chat: its coin)
+	if M.View and M.View.KitRim then
+		M.View.KitRim(b)
+	end
 	S.button = b
 	return b
 end

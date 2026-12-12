@@ -839,8 +839,8 @@ local function DockTip(pin)
 		end
 	end
 	tipLines[#tipLines + 1] = source
-	tipLines[#tipLines + 1] = W.Tr(TEXT.spread)   -- (its click glides in until they part, as a door's and a quest's)
-	return W.Tr(pin.data.title), table.concat(tipLines, "\n")
+	-- (its click glides in until they part, as a door's and a quest's: the hint, leaning -- Map.lua's tip)
+	return W.Tr(pin.data.title), table.concat(tipLines, "\n"), TEXT.spread
 end
 local transportSpec = {}
 local function TransportSpec(kind)
@@ -931,10 +931,11 @@ local function DungeonInfoOf(pin)
 	return J, inst
 end
 
--- the door's click line: its floor plan with the page when the map has one (2.1.0), the page alone else
+-- the door's click line: its floor plan with the page when the map has one (2.1.0), the page alone else (in English: a
+-- hint, W.ShowTooltip translates it)
 local function ClickLine(inst)
 	local D = ns.Dungeon
-	return W.Tr(D and D.Has(inst.map) and TEXT.dungeonMap or TEXT.dungeonInfo)
+	return D and D.Has(inst.map) and TEXT.dungeonMap or TEXT.dungeonInfo
 end
 
 -- its bosses in a line ("4 bosses: Oggleflint, Taragaman the Hungerer, ..."), nil with none known
@@ -968,8 +969,7 @@ local function DoorsTip(pin)
 	end
 	local title = raids == 0 and W.Tr(TEXT.dungeons):format(dungeons) or dungeons == 0 and W.Tr(TEXT.raids):format(raids)
 		or W.Tr(TEXT.doors):format(dungeons + raids)
-	tipLines[#tipLines + 1] = W.Tr(TEXT.spread)
-	return title, table.concat(tipLines, "\n")
+	return title, table.concat(tipLines, "\n"), TEXT.spread
 end
 
 local function EntranceFill(tip, pin)
@@ -978,9 +978,10 @@ local function EntranceFill(tip, pin)
 		return
 	end
 	if pin.members then
-		local title, body = DoorsTip(pin)
+		local title, body, hint = DoorsTip(pin)
 		tip:SetText(W.Tr(title))
 		tip:AddLine(body, 1, 1, 1, true)
+		W.TipHint(tip, W.Tr(hint), 1, 1, 1, true)
 		tip:Show()
 		return
 	end
@@ -999,7 +1000,7 @@ local function EntranceFill(tip, pin)
 		if line then
 			tip:AddLine(line, text[1], text[2], text[3], true)
 		end
-		tip:AddLine(ClickLine(inst), gold[1], gold[2], gold[3])
+		W.TipHint(tip, W.Tr(ClickLine(inst)), gold[1], gold[2], gold[3])
 	end
 	if d.plugin then
 		tip:AddLine(W.Tr(TEXT.from):format(d.plugin), text[1], text[2], text[3], true)
@@ -1022,7 +1023,8 @@ local function EntranceTip(pin)
 		local bosses = not d.many and BossLine(inst)
 		-- (2.1.60: in the client's language; a door to several instances its own name)
 		local name = (not d.many and J and J.Shown) and J.Shown(inst) or d.name
-		return name, line .. (bosses and ("\n" .. bosses) or "") .. "\n" .. ClickLine(inst) .. by
+		-- (its click under the rest, leaning: Map.lua's tip)
+		return name, line .. (bosses and ("\n" .. bosses) or "") .. by, ClickLine(inst)
 	end
 	return d.name, line .. by
 end
@@ -1911,16 +1913,29 @@ local WAYPOINT = { icon = T.ICONS .. T.PIN_GOAL, size = T.PIN_SIZE + 4, sub = 3,
 -- (Route on: Route draws the goal; this one only takes the hover and the click over it)
 local WAYPOINT_HIT = { size = T.PIN_SIZE + 4, sub = 3, tip = PinTip, click = PinClick }
 
-local function Waypoint()
-	local route = rawget(MelloUI, "Route")
+-- Your pin's place, a map's position (0..1): the game's own -- or, first, the one that still waits to go up (2.1.117,
+-- MelloUI.Safe.SetPin: with the pad the game's map is open under this one, and a pin it would have to make a frame for
+-- is set once it need not): that one is your pin already, drawn, hovered and taken away as the one it will be
+function Layers.YourPin()
+	local mapID, x, y = MelloUI.Safe.HeldPin()
+	if mapID then
+		return mapID, x, y
+	end
 	local has = C_Map.HasUserWaypoint and select(2, pcall(C_Map.HasUserWaypoint))
 	local point = has == true and C_Map.GetUserWaypoint and select(2, pcall(C_Map.GetUserWaypoint))
-	local mapID = type(point) == "table" and Finite(point.uiMapID)
-	local x, y
+	mapID = type(point) == "table" and Finite(point.uiMapID) or nil
 	if mapID then
-		x, y = XY(point.position)
+		x, y = XY(point.position)   -- (the one reader: a plain { x, y } in this client, a vector elsewhere)
 	end
-	if not (mapID and x) then
+	if mapID and x and y then
+		return mapID, x, y
+	end
+end
+
+local function Waypoint()
+	local route = rawget(MelloUI, "Route")
+	local mapID, x, y = Layers.YourPin()
+	if not mapID then
 		S.pins:Remove("waypoint", "pin")
 		return
 	end

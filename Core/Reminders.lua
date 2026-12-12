@@ -169,6 +169,9 @@
 
 local _, ns = ...
 local MelloUI = ns.MelloUI
+-- (2.1.117; the shared folder's rule "showable at every pause") the Book's dress for the reminder panels
+-- (Rem:BookPanel, Oldschool only) only while it stands whole: false keeps the tray every look had
+local BOOK_READY = true
 local Perf = MelloUI.Perf:Scope("Reminders")
 local C_Timer = Perf.C_Timer
 local Shared = Perf.Shared
@@ -182,6 +185,8 @@ local Look = MelloUI.Look
 
 local Rem = {}
 MelloUI.Reminders = Rem
+-- the widget column's text sizes (a dress that lays its rows its own way keeps them: Oldschool's Book look)
+Rem.TEXT_SIZE = { title = 14, line = 13 }
 
 local OWNER = "Reminders"          -- the bus owner
 local NEXT_KEY = "Reminders: checks"   -- Kit:NextFrame's key
@@ -1528,19 +1533,20 @@ Tip = function(self)
 		end
 	end
 	local name = self.isMain and TargetName(key)
+	-- (what a click does: the hints, leaning -- W.TipHint)
 	if spec.secure ~= nil and (S.combat or InCombatLockdown()) then
-		GameTooltip:AddLine(W.Tr(TEXT.secureFight), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.secureFight), text[1], text[2], text[3], true)
 	elseif name and ui.overlay and ui.overlay:IsShown() then
-		GameTooltip:AddLine(W.Tr(TEXT.target):format(name), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.target):format(name), text[1], text[2], text[3], true)
 		local bind = _G.GetBindingKey and _G.GetBindingKey("INTERACTTARGET")
 		if type(bind) == "string" and not Secret(bind) then
-			GameTooltip:AddLine(W.Tr(TEXT.interact):format(bind), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.interact):format(bind), text[1], text[2], text[3], true)
 		end
 	else
 		local hint = Value(spec.hint, key)
-		GameTooltip:AddLine(W.Tr(type(hint) == "string" and hint or TEXT.go), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(type(hint) == "string" and hint or TEXT.go), text[1], text[2], text[3], true)
 	end
-	GameTooltip:AddLine(W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
+	W.TipHint(GameTooltip, W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
 	GameTooltip:Show()
 end
 
@@ -2166,6 +2172,13 @@ end
 --   dismiss     its Not now (default "moment": until it is not wanted any
 --               more, one of its `when` events, or Rem:Refresh(key, true);
 --               "session", seconds as Rem:Dismiss takes them)
+--   kind, value, line   (2.1.117) read only under a dress that lays its rows
+--               as its concept draws them (Metrics.KIND, Oldschool's Book
+--               look): kind the short word on the row's plate (else its
+--               label; a column row only, so never a reminder's Services
+--               kind), value the figure at its right ("78%", "120 yd"; else a
+--               running time's clock), line the words under the subject
+--               (else its text; "" none)
 -- check, when, label, enabled, hint and tooltip as a reminder's. A row is
 -- checked on its events (in combat too) and at the login moment, on the
 -- next frame; it shows while check() says so and no Not now holds.
@@ -2199,7 +2212,7 @@ local function Column()
 	-- short, the band ending above them; user, 2026-10-01)
 	local SUB_W = ROW_W - (6 + FACE + 10) - 12
 	local BTN_STEP, TRAY_W, TRAY_ROW = 36, 280, 22
-	local TITLE_SIZE, LINE_SIZE, SUB_SIZE, SUB_LINES = 14, 13, 12, 4
+	local TITLE_SIZE, LINE_SIZE, SUB_SIZE, SUB_LINES = Rem.TEXT_SIZE.title, Rem.TEXT_SIZE.line, 12, 4
 	local RING_FRAME = 1.16        -- the swipe's frame against the face (Tools/make_widget_art.py)
 	local TICK = 0.5
 	local GLOW_LOW = 0.4
@@ -2582,10 +2595,19 @@ local function Column()
 	-- a button's place under the face, below the row's lowest line: under the
 	-- subtitles while they show (row.btnDrop, set by Fill), where Anim:Expand
 	-- slides it out to
+	-- (2.1.117: a dress's own place, row.worn's BTN_X, BTN_STEP and BTN_Y from the face's middle)
 	local function PlaceBtn(row, i)
 		local b = row.btns[i]
+		local w = row.worn
+		local x
+		if w and w.BTN_MID then
+			-- (a dress's coins centred on its BTN_MID, as many as the row shows: row.btnN)
+			x = w.BTN_MID + (i - ((row.btnN or 1) + 1) / 2) * w.BTN_STEP
+		else
+			x = (w and w.BTN_X or FACE / 2 + 18) + (i - 1) * (w and w.BTN_STEP or BTN_STEP)
+		end
 		b:ClearAllPoints()
-		b:SetPoint("CENTER", row.face, "CENTER", FACE / 2 + 18 + (i - 1) * BTN_STEP, -(FACE / 2 + 9) - (row.btnDrop or 0))
+		b:SetPoint("CENTER", row.face, "CENTER", x, -(w and w.BTN_Y or FACE / 2 + 9) - (row.btnDrop or 0))
 	end
 
 	local function Btn(row, i)
@@ -2626,6 +2648,20 @@ local function Column()
 
 	-- the actions shown now onto the row's buttons: how many. (1.2.0) The lit ones (an action's `lit`) in
 	-- row.pinned -- out without a hover, their light on -- the others in row.unpinned (what a leave takes back in)
+	-- (how many of a spec's buttons show: a dress's height asks it before LayButtons has laid them)
+	local function ShownActions(spec, key)
+		local actions, n = spec and spec.actions, 0
+		if type(actions) == "table" then
+			for i = 1, #actions do
+				local a = actions[i]
+				if a.shown == nil or Yes(a.shown, key) then
+					n = n + 1
+				end
+			end
+		end
+		return n
+	end
+
 	local function LayButtons(row, key)
 		local spec = specs[key]
 		local actions = spec and spec.actions
@@ -2648,11 +2684,17 @@ local function Column()
 					n = n + 1
 					local b = Btn(row, n)
 					b.action = a
-					SetPicture(b.icon, Value(a.glyph, key), Value(a.icon, key))
+					local glyph, icon = Value(a.glyph, key), Value(a.icon, key)
+					SetPicture(b.icon, glyph, icon)
 					b:SetOn(not (a.secure and InCombatLockdown()))
 					local lit = a.lit ~= nil and Yes(a.lit, key) or false
 					BtnLight(b, lit)
-					if lit then
+					if row.wornBy then
+						row.wornBy.Button(b, glyph, icon, lit)
+					end
+					-- (out without a hover: a lit one; every one under a dress that draws its buttons out, BTN_OUT,
+					-- but for a compact row: its ring alone, as in every look)
+					if lit or (row.worn and row.worn.BTN_OUT and not row.compact) then
 						pinned[#pinned + 1] = b
 					else
 						unpinned[#unpinned + 1] = b
@@ -2870,6 +2912,20 @@ local function Column()
 				left = 0
 			end
 		end
+		local worn = row.worn
+		if worn and worn.KIND then
+			-- (2.1.117: a dress that lays its rows as its concept draws them: the spec's `value` first -- a share's
+			-- "78%", a distance -- and a running time as its clock alone, "0:42")
+			if spec.value ~= nil then
+				local v = Value(spec.value, key)
+				if Secret(v) or (type(v) == "string" and v ~= "") then
+					return v
+				end
+			end
+			if left and not paused and type(spec.time) ~= "function" then
+				return Clock(left)
+			end
+		end
 		if type(spec.time) == "function" then
 			local ok, t = pcall(spec.time, key, left, paused)
 			if not ok then
@@ -2941,22 +2997,57 @@ local function Column()
 		local before = same and row.text:GetText() or nil
 		row.key = key
 		row.face.key = key
+		-- (2.1.117) a look's own dress of the rows put on or taken off (Rem.SetRowDress: Oldschool's Book look)
+		Col.Wear(row)
 		-- the title (its own colour, or the palette's gold) and the line
 		local title, r, g, b = Values(spec.title, key)
 		if not (Secret(title) or type(title) == "string") then
 			title = Rem:Label(key)
 		end
-		row.title:SetText(W.Tr(title))   -- (a widget's own words in the language in use; a name or a quest's title as it is)
+		local c
 		if type(r) == "number" and type(g) == "number" and type(b) == "number" and not (Secret(r) or Secret(g) or Secret(b)) then
-			local c = row.titleColour or {}
+			c = row.titleColour or {}
 			c[1], c[2], c[3] = r, g, b
 			row.titleColour = c
-			Look.Colour(row.title, c)
-		else
-			Look.Colour(row.title, nil)
 		end
 		local text = Value(spec.text, key)
-		row.text:SetText((Secret(text) or type(text) == "string") and W.Tr(text) or "")
+		text = (Secret(text) or type(text) == "string") and W.Tr(text) or nil
+		local worn = row.worn
+		if worn and worn.KIND then
+			-- (2.1.117: a dress that lays its rows as its concept draws them -- Oldschool's Book look, WGT0: the kind
+			-- on the plate in the dress's ink (the spec's `kind`, else its label); under it the subject (the title,
+			-- in its own colour); under that the line (the spec's `line`, else its text), the dress's own
+			-- (row.wornBy.Line). A spec whose title is a fixed word has it as its kind and its text as the subject.)
+			local subject, kind
+			if type(spec.title) == "function" then
+				kind = spec.kind ~= nil and Value(spec.kind, key) or nil
+				if not (Secret(kind) or type(kind) == "string") then
+					kind = Rem:Label(key)
+				end
+				subject = W.Tr(title)
+				local line = spec.line ~= nil and Value(spec.line, key) or nil
+				if Secret(line) or type(line) == "string" then
+					text = W.Tr(line)
+				end
+			else
+				kind, subject, text = title, text, nil
+			end
+			row.title:SetText(W.Tr(kind))
+			Look.Colour(row.title, worn.TITLE_INK)
+			row.text:SetText(subject or "")
+			Look.Colour(row.text, c or worn.SUBJECT_INK)
+			row.textInked = true
+			row.wornBy.Line(row, key, text)
+		else
+			row.title:SetText(W.Tr(title))   -- (a widget's own words in the language in use; a name or a quest's title as it is)
+			-- (a dress's own ink for a title with no colour of its own: row.worn's TITLE_INK, { r, g, b })
+			Look.Colour(row.title, c or (worn and worn.TITLE_INK or nil))
+			row.text:SetText(text or "")
+			if row.textInked then
+				row.textInked = nil
+				Look.Colour(row.text, nil)
+			end
+		end
 		-- the face: a 3D face, a unit's portrait (a pet's) or the icon
 		local id = Num(Value(spec.model, key))
 		if id and id > 0 then
@@ -2964,10 +3055,19 @@ local function Column()
 			row.ground:Show()
 			SetModel(row, id)
 			row.model:Show()
+			row.faceKind = "model"   -- (what the face shows: a dress may put its own emblem over an icon)
 		else
 			row.model:Hide()
 			row.ground:Hide()
 			local unit = spec.portrait ~= nil and Value(spec.portrait, key) or nil
+			-- (2.1.117: a dress that lays its rows as its concept draws them paints the person in the ring where the
+			-- game has one at hand -- the spec's `person`, a unit that exists -- the kind's emblem otherwise)
+			if unit == nil and worn and worn.KIND and spec.person ~= nil then
+				unit = Value(spec.person, key)
+				if not (type(unit) == "string" and not Secret(unit) and Yes(UnitExists, unit)) then
+					unit = nil
+				end
+			end
 			local drawn = false
 			if type(unit) == "string" and not Secret(unit) and type(_G.SetPortraitTexture) == "function" then
 				drawn = pcall(_G.SetPortraitTexture, row.face.icon, unit)
@@ -2975,6 +3075,7 @@ local function Column()
 			if not drawn then
 				row.face:SetIcon(Rem:Icon(key) or SAMPLE_ICON)
 			end
+			row.faceKind = drawn and "portrait" or "icon"
 		end
 		-- the crest on the rim (a rare's)
 		if spec.crest ~= nil or row.crest then
@@ -2993,6 +3094,7 @@ local function Column()
 		-- the ring
 		local start, duration, pausedAt = Values(spec.progress, key)
 		start, duration, pausedAt = Num(start), Num(duration), Num(pausedAt)
+		row.ringShare = nil   -- (a share with no time, as the ring holds it: a dress's bar shows it too)
 		if start and duration and duration > 0 then
 			local ring = row.ring
 			-- (run out: so until it gets a new time -- checked again once, flashed once, Mo.Flash)
@@ -3021,6 +3123,7 @@ local function Column()
 			local share = spec.fraction ~= nil and Num(Value(spec.fraction, key)) or nil
 			if share then
 				share = share < 0 and 0 or (share > FULL and FULL or share)
+				row.ringShare = share
 				local ring = row.ring
 				ring:SetCooldown(GetTime() - share * SHARE_SPAN, SHARE_SPAN)
 				if ring.Pause then
@@ -3048,7 +3151,8 @@ local function Column()
 			local sh = Num(row.sub:GetStringHeight())
 			row.subH = sh
 			sh = sh or (SUB_LINES * (SUB_SIZE + 2))
-			local need = 9 + TITLE_SIZE + 5 + LINE_SIZE + 6 + sh + 18 + (row.modern and Mo.EXTRA or 0)
+			local need = 9 + TITLE_SIZE + 5 + LINE_SIZE + 6 + sh + 18
+				+ (worn and worn.EXTRA or (row.modern and Mo.EXTRA or 0))
 			if need > h then
 				h = need
 			end
@@ -3068,14 +3172,20 @@ local function Column()
 		if compact then
 			row.sub:Hide()
 			h = ROW_H
+		elseif worn and worn.Height then
+			-- (a dress's own height for its lines, its bar and the subtitles: row.worn's Height, never under ROW_H)
+			local need = Num(worn.Height(row, key, ShownActions(spec, key)))
+			h = (need and need > ROW_H) and need or ROW_H
 		end
-		row:SetWidth(compact and (FACE + 12) or ROW_W)
+		-- (a dress's own length: row.worn's ROW_W)
+		row:SetWidth(compact and (FACE + 12) or (worn and worn.ROW_W or ROW_W))
 		row:SetHeight(h)
 		-- the buttons below the lowest line (user, 2026-09-30: they covered a
-		-- subtitle): as far down as the row grew for it, and a little more
-		local drop = h > ROW_H and (h - ROW_H + 6) or 0
-		if row.btnDrop ~= drop then
-			row.btnDrop = drop
+		-- subtitle): as far down as the row grew for it, and a little more (a dress's: as far as its foot went)
+		local drop = h > ROW_H and (h - ROW_H + (worn and 0 or 6)) or 0
+		local nb = (worn and worn.BTN_MID) and ShownActions(spec, key) or nil
+		if row.btnDrop ~= drop or row.btnN ~= nb then
+			row.btnDrop, row.btnN = drop, nb
 			for i = 1, #row.btns do
 				PlaceBtn(row, i)
 			end
@@ -3099,6 +3209,9 @@ local function Column()
 		end
 		if row.trayOpen then
 			FillTray(row)
+		end
+		if row.wornBy then
+			row.wornBy.Row(row, key, h)
 		end
 		return h
 	end
@@ -3399,6 +3512,19 @@ local function Column()
 		f.label:SetText(W.Tr(TEXT.fold):format(folded.n))
 		local w = Num(f.label:GetStringWidth()) or 60
 		f:SetWidth(8 + k * (FOLD_ICON + 4) + 4 + w + 16)
+		-- (2.1.117: a look's dress of the rows dresses this row too, or takes its dress off: Rem.SetRowDress's Fold)
+		local d = Col.dress
+		if d and not d.On() then
+			d = nil
+		end
+		local was = f.wornBy
+		if was and was ~= d and was.Fold then
+			was.Fold(f, k, false)
+		end
+		f.wornBy = d
+		if d and d.Fold then
+			d.Fold(f, k, true)
+		end
 		if f.trayOpen then
 			FoldTrayFill(f)
 		end
@@ -3570,21 +3696,42 @@ local function Column()
 			row.hoverJob, row.emberJob = { row = row }, { row = row }
 			row.y, row.dx, row.lift, row.hoverOn, row.hoverTo, row.countK = 0, 0, 0, 0, 0, 1
 			row.k, row.open, row.lineA, row.lineDX = 1, 1, 1, 0
+			row.timeUp = false   -- (the lines' anchors as NewRow set them: Mo.LayLines moves them for a dress only)
 			Mo.LayLines(row)
 			Mo.Surface(row, false)
 		end
 
 		-- the title and its line where the look has them (a little lower on the card), the title slid by lineDX
+		-- (2.1.117) a dress's own places (row.worn: TITLE_X, TITLE_Y, GAP; TIME_R and TIME_Y, the time on the title's
+		-- line at the row's right, the title ending before it and the line running to TEXT_R from the row's right)
 		function Mo.LayLines(row)
-			local modern = row.modern
-			row.title:SetPoint("TOPLEFT", row, "TOPLEFT", Mo.TITLE_X + row.lineDX, modern and Mo.TITLE_Y or Mo.TITLE_KIT)
-			row.text:SetPoint("TOPLEFT", row.title, "BOTTOMLEFT", 0, -(modern and Mo.GAP or Mo.GAP_KIT))
+			local modern, w = row.modern, row.worn
+			local title, time, text = row.title, row.time, row.text
+			local timeY = w and w.TIME_Y or false
+			if row.timeUp ~= timeY then
+				row.timeUp = timeY
+				title:ClearAllPoints()
+				time:ClearAllPoints()
+				text:ClearAllPoints()
+				if timeY then
+					time:SetPoint("TOPRIGHT", row, "TOPRIGHT", -w.TIME_R, timeY)
+					title:SetPoint("RIGHT", time, "LEFT", -8, 0)
+					text:SetPoint("RIGHT", row, "RIGHT", -w.TEXT_R, 0)
+				else
+					title:SetPoint("RIGHT", row, "RIGHT", -12, 0)
+					time:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -6)
+					text:SetPoint("RIGHT", time, "LEFT", -8, 0)
+				end
+			end
+			title:SetPoint("TOPLEFT", row, "TOPLEFT", (w and w.TITLE_X or Mo.TITLE_X) + row.lineDX,
+				w and w.TITLE_Y or (modern and Mo.TITLE_Y or Mo.TITLE_KIT))
+			text:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -(w and w.GAP or (modern and Mo.GAP or Mo.GAP_KIT)))
 		end
 
-		-- the card (the modern look) or Oldschool's band; neither while compact
+		-- the card (the modern look) or Oldschool's band; neither while compact, nor under a dress (its own frame)
 		function Mo.Surface(row, compact)
 			row.cardOn = row.modern and not compact
-			row.band:SetShown(not compact and not row.modern)
+			row.band:SetShown(not compact and not row.modern and not row.worn)
 			Mo.Open(row)
 		end
 
@@ -4318,9 +4465,21 @@ local function Column()
 		local gold, text = P.selectedTrim, P.text
 		GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 		GameTooltip:SetText(W.Tr(Rem:Label(key)), gold[1], gold[2], gold[3])
+		-- (2.1.117: a dress that cuts its subject and its line to one line each gives them whole here, row.wornBy.Cut)
+		local cutSubject, cutLine
+		if row.wornBy and row.wornBy.Cut then
+			cutSubject, cutLine = row.wornBy.Cut(row)
+		end
+		if cutSubject ~= nil then
+			GameTooltip:AddLine(cutSubject, text[1], text[2], text[3], true)
+		end
 		local line = Value(spec.text, key)
 		if Secret(line) or (type(line) == "string" and line ~= "") then
-			GameTooltip:AddLine(W.Tr(line), text[1], text[2], text[3], true)
+			line = W.Tr(line)
+			GameTooltip:AddLine(line, text[1], text[2], text[3], true)
+		end
+		if cutLine ~= nil and (Secret(cutLine) or Secret(line) or cutLine ~= line) then
+			GameTooltip:AddLine(cutLine, text[1], text[2], text[3], true)
 		end
 		if type(spec.tooltip) == "function" then
 			local ok, err = pcall(spec.tooltip, key, GameTooltip)
@@ -4330,13 +4489,13 @@ local function Column()
 		end
 		local hint = Value(spec.hint, key)
 		if type(hint) == "string" then
-			GameTooltip:AddLine(W.Tr(hint), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(hint), text[1], text[2], text[3], true)
 		end
 		if spec.secure ~= nil and InCombatLockdown() then
-			GameTooltip:AddLine(W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
 		end
 		if not spec.rightClick then
-			GameTooltip:AddLine(W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.notNow), text[1], text[2], text[3], true)
 		end
 		GameTooltip:Show()
 	end
@@ -4352,10 +4511,10 @@ local function Column()
 		GameTooltip:SetText(W.Tr(Value(a.tip, b.row.key) or ""), gold[1], gold[2], gold[3])
 		local desc = Value(a.desc, b.row.key)
 		if type(desc) == "string" and desc ~= "" then
-			GameTooltip:AddLine(W.Tr(desc), text[1], text[2], text[3], true)
+			W.TipLine(GameTooltip, desc, text[1], text[2], text[3], true)   -- (one that says what to press leans)
 		end
 		if a.secure and InCombatLockdown() then
-			GameTooltip:AddLine(W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
+			W.TipHint(GameTooltip, W.Tr(TEXT.outOfCombat), text[1], text[2], text[3], true)
 		end
 		GameTooltip:Show()
 	end
@@ -4523,8 +4682,10 @@ local function Column()
 		local b = CS.secureFor
 		SecureOff()
 		if b and b.row then
-			EXP.count = #b.row.btns
-			Anim:Collapse(b.row.btns, b.row.face, EXP)
+			-- (the pinned ones stay out, as RowLeave has it)
+			local back = b.row.unpinned or b.row.btns
+			EXP.count = #back
+			Anim:Collapse(back, b.row.face, EXP)
 		end
 	end, "script")
 
@@ -4543,7 +4704,7 @@ local function Column()
 		if sitting then
 			GameTooltip:AddLine(W.Tr(TEXT.foldCombat), text[1], text[2], text[3], true)
 		end
-		GameTooltip:AddLine(W.Tr(TEXT.foldHint), text[1], text[2], text[3], true)
+		W.TipHint(GameTooltip, W.Tr(TEXT.foldHint), text[1], text[2], text[3], true)
 		GameTooltip:Show()
 	end, "script")
 
@@ -4756,6 +4917,84 @@ local function Column()
 	-- frames are on, else the game's own rank icon; made on its first use
 	Col.CREST = { rare = { "marks/crest_rare", "rareMark" }, rareelite = { "marks/crest_rareelite", "rareEliteMark" } }
 	Col.CREST_SIZE = 0.38   -- of the face (the sketch's 24 on a 62 face)
+	-- (2.1.117; the user, 2026-12-08, of the concept WGT0: "1. Yey") A look's own dress of the rows: Rem.SetRowDress(d)
+	-- (Oldschool's Book look, MelloUI_Oldschool/Modules/WidgetRowPainted.lua), worn while d.On() says so, each row taking
+	-- it on or off as it is filled (Fill). d.Metrics: its places for the core's parts (Mo.LayLines, PlaceBtn, Fill's
+	-- EXTRA), its texts' sizes and faces (Col.WearTexts; Rem.RowTexts lays them again when its faces change); d.Row(row, key, h) after a row's fill, d.Button(b, glyph, icon, lit) after a button's picture;
+	-- d.RowOff(row) gives back what it took and hides its own parts, the core then dressing the face and the buttons
+	-- in its own look again. With no dress (or one not on) every row is as it always was.
+	-- a row's texts in its dress's sizes, row.worn's TITLE_SIZE, TEXT_SIZE and TIME_SIZE, and faces (2.1.117, the
+	-- brain's Q2: row.worn.Faces() -> the title's, the text's, the time's and the subtitles' face, a font file's whole
+	-- path, nil the text's own: the player's pick through Modules/Fonts.lua); the column's own again without
+	function Col.WearTexts(row)
+		local w = row.worn
+		local tf, xf, mf, sf
+		if w and w.Faces then
+			tf, xf, mf, sf = w.Faces()
+		end
+		Look.Text(row.title, "gold", w and w.TITLE_SIZE or TITLE_SIZE, { face = tf })
+		Look.Text(row.text, "text", w and w.TEXT_SIZE or LINE_SIZE, { face = xf })
+		Look.Text(row.time, "note", w and w.TIME_SIZE or (LINE_SIZE - 1), { face = mf })
+		Look.Text(row.sub, "text", SUB_SIZE, { face = sf })
+	end
+
+	-- (the dress's faces changed: the player's font pick) every dressed row's texts again
+	function Rem.RowTexts()
+		local rows = col and col.rows
+		if not rows then
+			return
+		end
+		for _, row in pairs(rows) do
+			if row and row.worn then
+				Col.WearTexts(row)
+			end
+		end
+	end
+
+	function Col.Wear(row)
+		local d = Col.dress
+		if d and not d.On() then
+			d = nil
+		end
+		local was = row.wornBy
+		if was == d then
+			return
+		end
+		if was then
+			was.RowOff(row)
+			-- (the row's kit as its look has it: row.modern, kept by Mo.Look)
+			local Kit = not row.modern and MelloUI.Kit or false
+			row.face:SetKit(Kit)
+			-- (a dress's buttons drawn out, its Metrics.BTN_OUT: in again at once, as the core keeps them till a hover)
+			local out = was.Metrics and was.Metrics.BTN_OUT
+			for i = 1, #row.btns do
+				local b = row.btns[i]
+				b:SetKit(Kit)
+				if out then
+					b:Hide()
+					b:SetAlpha(1)
+				end
+			end
+			if out then
+				row.hadPinned = false
+			end
+		end
+		row.wornBy, row.worn = d, d and d.Metrics or nil
+		Col.WearTexts(row)
+		Mo.Surface(row, row.compact)
+		Mo.LayLines(row)
+		for i = 1, #row.btns do
+			PlaceBtn(row, i)
+		end
+	end
+
+	function Rem.SetRowDress(d)
+		Col.dress = d or nil
+		if col and up.n > 0 then
+			ColLay()
+		end
+	end
+
 	function Col.Crest(row, kind)
 		local art = type(kind) == "string" and not Secret(kind) and Col.CREST[kind] or nil
 		local tex = row.crest
@@ -5162,4 +5401,65 @@ Rem.state = S
 Rem.list = list
 function Rem:Widget()
 	return ui
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117) A reminder's panel in the Book's style (Oldschool's design overhaul, docs/plans/calendar-levelup-book.md;
+-- the brain, 2026-12-09: "One system: whatever dresses one reminder dresses them all"): the shell's small painting
+-- round the panel (KitBookWindow.lua's dress, called, never edited; no seat: a reminder's panel has no X, its own
+-- "Not now" closes it), standing over the panel's top (the panel's parts start there), its title on the banner, a
+-- face or an emblem in the ring, the rows' area on the dark list panel. MelloUI's own controls on it already wear the
+-- Book's art (W.BookControls). nil without the Book (no Oldschool): the panel keeps its own box.
+--   Rem:BookPanel(frame, o) -> rep | nil   rep:Enable() / rep:Disable() with the panel's own look switch
+--     o.title    the panel's title string (mirrored on the banner, faded on the panel)
+--     o.face     a texture (path or file id) in the ring until the panel's emblem is cut (never an empty ring)
+--     o.emblem   a cut emblem (Media/Window's window_emblem_<name>), in place of the face
+--     o.art      the panel's own box regions, faded while dressed
+--     o.list     a frame of the panel's over its rows: the dark list panel laid on it
+--------------------------------------------------------------------------------
+function Rem:BookPanel(frame, o)
+	local Kit = MelloUI.Kit
+	local BW = BOOK_READY and Kit and Kit.BookShell and Kit.BookWindow
+	if not (frame and BW and Kit.BookControl) then
+		return nil
+	end
+	o = o or {}
+	local face
+	if o.face and not o.emblem then
+		-- (round, as a portrait: a square icon's corners would stand over the ring's brass)
+		face = frame:CreateTexture(nil, "ARTWORK")
+		if not (_G.SetPortraitToTexture and pcall(_G.SetPortraitToTexture, face, o.face)) then
+			face:SetTexture(o.face)
+		end
+		face:Hide()
+		MelloUI.Kept.pieceOf[face] = true
+	end
+	local d = BW.Dress(frame, { which = "small", above = true, title = o.title, emblem = o.emblem, face = face,
+		art = o.art })
+	if not d then
+		return nil
+	end
+	if o.list then
+		Kit:BookControl("inset", o.list)
+	end
+	local rep = { dress = d, on = false }
+	function rep.Enable(self)
+		if not self.on then
+			self.on = true
+			d:Enable()
+			if face then
+				face:Show()
+			end
+		end
+	end
+	function rep.Disable(self)
+		if self.on then
+			self.on = false
+			d:Disable()
+			if face then
+				face:Hide()
+			end
+		end
+	end
+	return rep
 end

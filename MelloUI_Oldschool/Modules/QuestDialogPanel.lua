@@ -1181,6 +1181,14 @@ end
 SLASH_MELLOQUESTDIALOGDUMP1 = "/questdialogdump"
 SlashCmdList.MELLOQUESTDIALOGDUMP = function(msg)
 	msg = (msg or ""):lower()
+	-- (2.1.117) "talk": the NPC talk scroll's, which stands in for these windows while it is on
+	if msg == "talk" then
+		local talk = MelloUI:GetModule("TalkScroll")
+		if talk and talk.Dump then
+			talk.Dump()
+		end
+		return
+	end
 	local gossip = msg == "gossip"
 	local frame = gossip and _G.GossipFrame or _G.QuestFrame
 	local label = gossip and "GossipFrame" or "QuestFrame"

@@ -117,6 +117,17 @@ end
 local function PressOn()
 	return M.isEnabled and M.db and M.db.pressLight and Area.On("actionbars")
 end
+
+-- (2.1.117) a slot that paints its own pressed state standing in for the button's rim (Oldschool's Book slot,
+-- Kit:BookSlot: ChatGPT's pressed piece; the user, 2026-12-08, of the light over it: "the pressed action bar button
+-- ... looks awfull"): the flat light stays out of it, the bus still told of the press
+local function PaintedPress(button)
+	local Kit = MelloUI.Kit
+	local rep = Kit and Kit.repOf and Kit.repOf[button]
+	local rim = type(rep) == "table" and rep.object
+	local s = type(rim) == "table" and rim.standIn
+	return type(s) == "table" and s.paintsPress == true
+end
 local function ColoursOn()
 	return M.isEnabled and M.db and M.db.rangeColours and Area.On("actionbars")
 end
@@ -259,7 +270,7 @@ local function Press(button, by)
 		MelloUI:Fire("actionpress", button, by ~= nil)
 		LayFrame(button)
 	end
-	if by and not PressOn() then
+	if by and (not PressOn() or PaintedPress(button)) then
 		by = nil
 	end
 	if held[button] == by then

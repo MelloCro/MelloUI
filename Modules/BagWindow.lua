@@ -223,6 +223,9 @@ local G = {
 	-- name inset, the money's inset past the side's
 	HEAD_H = 17, GROUP_HEAD_H = 23, HEAD_PAD = 4, FOLD_W = 14, TEXT_IN = 1, FOLD_IN = 14, WORTH_IN = 1, SELL_IN = 0,
 	SELL_W = 0, GROUP_TEXT_IN = 19, MONEY_IN = -4,
+	-- (2.1.117) the foot's row on a painted money strip (the book's backpack; FootPoint): the strip's middle above the
+	-- window's bottom, and where its left block starts from the window's left
+	FOOT_MID = false, FOOT_LEFT = false,
 }
 -- the grid from the player's Columns and Item Size
 local function Clamp(v, lo, hi, default)
@@ -1278,6 +1281,21 @@ function SB.Mark(b, bag)
 end
 M.SpecialBags = SB   -- (the tests)
 
+-- The foot's row (the special bags' key, the currencies, the money): a part's bottom at G.MONEY_Y_NOW, `x` in from the
+-- content's inset on its side. On a painted money strip (2.1.117, the book's backpack: G.FOOT_MID, G.FOOT_LEFT; the
+-- Design Standard's ruling on the strip: "Both content blocks must be optically centred vertically", the left block
+-- 6 units in from the paper's edge) its middle on the strip's instead, and a left part at the strip's own inset.
+local function FootPoint(region, side, x)
+	local f = win.frame
+	if G.FOOT_MID then
+		region:SetPoint(side, f, "BOTTOM" .. side, side == "LEFT" and (G.FOOT_LEFT or G.INSET + x) or -(G.INSET + x),
+			G.FOOT_MID)
+	else
+		region:SetPoint("BOTTOM" .. side, f, "BOTTOM" .. side, side == "LEFT" and (G.INSET + x) or -(G.INSET + x),
+			G.MONEY_Y_NOW)
+	end
+end
+
 -- the special bags at the window's foot, left of the money: each one's colour, its name, its items of its slots (the
 -- bags only, not the Reagent Bag's tab)
 function SB.Key()
@@ -1319,10 +1337,11 @@ function SB.Key()
 	elseif win.coins and win.coins:IsShown() then
 		key:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
 	else
-		key:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET, G.MONEY_Y_NOW)
+		FootPoint(key, "LEFT", 0)
 	end
 	local money = win.money and win.money:GetWidth() or 0
-	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16 - (CU and CU.width or 0)))
+	key:SetWidth(math.max(40, G.WIDTH - 2 * G.INSET - money - 16 - (CU and CU.width or 0)
+		- (G.FOOT_LEFT and G.FOOT_LEFT - G.INSET or 0)))
 	key:Show()
 end
 
@@ -1412,7 +1431,7 @@ function CU.Lay()
 				elseif win.coins and win.coins:IsShown() then
 					b:SetPoint("LEFT", win.coins, "LEFT", 8, 0)
 				else
-					b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.INSET + CU.LEFT, G.MONEY_Y_NOW)
+					FootPoint(b, "LEFT", CU.LEFT)
 				end
 				b:Show()
 				prev, width = b, width + w + CU.GAP
@@ -1516,11 +1535,10 @@ local HeadingEnter = Shared("OnEnter on a bag window heading", function(self)
 		W.ShowTooltip(self, self.name, F(TEXT.free, self.free or 0))
 		return
 	end
-	local body = Folded(self.key) and TEXT.unfold or TEXT.fold
-	if self.key == "junk" and S.junkWorth and S.junkWorth > 0 then
-		body = F(TEXT.worth, GetMoneyString(S.junkWorth, true)) .. "\n" .. body
-	end
-	W.ShowTooltip(self, self.name, body)
+	-- (2.1.117: the junk's worth the body, the fold's click under it, leaning: W.ShowTooltip's hint)
+	local hint = Folded(self.key) and TEXT.unfold or TEXT.fold
+	local worth = self.key == "junk" and S.junkWorth and S.junkWorth > 0 and F(TEXT.worth, GetMoneyString(S.junkWorth, true))
+	W.ShowTooltip(self, self.name, worth or nil, nil, nil, hint)
 end, "script")
 
 -- a kind's heading, made the first time that kind shows (a trade good's type
@@ -2020,7 +2038,7 @@ local function Insets()
 	end
 	if win.money then
 		win.money:ClearAllPoints()
-		win.money:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -side - G.MONEY_IN, moneyY)
+		FootPoint(win.money, "RIGHT", G.MONEY_IN)
 	end
 	M.GameLook()
 end
@@ -2040,7 +2058,8 @@ end
 M.Look = { on = false, row = {}, PLAIN = { TOP = G.TOP, SIDE = G.SIDE, FOOT = G.FOOT, MONEY_Y = G.MONEY_Y, HEAD = G.HEAD,
 	HEAD_H = G.HEAD_H, GROUP_H = G.GROUP_H, GROUP_HEAD_H = G.GROUP_HEAD_H, LINE_GAP = G.LINE_GAP, HEAD_PAD = G.HEAD_PAD,
 	FOLD_W = G.FOLD_W, TEXT_IN = G.TEXT_IN, FOLD_IN = G.FOLD_IN, WORTH_IN = G.WORTH_IN, SELL_IN = G.SELL_IN,
-	SELL_W = G.SELL_W, GROUP_TEXT_IN = G.GROUP_TEXT_IN, MONEY_IN = G.MONEY_IN, ROW_GAP = G.ROW_GAP } }
+	SELL_W = G.SELL_W, GROUP_TEXT_IN = G.GROUP_TEXT_IN, MONEY_IN = G.MONEY_IN, ROW_GAP = G.ROW_GAP,
+	FOOT_MID = G.FOOT_MID, FOOT_LEFT = G.FOOT_LEFT } }
 
 function M.Look.Set(d)
 	M.Look.d = d
@@ -5461,8 +5480,14 @@ for _, sub in ipairs(Bulk.TRADE) do
 	Bulk.isTrade[sub] = true
 end
 
+-- (2.1.120; a bank without them, the user's picture of 2026-12-11) by their own switch alone: they stand in the game's
+-- bank windows, and a player who keeps the game's bags -- the bag window off, the installer's own choice -- has those
+-- too. Its settings are read afresh then: a module that is off was handed none
 function Bulk.On()
-	return M.isEnabled and M.db ~= nil and M.db.bulkMove ~= false
+	if not M.isEnabled then
+		M.db = MelloUI.db and MelloUI:GetModuleDB("BagWindow") or nil
+	end
+	return M.db ~= nil and M.db.bulkMove ~= false
 end
 
 -- whether a button's list has a kind ticked: the saved ticks, else Deposit's first set (Take Out starts with none)
@@ -5749,7 +5774,7 @@ end, "script")
 
 Bulk.Enter = Shared("OnEnter on Deposit / Take Out", function(b)
 	local T = Bulk.TEXT
-	W.ShowTooltip(b, b:GetText(), W.Tr(b.bulkWhich == "take" and T.takeTip or T.depositTip) .. "\n" .. W.Tr(T.pick))
+	W.ShowTooltip(b, b:GetText(), b.bulkWhich == "take" and T.takeTip or T.depositTip, nil, nil, T.pick)
 end, "script")
 
 -- a button's arrow: its list, with either mouse button; a click with its list open shuts it (the game shut it as the
@@ -5772,7 +5797,7 @@ Bulk.ArrowClick = Shared("OnClick on the arrow of Deposit / Take Out", function(
 end, "script")
 Bulk.ArrowEnter = Shared("OnEnter on the arrow of Deposit / Take Out", function(a)
 	local T = Bulk.TEXT
-	W.ShowTooltip(a, W.Tr(a.bulkKinds == "take" and T.takeTitle or T.depositTitle), W.Tr(T.arrowTip))
+	W.ShowTooltip(a, a.bulkKinds == "take" and T.takeTitle or T.depositTitle, nil, nil, nil, T.arrowTip)
 end, "script")
 
 -- the buttons off while a move runs
@@ -5895,25 +5920,19 @@ Bulk.Event = Shared("a bank opened or closed (Deposit / Take Out)", function(_, 
 	end
 end, "script")
 
--- the two banks' events, while the module and the switch are on (a frame made the first time)
-function Bulk.Listen()
-	local on = Bulk.On()
-	if on and not Bulk.frame then
-		Bulk.frame = MelloUI.Safe.CreateFrame("Frame")
-		Perf.SetScript(Bulk.frame, "OnEvent", Bulk.Event)
-	end
-	if Bulk.frame then
-		for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do
-			if on then
-				pcall(Bulk.frame.RegisterEvent, Bulk.frame, e)
-			else
-				pcall(Bulk.frame.UnregisterEvent, Bulk.frame, e)
-			end
-		end
-	end
-	Bulk.Lay()
+-- the two banks' events, heard from the load on (Lay asks the switch as one opens), and the switch itself on the bus:
+-- a module that is off is told neither its start nor its settings
+Bulk.frame = MelloUI.Safe.CreateFrame("Frame")
+Perf.SetScript(Bulk.frame, "OnEvent", Bulk.Event)
+for _, e in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" }) do
+	pcall(Bulk.frame.RegisterEvent, Bulk.frame, e)
 end
-return Bulk   -- (M.Bulk: the module's start and switches, the tests)
+MelloUI:On("setting", Shared("'setting' on the bus: Deposit By Kind", function(name, key)
+	if name == "BagWindow" and key == "bulkMove" then
+		Bulk.Lay()
+	end
+end), "Deposit By Kind")
+return Bulk   -- (M.Bulk: the tests)
 end)()
 
 -- (2.1.116) at MelloUI's own ADDON_LOADED, while this is on: the game's Combined Bags on before the game's start-up reads
@@ -5931,14 +5950,12 @@ function M:OnEnable(db)
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
-	M.Bulk.Listen()
 end
 
 function M:OnDisable()
 	self:Apply()
 	Fly.Listen()
 	Move.Listen()
-	M.Bulk.Listen()
 end
 
 -- a setting changed: laid out again while the window shows (else at its next open)
@@ -5953,12 +5970,8 @@ function M:OnSettingChanged(key, value, db)
 	if key == "bank" then
 		M.BankSwitched()
 	end
-	-- (2.1.109: Deposit By Kind's switch; its lists' ticks are read as a button is clicked)
-	if key == "bulkMove" then
-		M.Bulk.Listen()
-		return
-	end
-	if key == "moveDeposit" or key == "moveTake" then
+	-- (2.1.109: Deposit By Kind's switch, Bulk's own; its lists' ticks are read as a button is clicked)
+	if key == "bulkMove" or key == "moveDeposit" or key == "moveTake" then
 		return
 	end
 	if key == "lootFlight" then

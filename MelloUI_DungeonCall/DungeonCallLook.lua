@@ -19,6 +19,7 @@
 --   D.Look.Theme() -> "modern" | "oldschool" | "default"     the look in use (MelloUI.Skin.Current)
 --   D.Look.Art(theme) -> the theme's pieces (ART)
 --   D.Look.Gatehouse(theme) -> true while the theme is D's
+--   D.Look.Book(theme) -> true while the card wears take B (2.1.117: D's theme with MelloUI_Oldschool's Book shell)
 --   D.Look.Lay(tex, theme, piece[, x0, x1])    a piece's file and its part of the canvas on a texture, sized in UI
 --                                              units (x0, x1: a share of its width, for the middle cut short)
 --   D.Look.Ink(fs, theme, role, key[, alpha])  a text in D's inks ("title", "text", "faded"; "plate", "lit",
@@ -92,6 +93,13 @@ local ART = {
 		wide_down = { 201, 60, 0.7852, 0.9375 },
 		wide_lit = { 204, 60, 0.7969, 0.9375 },
 		wide_off = { 201, 60, 0.7852, 0.9375 },
+		-- (2.1.117, take B: Tools/make_dungeon_call_b.py's table -- ChatGPT's pieces for take B, order DCC1: the
+		-- picture, the ring's gatehouse and the role plates, taken plain and open lit; the role medallions are
+		-- Oldschool's own, Kit:BookRole)
+		b_emblem = { 120, 121, 0.9375, 0.9453 },
+		b_picture = { 675, 273, 0.6592, 0.5332 },
+		b_plate_open = { 156, 64, 0.6094, 1.0 },
+		b_plate_taken = { 156, 64, 0.6094, 1.0 },
 	},
 	default = {
 		left = { 306, 245, 0.597656, 0.957031 },
@@ -118,6 +126,11 @@ for _, kind in ipairs({ "wide", "small" }) do
 		PX[kind .. state] = 2
 	end
 end
+-- (take B's: the picture at its stored 2.5 px a unit, 270 units across -- the card draws it as wide as its parchment;
+-- a plate's 156 px 82 units; the ring's gatehouse is sized by the shell, to the ring's dark inside)
+PX.b_picture = 2.5
+PX.b_plate_taken, PX.b_plate_open = 156 / 82, 156 / 82
+PX.b_emblem = 2
 Look.PX = PX
 
 function Look.Theme()
@@ -132,6 +145,15 @@ end
 
 function Look.Gatehouse(theme)
 	return Look.Art(theme).gatehouse == true
+end
+
+-- (2.1.117) take B (the user's pick of 2026-12-09, "7. Dungeon Call card: B"): Oldschool's card inside the Book's
+-- window shell (MelloUI_Oldschool's Kit.BookWindow: the rail, the ring, the crimson banner, the close seat, the
+-- parchment card; its role medallions Kit:BookRole's), D's own painting where the shell is not there
+function Look.Book(theme)
+	local Kit = MelloUI.Kit
+	return Look.Gatehouse(theme) and Kit and Kit.BookShell and Kit.BookWindow and Kit.BookControl and Kit.BookRole
+		and true or false
 end
 
 -- a piece's size in UI units
@@ -219,6 +241,21 @@ function Look.Codes(text, theme)
 		return QI.InkCodes(text)
 	end
 	return text
+end
+
+-- a player's name in their class's colour (the card's caller, the list's rows): MelloUI.Colours' -- the player's own
+-- class colours from Look > Colours first, the game's after (2026-12-09: the card and the list each read the game's
+-- RAID_CLASS_COLORS and skipped the player's picks; f124/customcolours D1)
+function Look.ClassName(name, class)
+	if type(name) ~= "string" then
+		return ""
+	end
+	local C = rawget(MelloUI, "Colours")
+	local hex = C and C.ClassHex and C.ClassHex(class)
+	if type(hex) == "string" then
+		return "|c" .. hex .. name .. "|r"
+	end
+	return name
 end
 
 --------------------------------------------------------------------------------

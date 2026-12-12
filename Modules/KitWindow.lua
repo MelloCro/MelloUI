@@ -1852,7 +1852,15 @@ local function ConfirmSecure(opts)
 	if not s then
 		s = CreateFrame("Button", "MelloUIConfirmSecure", UIParent, "SecureActionButtonTemplate")
 		s:RegisterForClicks("AnyUp")
-		s:SetFrameStrata("DIALOG")
+		-- (acts on the release it hears: without it the client takes an addon button's click for a key press and,
+		-- with the game's ActionButtonUseKeyDown on, a release-only button did nothing -- f124/secureclick B1)
+		s:SetAttribute("useOnKeyDown", false)
+		-- (one strata over the question's: the dialog is toplevel and raised at each question, and the client puts a
+		-- raised toplevel frame's children over any other frame of its strata whatever their levels -- in DIALOG the
+		-- row took the click, answered the question and nothing secure ran: seen in the test client 2026-12-09,
+		-- f124/secureclick B2. Shown only while a question shows a secure choice: hidden at every answer, Escape,
+		-- the next question and a fight's start)
+		s:SetFrameStrata("FULLSCREEN_DIALOG")
 		s.set = {}
 		s:SetScript("PostClick", ConfirmSecure_PostClick)
 		s:SetScript("OnEnter", ConfirmSecure_OnEnter)

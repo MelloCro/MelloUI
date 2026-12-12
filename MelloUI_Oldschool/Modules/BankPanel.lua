@@ -776,9 +776,277 @@ local function SkinMoveButtons()
 		end
 	end
 end
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's job of 2026-12-09, docs/plans/windows-sheet3.md: concept sheet 3's Bank window) The Book's
+-- look, in the kit's place (Build below: the kit's dress stays for a client without the Book's art): the window on the
+-- shared painted shell (Kit.BookWindow -- its frame, the vault door emblem in its ring over the banker's portrait
+-- (faded), the bank's name on the cloth, the painted close), its controls on the shell's pieces (Kit:BookControl --
+-- every slot and bag slot on the brass square, the page tabs on the side tab, Purchase, Withdraw, Deposit and
+-- MelloUI's Deposit / Take Out on the dark plates, the search box on the field, the divider on the rule; the sort
+-- button the game's), and the goods' parchment money plate (Kit.BookGoods) on the money bar's box, its amounts in
+-- ink. The window's stone is the painting's: the game's rock, its bank stone, the content inset's rails and edge
+-- shadows and each slot's own picture faded. Nothing of the game's sized or re-scripted, and only two parts moved: the
+-- search box down off the cloth and the money bar up off the rail (Book.Room, put back with the look off); the pooled
+-- slots and tabs are dressed as the game lays them out (Refresh). The prompts keep their black panels (text on dark); a
+-- bank-tab client's tabs (not this one's) keep the game's.
+--------------------------------------------------------------------------------
+local Book = { faded = {}, inked = {}, done = setmetatable({}, { __mode = "k" }) }
+
+function Book.On()
+	return Kit.BookWindow ~= nil and Kit.BookGoods ~= nil
+end
+
+-- the game's art faded while the look is on
+function Book.Fade(obj)
+	if obj and not Book.faded[obj] then
+		Book.faded[obj] = true
+		Book.faded[#Book.faded + 1] = obj
+		if Book.active then
+			Kit:Fade(obj)
+		end
+	end
+end
+
+-- (the brain's CHECK of the VM's bank, 2026-12-09: "the bank's money plate 2 px onto the rail and the search box's
+-- rim on the cloth") the game lays its search box and its money bar for its own thin frame; the painting's cloth and
+-- its bottom rail reach further in. While the look is on, the box goes down (its field's brass Book.GAP under the
+-- cloth's lower row) and the money bar up (its plate's foot Book.GAP over the stone page's foot), by what is measured
+-- on the window as laid; the game's own points kept and put back with the look off (Book.Unshift)
+Book.GAP = 1.5
+Book.shifted = setmetatable({}, { __mode = "k" })   -- [game frame] = { points = its own, dy = the move now }
+
+function Book.Shift(region, dy)
+	local e = Book.shifted[region]
+	if not e then
+		if dy == 0 or region:GetNumPoints() == 0 then
+			return
+		end
+		e = { points = {}, dy = 0 }
+		for i = 1, region:GetNumPoints() do
+			e.points[i] = { region:GetPoint(i) }
+		end
+		Book.shifted[region] = e
+	end
+	if math.abs(dy - e.dy) < 0.05 then
+		return
+	end
+	e.dy = dy
+	region:ClearAllPoints()
+	for _, pt in ipairs(e.points) do
+		region:SetPoint(pt[1], pt[2], pt[3], pt[4] or 0, (pt[5] or 0) + dy)
+	end
+end
+
+function Book.Unshift()
+	for region in pairs(Book.shifted) do
+		Book.Shift(region, 0)
+	end
+end
+
+-- the moves measured again (the window laid: on its show and a frame later); the game's place found again by taking
+-- the move now off what is measured
+function Book.Room(f, P)
+	local d, Number = Book.dress, MelloUI.Safe.Number
+	local top, bottom = Number(f:GetTop()), Number(f:GetBottom())
+	if not (d and d.on and top and bottom) then
+		return
+	end
+	local search = f.BankItemSearchBox or _G.BankItemSearchBox
+	local cloth = select(4, d:Cloth())
+	local st = search and Number(search:GetTop())
+	if cloth and st then
+		local rim = st - ((Book.shifted[search] or {}).dy or 0) + Kit.BookWindow.FIELD_PAD
+		Book.Shift(search, -math.max(0, rim - (top - cloth - Book.GAP)))
+	end
+	local money, box = P and P.MoneyFrame, Book.money and Book.money.box
+	local page = select(4, d:Page())
+	local bb, bt = box and Number(box:GetBottom()), box and Number(box:GetTop())
+	if money and page and bb and bt then
+		local foot = bb - ((Book.shifted[money] or {}).dy or 0) - (bt - bb) * (1 / Kit.BookGoods.share.money - 1) / 2
+		Book.Shift(money, math.max(0, bottom + page + Book.GAP - foot))
+	end
+end
+
+-- one of the shell's controls on a part of the game's, once
+local function BookControl(kind, obj, o)
+	if obj and not Book.done[obj] then
+		Book.done[obj] = true
+		Kit:BookControl(kind, obj, o)
+	end
+end
+
+-- a slot (an item's, a bag's) on the brass square: its own slot picture faded (its frame is its normal art, which the
+-- square fades); the padlock on a bag slot not yet bought stays over it
+local function BookSlot(button)
+	if button and not Book.done[button] then
+		Book.Fade(button.Background)
+		-- (the square's brass round the button, under its full-size icon: o.around)
+		BookControl("square", button, { around = true })
+	end
+end
+
+-- every pooled part the game has out now: the slots, the bag slots, the page tabs
+local function BookPools(f)
+	local P = Panel(f)
+	if P and P.itemButtonPool then
+		for button in P.itemButtonPool:EnumerateActive() do
+			BookSlot(button)
+		end
+	end
+	if f.itemButtonBagPool then
+		for button in f.itemButtonBagPool:EnumerateActive() do
+			BookSlot(button)
+		end
+	end
+	if f.bankPageTabPool then
+		for tab in f.bankPageTabPool:EnumerateActive() do
+			BookControl("tab", tab)
+		end
+	end
+end
+
+-- the money bar's amounts on the parchment plate, in ink
+local function BookInkMoney(P)
+	local QI = MelloUI.QuestInk
+	local md = P and P.MoneyFrame and P.MoneyFrame.MoneyDisplay
+	if not (QI and md) then
+		return
+	end
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = md[key]
+		local fs = b and b.GetFontString and b:GetFontString()
+		if fs and not Book.inked[fs] then
+			Book.inked[fs] = true
+			Book.inked[#Book.inked + 1] = fs
+			QI.WatchColour(fs)
+			if Book.active then
+				QI.Ink(fs, "auto")
+			end
+		end
+	end
+end
+
+-- MelloUI's Deposit and Take Out (made the first time the bank shows, the bus's 'bankbuttons') on the dark plates
+function Book.MoveButtons()
+	if Book.dress and MelloUI.BankMoveButtons then
+		for _, b in ipairs(List(MelloUI.BankMoveButtons("bank"))) do
+			BookControl("button", b)
+		end
+	end
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	local P = Panel(f)
+	-- the window: the shell, the vault door in its ring, the bank's name on the cloth; the game's stone under it faded
+	local divider = FindDivider(f)
+	local art = List(f.NineSlice, f.Bg, f.TopTileStreaks, f.TitleContainer, f.Background)
+	for _, frame in ipairs(List(P and P.NineSlice, P and P.EdgeShadows)) do
+		for _, tex in ipairs(TexturesOf(frame)) do
+			art[#art + 1] = tex
+		end
+	end
+	local d = Kit.BookWindow.Dress(f, { which = "standard", emblem = "bank", portrait = Portrait(f),
+		close = f.CloseButton or _G.BankFrameCloseButton, title = TitleText(f), art = art, label = "ButtonLabel" })
+	if not d then
+		Book.built = false
+		return
+	end
+	Book.dress = d
+	-- the controls: the text buttons, the search box, the divider (the sort button stays the game's round one: its
+	-- icon is its normal art, which the shell's square would fade)
+	local money = P and P.MoneyFrame
+	for _, b in ipairs(List(P and P.PurchaseButton, _G.BankFramePurchaseButton, money and money.WithdrawButton,
+		money and money.DepositButton)) do
+		BookControl("button", b)
+	end
+	BookControl("field", f.BankItemSearchBox or _G.BankItemSearchBox)
+	if divider then
+		BookControl("rule", divider)
+	end
+	Book.MoveButtons()
+	-- the money: the plate on the bar's box (its gold edge faded), the plate under the bar and its buttons
+	local border = money and money.Border
+	if border then
+		for _, tex in ipairs(TexturesOf(border)) do
+			Book.Fade(tex)
+		end
+		Book.money = { plate = Kit.BookGoods.Money(money, "BACKGROUND", 2), box = border }
+	end
+	BookInkMoney(P)
+	BookPools(f)
+end
+
+-- (the plate again a frame later: the game lays the window after its show)
+local BookLater = Shared("Book's plate a frame later", function()
+	if Book.active then
+		Book.Refresh()
+	end
+end, "timer")
+
+function Book.Refresh(soon)
+	local f = Window()
+	if not (Book.active and f) then
+		return
+	end
+	if soon then
+		Kit:NextFrame(Book, BookLater)
+	end
+	BookPools(f)
+	if Book.money then
+		Book.money.plate:Lay(Book.money.box)
+	end
+	BookInkMoney(Panel(f))
+	Book.Room(f, Panel(f))
+end
+
+function Book.Activate(f)
+	Book.Build(f)
+	if not Book.dress then
+		return false
+	end
+	Book.active = true
+	for _, obj in ipairs(Book.faded) do
+		Kit:Fade(obj)
+	end
+	if Book.money then
+		Book.money.plate:SetShown(true)
+	end
+	Book.dress:Enable()
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+	Book.Refresh(true)
+	return true
+end
+
+function Book.Deactivate()
+	Book.active = false
+	if not (Book.built and Book.dress) then
+		return
+	end
+	Book.dress:Disable()
+	Book.Unshift()
+	if Book.money then
+		Book.money.plate:SetShown(false)
+	end
+	for _, obj in ipairs(Book.faded) do
+		Kit:Unfade(obj)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+end
+
 MelloUI:On("bankbuttons", function(place)
 	if place == "bank" then
 		SkinMoveButtons()
+		Book.MoveButtons()
 	end
 end, "Bank Kit: Deposit and Take Out")
 
@@ -854,6 +1122,10 @@ local function TabsOut(on, taken)
 end
 
 local function Refresh()
+	if Book.active then
+		Book.Refresh(true)   -- (2.1.117: the Book's look)
+		return
+	end
 	local f = Window()
 	if not (active and skin and f) then
 		return
@@ -881,6 +1153,14 @@ end
 local function Activate()
 	if active or not Window() then
 		return
+	end
+	if Book.On() then
+		-- (2.1.117) the Book's look in the kit's place
+		active = true
+		if Book.Activate(Window()) then
+			return
+		end
+		active = false
 	end
 	Build()
 	if not skin then
@@ -914,6 +1194,10 @@ local function Deactivate()
 		return
 	end
 	active = false
+	if Book.active then
+		Book.Deactivate()
+		return
+	end
 	if skin then
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
@@ -940,7 +1224,7 @@ end
 -- the module comes on (a reload with it open) at once. Once made, the skin
 -- stays for the session and is only switched on and off.
 local function Built()
-	return skin ~= nil and skin.built == true
+	return (skin ~= nil and skin.built == true) or Book.built == true
 end
 
 local function Sync()
@@ -999,7 +1283,7 @@ local function Hook()
 	-- (the page tabs laid again: the first out with the outward rail, the game's fresh anchors taken)
 	if type(f.RefreshPageTabs) == "function" then
 		hooksecurefunc(f, "RefreshPageTabs", function()
-			if active then
+			if active and not Book.active then
 				TabsOut(true, true)
 			end
 		end)

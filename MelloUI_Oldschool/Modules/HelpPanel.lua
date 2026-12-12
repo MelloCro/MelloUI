@@ -361,7 +361,7 @@ local function DarkInsets(f, root, browser, depth)
 	end
 	for _, child in ipairs({ root:GetChildren() }) do
 		if child ~= browser then
-			if IsInset(child) and repOf[child] == nil then
+			if IsInset(child) and repOf[child] == nil and not (skin.book and Kit:BookControl("inset", child)) then
 				Kit:SkinInset(child, Replace, f, true)
 			end
 			DarkInsets(f, child, browser, depth + 1)
@@ -440,7 +440,12 @@ local function Build()
 		-- the shell: outer rail, one page stone, the title plate on the rail,
 		-- the close button; the ring only where the window shows a portrait
 		local portrait = Portrait(f)
-		local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, noRing = portrait == nil, bg = f.Bg and "UI-Background-Rock" or nil })
+		-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the window's portrait in its ring or,
+		-- as this client's has none, the help emblem (a question mark); a ring is never left empty, so the shell
+		-- waits for the emblem's piece (Media/Window's parts) and today's dress stands until then
+		local BH = Kit.BookHud
+		local book = (portrait or (BH and BH.Piece("window_emblem_help"))) and { face = portrait, emblem = not portrait and "help" or nil } or nil
+		local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, noRing = portrait == nil, bg = f.Bg and "UI-Background-Rock" or nil, book = book })
 		SkinPortrait(f, ring, portrait)
 	else
 		BuildSmall(f, browser)
@@ -449,7 +454,7 @@ local function Build()
 	-- the browser's frame on the dark panel (never the browser itself), then
 	-- every other inset of the window
 	local inset = browser and browser.BrowserInset
-	if inset and repOf[inset] == nil then
+	if inset and repOf[inset] == nil and not (skin.book and Kit:BookControl("inset", inset)) then
 		Kit:SkinInset(inset, Replace, f, true)
 	end
 	DarkInsets(f, f, browser)

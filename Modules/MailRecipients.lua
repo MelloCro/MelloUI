@@ -1410,10 +1410,9 @@ function R.TipText(e)
 		parts[#parts + 1] = Tr(TEXT.tipGone)
 	elseif e.sect == "self" then
 		parts[#parts + 1] = Tr(TEXT.tipYou)
-	elseif e.sect ~= "hidden" then
-		parts[#parts + 1] = Tr(TEXT.tipClick)
 	end
-	return table.concat(parts, "\n")
+	-- (2.1.117: what a click does on a line of its own under the body, leaning: W.ShowTooltip's hint)
+	return table.concat(parts, "\n"), (not e.gone and e.sect ~= "self" and e.sect ~= "hidden") and TEXT.tipClick or nil
 end
 
 -- a row at rest: its controls away, what its right side says shown
@@ -1588,7 +1587,8 @@ local RowEnter = Perf.Shared("OnEnter on a mail recipients row", function(row)
 	end
 	R.Over(row)
 	if e.kind == "char" and e.c then
-		MelloUI.Widgets.ShowTooltip(row, e.c.name, R.TipText(e))
+		local body, hint = R.TipText(e)
+		MelloUI.Widgets.ShowTooltip(row, e.c.name, body, nil, nil, hint)
 	end
 end, "script")
 

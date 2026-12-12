@@ -1,5 +1,54 @@
 # Changelog
 
+## 2.1.121
+
+- Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.
+
+## 2.1.120
+
+- Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags instead of MelloUI's bag window. They show up in the bank and the guild bank for everyone now. If you don't want them, turn off Deposit By Kind (Windows, with the bank picked).
+
+## 2.1.119
+
+- Fixed: with the Legacy talent Reagent Economy, rogues couldn't make poisons in the Character Book (Create was greyed out). Create works again, and Create Several's count and second Create button are there too.
+- Fixed: Create Several didn't show up in the game's own professions window for poisons made with Reagent Economy.
+
+## 2.1.118
+
+- Fixed: a rogue's Poisons was still missing from the Character Book's Professions if you also had two professions plus Cooking, Fishing and First Aid. Poisons now has its own green ribbon at the bottom of the book.
+
+## 2.1.117
+
+- This is part 2 of 3 of the Oldschool look's big update. Part 1 was 2.1.116 (the book); part 3 is still to come.
+- New (Oldschool): NPC Talk Scroll. Walk up to an NPC and a small tag by them shows the key that starts the talk, if you have the game's Interact Key on (a right click or A on a controller starts it too). Their words, your answers, quests and rewards then open on a scroll beside them instead of the game's windows, and it rolls up when you walk away or say farewell.
+- NPC Talk Scroll: number keys pick a line, a quest you take or hand in gets a wax seal, and the scroll is paper or dark stone with the chat bubbles' Parchment. Its switch and options are under Oldschool > Painted Skins, its motion on the Animations page.
+- NPC Talk Scroll: a vendor's shop is on the scroll too. Click a ware to buy it, Shift-click to pick how many, repair everything with one line, and sell from your bags like always. A line opens the game's shop window when you need buy back or single repairs. Trainers, flight masters and the like still open their own windows.
+- Oldschool tooltips are calmer and easier to read: no more banner, plate or iron frame. They're plain paper (with the Parchment background) or dark stone with a thin worn edge. The item's or spell's icon sits at the top left with the name beside it, in its quality colour, over a thin line. Each kind of line has its own size and colour made for the paper or the stone (requirements you don't meet in red, Use and Equip effects in green, flavour text in the book's italics), with even spacing between groups. Creatures show their level under the name, players their class icon, and the health bar is slim with no number on it.
+- Tooltips: the lines that tell you what a click, drag or key does ("Click: ...", "Right-click: not now", "Shift-click: ...") are in italics now, so the actual information stands out. That's every MelloUI tooltip: reminders, the map's pins, the Quest List, the Quest Tracker, the bags, the Book's pages and the rest. Fonts without an italic style keep them upright.
+- Oldschool: the chat now sits in the Character Book's frame, with its tabs on a stone band down the left as before and its round buttons along the bottom.
+- Oldschool: the Quest Tracker (MelloUI's and Questie's) sits in the Book's frame, with its title on the Book's plate.
+- Oldschool: a new "Book" action bar backdrop (the Book's iron rail with brass corners on its stone). It's the new default for the bars, the micro menu and the bag bar. A backdrop you already picked stays as it is.
+- Oldschool: the minimap has a new "Book frame" (an iron rail with brass corners, the Services buttons on a rail under it). It's the new default Square Border; the Chart frame is still there to pick.
+- Oldschool: the loot window and Loot Rolls have a new painted look: an iron frame with a crimson banner on parchment, item names in their quality colour, and painted Need, Greed and Pass buttons. Loot Rolls has a close button now: it clears the rolls that are over or that you've answered, and a roll still waiting for you stays.
+- Oldschool: the trade window wears the Book's look: a red Trade banner, portrait rings with name plates, parchment item lists with the Book's slots, and a gold glow around the side that has accepted.
+- Oldschool: the game's popups and MelloUI's own windows (your questions, Restock, the copy window, Fight History, the installer, Keybind Mode) sit in the Book's frame, with the main answer on a crimson plate. The world refresh notice, the play time alert and the Battle.net toast are on the Book's parchment too.
+- Oldschool: the bank, the auction house, the merchant, the mailbox, the calendar and the Level Up window wear the Book's look. The calendar shows big dates on a parchment grid, and the mail's To and Subject boxes are the Book's own.
+- Oldschool: your buffs and debuffs are round brass rings, the new default Aura Border, with the type colour on the ring.
+- Oldschool: zone text is the Book's serif with the zone name in gold, the subzone in ivory and brass flourishes beside the PvP line. The breath and fatigue timers sit on a painted plate.
+- Oldschool: the cast bars, the stopwatch, the damage meter and the small widget rows (Threat among them) are painted in the Book's style, and so are Edit Layout's dock and its settings box.
+- Oldschool: the durability figure is an iron knight on a dark plaque, gold where a piece is worn and red where it's broken. The talking head window and the battleground parts (the capture bar, the scores at the top, an encounter's power bar and the queue eye) wear the Book's look too.
+- Oldschool: quest accepted and complete, Level Up and the Gains lines show on the Book's banners.
+- Oldschool: item quality in the Backpack and on the Book's character page is a soft light from behind the slot's brass frame, with lit corners, instead of a flat coloured square. Common and empty slots stay plain.
+- Oldschool: the Quest XP stretch on the experience bar is amber glass.
+- New: Dungeon Call reminder. A call you haven't answered stays above the chat until the group fills or the call ends, the oldest nearest the chat and three at most. Click it to open the call, right-click to put it away. It stays still and quiet after it arrives, stays over a faded chat, and comes back after a reload while the call lasts. Move it in Edit Layout.
+- Fixed: MelloUI's own text fonts now show. The Oldschool tooltip, the NPC Talk Scroll, the chat bubbles and the Book's italic lines could stay in your picked font instead of their own (the quest text on the scroll was never in italics).
+- Fixed (controller): setting your first map pin of a session with the map open could lead to blocked actions later on. Your route and the pin on MelloUI's map still show right away; the game's own pin and its arrow follow as soon as you close the map.
+- Fixed: clicking a quest in Questie's tracker opened MelloUI's map and the game's map together. It opens the quest in the Book's Quest Log again.
+- Fixed: Questie's tracker had no scroll bar when its list was longer than the panel. The wheel, the arrows, the track and the knob all work.
+- Fixed: Use on a worn item in the Character Book, and a pet spell's Auto-cast choice, did nothing when clicked.
+- Fixed: a rogue's Poisons had no ribbon in the Character Book's Professions.
+- Fixed: Dungeon Call's class colours.
+
 ## 2.1.116
 
 - New: Dungeon Call (on by default). List yourself in the Group Finder for a dungeon and other MelloUI players who fit it get a small call near the top of their screen: their level is in the dungeon's range, they are not in a group, and their class can take a role you still need. A click shows the call; they pick a role and join.

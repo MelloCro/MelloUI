@@ -131,7 +131,9 @@ GLYPHS = ("pause", "play", "skip", "stop", "list", "padlock", "padlockOpen", "ch
           "eye", "eyeOff", "solo", "search", "pin",
           # (2.1.24: the chat's Copy Chat button -- the user's pick B of BuildData/output/copychat_tracked_sketch, shown
           # on hover; a picture of the icon set can take its place later)
-          "copy")
+          "copy",
+          # (2.1.117: the Quest Tracker's fold on the Book's round button -- the drawing's chevron, pointing up)
+          "chevron")
 
 
 def smootherstep(t):
@@ -396,6 +398,8 @@ def glyph(name):
         d.polygon(P((12, 7), (20, 7), (21, 15), (11, 15)), fill=255)
         box(7, 15, 25, 18.5, 1.2)
         line([(16, 18.5), (16, 29)], 2.4)
+    elif name == "chevron":
+        line([(8, 20.5), (16, 12), (24, 20.5)], 3.6)
     elif name == "copy":
         # copy: two sheets, the one behind as an outline, the front one solid with its lines cut out
         d.rounded_rectangle((12 * k, 3.5 * k, 27 * k, 21.5 * k), radius=2.5 * k, outline=255, width=int(2.6 * k))

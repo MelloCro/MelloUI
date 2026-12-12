@@ -97,6 +97,9 @@ local M = MelloUI:RegisterModule("CalendarPanel", {
 })
 
 local ADDON = "Blizzard_Calendar"
+-- (2.1.117; the shared folder's rule "showable at every pause") the Book's dress only while it stands whole: false keeps
+-- the kit's dress for every player (BookBuild below)
+local BOOK_READY = true
 local DAYS = 42                                   -- CALENDAR_MAX_DAYS_PER_MONTH: 6 weeks of 7
 local TITLE_H = 20                                -- the title plate is fitted to a window's 20 px title bar (1.5 x by its rule)
 local POPUP_TITLE_H = 20                          -- the popups' header plates the same
@@ -360,7 +363,9 @@ end
 -- plate's rule places it), the month arrows onto it either side of the month and year, as the game's flanked its
 -- month, small enough to be their bare gold glyphs (KC.SMALL); both over the band. The filter goes just under the
 -- plate's painted foot. The game's points, sizes and levels back on disable.
-local function Hold(b, on, level, place)
+-- (2.1.117, the Book's: `level` nil keeps the button's level; `size` the button's size on its place, false its own;
+-- `place` true when off: its points back)
+local function Hold(b, on, level, place, size)
 	local held = b and heldOf[b]
 	if on and b then
 		if not held then
@@ -374,9 +379,13 @@ local function Hold(b, on, level, place)
 			end
 			heldOf[b] = held
 		end
-		b:SetFrameLevel(level)
+		if level then
+			b:SetFrameLevel(level)
+		end
 		if place then
-			b:SetSize(PLATE.arrow, PLATE.arrow)
+			if size ~= false then
+				b:SetSize(size or PLATE.arrow, size or PLATE.arrow)
+			end
 			b:ClearAllPoints()
 			b:SetPoint(unpack(place))
 		end
@@ -898,6 +907,408 @@ local function SkinClassButtons()
 end
 
 --------------------------------------------------------------------------------
+-- (2.1.117) The Book: Oldschool's design overhaul, sheet 6's Calendar (docs/plans/design-overhaul.md; the method in
+-- docs/DESIGN-STANDARD.md; docs/plans/calendar-levelup-book.md). The shared window shell on ChatGPT's standard
+-- painting (KitBookWindow.lua's dress, called, never edited) in place of the rail, the stone, the title plate and the
+-- close button's art: "Calendar" on the cloth, the painting standing over the window's top (o.above: the game's own
+-- parts start there, its 46-unit header) and the game's close button moved onto the painting's seat; the month and
+-- the year on one line on the Book's dark field in the middle of that header, between the Book's arrow boxes; the
+-- filter on the Book's dropdown. The grid as the concept draws it (the user, 2026-12-09: "8. Calendar dates: Big
+-- numbers (concept)"), on ChatGPT's CAL1 and CAL2 (Tools/make_book_calendar.py; ns.CalendarBookData): each day on a
+-- parchment cell with its ink rule right and bottom (four cells laid in turn; another month's day on the dimmed
+-- cell), the weekday names on their tiles, the day's number large in the middle of its top, the game's picture of
+-- the day (a holiday's, an event's) brought down to a small framed emblem under the number (beside it, top left,
+-- where the day's event lines need the room), a holiday running over several days a slim line of its banner along
+-- the day's top, the event lines in ink; today in CAL1's gold frame; the "31" emblem in the ring. All of it regions
+-- of ours: the game's date, pictures, shades and today frame faded once (the game never writes their alpha), read
+-- at each of its refreshes, never written back. The event windows keep their kit dress (their controls the Book's).
+--------------------------------------------------------------------------------
+local BOOK = {
+	plateH = 22,              -- the text band on the dark field (the field stands the shell's FIELD_PAD past it)
+	plateY = 23,              -- the band's middle under the window's top: the middle of the game's 46-unit header
+	plateX = 16,              -- room either side of the month and year on the field
+	arrow = 24,               -- the arrow boxes
+	arrowGap = 4,             -- between an arrow box and the field's edge
+	card = { 6, 40, 4, -2 },  -- the parchment card's insets (the game's grid: 12 to 649 across, 46 to 620 down)
+	EVENTS = 4,               -- CALENDAR_DAYBUTTON_MAX_VISIBLE_EVENTS: the event lines a day shows
+	foot = 6,                 -- o.foot: more painting under the window, so its rail clears the last row of days by the
+	                          -- card's own room under the grid (the grid ends 4 units over the window's foot, the card
+	                          -- 2 under it); without it the rail lay on the last row's events
+	-- the concept's day (sheet 6): the number's type role (Alegreya Bold, the standard's chapter heading) and its top
+	-- under the day's; the emblem's picture under it (`emblem` across, its top `emblemTop` under the day's) or, where
+	-- the day shows more than one event line, `small` across at the day's top left (the game's date's old place; its
+	-- "more events" arrow stays top right); `edge` the emblem's ink frame a side; `crop` of the game's picture kept a
+	-- side (its middle); `strip` the depth of a holiday's banner line along the day's top, of the banner's painting
+	role = "ChapterHeading",
+	top = 6,
+	emblem = 26,
+	emblemTop = 35,
+	small = 18,
+	smallAt = 5,
+	edge = 1,
+	crop = 0.12,
+	strip = 10,
+}
+local Book = { inked = {}, days = {}, tiles = {} }
+local SafeNumber = MelloUI.Safe.Number
+local Design = MelloUI.Design
+local CAL = ns.CalendarBookData
+local CAL_FILE = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\Calendar\\parts"
+
+-- a piece of CAL1 / CAL2 on a texture of ours -> its drawn width and height in units
+function Book.Part(tex, name)
+	local p = CAL and CAL.parts[name]
+	if not (tex and p) then
+		return nil
+	end
+	local W, H = CAL.sheet[1], CAL.sheet[2]
+	tex:SetTexture(CAL_FILE)
+	tex:SetTexCoord(p[1] / W, p[3] / W, p[2] / H, p[4] / H)
+	return p[5], p[6]
+end
+
+-- the month and the year on one line, the field fitted round them; the arrow boxes beside it (the close button on the
+-- painting's seat is the shell's: o.above holds it, Dress:HoldClose, and puts the game's anchors back on disable)
+function Book.Place()
+	local band, month, year = skin and skin.band, _G.CalendarMonthName, _G.CalendarYearName
+	if not (active and skin.book and band and month and year) then
+		return
+	end
+	local okM, mw = pcall(month.GetStringWidth, month)
+	local okY, yw = pcall(year.GetStringWidth, year)
+	mw, yw = okM and SafeNumber(mw), okY and SafeNumber(yw)
+	if mw and yw then
+		band:SetWidth(mw + YEAR_GAP + yw + 2 * BOOK.plateX)
+		month:ClearAllPoints()
+		month:SetPoint("CENTER", band, "CENTER", -(yw + YEAR_GAP) / 2, 0)
+		year:ClearAllPoints()
+		year:SetPoint("LEFT", month, "RIGHT", YEAR_GAP, 0)
+	end
+	local gap = BOOK.arrowGap + (Kit.BookWindow.FIELD_PAD or 0)
+	local level = band:GetFrameLevel() + 1
+	Hold(_G[ARROWS[1][1]], true, level, { "RIGHT", band, "LEFT", -gap, 0 }, BOOK.arrow)
+	Hold(_G[ARROWS[2][1]], true, level, { "LEFT", band, "RIGHT", gap, 0 }, BOOK.arrow)
+end
+
+local function InkAll(list, on)
+	local QI = MelloUI.QuestInk
+	if not QI then
+		return
+	end
+	for _, fs in ipairs(list) do
+		if on then
+			QI.WatchColour(fs)
+			QI.Ink(fs, "auto")
+		else
+			QI.Plain(fs, true)
+		end
+	end
+end
+
+local function ShownNow(region)
+	local ok, on = pcall(region.IsShown, region)
+	return ok and on == true
+end
+
+-- a texture's picture as the game set it: its file and the box of its coordinates (left, right, top, bottom); nil
+-- where it shows none or reads secret
+local function Picture(region)
+	if not (region and ShownNow(region)) then
+		return nil
+	end
+	local ok, file = pcall(region.GetTexture, region)
+	if not ok or file == nil or Secret(file) then
+		return nil
+	end
+	-- (the corners in the game's order: upper left, lower left, upper right, lower right; a picture is never turned
+	-- here, so three of them give its box)
+	local okC, ulx, uly, _, lly, urx = pcall(region.GetTexCoord, region)
+	local l, t, r, b = okC and SafeNumber(ulx), okC and SafeNumber(uly), okC and SafeNumber(urx), okC and SafeNumber(lly)
+	if not (l and t and r and b) then
+		l, t, r, b = 0, 0, 1, 1
+	end
+	return file, l, r, t, b
+end
+
+-- one day as the concept draws it, read off the game's day at its refresh (CalendarFrame_UpdateDay and
+-- UpdateDayEvents set the button's day, dark and numViewableEvents, its pictures; we only read them)
+function Book.Day(day)
+	local b = day.b
+	local n = SafeNumber(b.day)
+	day.num:SetText(n and n >= 1 and n <= 31 and ("%d"):format(n) or "")
+	local dark = b.dark and true or false
+	if dark ~= day.dark then
+		day.dark = dark
+		Book.Part(day.cell, dark and "dim" or day.variant)
+		if Design then
+			Design:Paint(day.num, "LP", dark and "DisabledText" or "HeadingText")
+		end
+	end
+	-- the day's picture (the first event's: a holiday's art, an event type's icon), its middle small and framed
+	local file, l, r, t, bt = Picture(day.ev)
+	if file then
+		local cx, cy = (r - l) * BOOK.crop, (bt - t) * BOOK.crop
+		day.pic:SetTexture(file)
+		day.pic:SetTexCoord(l + cx, r - cx, t + cy, bt - cy)
+		local lines = SafeNumber(b.numViewableEvents) or 0
+		local side = lines > 1 and BOOK.small or BOOK.emblem
+		day.back:ClearAllPoints()
+		if lines > 1 then
+			day.back:SetPoint("TOPLEFT", b, "TOPLEFT", BOOK.smallAt, -BOOK.smallAt)
+		else
+			day.back:SetPoint("TOP", b, "TOP", 0, -BOOK.emblemTop)
+		end
+		day.back:SetSize(side + 2 * BOOK.edge, side + 2 * BOOK.edge)
+		day.pic:SetSize(side, side)
+		day.back:Show()
+		day.pic:Show()
+	else
+		day.back:Hide()
+		day.pic:Hide()
+	end
+	-- a holiday over several days: its banner's top along the day's top, a slim line from day to day
+	local oFile, ol, orr, ot, ob = nil, nil, nil, nil, nil
+	if day.ovFrame and ShownNow(day.ovFrame) then
+		oFile, ol, orr, ot, ob = Picture(day.ov)
+	end
+	if oFile then
+		day.strip:SetTexture(oFile)
+		day.strip:SetTexCoord(ol, orr, ot, ot + (ob - ot) * BOOK.strip / CAL.parts.cell1[6])
+		day.strip:Show()
+	else
+		day.strip:Hide()
+	end
+end
+
+-- today: CAL1's gold frame on the day the game's today frame stands on (read, the game's frame faded), its line on
+-- the day's edge
+function Book.Today()
+	local art, tf = Book.today, _G.CalendarTodayFrame
+	if not (art and tf) then
+		return
+	end
+	local ok, day = pcall(tf.GetParent, tf)
+	if not (active and ok and day and day ~= Window() and day.GetNormalTexture and ShownNow(tf)) then
+		art:Hide()
+		return
+	end
+	local T = CAL.today
+	art:ClearAllPoints()
+	art:SetPoint("CENTER", day, "CENTER", (T.right - T.left) / 2, -(T.bottom - T.top) / 2)
+	art:SetFrameLevel(day:GetFrameLevel() + 1)
+	art:Show()
+end
+
+function Book.Days(on)
+	for _, day in ipairs(Book.days) do
+		if on then
+			Book.Day(day)
+		end
+		if on ~= day.ink then
+			day.ink = on
+			InkAll(day.texts, on)
+		end
+	end
+	if on then
+		Book.Today()
+	elseif Book.today then
+		Book.today:Hide()
+	end
+end
+
+function Book.Ink(on)
+	InkAll(Book.inked, on)
+	Book.Days(on)
+end
+
+-- one rep beside the dress (after it in skin.reps, so the seat is laid): the title's strings on the field in the
+-- title face, the buttons on their places, the days, the ink; all of it the game's again when off
+Book.rep = {}
+
+function Book.rep:Enable()
+	local month, year = _G.CalendarMonthName, _G.CalendarYearName
+	if month and year then
+		local okM, obj = pcall(month.GetFontObject, month)
+		if okM and obj then
+			pcall(year.SetFontObject, year, obj)
+		end
+		Kit:TitleFont(month, true)
+		Kit:TitleFont(year, true)
+	end
+	if Book.face then
+		Book.face:Show()
+	end
+	for _, tex in ipairs(Book.tiles) do
+		tex:Show()
+	end
+	for _, day in ipairs(Book.days) do
+		day.cell:Show()
+		day.num:Show()
+	end
+	Book.Ink(true)
+	Book.Place()
+end
+
+function Book.rep:Disable()
+	if Book.face then
+		Book.face:Hide()
+	end
+	for _, tex in ipairs(Book.tiles) do
+		tex:Hide()
+	end
+	for _, day in ipairs(Book.days) do
+		day.cell:Hide()
+		day.num:Hide()
+		day.back:Hide()
+		day.pic:Hide()
+		day.strip:Hide()
+	end
+	Book.Ink(false)
+	for _, a in ipairs(ARROWS) do
+		Hold(_G[a[1]], false, nil, true)
+	end
+	local month, year = _G.CalendarMonthName, _G.CalendarYearName
+	for _, fs in ipairs(List(month, year)) do
+		Kit:TitleFont(fs, false)
+		local home = lent[fs]
+		if home and fs == year then
+			if home.font then
+				pcall(year.SetFontObject, year, home.font)
+			end
+			if home.colour then
+				pcall(year.SetTextColor, year, unpack(home.colour))
+			end
+		end
+		Return(fs, true)
+	end
+end
+
+-- a day of the grid: the game's button, our cell, number, emblem and banner line on it (regions of ours), its event
+-- lines to ink; the game's date, pictures and shades faded
+local function BookDay(i)
+	local name = "CalendarDayButton" .. i
+	local b = _G[name]
+	if not (b and b.GetNormalTexture) then
+		return
+	end
+	FadeArt(b:GetNormalTexture())
+	stats.days = stats.days + 1
+	for _, part in ipairs({ "EventTexture", "EventBackgroundTexture", "OverlayFrameTexture", "DateFrameDate",
+		"DarkFrameTop", "DarkFrameBottom" }) do
+		FadeArt(_G[name .. part])
+	end
+	local day = { b = b, ev = _G[name .. "EventTexture"], ov = _G[name .. "OverlayFrameTexture"],
+		ovFrame = _G[name .. "OverlayFrame"], texts = {}, ink = false }
+	-- the cells in turn, a row starting one further on (no two days beside or under each other on the same paper)
+	day.variant = "cell" .. ((i - 1 + math.floor((i - 1) / 7)) % CAL.cells + 1)
+	day.cell = b:CreateTexture(nil, "BACKGROUND", nil, -6)
+	day.cell:SetAllPoints(b)
+	Book.Part(day.cell, day.variant)
+	day.strip = b:CreateTexture(nil, "BORDER", nil, 1)
+	day.strip:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+	day.strip:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+	day.strip:SetHeight(BOOK.strip)
+	day.back = b:CreateTexture(nil, "ARTWORK", nil, 1)
+	Kit:Paint(day.back, "border", "fill")
+	day.pic = b:CreateTexture(nil, "ARTWORK", nil, 2)
+	day.pic:SetPoint("CENTER", day.back, "CENTER", 0, 0)
+	day.num = b:CreateFontString(nil, "OVERLAY", nil, 7)
+	day.num:SetFontObject(_G.GameFontNormalHuge or _G.GameFontNormalLarge)
+	if Design then
+		Design:Text(day.num, BOOK.role, "LP", "HeadingText")
+	end
+	day.num:SetJustifyH("CENTER")
+	day.num:SetWordWrap(false)
+	day.num:SetPoint("TOP", b, "TOP", 0, -BOOK.top)
+	for _, tex in ipairs({ day.cell, day.strip, day.back, day.pic }) do
+		pieceOf[tex] = true
+		tex:Hide()
+	end
+	day.num:Hide()
+	for j = 1, BOOK.EVENTS do
+		day.texts[#day.texts + 1] = _G[name .. "EventButton" .. j .. "Text1"]
+		day.texts[#day.texts + 1] = _G[name .. "EventButton" .. j .. "Text2"]
+	end
+	Book.days[#Book.days + 1] = day
+end
+
+-- the Book's dress (nil: no Book shell here, or its calendar pieces not loaded -- the kit's dress below)
+local function BookBuild(cf)
+	local BW = Kit.BookShell and Kit.BookWindow
+	if not (BOOK_READY and BW and Kit.BookControl and CAL) then
+		return nil
+	end
+	local art = BorderArt(cf)
+	art[#art + 1] = _G.CalendarMonthBackground
+	art[#art + 1] = _G.CalendarYearBackground
+	-- the ring: CAL1's "31" emblem on its disc, fitted to the ring's dark inside as the shell fits a face
+	local face = cf:CreateTexture(nil, "ARTWORK")
+	Book.Part(face, "disc")
+	face:Hide()
+	pieceOf[face] = true
+	local Lang = MelloUI.Lang
+	local d = BW.Dress(cf, { titleText = Lang and Lang.T and Lang.T("Calendar") or "Calendar", close = _G.CalendarCloseButton,
+		above = true, foot = BOOK.foot, face = face, card = BOOK.card, art = art })
+	if not d then
+		return nil
+	end
+	Book.face = face
+	skin.reps[#skin.reps + 1] = d
+	skin.book = d
+	-- the field: a band of ours in the header, the month and year lent onto it (LendTitle), over its plate
+	local band = CreateFrame("Frame", nil, cf)
+	band:SetPoint("CENTER", cf, "TOP", 0, -BOOK.plateY)
+	band:SetSize(BOOK.plateH * 4, BOOK.plateH)
+	band:EnableMouse(false)
+	band:SetFrameLevel(cf:GetFrameLevel() + 3)
+	skin.band = band
+	Kit:BookControl("field", band)
+	for i, a in ipairs(ARROWS) do
+		local b = _G[a[1]]
+		if b then
+			Kit:BookControl("arrow", b, { turn = i == 1 and -1 or 1 })
+		end
+	end
+	if cf.FilterButton then
+		Kit:BookControl("drop", cf.FilterButton)
+	end
+	-- the weekday row: CAL2's tile under each name (the game's own tile faded), the names in ink
+	for i = 1, 7 do
+		local bg = _G["CalendarWeekday" .. i .. "Background"]
+		if bg then
+			FadeArt(bg)
+			local tile = cf:CreateTexture(nil, "BACKGROUND", nil, 1)
+			tile:SetAllPoints(bg)
+			Book.Part(tile, "head")
+			tile:Hide()
+			pieceOf[tile] = true
+			Book.tiles[#Book.tiles + 1] = tile
+		end
+		Book.inked[#Book.inked + 1] = _G["CalendarWeekday" .. i .. "Name"]
+	end
+	for i = 1, DAYS do
+		BookDay(i)
+	end
+	-- today: CAL1's gold frame on a frame of ours (the game's today frame faded: its glow's alpha is the game's
+	-- every frame, the frame's own never)
+	local tf = _G.CalendarTodayFrame
+	if tf then
+		FadeArt(tf)
+		local today = CreateFrame("Frame", nil, cf)
+		today:EnableMouse(false)
+		local tex = today:CreateTexture(nil, "OVERLAY")
+		tex:SetAllPoints(today)
+		local w, h = Book.Part(tex, "today")
+		today:SetSize(w or 94, h or 94)
+		today:Hide()
+		pieceOf[tex] = true
+		Book.today = today
+	end
+	skin.reps[#skin.reps + 1] = Book.rep
+	return d
+end
+
+--------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
 local function Build()
@@ -910,6 +1321,12 @@ local function Build()
 		return
 	end
 	skin.built = true
+	if BookBuild(cf) then
+		SkinPopups()
+		SkinClassButtons()
+		Kit:SweepControls(cf, Replace, skin)
+		return
+	end
 
 	-- the outer double rail in place of the twelve border pieces, on our own
 	-- invisible anchor (no one piece of the game's stands for it), at the
@@ -956,6 +1373,10 @@ local function Refresh()
 	local plate = skin.plate
 	if plate and plate.object and plate.object:IsShown() then
 		plate:Refit()
+	end
+	if skin.book then
+		Book.Days(true)
+		Book.Place()
 	end
 end
 

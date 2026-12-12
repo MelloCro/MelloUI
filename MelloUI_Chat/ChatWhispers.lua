@@ -63,6 +63,16 @@ local GAP_RUN, GAP_IN, SHARE = 12, 5, 0.66           -- between runs, inside one
 local CAP, LAY, RUN_SECONDS = 200, 30, 120          -- lines kept per conversation; bubbles laid at most
 local OPEN_TIME, CLOSE_TIME, BUTTON = 0.28, 0.18, 20
 local T_STRATA = "DIALOG"   -- (2.1.42) the window's layer: over every window, under tooltips and the game's menus
+-- (2.1.117) the window's measures, for a skin that lays a painted frame of its own round it (WV.SetFramed)
+-- (boxL, boxR, boxB: the answer's box from the window's left, right and lower edge)
+WV.GEO = { title = TITLE_H, list = LIST_W, row = ROW_H, head = HEAD_H, box = BOX_H, button = BUTTON, face = FACE,
+	boxL = LIST_W + 10, boxR = 8, boxB = 8 }
+
+-- (2.1.117) the people as wide as the chat's rail: wider with it while the rail made room for its names
+-- (View.FitRail's View.railMore; WV.Width lays the window again when it changes)
+local function ListW()
+	return LIST_W + (View.railMore or 0)
+end
 local SAVE_CONVS, SAVE_WHISPERS = 30, 100   -- kept over a logout: the newest conversations, their newest lines
 -- someone whose class is not known: the chat's whisper button of MelloUI's icon set (0.25.0; the game's whisper
 -- icon until then), shown whole in the face's place
@@ -82,8 +92,32 @@ local function P()
 	return M.Whisper
 end
 
--- the chat view's colours, inks and shadows (one look for the chat and its whisper window: ChatView.lua)
-local Colour, ChatColour, Shadow = View.Colour, View.ChatColour, View.Shadow
+-- the chat view's colours, inks and shadows (one look for the chat and its whisper window: ChatView.lua).
+-- (2.1.117) In a skin's painted frame (WV.SetFramed) the window is dark whatever the chat's paper: its texts take the
+-- dark panel's colours and shadows, never the paper's ink
+local function OnPaper()
+	return View.paper and not WV.framed
+end
+
+local function Colour(fs, key)
+	if WV.framed then
+		View.FieldColour(fs, key)
+	else
+		View.Colour(fs, key)
+	end
+end
+
+local function ChatColour(fs, r, g, b)
+	if WV.framed then
+		fs:SetTextColor(r, g, b)
+	else
+		View.ChatColour(fs, r, g, b)
+	end
+end
+
+local function Shadow(fs)
+	View.Shadow(fs, WV.framed)
+end
 
 local function Ago(at)
 	local s = GetTime() - (at or 0)
@@ -530,6 +564,7 @@ local function Row(i)
 	Perf.SetScript(row, "OnEnter", RowEnter)
 	Perf.SetScript(row, "OnLeave", RowLeave)
 	WV.rows[i] = row
+	WV.TypeRow(row)
 	return row
 end
 
@@ -552,7 +587,7 @@ local function NameText(c, fs)
 	if Secret(name) then
 		return name
 	end
-	if View.paper then
+	if OnPaper() then
 		Colour(fs, "text")
 		local QI = MelloUI.QuestInk
 		local r, g, b
@@ -643,8 +678,8 @@ local function Bubble(k)
 	-- the row's ceiling: the talk's width, the next older bubble stands on it
 	b.ceil = talk:CreateTexture(nil, "BACKGROUND")
 	b.ceil:SetHeight(1)   -- (no texture: an anchor, never drawn)
-	View.Font(b.text, nil, ChatFrame1)   -- (whispers come to General: its font)
-	View.Font(b.stamp, 0.85, ChatFrame1)
+	View.Font(b.text, nil, ChatFrame1, "ChatText")   -- (whispers come to General: its font)
+	View.Font(b.stamp, 0.85, ChatFrame1, "ChatTimestamp")
 	WV.bubbles[k] = b
 	return b
 end
@@ -692,7 +727,7 @@ function WV.LayTalk()
 	-- ChatBubbleTemplate keeps it (its `inset`; the border lies 3 outside the ground: Skin's OUT), on the game's dark;
 	-- else MelloUI's 10 x 6 (the user's pick B of BuildData/output/chat_room_sketch)
 	local Skin = rawget(MelloUI, "Skin")
-	local game = Skin and Skin.IsDefault() and not View.paper or false
+	local game = Skin and Skin.IsDefault() and not OnPaper() or false
 	PADX, PADY = game and 13 or 10, game and 13 or 6
 	TX, RX = FACE + PADX + 10, PADX
 	local okW, width = pcall(talk.GetWidth, talk)
@@ -755,9 +790,11 @@ function WV.LayTalk()
 			Skin.LayBubbleGround(ground)
 		else
 			ground:SetTexCoord(0, 1, 0, 1)
-			W.Paint(ground, mine and "selectedTab" or "raisedPanel", "fill", View.paper and 0.16 or 0.92)
+			W.Paint(ground, mine and "selectedTab" or "raisedPanel", "fill", OnPaper() and 0.16 or 0.92)
 		end
-		ground:Show()
+		-- (2.1.117: in a skin's painted frame the skin draws the bubble on the ground's place -- b.mine tells it whose)
+		b.mine = mine and true or false
+		ground:SetShown(not WV.framed)
 		BubbleEdge(b, game)
 		-- their picture by the newest bubble of their run
 		if not mine and not (newer and SameRun(newer, rec)) then
@@ -1032,7 +1069,7 @@ local function Build()
 	-- the people: clipped, the wheel scrolls them
 	local list = CreateFrame("Frame", nil, f)
 	list:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -(TITLE_H + 4))
-	list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", LIST_W, 4)
+	list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", ListW(), 4)
 	list:SetClipsChildren(true)
 	list:EnableMouseWheel(true)
 	list:SetScript("OnMouseWheel", function(_, delta)
@@ -1064,12 +1101,12 @@ local function Build()
 	WV.listBar = listBar
 	local divider = W.HairSolid(f, "ARTWORK")
 	divider:SetWidth(1)
-	divider:SetPoint("TOPLEFT", f, "TOPLEFT", LIST_W + 2, -(TITLE_H + 6))
-	divider:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", LIST_W + 2, 6)
+	divider:SetPoint("TOPLEFT", f, "TOPLEFT", ListW() + 2, -(TITLE_H + 6))
+	divider:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", ListW() + 2, 6)
 	WV.divider = divider
 	-- the person's header: the name, what is known of them, the four buttons
 	local head = CreateFrame("Frame", nil, f)
-	head:SetPoint("TOPLEFT", f, "TOPLEFT", LIST_W + 3, -TITLE_H)
+	head:SetPoint("TOPLEFT", f, "TOPLEFT", ListW() + 3, -TITLE_H)
 	head:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -TITLE_H)
 	head:SetHeight(HEAD_H)
 	WV.head = head
@@ -1130,8 +1167,8 @@ local function Build()
 	-- the answer: Enter sends (the key press the game wants behind it) and keeps the box; Enter on an empty box lets
 	-- go of it, as the game's chat box does; Escape lets go
 	local box = CreateFrame("EditBox", nil, f)
-	box:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", LIST_W + 10, 8)
-	box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 8)
+	box:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", WV.GEO.boxL, WV.GEO.boxB)
+	box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -WV.GEO.boxR, WV.GEO.boxB)
 	box:SetHeight(BOX_H)
 	box:SetAutoFocus(false)   -- never takes the keyboard by itself: movement keys stay the player's
 	box:SetMaxLetters(255)
@@ -1175,6 +1212,7 @@ local function Build()
 	WV.hint:SetPoint("RIGHT", reply, "RIGHT", -7, 0)
 	WV.hint:SetJustifyH("LEFT")
 	WV.hint:SetWordWrap(false)
+	WV.Type()
 	Perf.SetScript(reply, "OnClick", function()
 		WV.Answer()
 	end)
@@ -1258,28 +1296,38 @@ function WV.GameLook()
 		top:EnableMouse(false)
 		WV.gameTop = top
 		local column = CreateFrame("Frame", nil, f)
-		column:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -T.bar)
-		column:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", LIST_W + 2, G.foot)
 		column:EnableMouse(false)
+		WV.listColumn = column
 		WV.listGround = Skin.ListGround(f, column, column)
-		local inset = Skin.Inset(f)
-		inset:SetPoint("TOPLEFT", f, "TOPLEFT", LIST_W + 3, -T.bar)
-		inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -G.side, G.foot)
-		WV.inset = inset
+		WV.inset = Skin.Inset(f)
 	end
+	local wide = ListW()
 	if WV.gameWin then
+		-- (placed at every pass: the people's width follows the chat's rail, ListW)
+		WV.listColumn:ClearAllPoints()
+		WV.listColumn:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -T.bar)
+		WV.listColumn:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", wide + 2, G.foot)
+		WV.inset:ClearAllPoints()
+		WV.inset:SetPoint("TOPLEFT", f, "TOPLEFT", wide + 3, -T.bar)
+		WV.inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -G.side, G.foot)
 		WV.gameWin:SetShown(game)
 		WV.inset:SetShown(game)
 		WV.inset.marble:SetShown(game)
 		WV.listGround.bg:SetShown(game)
 		WV.listGround.foot:SetShown(game)
-		WV.listGround.foot.Fit(LIST_W)
+		WV.listGround.foot.Fit(wide)
 	end
+	-- (2.1.117: a skin's painted frame has these lines itself, WV.SetFramed)
+	local own = not game and not WV.framed
 	for _, edge in ipairs(f.panelEdges or {}) do
-		edge:SetShown(not game)
+		edge:SetShown(own)
 	end
-	WV.hair:SetShown(not game)
-	WV.divider:SetShown(not game)
+	WV.hair:SetShown(own)
+	WV.divider:ClearAllPoints()
+	WV.divider:SetPoint("TOPLEFT", f, "TOPLEFT", wide + 2, -(TITLE_H + 6))
+	WV.divider:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", wide + 2, 6)
+	WV.divider:SetShown(own)
+	WV.headLine:SetShown(not WV.framed)
 	-- the title on the bar over the frame's metal, the close on the game's place over it; back on the window else
 	local title, close = WV.title, WV.close
 	title:SetParent(game and WV.gameTop or f)
@@ -1299,15 +1347,17 @@ function WV.GameLook()
 	local list, head = WV.list, WV.head
 	list:ClearAllPoints()
 	list:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -(game and G.listTop or (TITLE_H + 4)))
-	list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", LIST_W, 4)
+	list:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", ListW(), 4)
 	head:ClearAllPoints()
-	head:SetPoint("TOPLEFT", f, "TOPLEFT", LIST_W + 3, -(game and T.bar or TITLE_H))
+	head:SetPoint("TOPLEFT", f, "TOPLEFT", wide + 3, -(game and T.bar or TITLE_H))
 	head:SetPoint("TOPRIGHT", f, "TOPRIGHT", game and -G.side or 0, -(game and T.bar or TITLE_H))
 	-- the drawer: up out of the chat (above its tabs along the top there), room for the frame's corners
 	-- (the chat's own tabs follow the same skin: View.LayFrame, told after this on a switch)
 	local job = WV.job
 	job.rel = (game and View.rail) or View.frame
-	job.pad = game and T.out[3] or 6
+	job.pad = game and T.out[3] or (WV.framed and WV.framePad) or 6
+	job.foot = (WV.framed and WV.frameFoot) or 0
+	job.y = 2 + ((WV.framed and WV.frameLift) or 0)
 	if WV.open and not job.moving and f:IsShown() then
 		f:ClearAllPoints()
 		f:SetPoint(job.p, job.rel, job.rp, job.x, job.y)
@@ -1332,11 +1382,12 @@ function WV.RowLook(row, on)
 	end
 	if row.game then
 		-- (the list's own width: a row's own reads 0 before its window is first laid)
-		row.game.Fit(LIST_W - 4)
+		row.game.Fit(ListW() - 4)
 		row.game:SetShown(game and on or false)
 	end
-	row.fill:SetShown(on and not game)
-	row.mark:SetShown(on and not game)
+	-- (2.1.117: in a skin's painted frame the skin draws the chosen row's plate)
+	row.fill:SetShown(on and not game and not WV.framed)
+	row.mark:SetShown(on and not game and not WV.framed)
 end
 
 -- the window's colours and paper again (the chat's parchment, a new palette, the kit's look)
@@ -1346,7 +1397,7 @@ function WV.Restyle()
 		return
 	end
 	WV.GameLook()
-	local paper = View.paper
+	local paper = OnPaper()
 	if paper and not WV.sheet and MelloUI.Kit and MelloUI.Kit.ParchmentSheet then
 		WV.sheet = MelloUI.Kit:ParchmentSheet(f, f, { rect = f, margin = 3 })
 	end
@@ -1370,18 +1421,83 @@ function WV.Restyle()
 	end
 end
 
+-- (2.1.117; the user, 2026-12-08: "continue with chat and melloui whisper window") a frame of the skin's own round
+-- the window -- Oldschool's painted whisper frame, laid by MelloUI_Oldschool on the window's own frame: its header
+-- band under the title, its dark body under the people and the talk. The window's own edge, hairlines and divider
+-- stand down, the chosen row's fill and the bubbles' grounds too (the skin draws them), and its texts take the dark
+-- panel's colours whatever the chat's paper. `lift`: what the window stands higher over the chat (the two frames'
+-- rails one over the other, units); `pad`, `foot`: the frame's reach past the window's sides and top, and past its
+-- lower edge -- the drawer's room (MelloUI.Anim's job.pad, job.foot)
+function WV.SetFramed(on, lift, pad, foot)
+	on = on and true or false
+	lift = on and lift or 0
+	if (WV.framed or false) == on and (WV.frameLift or 0) == lift then
+		return
+	end
+	WV.framed, WV.frameLift = on, lift
+	WV.framePad, WV.frameFoot = on and pad or nil, on and foot or nil
+	WV.Restyle()
+end
+
 -- (1.2.4) the skin switched (MelloUI.Skin): the bubbles in its look
 MelloUI:On("skin", function()
 	WV.Restyle()
 end, WV)
 
--- the chat's font again on the bubbles (View.Fonts)
+-- (2.1.117, the Design Standard: ChatGPT's roles) the window's texts in their roles while a look types the view
+-- (View.SetTyped, View.Type): a person's name in the list, the time and the last line under it, the open talk's level
+-- line, the empty talk's line, the reply hint leaning as a hint does; each back on its font object without one. The
+-- title and the open talk's name are the look's own to size (Oldschool's dresser: the concept's sizes).
+function WV.TypeRow(row)
+	View.Type(row.name, "ChatListName", "MelloUIFont_GameFontNormal")
+	View.Type(row.ago, "ChatTimestamp", "MelloUIFont_GameFontHighlightSmall")
+	View.Type(row.last, "SmallText", "MelloUIFont_GameFontHighlightSmall")
+end
+
+function WV.Type()
+	if not WV.frame then
+		return
+	end
+	for _, row in ipairs(WV.rows) do
+		WV.TypeRow(row)
+	end
+	View.Type(WV.info, "SmallText", "MelloUIFont_GameFontHighlightSmall")
+	View.Type(WV.none, "EmptyStateText", "MelloUIFont_GameFontHighlight")
+	View.Type(WV.boxHint, "ChatReplyHint", "MelloUIFont_GameFontDisable")
+	View.Type(WV.hint, "ChatReplyHint", "MelloUIFont_GameFontHighlight")
+end
+
+-- (2.1.117) the chat's rail changed its width (View.FitRail): the people's list with it. The measures a skin's frame
+-- reads (WV.GEO), the answer's box where the window places it itself, then the window laid again (Restyle: the
+-- list, the divider and the header, a skin's frame by its hook) with its rows and bubbles
+function WV.Width()
+	local G = WV.GEO
+	G.list, G.boxL = ListW(), ListW() + 10
+	local f = WV.frame
+	if not f then
+		return
+	end
+	if not WV.framed then
+		WV.box:ClearAllPoints()
+		WV.box:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", G.boxL, G.boxB)
+		WV.box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -G.boxR, G.boxB)
+	end
+	WV.Restyle()
+	if WV.open then
+		WV.LayList()
+		WV.LayTalk()
+	end
+end
+
+-- the chat's font again on the bubbles, the window's texts in their roles (View.Fonts)
 function WV.Fonts()
 	for _, b in ipairs(WV.bubbles) do
-		View.Font(b.text, nil, ChatFrame1)
-		View.Font(b.stamp, 0.85, ChatFrame1)
+		View.Font(b.text, nil, ChatFrame1, "ChatText")
+		View.Font(b.stamp, 0.85, ChatFrame1, "ChatTimestamp")
 	end
+	WV.Type()
 	if WV.open then
+		WV.LayList()
 		WV.LayTalk()
 	end
 end

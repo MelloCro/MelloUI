@@ -30,6 +30,13 @@
 --   the scroll bar       T2 / H1 / S1 (Kit:SkinScrollBar)
 --   page arrows          (an older window) buttons/arrow_left / _right
 --
+-- (2.1.117; the user, 2026-12-07: "And i want those concepts to be like that in the game") The loot window wears
+-- ChatGPT's painting instead where the look has it (Kit.BookLoot, KitBookLoot.lua; docs/plans/loot-book.md) -- the
+-- Book section below: the painting whole round the window (its rail, banner and parchment page, laid so that its
+-- close seat lies on the game's close button), the bag in the banner's ring, the title on the cloth, the painted
+-- close over the game's, a painted slot under each item with a rule under its row, the names in the ink of their
+-- quality. The kit's shell above stays for a look without the paintings; the roll frames below keep the kit's dress.
+--
 -- The roll frames (GroupLootFrameN, a DefaultDialogPanelTemplate toast: the
 -- LootToast background and border, the item's icon, its name, the Need /
 -- Greed / Pass / Transmog (/ Disenchant) buttons, the timer bar):
@@ -71,6 +78,8 @@ local hooksecurefunc = Perf.hooksecurefunc
 -- on this file's own /melloperf row (review, 2026-09-24)
 local Shared = Perf.Shared or function(_, fn) return fn end
 local Kit = MelloUI.Kit
+-- (a frame made inside an open window: Core's maker, so the game's gamepad navigation does not walk the window)
+local CreateFrame = MelloUI.Safe.CreateFrame
 -- what the kit keeps beside the game's frames (Kit.lua: weak-keyed, never keys on them)
 local fontSavedOf = MelloUI.Kept.fontSavedOf
 local pieceOf = MelloUI.Kept.pieceOf
@@ -106,6 +115,18 @@ local rims = {}                                         -- item rims { rep, icon
 local fadedArt = {}                                     -- game art faded with no piece of its own on its rect
 local arrows = {}                                       -- { rep, button }
 local stats = { rows = 0, cards = 0, rims = 0, rolls = 0, rollButtons = 0 }
+-- (2.1.117) the loot window on its painting: [row] = its parts (false: a row with no item)
+local Book = { rows = setmetatable({}, { __mode = "k" }), out = {} }
+local BK = {
+	CLOSE_IN = 14, CLOSE_DOWN = 11,   -- the game's close button's middle in from the window's right and under its top
+	                                  -- where it cannot be measured (CloseAt): this client's own (Camelot's
+	                                  -- UIPanelCloseButtonDefaultAnchors, 24 x 24 at TOPRIGHT -2, 1 -- not Mainline's
+	                                  -- 1, 0, which stood here first and left the painted button 3 units off its seat)
+	FOOT = 3.5,                       -- the painting's rail under the window's lower edge
+	SLOT = 37,                        -- a slot's well: the item button's side (LootFrame.xml)
+	RULE = 5, RULE_X = 46, RULE_END = 2, RULE_Y = -1,   -- the rule under a row: its depth, from the name's left to
+	                                                    -- the row's end, its middle between two rows
+}
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -289,6 +310,10 @@ end
 -- element (LootFrameBaseElementTemplate) has no card. Older: LootButton1..N.
 --------------------------------------------------------------------------------
 local function SkinRow(row)
+	if Book.used then
+		Book.Row(row)
+		return
+	end
 	if not row or done[row] then
 		return
 	end
@@ -495,6 +520,264 @@ local function PlaceTitle()
 	end
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.117) The loot window on ChatGPT's painting (Kit.BookLoot). Built at the window's first show while the look
+-- is on (nothing at login), on a frame of our own under the window; of the game's own parts only art is faded and
+-- texts inked -- no slot, button or string is moved, sized or re-scripted. The painting is as wide as puts its close
+-- seat on the game's close button (Box; the button's place measured, CloseAt), so it follows the window with or
+-- without its scroll bar, and as long as the window (Kit.BookLoot's frame: its page again under a long list). The
+-- painted close button lies on the seat, its ring over the seat's own (Kit.BookLoot.CLOSE): one ring.
+--------------------------------------------------------------------------------
+function Book.On()
+	return Kit.BookLoot ~= nil
+end
+
+-- the game's close button's middle in from the window's right and under its top, units: measured on the screen (to
+-- an eighth: the same numbers at every lay), the client's own where a rect cannot be read plainly
+local function CloseAt(f)
+	local Rect = MelloUI.Safe.ScreenRect
+	local l, _, r, t = Rect(f)
+	local cl, cb, cr, ct = Rect(Book.closeButton)
+	local ok, scale = pcall(f.GetEffectiveScale, f)
+	scale = ok and MelloUI.Safe.Number(scale)
+	if l and cl and scale and scale > 0 and r > l and cr > cl then
+		local inX, down = (r - (cl + cr) / 2) / scale, (t - (cb + ct) / 2) / scale
+		if inX > 0 and inX < 40 and down > -10 and down < 40 then
+			return math.floor(inX * 8 + 0.5) / 8, math.floor(down * 8 + 0.5) / 8
+		end
+	end
+	return BK.CLOSE_IN, BK.CLOSE_DOWN
+end
+
+-- how far the painting's rails stand past a window w wide: a side, the top, the foot
+local function Box(f, w)
+	local d = Kit.BookLoot.data.frames.window
+	local inX, down = CloseAt(f)
+	local share = d.seat[1] / d.wide
+	local g = (w * (1 - share) - inX) / (2 * share - 1)
+	local k = (w + 2 * g) / d.wide
+	return g, d.seat[2] * k - down, BK.FOOT * k
+end
+
+function Book.Lay()
+	local f = Window()
+	local Number = MelloUI.Safe.Number
+	local ok, w, h = pcall(f.GetSize, f)
+	w, h = ok and Number(w) or 0, ok and Number(h) or 0
+	if w <= 0 or h <= 0 then
+		return
+	end
+	local BL = Kit.BookLoot
+	local g, t, b = Box(f, w)
+	local back = Book.back
+	if g ~= Book.g or t ~= Book.t then
+		Book.g, Book.t = g, t
+		back:ClearAllPoints()
+		back:SetPoint("TOPLEFT", f, "TOPLEFT", -g, t)
+		back:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", g, -b)
+	end
+	Book.frame:Lay(back, w + 2 * g, h + t + b)
+	local rx, ry, inside = Book.frame:Ring()
+	BL.Piece(Book.bag, "loot_bag", inside * 2, "bag")
+	Book.bag:ClearAllPoints()
+	Book.bag:SetPoint("CENTER", back, "TOPLEFT", rx, -ry)
+	if Book.close then
+		-- (on the seat itself, its ring over the seat's own brass: one ring wherever the game's button lies)
+		local sx, sy, _, seat = Book.frame:Seat()
+		Book.close:Lay(back, seat * 2 * BL.CLOSE, sx, -sy, "TOPLEFT")
+	end
+	-- (the Discard button under the window: as far down as the painting's foot -- Discard.lua's LootButton)
+	local out = Book.out
+	out.l, out.r, out.b = g, g, b
+	Kit.outwardOf[f] = out
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	local BL = Kit.BookLoot
+	local back = CreateFrame("Frame", nil, f)
+	back:EnableMouse(false)
+	Book.back = back
+	Book.frame = BL.Frame(back, "window", "BACKGROUND", 0)
+	Book.bag = back:CreateTexture(nil, "ARTWORK", nil, 1)
+	-- the close: the painted one on the game's (its art faded), lit and pushed in with it
+	local close = f.ClosePanelButton
+	if close then
+		Book.closeButton = close
+		Book.close = BL.Round(back, "loot_close", "close", "ARTWORK", 2)
+		for _, tex in ipairs(List(close.GetNormalTexture and close:GetNormalTexture(), close.GetPushedTexture and close:GetPushedTexture(),
+			close.GetHighlightTexture and close:GetHighlightTexture(), close.GetDisabledTexture and close:GetDisabledTexture())) do
+			FadeArt(tex)
+		end
+		local function State(key, value)
+			return function()
+				Book[key] = value
+				if active then
+					Book.close:State(Book.over, Book.down)
+				end
+			end
+		end
+		Perf.HookScript(close, "OnEnter", State("over", true))
+		Perf.HookScript(close, "OnLeave", State("over", false))
+		Perf.HookScript(close, "OnMouseDown", State("down", true))
+		Perf.HookScript(close, "OnMouseUp", State("down", false))
+		Perf.HookScript(close, "OnHide", function()
+			Book.over, Book.down = false, false
+		end)
+	end
+	-- the game's own frame and ground
+	for _, tex in ipairs(Textures(f.NineSlice)) do
+		FadeArt(tex)
+	end
+	if IsTexture(f.Bg) then
+		FadeArt(f.Bg)
+	else
+		for _, tex in ipairs(Textures(f.Bg)) do
+			FadeArt(tex)
+		end
+	end
+	Perf.HookScript(f, "OnSizeChanged", function()
+		if active and Book.back:IsShown() then
+			Book.Lay()
+		end
+	end)
+end
+
+-- the title on the cloth: the title face, the banner's cream (the game's own colour kept, to hand back)
+function Book.Title(on)
+	local text = TitleText(Window())
+	if not text then
+		return
+	end
+	Kit:TitleFont(text, on)
+	if on then
+		if not Book.titleColour then
+			local ok, r, g, b, a = pcall(text.GetTextColor, text)
+			if not ok or Secret(r) or Secret(g) or Secret(b) or Secret(a) then
+				return   -- (a colour the game keeps to itself: the title stays as it is)
+			end
+			Book.titleColour = { r, g, b, a }
+		end
+		local c = MelloUI.QuestInk.INK.plateTitle
+		text:SetTextColor(c[1], c[2], c[3])
+	elseif Book.titleColour then
+		local c = Book.titleColour
+		text:SetTextColor(c[1], c[2], c[3], c[4])
+	end
+end
+
+-- a row's own parts shown with the look, its texts inked (the name in its quality's ink: the game colours it at
+-- every use of the row)
+function Book.RowLook(e, on)
+	if e.on == on then
+		return
+	end
+	e.on = on
+	e.slot:SetShown(on)
+	Kit.BookHud.ShowThree(e.rule, on)
+	local QI = MelloUI.QuestInk
+	if e.text then
+		if on then
+			QI.InkText(e.text)
+		else
+			QI.PlainText(e.text)
+		end
+	end
+	if e.quality then
+		if on then
+			QI.Ink(e.quality, "faded")
+		else
+			QI.Plain(e.quality, true)
+		end
+	end
+end
+
+-- a row of the list, once: the game's card, strokes and rarity tag faded, the painted slot under the item (lit with
+-- the game's hover stroke), the painted rule under the row
+function Book.Row(row)
+	if not row then
+		return
+	end
+	local e = Book.rows[row]
+	if e == nil then
+		local item = row.Item
+		if not item then
+			Book.rows[row] = false   -- (an empty element: nothing to dress)
+			return
+		end
+		local BL, BH = Kit.BookLoot, Kit.BookHud
+		e = { text = row.Text, quality = row.QualityText }
+		Book.rows[row] = e
+		for _, obj in ipairs(List(row.NameFrame, row.BorderFrame, row.QualityStripe, row.HighlightNameFrame, row.PushedNameFrame,
+			item.GetNormalTexture and item:GetNormalTexture())) do
+			FadeArt(obj)
+		end
+		e.slot = BL.Round(row, "loot_slot", "slot", "BACKGROUND", 1)
+		pieceOf[e.slot.tex] = true
+		e.slot:Lay(item, BK.SLOT)
+		local at = row:CreateTexture(nil, "BACKGROUND", nil, -8)   -- (a place for the rule: anchored by, never drawn)
+		pieceOf[at] = true
+		at:Hide()
+		at:SetPoint("LEFT", row, "BOTTOMLEFT", BK.RULE_X, BK.RULE_Y)
+		at:SetPoint("RIGHT", row, "BOTTOMRIGHT", -BK.RULE_END, BK.RULE_Y)
+		at:SetHeight(BK.RULE)
+		e.rule = BH.NewThree(row, "BACKGROUND", 2)
+		for _, tex in ipairs(e.rule) do
+			pieceOf[tex] = true
+		end
+		BH.LayThree(e.rule, "loot_rule", at, BK.RULE)
+		local hover = row.HighlightNameFrame
+		if hover then
+			hooksecurefunc(hover, "Show", function()
+				if active then
+					e.slot:State(true)
+				end
+			end)
+			hooksecurefunc(hover, "Hide", function()
+				e.slot:State(false)
+			end)
+		end
+		stats.rows = stats.rows + 1
+	end
+	if e then
+		Book.RowLook(e, active)
+	end
+end
+
+-- the window shown while the look is on (and at each switch-on with it open): built once, under the window, laid
+function Book.Refresh()
+	local f = Window()
+	if not f:IsShown() then
+		return
+	end
+	Book.Build(f)
+	local ok, fl = pcall(f.GetFrameLevel, f)
+	if ok and not Secret(fl) then
+		Book.back:SetFrameLevel(math.max(0, fl - 1))
+	end
+	Book.back:Show()
+	Book.Title(true)
+	Book.Lay()
+end
+
+-- the look off: the window the game's again (the faded art comes back with Deactivate's own pass)
+function Book.Off()
+	if not Book.built then
+		return
+	end
+	Book.back:Hide()
+	Book.Title(false)
+	for _, e in pairs(Book.rows) do
+		if e then
+			Book.RowLook(e, false)
+		end
+	end
+	Kit.outwardOf[Window()] = nil
+end
+
 local function BuildWindow()
 	local f = Window()
 	if not f then
@@ -506,6 +789,14 @@ local function BuildWindow()
 	end
 	skin.built = true
 	skin.layout = Layout(f)
+	if skin.layout == "scroll" and Book.On() then
+		-- (the painting's look: its parts are made when the window first shows -- Book.Refresh)
+		Book.used = true
+		Kit:HookScrollBoxRows(f.ScrollBox, SkinRow, function()
+			return active
+		end)
+		return
+	end
 	SkinWindow(f)
 	if skin.layout == "scroll" then
 		Kit:HookScrollBoxRows(f.ScrollBox, SkinRow, function()
@@ -547,6 +838,9 @@ local function RefreshWindow()
 	local f = Window()
 	if not (active and skin and f) then
 		return
+	end
+	if Book.used then
+		Book.Refresh()
 	end
 	if skin.layout == "scroll" then
 		SkinExistingRows()
@@ -854,6 +1148,7 @@ local function Deactivate()
 		entry.tex:Hide()
 	end
 	PanelShown()
+	Book.Off()
 	for _, f in ipairs(RollFrames()) do
 		ShowRoll(f, false)
 	end
@@ -972,6 +1267,8 @@ local function DumpWindow(f)
 	MelloUI:Print("LootFrame: shown %s, level %s, strata %s, layout %s, kit %s, reps %d, faded art %d", Shown(f), Level(f),
 		tostring(select(2, pcall(f.GetFrameStrata, f))), skin and skin.layout or Layout(f), active and "on" or "off",
 		skin and #skin.reps or 0, #fadedArt)
+	MelloUI:Print("  the painting (Kit.BookLoot): %s, built %s, rails past the window %s / %s", Book.used and "worn" or "not worn",
+		tostring(Book.built or false), tostring(Book.g), tostring(Book.t))
 	Found("outer rail (NineSlice)", f.NineSlice, f.NineSlice and (" layout " .. tostring(f.NineSlice.layoutType)) or nil)
 	Found("background (Bg)", f.Bg, f.Bg and (IsTexture(f.Bg) and " (a texture)" or " (a flat frame, level " .. Level(f.Bg) .. ")") or nil)
 	Found("page stone", skin and skin.page and skin.page.object, (skin and skin.page) and (" " .. Rect(skin.page.inner or skin.page.object)) or nil)

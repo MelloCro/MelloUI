@@ -266,9 +266,76 @@ end
 --------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
+-- the Book look (Oldschool's; docs/plans/window-shell.md §13): ChatGPT's painted frame at the small panels' density
+-- (Kit.BookWindow's "small": the medallion ring with the backpack, the crimson banner standing over the box's top so
+-- the amount and the arrows stay clear, "Split Stack" on it -- our own text, this box has no title string (the user,
+-- 2026-12-08: "Write the title") -- no close seat, this box has no close button), the Book's field
+-- between the arrows (drawn on the box under the amount), the arrows the Book's arrow box turned, Okay on the crimson
+-- plate and Cancel on the dark; no parchment (sheet 4: the box on its stone). No hook of its own on the box (quiet)
+local BANNER_KEY = "Split Stack (banner)"   -- the banner's title: its own key, a shorter word where needed
+
+local function BookOn()
+	local BW = Kit and Kit.BookWindow
+	return BW ~= nil and BW.data.frames.small ~= nil
+end
+
+local function BuildBook(f)
+	local p = Parts(f)
+	local art = {}
+	for _, picture in ipairs({ p.single or false, p.multi or false }) do
+		if picture then
+			art[#art + 1] = picture
+		end
+	end
+	-- (the banner's own key, 2.1.117; the brain, 2026-12-09: es, fr and ru's "Split Stack" too long for the small
+	-- banner at its least size: a shorter word there, the configurator's and the pad menu's "Split Stack" kept; a
+	-- language without the banner's line takes "Split Stack"'s)
+	local Lang = MelloUI.Lang
+	local T = Lang and Lang.T
+	local title = T and T(BANNER_KEY)
+	if not title or title == BANNER_KEY then
+		title = T and T("Split Stack") or "Split Stack"
+	end
+	local d = Kit.BookWindow.Dress(f, { which = "small", emblem = "split", quiet = true, above = true,
+		titleText = title, crimson = { p.okay }, art = art, label = "DialogueOption" })
+	if not d then
+		return nil
+	end
+	skin = { book = d, reps = {}, arrows = {}, buttons = {} }
+	if p.left and p.right then
+		local field = CreateFrame("Frame", nil, f)
+		field:EnableMouse(false)
+		skin.field = field
+		LayoutField()
+		Kit:BookControl("field", field, { host = f, layer = "BACKGROUND", sub = 1 })
+		for _, fs in ipairs({ p.text or false, p.count or false }) do
+			if fs and fs.GetDrawLayer then
+				local okL, layer, sub = pcall(fs.GetDrawLayer, fs)
+				if okL then
+					raised[fs] = { layer, sub }
+				end
+			end
+		end
+	end
+	Kit:BookControl("arrow", p.left, { turn = -1 })
+	Kit:BookControl("arrow", p.right, { turn = 1 })
+	SkinButton(p.okay)
+	SkinButton(p.cancel)
+	if active then
+		d:Enable()
+	end
+	return skin
+end
+
 local function Build()
 	local f = Window()
-	if skin or not (f and Kit and Kit.NineSlice) then
+	if skin or not f then
+		return skin
+	end
+	if BookOn() then
+		return BuildBook(f)
+	end
+	if not (Kit and Kit.NineSlice) then
 		return skin
 	end
 	local ok, nine = pcall(Kit.NineSlice, Kit, f, { prefix = "window/single", scale = Kit.scale * (Kit.frameScale or 1.6),
@@ -300,7 +367,7 @@ end
 -- while the Dialogs' parchment is on (the amount on its plate and the
 -- buttons' labels keep their colours)
 local function InkOn()
-	return active and Kit.ParchmentOn and Kit:ParchmentOn(AREA) or false
+	return active and not (skin and skin.book) and Kit.ParchmentOn and Kit:ParchmentOn(AREA) or false
 end
 
 local surfaceMade = false
@@ -360,7 +427,11 @@ local function Activate()
 		return
 	end
 	active = true
-	skin.nine:Show()
+	if skin.book then
+		skin.book:Enable()
+	else
+		skin.nine:Show()
+	end
 	if skin.dark then
 		skin.dark:Show()
 	end
@@ -384,7 +455,11 @@ local function Deactivate()
 	end
 	active = false
 	if skin then
-		skin.nine:Hide()
+		if skin.book then
+			skin.book:Disable()
+		else
+			skin.nine:Hide()
+		end
 		if skin.dark then
 			skin.dark:Hide()
 		end
@@ -526,7 +601,11 @@ SlashCmdList.MELLOSPLITDUMP = function(msg)
 		MelloUI:Print("StackSplitFrame: shown %s, %s, level %s, layout %s, multi-stack %s; kit %s, parchment %s", Shown(f), Rect(f),
 			okLv and Num(lv) or "?", tostring(f.layoutType), tostring(f.isMultiStack), active and "on" or "off",
 			tostring(Kit.ParchmentOn and Kit:ParchmentOn(AREA)))
-		Found("kit rail + stone", skin and skin.nine, skin and string.format(" shown %s, sheet shown %s, inner panel shown %s", Shown(skin.nine),
+		if skin and skin.book then
+			Found("Book frame (small)", skin.book.back, string.format(" on %s, emblem %s", tostring(skin.book.on),
+				tostring(skin.book.emblem ~= nil)))
+		end
+		Found("kit rail + stone", skin and skin.nine, skin and skin.nine and string.format(" shown %s, sheet shown %s, inner panel shown %s", Shown(skin.nine),
 			skin.sheet and Shown(skin.sheet) or "-", skin.dim and Shown(skin.dim) or "-") or " (not built)")
 		local p = Parts(f)
 		Found("picture (one item)", p.single, p.single and (" " .. Faded(p.single) .. ", shown " .. Shown(p.single)) or nil)

@@ -87,12 +87,13 @@ from features import feature_files  # noqa: E402  (the feature addons' files, ch
 # the shared systems: they paint for every part (W.Paint / Kit:Paint, the widget set, the shell, the kit)
 SHARED = ["Core/GameLook.lua", "Core/Widgets.lua", "Modules/KitWindow.lua", "Core/Core.lua", "Modules/Kit.lua",
           "Core/Skin.lua",
-          "MelloUI_Oldschool/Modules/KitPainted.lua"]
+          "MelloUI_Oldschool/Modules/KitPainted.lua",
+          "MelloUI_Oldschool/Modules/KitBookHud.lua"]   # (2.1.117: the Book's frame and pieces on the HUD, one system)
 
 # MelloUI's own parts, by feature ("<folder>/*": every Lua file a feature addon's TOC lists)
 OWN = {
     "Widget column, reminders, widgets": ["Core/Reminders.lua", "Modules/Reminders.lua", "Modules/Widgets.lua"],
-    "Widget panel": ["MelloUI_Oldschool/Modules/WidgetPanel.lua"],
+    "Widget panel": ["MelloUI_Oldschool/Modules/WidgetPanel.lua", "MelloUI_Oldschool/Modules/WidgetRowPainted.lua"],
     "Voice Over": ["MelloUI_VoiceOver/VoiceOver.lua"],
     "Damage meter": ["Modules/Meter.lua", "Modules/MeterBar.lua", "Modules/MeterHistory.lua", "Modules/MeterRaid.lua"],
     "Combat Text": ["MelloUI_CombatText/CombatText.lua", "Core/Feed.lua"],
@@ -117,7 +118,7 @@ OWN = {
     "Party Markers": ["Modules/PartyMarkers.lua"],
     "Chat (its own parts)": ["MelloUI_Chat/Chat.lua", "MelloUI_Chat/ChatView.lua", "MelloUI_Chat/ChatWhispers.lua"],
     "FPS / Latency": ["Modules/Stats.lua"],
-    "Bag window": ["Modules/BagWindow.lua"],
+    "Bag window": ["Modules/BagWindow.lua", "MelloUI_Book/BookBag.lua"],   # (2.1.117: the Backpack, the Book's dress of it)
     "Discard": ["Modules/Discard.lua"],
     "Probes": ["Modules/AuraProbe.lua", "Modules/HealProbe.lua"],
     "Personal Display": ["MelloUI_PersonalDisplay/*"],
@@ -261,6 +262,8 @@ CEILINGS = {
     "cover:Modules/Restock.lua": 2,
     "cover:Modules/Services.lua": 5,
     "cover:MelloUI_Oldschool/Modules/WidgetPanel.lua": 2,
+    # (2.1.117) the widget rows' Book dress, in Oldschool's folder: its On() the core's own switch for the rows' kit
+    "cover:MelloUI_Oldschool/Modules/WidgetRowPainted.lua": 1,
     # hygiene
     "hygiene:Core/CentreText.lua": 1,
     "hygiene:Core/Config.lua": 2,

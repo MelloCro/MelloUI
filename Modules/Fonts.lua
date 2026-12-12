@@ -422,16 +422,30 @@ end
 -- face's correction (a Font Style sizes its reading face to the game's
 -- x-height with it; the chat's size stays its own, never Interface text
 -- size's: 0.19.4); else the chat & numbers face
+-- (2.1.117, the Design Standard -- docs/DESIGN-STANDARD.md: Noto Sans is what is read at a glance, the chat with it,
+-- and "Fredoka leaves the Oldschool look's default"; the user, 2026-12-08, of the chat in the Book's frame still in
+-- Fredoka: "didnt chatGPT already decide on which font you are going to use on the chat") a look's own chat face
+-- (M:SetChatStandard, Oldschool's painted chat) stands in for the default: a chat face nobody chose -- none, or one
+-- of Fredoka's cuts, the default style's -- is the look's; any other face is the player's own pick and stays. The
+-- third value: the look's face is the one in force.
 local function ChatTextFont()
+	local face, factor
 	local own = ChosenFont("fontChatText")
 	if own then
-		return own, 1
+		face, factor = own, 1
+	else
+		local text = ChosenFont("fontText")
+		if text then
+			face, factor = text, FaceScale("fontText")
+		else
+			face, factor = ChosenFont("fontChat"), 1
+		end
 	end
-	local text = ChosenFont("fontText")
-	if text then
-		return text, FaceScale("fontText")
+	local standard = M.chatStandard
+	if standard and (face == nil or face:find("\\Fredoka\\", 1, true)) then
+		return standard, 1, true
 	end
-	return ChosenFont("fontChat"), 1
+	return face, factor
 end
 
 -- A face's semibold cut, when the font list has one ("...-Regular.ttf" ->
@@ -484,6 +498,19 @@ local function Italic(path)
 	return italic or nil
 end
 MelloUI.FontItalic = Italic
+
+-- (2.1.117) a text on the italic cut of the face it wears now, at its size (MelloUI:SetFace: its other alphabets from
+-- `object`, nil: its own font object's) -> true; false where its face has none or reads secret (left upright).
+-- MelloUI's tooltip hints (Core/Widgets.lua, W.TipHint) lean so
+function MelloUI.LeanFace(fs, object)
+	local ok, path, size, flags = pcall(fs.GetFont, fs)
+	path, size = ok and SafeText(path), ok and SafeNumber(size)
+	local italic = path and size and size > 0 and Italic(path)
+	if not italic then
+		return false
+	end
+	return MelloUI:SetFace(fs, italic, size, ok and SafeText(flags) or "", object) and true or false
+end
 
 --------------------------------------------------------------------------------
 -- Font object discovery
@@ -660,7 +687,13 @@ function Family.Looks(members)
 end
 
 -- the file a member takes: the face for Latin, and for Cyrillic when the face
--- (not the game's own Latin face) has those letters; else its own
+-- (not the game's own Latin face) has those letters; else its own.
+-- (2.1.117; measured in the test client, 2026-12-07) Another face of ours as
+-- the Cyrillic member of a face without those letters does not work: the
+-- client draws such a text with the Latin member then, its Cyrillic as boxes
+-- (Cinzel with Alegreya or Noto Sans for Cyrillic); only the game's own
+-- Cyrillic file is drawn as a member. A text that must change its face for
+-- Cyrillic is given the other face by its owner (MelloUI.Design, by the text)
 function Family.FileFor(alphabet, own, face, roman)
 	if alphabet == "roman" then
 		return face
@@ -1058,26 +1091,49 @@ function Glyph.Back(fs, look)
 	end
 end
 
+-- (2.1.117; measured in the game, 2026-12-07) Can the client read the face's file? A FONT OBJECT's SetFont tells: it
+-- faults on a file the client cannot read ("Invalid font asset") and takes every file it can. A text's own SetFont
+-- does not tell: it answers false for every file no text has worn yet, a good one too, and goes on answering false
+-- until some text wears a font object of that file -- then every text takes the file at once. Until 2.1.117 the
+-- question was put to a text of our own, so each face of MelloUI's that the player's font pick had not brought in
+-- was refused for good: the Talk Scroll's and the tooltip's faces, the Book's italic (20 asks over two seconds all
+-- false, the same file on a font object drawn at once).
+--   Glyph.Readable(face, size, flags) -> ok   the probe (a font object of our own) holds the face after it
+--   Glyph.Wear()   our own unseen text wears the probe: the file it holds is one a text's own SetFont takes now
+function Glyph.Readable(face, size, flags)
+	if type(face) ~= "string" or type(CreateFont) ~= "function" then
+		return false
+	end
+	local probe = Glyph.probe
+	if not probe then
+		probe = CreateFont("MelloUIFaceProbe")
+		Glyph.probe = probe
+	end
+	local ok, set = pcall(probe.SetFont, probe, face, math.max(6, math.floor((tonumber(size) or 12) + 0.5)),
+		type(flags) == "string" and flags or "")
+	return ok and set ~= false
+end
+
+function Glyph.Wear()
+	local worn = Glyph.worn
+	if not worn then
+		worn = UIParent:CreateFontString(nil, "BACKGROUND")
+		worn:Hide()
+		Glyph.worn = worn
+	end
+	pcall(worn.SetFontObject, worn, Glyph.probe)
+end
+
 -- (`object` nil: the text's own font object -- a game string's own other alphabets)
 function Glyph.Set(fs, face, size, flags, object)
 	if object == nil then
 		local okO, own = pcall(fs.GetFontObject, fs)
 		object = okO and not MelloUI.Safe.IsSecret(own) and type(own) == "table" and own or nil
 	end
-	local base = type(face) == "string" and type(fs.SetFontObject) == "function" and Glyph.Base(object)
+	local readable = Glyph.Readable(face, size, flags)
+	local base = readable and type(fs.SetFontObject) == "function" and Glyph.Base(object)
 	local fam, look
 	if base then
-		-- (the face readable now: SetFont's answer on our own unseen string)
-		local probe = Glyph.probe
-		if not probe then
-			probe = UIParent:CreateFontString(nil, "BACKGROUND")
-			probe:Hide()
-			Glyph.probe = probe
-		end
-		local okP, set = pcall(probe.SetFont, probe, face, size, flags)
-		if not okP or set == false then
-			return false
-		end
 		-- (2.1.70: every alphabet at the text's own size -- Family.Make's `even`)
 		fam = Family.Make(base, face, size, flags, false, false, false, false, 0, true)
 		if fam then
@@ -1086,6 +1142,11 @@ function Glyph.Set(fs, face, size, flags, object)
 		look = fam and Glyph.Look(fs)
 	end
 	if not look then
+		-- (no family, or the text's look unreadable: the text's own SetFont, which takes the file once worn)
+		if not readable then
+			return false
+		end
+		Glyph.Wear()
 		local ok, set = pcall(fs.SetFont, fs, face, size, flags)
 		return ok and set ~= false
 	end
@@ -1403,10 +1464,12 @@ end
 -- A chat window's face and size on the stone (the chat's) or on the paper
 -- (Chat on parchment and its size)
 local function ChatWindowFace(frame, original, onPaper)
-	local face, factor = ChatTextFont()
+	local face, factor, standard = ChatTextFont()
 	local size = ChatBaseSize(frame, original) * ScaleFor("fontChat") * (factor or 1)
 	if onPaper then
-		face = ChosenFont("fontChatParchment") or Semibold(face) or face
+		-- (a look's own chat face is its face on the paper too: the standard's face follows what a text is for, never
+		-- the material it stands on)
+		face = ChosenFont("fontChatParchment") or (standard and face) or Semibold(face) or face
 		size = size * (tonumber(M.db and M.db.scaleChatParchment) or 1)
 	end
 	-- (no face chosen: the game's chat face -- the chat font object's as the game made it; a chat window is first
@@ -1677,6 +1740,48 @@ end
 
 local function FireFontsChanged()
 	MelloUI:Fire("fonts")
+end
+
+-- (2.1.117) A look's own chat face (ChatTextFont): `face` a font file -- the Design Standard's ChatText, handed over
+-- by Oldschool's painted chat while it is laid -- or nil for none. The chat's font objects, its windows and their
+-- edit boxes again, then the bus's 'fonts' (the Chat View and the whisper window follow)
+function M:SetChatStandard(face)
+	face = (type(face) == "string" and face ~= "") and face or nil
+	if M.chatStandard == face then
+		return
+	end
+	M.chatStandard = face
+	if self.isEnabled and self.db then
+		for object in pairs(chatObjects) do
+			ApplyToObject(object)
+		end
+		ApplyChatWindows()
+		FireFontsChanged()
+	end
+end
+
+-- (2.1.117) Does a look's own title face stand (the Design Standard's window title on Oldschool's painted windows,
+-- KitBookWindow.lua)? Yes while the Titles & headers face is nobody's choice -- its default, or one of Fredoka's cuts
+-- (the default style's), or this module off; any other face, the game's own among them, is the player's own pick and
+-- wins.
+function M:TitleStandardOn()
+	if not (self.isEnabled and self.db) then
+		return true
+	end
+	local value = self.db.fontTitle
+	if value == nil or value == TITLE_DEFAULT then
+		return true
+	end
+	return type(value) == "string" and value:find("\\Fredoka\\", 1, true) ~= nil
+end
+
+-- Is the look's chat face the one in force: one handed over, this module on, and no chat face of the player's own?
+function M:ChatStandardOn()
+	if not (self.isEnabled and self.db and M.chatStandard) then
+		return false
+	end
+	local _, _, standard = ChatTextFont()
+	return standard == true
 end
 
 --------------------------------------------------------------------------------

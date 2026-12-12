@@ -17,7 +17,7 @@
 --                                      edge, in both looks
 --   W.Header(parent, y, text, opts)    a section's heading: a gold title and
 --                                      a hairline (0.15.0)
---   W.ShowTooltip(owner, title, body, line, anchor)   W.TipLeave (a shared OnLeave)
+--   W.ShowTooltip(owner, title, body, line, anchor, hint)   W.TipLeave (a shared OnLeave)
 --   W.Switch(parent, get, set, opts)   a flat check box (0.15.0)
 --   W.Dropdown(parent, width, get, set, values, opts)   dd:SetValues(values)
 --                                      a flat box and MelloUI's own list
@@ -1253,18 +1253,124 @@ end
 -- window's top bar wants "ANCHOR_BOTTOM").
 --------------------------------------------------------------------------------
 
-function W.ShowTooltip(owner, title, body, line, anchor)
+-- (2.1.117) `hint`, when given, goes under the body: what a click does there, leaning (W.TipHint)
+function W.ShowTooltip(owner, title, body, line, anchor, hint)
 	local P = MelloUI.Look.TipPalette()   -- (the palette's gold and text colour)
 	local gold, text = P.selectedTrim, P.text
 	GameTooltip:SetOwner(owner, anchor or "ANCHOR_RIGHT")
 	GameTooltip:SetText(W.Tr(title), gold[1], gold[2], gold[3])
+	-- (a body or line that says what to press leans: W.TipLine)
 	if line and line ~= "" then
-		GameTooltip:AddLine(W.Tr(line), text[1], text[2], text[3], true)
+		W.TipLine(GameTooltip, line, text[1], text[2], text[3], true)
 	end
 	if body and body ~= "" then
-		GameTooltip:AddLine(W.Tr(body), text[1], text[2], text[3], true)
+		W.TipLine(GameTooltip, body, text[1], text[2], text[3], true)
+	end
+	if hint and hint ~= "" then
+		W.TipHint(GameTooltip, W.Tr(hint), text[1], text[2], text[3], true)
 	end
 	GameTooltip:Show()
+end
+
+-- (2.1.117; the user, 2026-12-07, of the Restock reminder's "Click: ..." and "Right-click: not now": "this description
+-- text should be written in "italic" to separate it from the actual important information") a tooltip's hint -- a
+-- line that says what a click or a key does -- leans:
+--   W.TipHint(tip, text, r, g, b, wrap)   adds it as tip:AddLine would and marks it a hint
+--   W.TipLeanLast(tip)                    the line added last made a hint (one the game's own code added: the Book's
+--                                         talents' "Click to learn")
+--   W.IsTipHint(tip, line) -> true        for a line added so (Oldschool's tooltip panel: its row in its italic face)
+--   W.IsHintText(english) -> true         an English text that starts with what to press ("Click: ...", "Right-click
+--                                         ...", "Shift-click: ...", "Drag to ...", "Wheel ..."): told before it is
+--                                         translated, so in every language
+--   W.TipLine(tip, english, r, g, b, wrap)   the line translated, added as a hint when it reads as one (W.ShowTooltip's
+--                                         body and line, so every tooltip built there)
+-- The game's line takes the italic cut of the face it wears (MelloUI.LeanFace: none for the game's own face, which
+-- stays upright) and stands on its own font object again when the tooltip is cleared, as the game's own code gives a
+-- tooltip line its font back (the auction house's buy dialog)
+do
+	local marks = setmetatable({}, weakKeys)    -- [tooltip] = { [line] = true }
+	local leaned = setmetatable({}, weakKeys)   -- [tooltip] = { [line's string] = its own font object's name }
+	local Cleared = Shared("OnTooltipCleared on tooltips with hints", function(tip)
+		local m, lines = marks[tip], leaned[tip]
+		if m then
+			wipe(m)
+		end
+		if lines then
+			for fs, name in pairs(lines) do
+				local obj = rawget(_G, name)
+				if type(obj) == "table" then
+					pcall(fs.SetFontObject, fs, obj)
+				end
+				lines[fs] = nil
+			end
+		end
+	end, "script")
+
+	function W.TipHint(tip, text, r, g, b, wrap)
+		tip:AddLine(text, r, g, b, wrap)
+		W.TipLeanLast(tip)
+	end
+
+	function W.TipLeanLast(tip)
+		local okN, n = pcall(tip.NumLines, tip)
+		n = okN and Num(n) or nil
+		local okL, fs = false, nil
+		if n and tip.GetLeftLine then
+			okL, fs = pcall(tip.GetLeftLine, tip, n)
+		end
+		if not (okL and type(fs) == "table") then
+			return
+		end
+		local m = marks[tip]
+		if not m then
+			m = {}
+			marks[tip], leaned[tip] = m, {}
+			Perf.HookScript(tip, "OnTooltipCleared", Cleared)
+		end
+		m[n] = true
+		local okO, obj = pcall(fs.GetFontObject, fs)
+		obj = okO and not Secret(obj) and type(obj) == "table" and obj or nil
+		local okG, name = false, nil
+		if obj and obj.GetName then
+			okG, name = pcall(obj.GetName, obj)
+		end
+		-- (a family of ours has no name: the line's own is then the tooltips' text font)
+		name = okG and type(name) == "string" and not Secret(name) and name or "GameTooltipText"
+		if leaned[tip][fs] == nil then
+			leaned[tip][fs] = name
+		end
+		local Lean = rawget(MelloUI, "LeanFace")
+		if Lean then
+			Lean(fs, obj)
+		end
+	end
+
+	function W.IsTipHint(tip, line)
+		local m = marks[tip]
+		return m and m[line] or false
+	end
+
+	local STARTS = { "^Click[%s:]", "^%a+%-click[%s:]", "^%a+%-right%-click[%s:]", "^%a+%-drag[%s:]", "^Ctrl%+",
+		"^Drag[%s:]", "^Wheel[%s:]", "^Scroll[%s:]", "^Press " }
+	function W.IsHintText(text)
+		if Secret(text) or type(text) ~= "string" then
+			return false
+		end
+		for i = 1, #STARTS do
+			if text:find(STARTS[i]) then
+				return true
+			end
+		end
+		return false
+	end
+
+	function W.TipLine(tip, english, r, g, b, wrap)
+		if W.IsHintText(english) then
+			W.TipHint(tip, W.Tr(english), r, g, b, wrap)
+		else
+			tip:AddLine(W.Tr(english), r, g, b, wrap)
+		end
+	end
 end
 
 -- (2.1.114; the user: Which Enchants' list "should show its tooltip for people to know what they are") the game's own
@@ -1798,6 +1904,26 @@ do
 		g[2]:SetPoint("BOTTOMRIGHT", g[3], "TOPRIGHT")
 	end
 
+	-- A piece laid at one density (2.1.117, the Design Standard's 4.8: a rim keeps its two units at every size of its
+	-- control): ONE region in the client's own nine slices -- the piece's corners (its numbers 11 and 12) as they
+	-- are, what lies between them stretched -- at the piece's own UI units a px (its number 13: its solid part's
+	-- height in units); its solid part on `on` grown gx, gy units a side. Anchored by two corners, so it follows
+	-- `on`'s size by itself (a scaled region's offsets are in its own px)
+	function BK.Slice(tex, name, on, gx, gy)
+		local p = BK.data.pieces[name]
+		local pw, ph = p[3] - p[1], p[4] - p[2]
+		local k = p[13] / (p[8] - p[6])
+		gx, gy = (gx or 0) / k, (gy or 0) / k
+		tex.melloPiece = nil
+		Cut(tex, p, 0, 0, pw, ph)
+		tex:SetTextureSliceMargins(p[5] + p[11], p[6] + p[12], pw - p[7] + p[11], ph - p[8] + p[12])
+		tex:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+		tex:SetScale(k)
+		tex:ClearAllPoints()
+		tex:SetPoint("TOPLEFT", on, "TOPLEFT", -gx - p[5], gy + p[6])
+		tex:SetPoint("BOTTOMRIGHT", on, "BOTTOMRIGHT", gx + pw - p[7], -gy - (ph - p[8]))
+	end
+
 	-- A panel: a piece with corners (its numbers 11 and 12) in nine slices round `on`, `k` UI units a px of the file,
 	-- its solid part's edge on `on`'s; the middle the stone tile at one density (data.stoneUnits a copy), a step
 	-- darker (BK.STONE) so words stand on it
@@ -1885,6 +2011,23 @@ function W.BookControls(data)
 	KC.ReLayAll()
 	BK.Again()
 end
+
+-- (2.1.117, the NPC talk scroll: its rollers and its key cap are the Book's own pieces) a piece of the Book's controls
+-- sheet for a caller that lays it itself: the file, the piece's box on it (px: left, top, right, bottom), the sheet's
+-- size; nil while the sheet is not in (the Oldschool addon off)
+function W.BookPiece(name)
+	local d = KC.Book.data
+	local p = d and d.pieces[name]
+	if not p then
+		return nil
+	end
+	return d.file, p[1], p[2], p[3], p[4], d.size[1], d.size[2]
+end
+
+-- (2.1.117, the Design Standard's control states: docs/DESIGN-STANDARD.md 4.7) the widget set's own lay of the Book's
+-- pieces for a caller outside it that draws a control of the standard: W.BookLay.Three, .Across, .Down, .One, .Shown,
+-- .Shade as KC.Book has them above. Ask W.BookPiece(name) first: nothing here draws while the sheet is not in
+W.BookLay = KC.Book
 
 function KC.Lay(tex, w, h, kind, dir, state, alpha, glyph)
 	KC.Remember(tex, w, h, kind, dir, state, alpha, glyph)
@@ -2829,6 +2972,7 @@ do
 	local flatGold = setmetatable({}, weakKeys)    -- [button] = true: the main action's
 	local flatFilled = setmetatable({}, weakKeys)  -- [button] = true: (1.2.4) its gold filled, not outlined
 	local flatPlain = setmetatable({}, weakKeys)   -- [button] = true: (2.1.116) never the Book's plate (a chip)
+	local flatHeld = setmetatable({}, weakKeys)    -- [button] = true: (2.1.117) on Oldschool's window shell (W.FlatShell)
 	local flatDown = setmetatable({}, weakKeys)    -- [button] = true while the mouse is down on it (the Book's plate)
 	local CLOSE = 22                               -- the close button
 	local closeDown = setmetatable({}, weakKeys)   -- [close button] = true while the mouse is down on it
@@ -2938,8 +3082,53 @@ do
 		BK.Shade(g, down and BK.LIT.pressed or 1)
 	end
 
+	-- (2.1.117) a button the window shell holds: its own parts stand down (the flat plate, its edge, the Book's brass
+	-- plate, the game's slices) while the shell's window plate stands in their place
+	local function FlatStandDown(b)
+		b.melloFill:Hide()
+		for i = 1, #b.melloEdges do
+			b.melloEdges[i]:Hide()
+		end
+		local plate = b.melloBookPlate
+		if plate and plate.shown then
+			plate.shown = false
+			KC.Book.Shown(plate, false)
+		end
+		local g = b.melloSkinParts
+		if g then
+			for i = 1, 3 do
+				g.plate[i]:Hide()
+				g.lit[i]:Hide()
+			end
+		end
+	end
+
 	local function FlatLook(b, edges)
 		local on = b:IsEnabled() and true or false
+		-- (2.1.117) held by Oldschool's window shell: a W.Button inside a Book dress that is on wears the dress's window
+		-- plate (W.FlatShell, set by MelloUI_Oldschool's KitBookWindow.lua: true while it holds the button); back to
+		-- its own look when the shell lets it go
+		local shell = W.FlatShell
+		if shell and not flatPlain[b] then
+			if shell(b) then
+				if not flatHeld[b] then
+					flatHeld[b] = true
+					FlatStandDown(b)
+				end
+				local fs = b:GetFontString()
+				if fs then
+					W.Paint(fs, on and "text" or "mutedText", "text")
+				end
+				return
+			elseif flatHeld[b] then
+				flatHeld[b] = nil
+				b.melloFill:Show()
+				for i = 1, #b.melloEdges do
+					b.melloEdges[i]:Show()
+				end
+				edges = true
+			end
+		end
 		local alpha = on and 1 or FLAT_OFF
 		local gold = flatGold[b]
 		local lit = on and flatHover[b]
@@ -4303,6 +4492,8 @@ end
 --       "square"; laid over region (default the button: the border's rect),
 --       out units past each side; called again to switch the shape live (a
 --       call that changes nothing sets nothing: a layout pass may call it)
+--   W.SquareLight(t) -> t   the square light's file and blend on a texture of
+--       the caller's own (its layer, place and showing the caller's)
 --------------------------------------------------------------------------------
 
 do
@@ -4366,6 +4557,15 @@ do
 			b.hoverRegion, b.hoverOut = region, out
 		end
 		return hl
+	end
+
+	-- (2026-12-09) W.SquareLight(t) -> t: the square light on a texture of the caller's own -- its layer, place, size
+	-- and when it shows the caller's (a HIGHLIGHT layer's mouseover, a light shown for a state): the file and its
+	-- additive blend, as the square hover light wears them (the Book's slots, rows and icons; hoverlight H12)
+	function W.SquareLight(t)
+		t:SetTexture(LIGHT.square)
+		t:SetBlendMode("ADD")
+		return t
 	end
 
 	-- (1.2.4) W.RoundGlow(t) -> t: the round light on `t` (sized and blended by its caller) -- a state's light round
@@ -5022,7 +5222,9 @@ do
 		grid = 31, magnet = 32, moon = 33, crosshair = 34, layers = 35, keys = 36, reset = 37, question = 38,
 		eye = 39, eyeOff = 40, solo = 41, search = 42, pin = 43,
 		-- (2.1.24: the chat's Copy Chat button)
-		copy = 44 }
+		copy = 44,
+		-- (2.1.117: the Quest Tracker's fold on the Book's round button; it points up)
+		chevron = 45 }
 	local ROWS = 6
 	W.GLYPH_ROWS = ROWS   -- (the sheet's rows of cells: its height is ROWS x 32 px)
 
@@ -5070,6 +5272,25 @@ do
 	-- (1.2.4, the Default skin: MelloUI.Skin) a set picture with a game picture for it: that picture in the plain rim (the
 	-- game's gold ring), on the disc -- a channel key whole, the game's chat button with its letter
 	local function LayArt(b)
+		if b.whole then
+			-- (2.1.117) a skin's own whole picture stands for the button (b:SetWhole; Oldschool's painted chat buttons,
+			-- Kit:BookCoin): no glyph, disc, letter or picture of ours over it
+			b.icon:Hide()
+			b.disc:Hide()
+			if b.label then
+				b.label:Hide()
+			end
+			if b.art then
+				b.art:Hide()
+			end
+			if b.gamePlate then
+				b.gamePlate:Hide()
+			end
+			if not b.kitLaid then
+				b.plainRim:Hide()
+			end
+			return
+		end
 		local art = (not b.kitLaid) and b.glyphArt or nil
 		local Skin = rawget(MelloUI, "Skin")
 		local game = art and Skin and Skin.Icon(art)
@@ -5139,6 +5360,15 @@ do
 		end
 	end
 
+	-- (2.1.117) a skin's whole picture of the button stands for all of it (true), or the button is itself again
+	local function GlyphSetWhole(b, on)
+		on = on and true or nil
+		if b.whole ~= on then
+			b.whole = on
+			LayArt(b)
+		end
+	end
+
 	local function GlyphSetOn(b, on)
 		b.RoundSetOn(b, on)
 		if b.art then
@@ -5157,6 +5387,7 @@ do
 		b.SetGlyph = SetGlyph
 		b.RoundSetKit, b.SetKit = b.SetKit, GlyphSetKit
 		b.RoundSetOn, b.SetOn = b.SetOn, GlyphSetOn
+		b.SetWhole = GlyphSetWhole
 		if glyph ~= nil then
 			SetGlyph(b, glyph)
 		end

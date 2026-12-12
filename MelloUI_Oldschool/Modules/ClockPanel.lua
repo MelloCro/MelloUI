@@ -516,6 +516,275 @@ local function SkinCog(b)
 	return rep
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.117) The stopwatch in the Book look: the design overhaul's CB0 (the user, 2026-12-09: "Cast bar concept is
+-- the look"; the stopwatch is on the same sheet), on ChatGPT's CB1 pieces used as made (Tools/make_book_cast.py,
+-- ns.CastBookData, the sheet Media/Cast/parts.tga that CastBarPanel.lua hands Kit.BookHud). The window grows to the
+-- painted panel (BOOK.W wide, its height the painting's), the game's title on the panel's plate (the game's own
+-- string, its tab's fading left to the game: the tab's art faded, our copy of the title shown), the time in the
+-- body in gold, play / pause on the green coin and reset on the red one under it, as the concept stands them (the
+-- coins over the panel's lower rail). The game's own buttons, ticker and close are moved, never made anew; all of
+-- it put back -- size, anchors, scale -- when the look goes. One object the switch turns on and off as the rest.
+--------------------------------------------------------------------------------
+-- (the sizes CB0's: the coins about a quarter of the panel's width, a sixth of it either side of the middle, their
+-- middles on the lower rail; the time in the game's own face, scaled, its middle the body's)
+-- The close: the Book windows' close ring (Kit.BookWindow's "window_close", its states from the game's button) on
+-- the game's own button, which stays in the game's title tab (shown under the mouse, as the game fades it), its middle
+-- moved onto the panel's top right brass bracket (CLOSE, as the Level Up window's close stands over its corner).
+-- The title on the plate in the concept's serif (the brain, 2026-12-09, by the user's "i want 1-1 similatiry to the
+-- concept!"): a title role's face of its weight (ChapterHeadingCompact, Alegreya Bold) at the concept's size, TITLE
+-- (about two thirds of the plate, as CB0 has it); the player's own font pick still wins (the Book shell's BW.Face).
+local BOOK = { W = 160, TICKER_SCALE = 1.3, COIN = 36, COIN_DX = 26, CLOSE_SIZE = 20,
+	TITLE_ROLE = "ChapterHeadingCompact", TITLE = 13,
+	PLATE = { 294, 48 }, BODY = { 290, 172 }, COINS_Y = 280, CLOSE = { 556, 76 },
+	PANEL = { 587, 307 } }   -- (master px of the panel)
+
+local function BookStopwatch(sw)
+	local BH, D = Kit.BookHud, ns.CastBookData
+	if not (BH and D and D.parts.watch_panel) then
+		return nil
+	end
+	local o = { saved = {} }
+	local k = BOOK.W / BOOK.PANEL[1]
+	local h = BOOK.PANEL[2] * k
+	-- (the game's timer bar read before our panel is made: TimerPieces takes the frame's other BACKGROUND region)
+	local left, right = TimerPieces(sw)
+	o.panel = sw:CreateTexture(nil, "BACKGROUND", nil, 2)
+	BH.Whole(o.panel, "watch_panel")
+	o.panel:SetAllPoints(sw)
+	-- (made on the game title's own font object, the standard's face then put on it: a text with no font refuses a
+	-- SetText -- seen in the test client's game, not in the simulator)
+	o.title = sw:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+	o.title:SetPoint("CENTER", sw, "TOPLEFT", BOOK.PLATE[1] * k, -BOOK.PLATE[2] * k)
+	local game = _G.StopwatchTitle
+	local text = game and game:GetText()
+	text = (not Secret(text) and text) or _G.STOPWATCH_TITLE or "Stopwatch"
+	local Design, BWin = MelloUI.Design, Kit.BookWindow
+	local face, size
+	if BWin and BWin.Face then
+		face, size = BWin.Face(BOOK.TITLE_ROLE, text, o.title, nil, BOOK.TITLE)
+	end
+	if not (face and MelloUI:SetFace(o.title, face, size, Design:Flag("DS"))) then
+		Design:Text(o.title, "PanelHeading", "DS", "HeadingText")
+	end
+	Design:Paint(o.title, "DS", "HeadingText")
+	o.title:SetText(text)
+	o.coins = {}
+	local buttons = { { _G.StopwatchPlayPauseButton, "watch_coin_green", "watch_playpause", -1 },
+		{ _G.StopwatchResetButton, "watch_coin_red", "watch_reset", 1 } }
+	for _, b in ipairs(buttons) do
+		local button = b[1]
+		if button then
+			local coin = button:CreateTexture(nil, "BACKGROUND", nil, 1)
+			BH.Whole(coin, b[2])
+			coin:SetAllPoints(button)
+			local glyph = button:CreateTexture(nil, "ARTWORK", nil, 1)
+			BH.Whole(glyph, b[3])
+			-- (the glyph as big on our coin as on the painting's: its drawn size by the coin's)
+			local p, ring = D.parts[b[3]], D.parts[b[2]][5]
+			glyph:SetSize(p[5] * BOOK.COIN / ring, p[6] * BOOK.COIN / ring)
+			glyph:SetPoint("CENTER")
+			local lit = button:CreateTexture(nil, "HIGHLIGHT")
+			BH.Whole(lit, b[2])
+			lit:SetAllPoints(coin)
+			lit:SetBlendMode("ADD")
+			lit:SetAlpha(0.25)
+			o.coins[#o.coins + 1] = { button = button, coin = coin, glyph = glyph, lit = lit, side = b[4] }
+		end
+	end
+	local ours = { o.panel, o.title }
+	for _, c in ipairs(o.coins) do
+		ours[#ours + 1], ours[#ours + 2], ours[#ours + 3] = c.coin, c.glyph, c.lit
+	end
+	for _, r in ipairs(ours) do
+		r:Hide()
+	end
+	-- the game's art faded while on: the timer bar's two pieces, the tab's three and its title, the buttons' own art
+	local fades = { left, right, _G.StopwatchTabFrameLeft, _G.StopwatchTabFrameMiddle, _G.StopwatchTabFrameRight, game }
+	local function ButtonArt()
+		local list = {}
+		for _, c in ipairs(o.coins) do
+			for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture" }) do
+				local t = c.button[get] and c.button[get](c.button)
+				if t then
+					list[#list + 1] = t
+				end
+			end
+		end
+		return list
+	end
+	-- (the game swaps the play / pause button's picture as it runs: faded again then, on its own change only)
+	if _G.StopwatchPlayPauseButton then
+		hooksecurefunc(_G.StopwatchPlayPauseButton, "SetNormalTexture", function(b)
+			if o.on then
+				Kit:Fade(b:GetNormalTexture())
+			end
+		end)
+	end
+	-- the close ring on the game's close button (its art faded while on), lit and pressed as the button is
+	local close, BW = _G.StopwatchCloseButton, Kit.BookWindow
+	if close and BW and BW.data and BW.data.share then
+		o.closeArt = BH.Part(close, "window_close", BW.data.share.close, "ARTWORK", 2)
+		o.closeArt:Lay(close, BOOK.CLOSE_SIZE * BW.CLOSE, 0, 0, "CENTER")
+		o.closeArt:SetShown(false)
+		local function State(key, value)
+			return function()
+				o[key] = value
+				if o.on then
+					o.closeArt:State(o.over, o.down, false)
+				end
+			end
+		end
+		Perf.HookScript(close, "OnEnter", State("over", true))
+		Perf.HookScript(close, "OnLeave", State("over", false))
+		Perf.HookScript(close, "OnMouseDown", State("down", true))
+		Perf.HookScript(close, "OnMouseUp", State("down", false))
+		Perf.HookScript(close, "OnHide", function()
+			o.over, o.down = false, false
+		end)
+	end
+	local function CloseArt()
+		local list = {}
+		if o.closeArt then
+			for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+				local t = close[get] and close[get](close)
+				if t then
+					list[#list + 1] = t
+				end
+			end
+		end
+		return list
+	end
+	local ticker = _G.StopwatchTicker
+	-- the ticker's texts (its hours, minutes, seconds and the two colons), with no table made per walk
+	local function TickerTexts(fn, ...)
+		for i = 1, select("#", ...) do
+			local fs = select(i, ...)
+			if fs.GetObjectType and fs:GetObjectType() == "FontString" then
+				fn(fs)
+			end
+		end
+	end
+	local function Gold(fs)
+		MelloUI.Design:Paint(fs, "DS", "SelectedText")
+	end
+	local function White(fs)
+		fs:SetTextColor(1, 1, 1)   -- (GameFontHighlightLarge's own white, as the template made them)
+	end
+	local function Save(region)
+		if region and not o.saved[region] then
+			o.saved[region] = MelloUI.Safe.Points(region) or false
+		end
+	end
+	local function PutBack(region)
+		local pts = region and o.saved[region]
+		if pts then
+			region:ClearAllPoints()
+			for _, pt in ipairs(pts) do
+				region:SetPoint(unpack(pt, 1, 5))
+			end
+		end
+	end
+	function o:Enable()
+		if self.on then
+			return
+		end
+		self.on = true
+		local okW, gw = pcall(sw.GetWidth, sw)
+		local okH, gh = pcall(sw.GetHeight, sw)
+		self.size = { (okW and not Secret(gw)) and gw or 132, (okH and not Secret(gh)) and gh or 44 }
+		sw:SetSize(BOOK.W, h)
+		for _, r in ipairs(fades) do
+			if r then
+				Kit:Fade(r)
+			end
+		end
+		for _, t in ipairs(ButtonArt()) do
+			Kit:Fade(t)
+		end
+		if self.closeArt then
+			for _, t in ipairs(CloseArt()) do
+				Kit:Fade(t)
+			end
+			Save(close)
+			close:ClearAllPoints()
+			close:SetPoint("CENTER", sw, "TOPRIGHT", -(BOOK.PANEL[1] - BOOK.CLOSE[1]) * k, -BOOK.CLOSE[2] * k)
+			self.closeArt:State(self.over, self.down, false)
+			self.closeArt:SetShown(true)
+		end
+		if ticker then
+			Save(ticker)
+			self.tickerScale = ticker:GetScale()
+			ticker:SetScale(BOOK.TICKER_SCALE)
+			ticker:ClearAllPoints()
+			-- (the game's texts fill the ticker's right part only -- the seconds at its right, the hours 54 in, as the
+			-- template sets them: the ticker stands left by half the room they leave, so the time's middle is ours)
+			local hour = _G.StopwatchTickerHour
+			local okHW, hw = pcall(hour and hour.GetStringWidth or tostring, hour)
+			hw = (okHW and not Secret(hw) and type(hw) == "number" and hw > 0) and hw or 22
+			local okTW, tw = pcall(ticker.GetWidth, ticker)
+			tw = (okTW and not Secret(tw) and type(tw) == "number") and tw or 100
+			local shift = tw / 2 - (54 + hw) / 2
+			ticker:SetPoint("CENTER", sw, "TOPLEFT", BOOK.BODY[1] * k / BOOK.TICKER_SCALE - shift,
+				-BOOK.BODY[2] * k / BOOK.TICKER_SCALE)
+			TickerTexts(Gold, ticker:GetRegions())
+		end
+		for _, c in ipairs(self.coins) do
+			Save(c.button)
+			if not c.size then
+				local okBW, bw = pcall(c.button.GetWidth, c.button)
+				local okBH, bh = pcall(c.button.GetHeight, c.button)
+				c.size = { (okBW and not Secret(bw)) and bw or 24, (okBH and not Secret(bh)) and bh or 24 }
+			end
+			c.button:SetSize(BOOK.COIN, BOOK.COIN)
+			c.button:ClearAllPoints()
+			c.button:SetPoint("CENTER", sw, "TOPLEFT", BOOK.W / 2 + c.side * BOOK.COIN_DX, -BOOK.COINS_Y * k)
+		end
+		for _, r in ipairs(ours) do
+			r:Show()
+		end
+	end
+	function o:Disable()
+		if not self.on then
+			return
+		end
+		self.on = false
+		for _, r in ipairs(ours) do
+			r:Hide()
+		end
+		for _, r in ipairs(fades) do
+			if r then
+				Kit:Unfade(r)
+			end
+		end
+		for _, t in ipairs(ButtonArt()) do
+			Kit:Unfade(t)
+		end
+		if self.closeArt then
+			self.closeArt:SetShown(false)
+			for _, t in ipairs(CloseArt()) do
+				Kit:Unfade(t)
+			end
+			PutBack(close)
+		end
+		if self.size then
+			sw:SetSize(self.size[1], self.size[2])
+		end
+		if ticker then
+			ticker:SetScale(self.tickerScale or 1)
+			PutBack(ticker)
+			TickerTexts(White, ticker:GetRegions())
+		end
+		for _, c in ipairs(self.coins) do
+			PutBack(c.button)
+			if c.size then
+				c.button:SetSize(c.size[1], c.size[2])
+			end
+		end
+	end
+	return o
+end
+
 local function BuildStopwatch()
 	local sw = Stopwatch()
 	if not sw or (skin and skin.stopwatch) then
@@ -524,6 +793,16 @@ local function BuildStopwatch()
 	skin = skin or { reps = {}, followers = {} }
 	local s = {}
 	skin.stopwatch = s
+	-- (2.1.117) the Book look's stopwatch where its pieces are there: the panel and the coins, the close as below
+	local book = BookStopwatch(sw)
+	if book then
+		s.book = book
+		skin.reps[#skin.reps + 1] = book
+		if active then
+			book:Enable()
+		end
+		return
+	end
 	-- the timer bar: the small box on the two pieces' span
 	local left, right = TimerPieces(sw)
 	if left then
@@ -593,18 +872,45 @@ local function Build()
 	end
 	skin.built = true
 
-	-- the shell: outer rail, one page stone, the ring round the clock icon,
-	-- the title plate on the rail, the close button
-	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = Portrait(f), bg = "UI-Background-Rock" })
-	SkinPortrait(f, ring)
+	-- (2.1.117) the shared window shell on ChatGPT's painting (KitBookWindow.lua's dress, as Kit:SkinWindowShell's
+	-- `book` lays it for every window on the list), the window's own clock globe in the ring; its dress asked here
+	-- because this window writes "Clock" into a string of its own, not the template's title container the shell
+	-- reads. Without the Book's shell (an Oldschool without its Media): the kit's -- outer rail, one page stone, the
+	-- ring round the clock icon, the title plate on the rail, the close button
+	local BW = Kit.BookShell and Kit.BookWindow
+	local globe = Portrait(f)
+	local own = f.PortraitContainer and f.PortraitContainer.portrait
+	local book = BW and BW.Dress(f, { face = globe, portrait = own ~= globe and own or nil, close = f.CloseButton,
+		title = TitleString(f), art = { f.NineSlice, f.Bg, f.TopTileStreaks, f.TitleContainer } })
+	if book then
+		skin.reps[#skin.reps + 1] = book
+		skin.book = book
+	else
+		SkinPortrait(f, Kit:SkinWindowShell(f, Replace, skin, { portrait = globe, bg = "UI-Background-Rock" }))
+	end
 	skin.title = TitleString(f)
 
 	-- the settings on the dark panel, the stopwatch toggle's rim (before the
 	-- sweep, which would take the list box for a bare inset and the toggle
 	-- for a check box), then every control by what it is
-	SkinListBox(f)
-	SkinIconCheck(_G.TimeManagerStopwatchCheck)
-	SkinEdit(_G.TimeManagerAlarmMessageEditBox)
+	-- (in the Book's shell: the list panel, the painted field and the square in place of the kit's three; the
+	-- sweep asks the Book first for the dropdowns and the check boxes)
+	if book then
+		local inset = InsetOf(f)
+		if inset then
+			Kit:BookControl("inset", inset)
+		end
+		if _G.TimeManagerStopwatchCheck then
+			Kit:BookControl("square", _G.TimeManagerStopwatchCheck, { icon = true })
+		end
+		if _G.TimeManagerAlarmMessageEditBox then
+			Kit:BookControl("field", _G.TimeManagerAlarmMessageEditBox)
+		end
+	else
+		SkinListBox(f)
+		SkinIconCheck(_G.TimeManagerStopwatchCheck)
+		SkinEdit(_G.TimeManagerAlarmMessageEditBox)
+	end
 	Kit:SweepControls(f, Replace, skin)
 	CollectLabels()
 end
@@ -974,7 +1280,8 @@ local function DumpStopwatch()
 	Found("small box (tab)", s and s.tab and s.tab.object, s and s.tab and (" " .. RectText(s.tab.rect)) or nil)
 	Found("title", _G.StopwatchTitle, _G.StopwatchTitle and (" font " .. FontText(_G.StopwatchTitle)) or nil)
 	Found("timer text", _G.StopwatchTickerSecond, _G.StopwatchTickerSecond and (" font " .. FontText(_G.StopwatchTickerSecond)) or nil)
-	Found("close", _G.StopwatchCloseButton, " dressed " .. tostring(s and s.close ~= nil))
+	Found("close", _G.StopwatchCloseButton, " dressed " .. tostring(s and (s.close ~= nil
+		or (s.book and s.book.closeArt ~= nil)) or false))
 	Found("reset", _G.StopwatchResetButton, " cog " .. tostring(s and s.reset ~= nil))
 	local pp = _G.StopwatchPlayPauseButton
 	local playing = pp and pp.playing

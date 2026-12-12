@@ -35,9 +35,15 @@
 -- Several pickups at once count up in one moment; a quest done in the same breath as its last objective plays the
 -- quest's moment alone. The Quest Tracker's own Progress Motion stays and plays beside it.
 --
+-- (2.1.117) accepted: a quest taken plays its own crest (the game's QUEST_ACCEPTED, the title from the quest log), off
+-- by default (defaults.accepted: the user's call). Several taken in a row fold into one (the newest title, never a
+-- queue of them); one taken on the NPC Talk Scroll's page plays the scroll's own seal and not this (one, never both).
+--
 --   MelloUI.QuestMoments.Play(kind, data)   a moment (the Animations page's Play): kind "progress" | "objective" |
---                                           "quest"; data = { questID, index, name, icon, from, to, of, title }
+--                                           "quest" | "accepted"; data = { questID, index, name, icon, from, to, of,
+--                                           title }
 --   MelloUI.QuestMoments.Shown() -> bool    a moment plays
+--   MelloUI.QuestMoments.Crest(kind) -> bool  the kind draws the crest ("quest", "accepted"), not the medallion
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -61,6 +67,7 @@ local M = MelloUI:RegisterModule("QuestMoments", {
 		progress = true,
 		objective = true,
 		quest = true,
+		accepted = true,   -- (2.1.117) Quest Accepted: on by default, the user's answer of 2026-12-08 ("On my default")
 	},
 	options = {
 		{ type = "toggle", key = "progress", play = "progress", name = "Item Picked Up",
@@ -69,6 +76,8 @@ local M = MelloUI:RegisterModule("QuestMoments", {
 		  desc = "An objective finished: its ring closes with a flare of light, sparks and a tick, and the count turns into Complete." },
 		{ type = "toggle", key = "quest", play = "quest", name = "Quest Done",
 		  desc = "A quest ready to turn in: a gilded crest lands with the hand-in mark, and the quest's title opens under Quest Complete." },
+		{ type = "toggle", key = "accepted", play = "accepted", name = "Quest Accepted",
+		  desc = "A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest." },
 	},
 })
 
@@ -91,10 +100,11 @@ local Q = {
 	-- the user, 2026-11-17: "the quest progress animation overall is too short, sometime i cant eveb react to see it,
 	-- in all themes": its medallion and count stay two seconds before it leaves, 0.95 until then, and it flies a
 	-- little slower, 0.65 until then)
-	DUR = { progress = 3.4, objective = 3.0, quest = 4.4 },
-	OUT = { progress = 3.0, objective = 2.45, quest = 3.7 },
+	-- (2.1.117) a quest accepted: the quest's crest, its lengths
+	DUR = { progress = 3.4, objective = 3.0, quest = 4.4, accepted = 4.4 },
+	OUT = { progress = 3.0, objective = 2.45, quest = 3.7, accepted = 3.7 },
 	-- (Reduce Motion) the time each moment is shown at, settled: the count rolled, the ring closed, the crest landed
-	STILL = { progress = 0.9, objective = 1.6, quest = 2.4 },
+	STILL = { progress = 0.9, objective = 1.6, quest = 2.4, accepted = 2.4 },
 	-- (the progress moment) its flight: when it leaves for the tracker and how long it flies; with no line to fly to
 	-- it fades in place and the moment ends there (NO_LINE before its OUT, the fade and a breath)
 	FLY = 2.0, FLY_T = 0.75, NO_LINE = 0.3,
@@ -113,6 +123,12 @@ local Q = {
 	KEY = "questmoments", PLATE_W = 440, PLATE_H = 230,
 }
 MelloUI.QuestMoments = Q
+-- (2.1.117) the kinds that draw the crest (a quest done, a quest taken); the others the medallion
+local CRESTS = { quest = true, accepted = true }
+local function Crest(kind)
+	return CRESTS[kind] == true
+end
+Q.Crest = Crest
 local B = {}                    -- the frames, made at the first moment
 local eventFrame                -- its events' frame, made when it is first switched on (Events, below)
 
@@ -839,7 +855,7 @@ end
 -- the quest's crest
 local function StepQuest(t)
 	local cx, cy = B.mx, B.my - Q.QUEST_DOWN
-	local out = Q.OUT.quest
+	local out = Q.OUT[B.kind] or Q.OUT.quest
 	local exit = Seg(t, out, out + 0.6)
 	local A0 = 1 - InCubic(exit)
 	-- the backing band under the words
@@ -920,11 +936,29 @@ Q.__ = {
 
 local Next   -- (below)
 
+-- the crest's title, laid at the moment's start
+local function SetTitle(rec)
+	B.title:SetText(rec.title or "")
+	B.sheen:SetText(rec.title or "")
+	Face(B.title, Q.TITLE)
+	Face(B.sheen, Q.TITLE)
+	B.titleW = Num(B.title:GetStringWidth()) or 200
+end
+
+-- (2.1.117) a quest taken folding into the one playing: its newest title in place (a dress hears it through its own
+-- Title(rec), when it has one)
+local function Retitle(rec)
+	SetTitle(rec)
+	if B.dress and B.dress.Title then
+		B.dress.Title(rec)
+	end
+end
+
 local function Step(_, share)
 	local t = share * (B.dur or Q.DUR[B.kind])
 	B.t = t
 	local dress = B.dress   -- (a look's own dress of this moment: Q.dress, below)
-	if B.kind == "quest" then
+	if Crest(B.kind) then
 		if dress then
 			dress.Quest(t)
 		else
@@ -999,15 +1033,12 @@ local function Start(rec)
 		end
 	end
 	seed = (rec.questID or 7) * 31 + (rec.index or 1) * 7 + 1
-	if rec.kind == "quest" then
-		MelloUI.Icons.Set(B.mark, ICONS .. "turnin_mark", 47)
-		B.title:SetText(rec.title or "")
-		B.sheen:SetText(rec.title or "")
-		Face(B.title, Q.TITLE)
-		Face(B.sheen, Q.TITLE)
-		B.titleW = Num(B.title:GetStringWidth()) or 200
-		Letters(W.Tr("QUEST COMPLETE"), Q.BROW, "selectedTrim")
-		B.sub:SetText(W.Tr("Ready to turn in"))
+	if Crest(rec.kind) then
+		local taken = rec.kind == "accepted"
+		MelloUI.Icons.Set(B.mark, ICONS .. (taken and "quest_mark" or "turnin_mark"), 47)
+		SetTitle(rec)
+		Letters(W.Tr(taken and "QUEST ACCEPTED" or "QUEST COMPLETE"), Q.BROW, "selectedTrim")
+		B.sub:SetText(taken and "" or W.Tr("Ready to turn in"))
 		SeedSparks(18, 110, 250, 0.5, 1.0, 9, 17)
 		SeedMotes(11, 100, 27, 24, 55, 1.1, 1.9, 6, 13, 0.7)
 	else
@@ -1071,10 +1102,36 @@ local function Record()
 end
 
 local function Enqueue(rec)
+	-- (2.1.117) quests taken in a row: one crest, the newest title (never a queue of them) -- folded into the one
+	-- waiting, or into the one playing while its title still stands
+	if rec.kind == "accepted" then
+		for _, q in ipairs(Q.queue) do
+			if q.kind == "accepted" then
+				q.questID, q.title = rec.questID, rec.title
+				Q.pool[#Q.pool + 1] = rec
+				return
+			end
+		end
+		local p = Q.playing
+		if p and p.kind == "accepted" and B.data == p and (B.t or 0) < Q.OUT.accepted - 0.5 then
+			p.questID, p.title = rec.questID, rec.title
+			Retitle(p)
+			if MelloUI.Anim.reduceMotion then
+				Step(nil, (B.t or 0) / B.dur)   -- (nothing moving: laid again for the new title's width)
+			end
+			Q.pool[#Q.pool + 1] = rec
+			return
+		end
+		Q.queue[#Q.queue + 1] = rec
+		if not Q.playing then
+			Next()
+		end
+		return
+	end
 	-- the same objective's count waiting already: it counts up in that one
 	if rec.kind ~= "quest" then
 		for _, q in ipairs(Q.queue) do
-			if q.kind ~= "quest" and q.questID == rec.questID and q.index == rec.index then
+			if not Crest(q.kind) and q.questID == rec.questID and q.index == rec.index then
 				q.to = rec.to
 				q.kind = rec.kind == "objective" and "objective" or q.kind
 				Q.pool[#Q.pool + 1] = rec
@@ -1135,7 +1192,7 @@ function Q.Play(kind, data)
 	rec.of = max(1, Num(data.of) or 1)
 	rec.to = min(rec.of, max(0, Num(data.to) or rec.of))
 	rec.from = min(rec.to, max(0, Num(data.from) or (rec.to - 1)))
-	if kind ~= "quest" and rec.from >= rec.to then
+	if not Crest(kind) and rec.from >= rec.to then
 		rec.from = rec.to - 1
 	end
 	Enqueue(rec)
@@ -1262,11 +1319,14 @@ Q.FindObjective = FindObjective
 
 -- the medallion's picture for an objective: an item its own icon, a kill MelloUI's kill mark
 local OBJ_ICON = { monster = "kill", object = "obj_use", event = "obj_explore", log = "obj_explore" }
+-- (2.1.117) INV_Misc_QuestionMark: the game's icon for an item it does not know yet (an item objective's name before
+-- the item was ever seen: in the test client's game a red "?" in the moment's medallion), the loot's emblem instead
+local UNKNOWN_ICON = 134400
 local function IconFor(kind, name)
 	if kind == "item" and C_Item and C_Item.GetItemIconByID then
 		local ok, icon = pcall(C_Item.GetItemIconByID, name)
 		icon = ok and Num(icon)
-		if icon then
+		if icon and icon ~= UNKNOWN_ICON then
 			return icon
 		end
 		return "loot"
@@ -1422,7 +1482,49 @@ local Scan = Shared("Quest Moments: the quest log read", function()
 	Q.ready = true
 end)
 
+-- (2.1.117) a quest taken: its title from the quest log, read a frame later (in the log by then; and the NPC Talk
+-- Scroll's own seal, when the quest was taken on its page, has started: then this moment stays away -- one, never both)
+local function SealPlays()
+	local T = MelloUI:GetModule("TalkScroll")
+	local S = T and T.isEnabled and T.kept and T.kept.S
+	return S and S.flourish == true or false
+end
+
+local function TitleOf(id)
+	local title = C_QuestLog.GetTitleForQuestID and Text(C_QuestLog.GetTitleForQuestID(id))
+	if not title and C_QuestLog.GetLogIndexForQuestID then
+		local i = Num(C_QuestLog.GetLogIndexForQuestID(id))
+		local info = i and C_QuestLog.GetInfo(i)
+		title = info and Text(info.title)
+	end
+	return title
+end
+
+local Taken = Shared("Quest Moments: a quest taken", function()
+	local id = Q.takenID
+	Q.takenID = nil
+	if not (id and M.db and M.db.accepted and M.isEnabled) or SealPlays() then
+		return
+	end
+	local title = TitleOf(id)
+	if title then
+		Q.Play("accepted", { questID = id, title = title })
+	end
+end)
+
 OnEvent = Shared("Quest Moments: its events", function(_, event, messageType, message, ...)
+	if event == "QUEST_ACCEPTED" then
+		local id = Num(messageType)   -- (its payload: the questId alone)
+		if id then
+			-- several in one frame: one read, the newest
+			local queued = Q.takenID ~= nil
+			Q.takenID = id
+			if not queued then
+				C_Timer.After(0, Taken)
+			end
+		end
+		return
+	end
 	if event == "QUEST_LOG_UPDATE" then
 		if not Q.scanQueued then
 			Q.scanQueued = true
@@ -1464,7 +1566,7 @@ local function Sample(kind)
 		local info = C_QuestLog.GetInfo(i)
 		local id = info and not info.isHeader and Num(info.questID)
 		if id then
-			if kind == "quest" then
+			if Crest(kind) then
 				return { questID = id, title = Text(info.title) or SAMPLE.title }
 			end
 			for j, obj in ipairs(C_QuestLog.GetQuestObjectives(id) or {}) do
@@ -1511,17 +1613,26 @@ M.Plays = {
 		Q.Play("quest", Sample("quest"))
 		return true, Q.DUR.quest
 	end,
+	accepted = function()
+		if not M.isEnabled then
+			return false
+		end
+		Q.Play("accepted", Sample("accepted"))
+		return true, Q.DUR.accepted
+	end,
 }
 
--- /mello moments item | objective | quest | all (the Animations page's Plays from the chat line)
+-- /mello moments item | objective | quest | accepted | all (the Animations page's Plays from the chat line)
 M.SlashWords = {
 	item = M.Plays.progress,
 	objective = M.Plays.objective,
 	quest = M.Plays.quest,
+	accepted = M.Plays.accepted,
 	all = function()
 		M.Plays.progress()
 		M.Plays.objective()
 		M.Plays.quest()
+		M.Plays.accepted()
 	end,
 	-- the last quest lines handed to the game, and why (to send with /mellolog)
 	why = function()
@@ -1542,11 +1653,21 @@ M.SlashWords = {
 -- Enable / disable
 --------------------------------------------------------------------------------
 
+-- (2.1.117) the game's quest-taken event heard only while Quest Accepted is on
+local function Accepting(on)
+	if on then
+		Events():RegisterEvent("QUEST_ACCEPTED")
+	elseif eventFrame then
+		eventFrame:UnregisterEvent("QUEST_ACCEPTED")
+	end
+end
+
 function M:OnEnable(db)
 	self.db = db
 	Take(true)
 	Events():RegisterEvent("QUEST_LOG_UPDATE")
 	eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+	Accepting(db.accepted)
 	if not Q.ready then
 		C_Timer.After(2, Scan)
 	end
@@ -1554,6 +1675,7 @@ end
 
 function M:OnDisable()
 	Take(false)
+	Accepting(false)
 	if eventFrame then
 		eventFrame:UnregisterEvent("QUEST_LOG_UPDATE")
 		eventFrame:UnregisterEvent("PLAYER_ENTERING_WORLD")
@@ -1575,7 +1697,10 @@ end
 
 function M:OnSettingChanged(_, _, db)
 	self.db = db
+	if self.isEnabled then
+		Accepting(db.accepted)
+	end
 end
 
 -- (the tests')
-Q.B, Q.M, Q.Take, Q.Scan, Q.Step = B, M, Take, Scan, Step
+Q.B, Q.M, Q.Take, Q.Scan, Q.Step, Q.Taken = B, M, Take, Scan, Step, Taken

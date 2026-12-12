@@ -1915,6 +1915,364 @@ local function SkinPopup()
 end
 
 --------------------------------------------------------------------------------
+-- (2.1.117; the brain's job of 2026-12-09, docs/plans/windows-sheet3.md: the guild bank beside concept sheet 3's Bank
+-- window) The Book's look, in the kit's place (Build below: the kit's dress stays for a client without the Book's
+-- art): the window on the shared painted shell (Kit.BookWindow -- its frame, the bank's vault door in its ring over
+-- the game's portrait and the guild's tabard (faded), the guild's name on the cloth, the painted close), its controls
+-- on the shell's pieces (Kit:BookControl -- every slot on the brass square, each bank tab's button on the side tab
+-- (the open one the shell's selected tab), Deposit / Withdraw / Purchase / Save and MelloUI's Deposit Items /
+-- Take Out Items on the dark plates, the search box on the field, the log's scroll bar on the shell's), the goods'
+-- parchment money plate on the money band (its lines in ink); the bottom tabs the shell's text tabs (the dress made
+-- before them), the tab icon picker the kit's (a popup of its own). The window's stone is the painting's: the game's frame
+-- art (its corners, rails, marble, black page, the bands under the tab's name and limit), the columns' slot pictures
+-- and the bank tabs' pictures faded. Nothing of the game's moved, sized or re-scripted; the logs and the info stand
+-- on the painting's dark stone (the game's Log page is a 10-unit frame its lines hang out of: no inset to lay on).
+--------------------------------------------------------------------------------
+local Book = { faded = {}, inked = {}, done = setmetatable({}, { __mode = "k" }), icons = {} }
+
+function Book.On()
+	return Kit.BookWindow ~= nil and Kit.BookGoods ~= nil
+end
+
+-- the game's art faded while the look is on
+function Book.Fade(obj)
+	if obj and not Book.faded[obj] then
+		Book.faded[obj] = true
+		Book.faded[#Book.faded + 1] = obj
+		if Book.active then
+			Kit:Fade(obj)
+		end
+	end
+end
+
+-- the textures among a frame's regions (a vararg walk: no region table)
+-- the game's textures of a frame (the kit's one walk, Kit:OtherTextures); none for a missing frame
+local function BookTextures(frame)
+	return frame and frame.GetRegions and Kit:OtherTextures(frame) or {}
+end
+
+-- one of the shell's controls on a part of the game's, once
+local function BookControl(kind, obj, o)
+	if obj and not Book.done[obj] then
+		Book.done[obj] = true
+		return Kit:BookControl(kind, obj, o)
+	end
+end
+
+-- a bank tab's icon inside its side tab, so the tab's face (the open one's warm face) shows round it: the game's icon
+-- fills its 36-unit button, the shell's tab piece is laid on the whole button (its painted rim about a tenth of its
+-- side, measured on window_tab_rest); the game's own anchors given back with the look
+local BOOK_ICON_IN = 0.16   -- (the icon this share of the button's side in from each edge)
+function Book.TabIcon(button, icon)
+	if not icon then
+		return
+	end
+	local saved = {}
+	for i = 1, icon:GetNumPoints() do
+		saved[i] = { icon:GetPoint(i) }
+	end
+	Book.icons[#Book.icons + 1] = { button = button, icon = icon, saved = saved }
+end
+
+function Book.Icons(on)
+	for _, e in ipairs(Book.icons) do
+		local icon, button = e.icon, e.button
+		icon:ClearAllPoints()
+		if on then
+			local okW, w = pcall(button.GetWidth, button)
+			local okH, h = pcall(button.GetHeight, button)
+			local side = (okW and okH and PlainNumbers(w, h)) and math.min(w, h) or 36
+			local inset = side * BOOK_ICON_IN
+			icon:SetPoint("TOPLEFT", button, "TOPLEFT", inset, -inset)
+			icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+		elseif #e.saved == 0 then
+			icon:SetAllPoints(button)
+		else
+			for _, p in ipairs(e.saved) do
+				icon:SetPoint(unpack(p))
+			end
+		end
+	end
+end
+
+-- a money frame's amounts (and a line's own text) in ink, on the parchment plate
+local function BookInk(fs)
+	local QI = MelloUI.QuestInk
+	if QI and IsType(fs, "FontString") and not Book.inked[fs] then
+		Book.inked[fs] = true
+		Book.inked[#Book.inked + 1] = fs
+		QI.WatchColour(fs)
+		if Book.active then
+			QI.Ink(fs, "auto")
+		end
+	end
+end
+
+local function BookInkMoney(money)
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local name = NameOf(money)
+		local b = money and (money[key] or (name and _G[name .. key]))
+		BookInk(b and b.GetFontString and b:GetFontString() or nil)
+	end
+end
+
+-- MelloUI's Deposit Items and Take Out Items (made the first time the window shows, the bus's 'bankbuttons') on the
+-- dark plates
+function Book.MoveButtons()
+	if Book.dress and MelloUI.BankMoveButtons then
+		for _, b in ipairs(List(MelloUI.BankMoveButtons("guild"))) do
+			BookControl("button", b)
+		end
+	end
+end
+
+function Book.Build(f)
+	if Book.built then
+		return
+	end
+	Book.built = true
+	-- the window: the shell, the vault door in its ring, the guild's name on the cloth; the game's frame art under it
+	-- faded (the window's own textures: its corners, rails, marble, black page and bands), the tabard with them
+	local art = BookTextures(f)
+	local _, emblem = EmblemParts(f)
+	for _, t in ipairs(emblem) do
+		art[#art + 1] = t
+	end
+	local tabs = BottomTabList(f)
+	local d = Kit.BookWindow.Dress(f, { which = "standard", emblem = "bank", portrait = FirstTexture(f.Portrait, Portrait(f)),
+		close = f.CloseButton or _G.GuildBankFrameCloseButton, title = MainTitle(f), tabs = tabs, art = art,
+		label = "ButtonLabel" })
+	if not d then
+		Book.built = false
+		return
+	end
+	Book.dress = d
+	-- the guild's tabard in the ring, again after the game's own lay of it
+	if type(f.UpdateTabard) == "function" then
+		hooksecurefunc(f, "UpdateTabard", function()
+			Book.Tabard()
+		end)
+	end
+	-- the slots: every column's picture faded, every slot on the brass square
+	for _, column in ipairs(Columns(f)) do
+		Book.Fade(FirstTexture(column.Background))
+		for _, b in ipairs(ColumnButtons(column)) do
+			-- (the square's brass round the button, under its full-size icon: o.around)
+			BookControl("square", b, { around = true })
+		end
+	end
+	-- the bank tabs: the tab's picture, its button's slot frame and press faded, the button on the side tab (the open
+	-- one the shell's selected tab: the shell reads the button's checked state and fades the game's checked light),
+	-- its icon inside the tab's face (Book.Icons)
+	for _, tab in ipairs(SideTabList(f)) do
+		local button, icon = SideTabParts(tab)
+		if button and button ~= tab then
+			for _, t in ipairs(BookTextures(tab)) do
+				Book.Fade(t)
+			end
+		end
+		if button then
+			Book.Fade(button.GetNormalTexture and button:GetNormalTexture() or nil)
+			Book.Fade(button.GetPushedTexture and button:GetPushedTexture() or nil)
+			Book.Fade(button.GetHighlightTexture and button:GetHighlightTexture() or nil)
+			if BookControl("tab", button) then
+				Book.TabIcon(button, icon)
+			end
+		end
+	end
+	-- the text buttons, the search box, the log's scroll bar
+	for _, b in ipairs(RedButtons(f)) do
+		BookControl("button", b)
+	end
+	BookControl("field", _G.GuildItemSearchBox)
+	local log = LogParts(f)
+	local bar = log and log.ScrollBar
+	if bar and bar.Track and bar.Track.Thumb then
+		BookControl("scroll", bar)
+	end
+	Book.MoveButtons()
+	-- the money band: the goods' plate on its rect (its gold edge faded), the limit line and both amounts in ink
+	local band = f.MoneyFrameBG
+	if band and band.GetRegions then
+		for _, t in ipairs(BookTextures(band)) do
+			Book.Fade(t)
+		end
+		Book.money = { plate = Kit.BookGoods.Money(band, "BACKGROUND", 2), box = band }
+		BookInk(band.LimitLabel or _G.GuildBankMoneyLimitLabel)
+		BookInk(band.UnlimitedLabel or _G.GuildBankMoneyUnlimitedLabel)
+	end
+	BookInkMoney(f.MoneyFrame or _G.GuildBankMoneyFrame)
+	BookInkMoney(f.WithdrawMoneyFrame or _G.GuildBankWithdrawMoneyFrame)
+	-- the bottom tabs: the shell's text tabs (Kit:SkinPanelTab asks for the Book's tab, the dress made above; a tab of
+	-- an older template the kit's card); the icon picker the kit's (made in the kit's own skin, on and off with this look)
+	skin = skin or { reps = {}, followers = {} }
+	for _, tab in ipairs(tabs) do
+		SkinTab(tab)
+	end
+	SkinPopup()
+end
+
+-- (the brain's order, 2026-12-09: "the ring shows that emblem ... the ring is never empty: the vault door only while
+-- there is no emblem") the guild's tabard in the ring. The game draws it over its window's top (Blizzard_GuildBankUI
+-- .xml's Emblem: a background, a border and an emblem, each in four mirrored quarters, 80 x 60 together, the Emblem
+-- frame at the window's TOP -70, 59 and the tabard 56 right of its middle; GuildBankFrameMixin:UpdateTabard sets them
+-- from GetGuildTabardFiles() at its show and when the tabard changes). Drawn here from the same files, the 80 x 60 box
+-- inside the ring's dark round, after the game's own UpdateTabard; the door while the guild has no emblem. The round
+-- is the ring's opening as the shell's last lay put it (d:Ring(): its inside radius, the game window's units; the
+-- door's disc spans it), the box on the door's middle (the dress's emblem piece follows every lay), on its layer.
+local TABARD = {
+	W = 80, H = 60, FIT = 0.94,         -- the game's box; its diagonal at this share of the round
+	-- the game's quarters: the file's half (1 upper, 2 lower), size, texture coordinates left / right
+	QUARTERS = { { 1, 40, 40, 0.5, 1 }, { 1, 40, 40, 1, 0.5 }, { 2, 40, 20, 0.5, 1 }, { 2, 40, 20, 1, 0.5 } },
+	files = {},                         -- (the six files, read again at each lay)
+}
+
+local function TabardBuild(back)
+	local t = { layers = {} }
+	for layer = 1, 3 do   -- (the background, the border, the emblem: the game's layers in its order)
+		local q = {}
+		for i, spec in ipairs(TABARD.QUARTERS) do
+			local tex = back:CreateTexture(nil, "BACKGROUND", nil, 2 + layer)
+			tex:SetTexCoord(spec[4], spec[5], 0, 1)
+			tex:Hide()
+			q[i] = tex
+		end
+		q[2]:SetPoint("TOPLEFT", q[1], "TOPRIGHT", 0, 0)
+		q[3]:SetPoint("TOPLEFT", q[1], "BOTTOMLEFT", 0, 0)
+		q[4]:SetPoint("TOPLEFT", q[3], "TOPRIGHT", 0, 0)
+		t.layers[layer] = q
+	end
+	return t
+end
+
+local function TabardShown(on)
+	for _, q in ipairs(Book.tabard and Book.tabard.layers or {}) do
+		for _, tex in ipairs(q) do
+			tex:SetShown(on)
+		end
+	end
+end
+
+function Book.Tabard()
+	local d = Book.dress
+	local door = d and d.emblem
+	local inside = d and select(3, d:Ring())   -- (the ring's inside radius)
+	if not (Book.active and door and door.tex and inside) then
+		return
+	end
+	local ok, bgUp, bgLow, emUp, emLow, edgeUp, edgeLow = pcall(_G.GetGuildTabardFiles)
+	local files = TABARD.files
+	files[1], files[2], files[3], files[4], files[5], files[6] = bgUp, bgLow, edgeUp, edgeLow, emUp, emLow
+	local plain = ok and emUp ~= nil
+	for i = 1, 6 do
+		plain = plain and not Secret(files[i])
+	end
+	if not plain then
+		TabardShown(false)
+		door.tex:SetAlpha(1)
+		return
+	end
+	Book.tabard = Book.tabard or TabardBuild(door.tex:GetParent())
+	local k = 2 * inside * TABARD.FIT / math.sqrt(TABARD.W * TABARD.W + TABARD.H * TABARD.H)
+	for layer, q in ipairs(Book.tabard.layers) do
+		for i, spec in ipairs(TABARD.QUARTERS) do
+			local tex = q[i]
+			tex:SetTexture(files[2 * layer - 2 + spec[1]])
+			tex:SetSize(spec[2] * k, spec[3] * k)
+			tex:Show()
+		end
+		q[1]:ClearAllPoints()
+		q[1]:SetPoint("TOPLEFT", door.tex, "CENTER", -TABARD.W / 2 * k, TABARD.H / 2 * k)
+	end
+	door.tex:SetAlpha(0)
+end
+
+-- (the plate again a frame later: the game lays the window after its show)
+local BookLater = Perf.Shared("Book's plate a frame later", function()
+	if Book.active then
+		Book.Refresh()
+	end
+end, "timer")
+
+function Book.Refresh(full)
+	local f = Window()
+	if not (Book.active and f) then
+		return
+	end
+	if full then
+		Kit:NextFrame(Book, BookLater)
+		SteadyTabTexts()
+	end
+	if Book.money then
+		Book.money.plate:Lay(Book.money.box)
+	end
+	Book.Tabard()
+	GuardTabs()
+	SkinPopup()
+	local popup = Popup()
+	if popup and popup:IsShown() then
+		WalkBox(PopupBox(popup), true)
+	end
+end
+
+function Book.Activate(f)
+	Book.Build(f)
+	if not Book.dress then
+		return false
+	end
+	Book.active = true
+	for _, obj in ipairs(Book.faded) do
+		Kit:Fade(obj)
+	end
+	if Book.money then
+		Book.money.plate:SetShown(true)
+	end
+	for _, rep in ipairs(skin and skin.reps or {}) do
+		rep:Enable()
+	end
+	Book.dress:Enable()
+	Book.Icons(true)
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+	Book.Refresh(true)
+	return true
+end
+
+function Book.Deactivate()
+	Book.active = false
+	if not (Book.built and Book.dress) then
+		return
+	end
+	Book.dress:Disable()
+	Book.Icons(false)
+	TabardShown(false)
+	if Book.dress.emblem and Book.dress.emblem.tex then
+		Book.dress.emblem.tex:SetAlpha(1)
+	end
+	if Book.money then
+		Book.money.plate:SetShown(false)
+	end
+	for _, rep in ipairs(skin and skin.reps or {}) do
+		rep:Disable()
+	end
+	for _, obj in ipairs(Book.faded) do
+		Kit:Unfade(obj)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+end
+
+MelloUI:On("bankbuttons", function(place)
+	if place == "guild" then
+		Book.MoveButtons()
+	end
+end, "Guild Bank Kit: the Book's Deposit Items and Take Out Items")
+
+--------------------------------------------------------------------------------
 -- Building, switching on and off
 --------------------------------------------------------------------------------
 local function Build()
@@ -2018,6 +2376,10 @@ local function RefreshNow(full)
 	if not (active and skin and f) then
 		return
 	end
+	if Book.active then
+		Book.Refresh(full)   -- (2.1.117: the Book's look)
+		return
+	end
 	for _, entry in ipairs(skin.followers) do
 		entry.rep:SetShown(entry.region:IsShown())
 	end
@@ -2109,6 +2471,14 @@ local function Activate()
 	if active or not Window() then
 		return
 	end
+	if Book.On() then
+		-- (2.1.117) the Book's look in the kit's place
+		active = true
+		if Book.Activate(Window()) then
+			return
+		end
+		active = false
+	end
 	Build()
 	if not skin then
 		return
@@ -2138,6 +2508,12 @@ local function Deactivate()
 		return
 	end
 	active = false
+	if Book.active then
+		Book.Deactivate()
+		GuardTabs()
+		RestoreTabTexts()
+		return
+	end
 	if skin then
 		for _, rep in ipairs(skin.reps) do
 			rep:Disable()
@@ -2169,7 +2545,7 @@ end
 -- (the OnShow hook below), in that same frame, so it never draws undressed.
 local function Sync()
 	local f = Window()
-	if M.isEnabled and f and ((skin and skin.built) or f:IsShown()) then
+	if M.isEnabled and f and ((skin and skin.built) or Book.built or f:IsShown()) then
 		Activate()
 	else
 		Deactivate()

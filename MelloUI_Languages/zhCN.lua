@@ -35,6 +35,8 @@ Lang:Add("zhCN", {
 	["Poison"] = "中毒", -- draft
 	-- QuestMoments
 	["Item Picked Up"] = "拿起物品", -- draft
+	["Quest Accepted"] = "接受任务", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "接受任务时：一枚带有任务标记的徽章落下，任务标题在“接受任务”下方展开。同时接受多个任务时，显示最新的一个。", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "MelloUI 玩家", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "让队伍里的其他 MelloUI 玩家知道你也在用 MelloUI。它的动画在“动画”页面中，当其中一人加入你时显示。", -- draft
@@ -280,6 +282,8 @@ Lang:Add("zhCN", {
 	["The chat channels window in the kit."] = "聊天频道窗口使用套件外观。", -- draft
 	["Help window"] = "帮助窗口", -- draft
 	["The help / customer support window in the kit."] = "帮助 / 客服支持窗口使用套件外观。", -- draft
+	["Chat settings"] = "聊天设置", -- draft
+	["The chat settings window in the Book look."] = "书本外观的聊天设置窗口。", -- draft
 	["Unit frames"] = "单位框体", -- draft
 	["The player, target, focus, pet and party frames in the painted art."] = "玩家、目标、焦点、宠物和小队框体使用手绘美术。", -- draft
 	["Cast bars"] = "施法条", -- draft
@@ -836,6 +840,10 @@ Lang:Add("zhCN", {
 	["A line when you gain money. Gains in a row add up on one line."] = "获得金钱时显示一行。连续获得会合并为一行。", -- draft
 	["Currencies"] = "货币", -- draft
 	["A line for other currencies you gain: honor, tokens and marks."] = "获得其他货币时显示一行：荣誉、代币和奖章。", -- draft
+	["Reputation"] = "声望", -- draft
+	["A line when your reputation with a faction goes up."] = "在某个阵营的声望提高时显示一行。", -- draft
+	["Experience"] = "经验", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "获得经验时显示一行。连续获得会合并为一行。", -- draft
 	["Item Names In Quality Colour"] = "物品名显示品质颜色", -- draft
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "物品名以品质颜色显示。关闭：以文字颜色显示，在明亮背景上更易读。", -- draft
 	["Lines"] = "行", -- draft
@@ -1647,6 +1655,8 @@ Lang:Add("zhCN", {
 	["Channels Kit"] = "频道套件", -- draft
 	-- HelpPanel
 	["Help Kit"] = "帮助套件", -- draft
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "聊天设置套件", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "专业面板", -- draft
 	["The professions window dressed in the painted kit on the game's own layout."] = "专业窗口在游戏自己的布局上穿上手绘套件。", -- draft
@@ -1689,8 +1699,6 @@ Lang:Add("zhCN", {
 	["Bar Texture, Dark"] = "条材质，深色", -- draft
 	["Bar Background Opacity"] = "条背景不透明度", -- draft
 	["How solid the bars' background is. Lower lets the world show through."] = "条背景的不透明度。越低越能透出世界。", -- draft
-	["Red gems"] = "红宝石", -- draft
-	["Iron gems"] = "铁宝石", -- draft
 	-- CastBarPanel
 	["Cast Bars Kit"] = "施法条套件", -- draft
 	["The cast bars dressed in the painted kit on the game's own layout."] = "施法条在游戏自己的布局上穿上手绘套件。", -- draft
@@ -1700,13 +1708,12 @@ Lang:Add("zhCN", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "动作条套件", -- draft
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "动作条、微型菜单、背包栏和经验条在游戏自己的布局上穿上手绘套件。", -- draft
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "动作条底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
+	["Red gems"] = "红宝石", -- draft
+	["Iron gems"] = "铁宝石", -- draft
 	["Backdrop Background"] = "底板背景", -- draft
 	["What shows behind the buttons inside the backdrop."] = "底板内按钮后面显示的内容。", -- draft
 	["Button Background"] = "按钮背景", -- draft
 	["What an empty button shows."] = "空按钮显示的内容。", -- draft
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "微型菜单底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "背包栏底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
 	-- BackpackPanel
 	["Backpack Kit"] = "行囊套件", -- draft
 	["The bag windows dressed in the painted kit on the game's own layout."] = "背包窗口在游戏自己的布局上穿上手绘套件。", -- draft
@@ -1944,7 +1951,6 @@ Lang:Add("zhCN", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "每个地下城和团队副本：首领、掉落以及你自己的心愿物品清单。", -- draft
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "地图旁显示每个地下城的首领及其掉落；为想要的物品加星，掉落掷骰时会提醒你。", -- draft
 	["Open Dungeon Info"] = "打开地下城信息", -- draft
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "在地图旁打开地下城信息。/dungeoninfo 也能打开。", -- draft
 	["At A Dungeon's Door"] = "在地下城门口", -- draft
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "在地下城门口，小部件栏中出现一行：其首领、你在那里的掉落和相关任务。", -- draft
 	-- HealFlight
@@ -2432,6 +2438,7 @@ Lang:Add("zhCN", {
 	["Only with the painted Minimap skin"] = "仅在使用手绘小地图皮肤时", -- draft
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "使用MelloUI的伤害统计（取代游戏的）", -- draft
 	["Only for the game's meter (MelloUI's meter off)"] = "仅用于游戏的统计（MelloUI统计关闭）", -- draft
+	["Only with MelloUI's meter and its Fight History on"] = "仅在开启MelloUI统计及其战斗历史时", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "仅在“竞速条显示：自选”时", -- draft
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "仅在开启聊天调整或使用彩绘聊天（其彩绘外观，重绘开启）时", -- draft
 	["Only with the Minimal Chat View"] = "仅在极简聊天视图下", -- draft
@@ -2468,6 +2475,8 @@ Lang:Add("zhCN", {
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
 	["Restock List And Shop"] = "补货列表和购物", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "需要聊天的悄悄话弹窗或极简聊天视图", -- draft
+	["Only with the Oldschool skin"] = "仅限怀旧外观风格", -- draft
+	["Only without the Oldschool skin"] = "仅在未使用怀旧外观风格时", -- draft
 	["Only with Heal Flight on"] = "仅在开启治疗效果时", -- draft
 	["XP Bar"] = "经验条", -- draft
 	["Bag Window"] = "背包窗口", -- draft
@@ -3009,6 +3018,8 @@ Lang:Add("zhCN", {
 	["In a fight"] = "战斗中", -- draft
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "战斗结束后设置路线", -- draft
+	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "接受任务", -- draft
 	-- Core/GroupMoment.lua
 	["%s uses MelloUI too"] = "%s 也在用 MelloUI", -- draft
 	["%s and %s use MelloUI too"] = "%s 和 %s 也在用 MelloUI", -- draft
@@ -3196,6 +3207,17 @@ Lang:Add("zhCN", {
 	["This quest has no place on the map."] = "此任务在地图上没有位置。", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "将此区域的所有任务显示在任务追踪器中：点击可全部显示，或全部移除", -- draft
 	["All your quests in the Quest Tracker: click to show them all there, or to take them all off"] = "将你的所有任务显示在任务追踪器中：点击可全部显示，或全部移除", -- draft
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "任务完成", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "达到 %d 级", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "购买：", -- draft
+	["You receive:"] = "你获得了：", -- draft
+	["Reputation with %s increased by %s."] = "%s声望提高了%s点。", -- draft
+	["You gain %s experience."] = "你获得了%s点经验。", -- draft
+	["Your skill in %s has increased to %s."] = "你的%s技能提高到了%s。", -- draft
+	["Your skill in %s has increased."] = "你的%s技能提高了。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
 	["Inside %s"] = "位于 %s", -- draft
@@ -3225,6 +3247,7 @@ Lang:Add("zhCN", {
 	["Dungeon call:"] = "地下城召集：", -- draft
 	["%s open"] = "%s 空缺", -- draft
 	["click to answer"] = "点击回应", -- draft
+	["Dungeon Call reminder"] = "地下城召集提醒", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "等级 %d 到 %d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s（%s，等级 %d）正在寻找：", -- draft
@@ -3274,6 +3297,7 @@ Lang:Add("zhCN", {
 	["translations"] = "翻译", -- draft
 	-- kept: Core/ConfigLayout.lua
 	["The loot window's Discard button and Loot All Key."] = "拾取窗口的丢弃按钮和全部拾取键。", -- draft
+	["taken"] = "已满", -- draft
 	-- kept: Core/EditLayoutWindows.lua
 	["Zone objectives"] = "区域目标", -- draft
 	["Back to the game's place"] = "恢复到游戏的位置", -- draft
@@ -3305,6 +3329,8 @@ Lang:Add("zhCN", {
 	["Level Orb"] = "等级宝珠", -- draft
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "单位框体和姓名板上等级的徽章。已显示的框体在 /reload 后改变。", -- draft
 	["Portrait Ring"] = "头像圆环", -- draft
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "升级横幅", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "方案", -- draft
 	-- kept: MelloUI_Route/Guides.lua
@@ -4065,6 +4091,7 @@ Lang:Add("zhCN", {
 -- stale: ["Opacity of the Dark background."] = "深色背景的不透明度。", -- draft
 -- stale: ["Open MelloUI"] = "打开MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "打开MelloUI的地图：滚轮朝光标缩放，拖动查看四周，点击滑入光标下的区域，右键再退出。你的地图键（M）打开它，任务日志键（L）打开它并在旁边显示你的任务；/mellomap也可以打开。", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "在地图旁打开地下城信息。/dungeoninfo 也能打开。", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "选项每行两个，不再变灰（开关自己的设置在齿轮后）；“外观”包含所有字体、条材质、背景和边框。", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "选项每行两个，不再变灰（开关的设置在其齿轮后面）；外观包含所有字体、材质和边框；配置精确保留每项设置。", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "设置、宏命令、编辑模式、插件列表", -- draft
@@ -4310,9 +4337,12 @@ Lang:Add("zhCN", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "条平滑过渡到新数值，而不是跳变。", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "你的经验条和关注的声望条。总是：从不淡出。战斗中：脱离战斗时淡出，战斗时回来。鼠标悬停：一直淡出，指向时显示。", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "你角色下方的条和旁边的护盾栏（个人显示）。“战斗中”时，你施法时它们也会回来。（没有“鼠标悬停”：指针会穿过它们点到世界。）总是：从不淡出。战斗中：脱离战斗时淡出，战斗时回来。", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "动作条底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "动作条（以及经验条和声望条）周围底板的边框：角上的红色或铁色宝石，或Oldschool > 边框中的一种边框样式（画得较粗，内角斜切）。每个元素的底板在“条”中开启（它的底板）；放在一起的已开启元素共用一个底板，外观取第一个：动作条1、其他条、微型菜单、背包栏。", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "背包栏周围底板的边框：角上的红色或铁色宝石，或Oldschool > 边框中的一种边框样式（画得较粗，内角斜切）。每个元素的底板在“条”中开启（它的底板）；放在一起的已开启元素共用一个底板，外观取第一个：动作条1、其他条、微型菜单、背包栏。", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "微型菜单周围底板的边框：角上的红色或铁色宝石，或Oldschool > 边框中的一种边框样式（画得较粗，内角斜切）。每个元素的底板在“条”中开启（它的底板）；放在一起的已开启元素共用一个底板，外观取第一个：动作条1、其他条、微型菜单、背包栏。", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "背包栏底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "微型菜单底板的边框：红宝石或铁宝石，或某种边框样式。在“动作条”中开启底板。", -- draft
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "每个团队框体和团队样式小队框体的边框：现在使用的单石条、按钮使用的一种细边，或底板（角上的宝石为动作条底板的颜色）。", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "方形地图周围的边框：带宝石角的窗口边框、单铁条、带红色或铁色宝石的动作条粗边框、按钮使用的一种细边（按地图尺寸画得更粗），或无。在小地图页面的“边框”部分用图片选择。手绘边框需要手绘小地图皮肤（Oldschool）；没有它时地图使用聊天面板。", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "你给自己施加的带冷却的增益——盾墙、盾牌格挡、破釜沉舟、闪避、寒冰屏障、鲁莽、饰品的——以图标显示在生命条上方，时间绕着它们转，秒数在上面，最重要的在前：免疫，然后减伤、更多生命、格挡、闪避、其他。取自游戏的法术数据，适用于所有职业。", -- draft

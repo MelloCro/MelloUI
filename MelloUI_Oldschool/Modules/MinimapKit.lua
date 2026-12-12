@@ -292,6 +292,60 @@ local Chart = {
 	slots = setmetatable({}, { __mode = "k" }),   -- [Services button] = its slot { tex, atlas, on }
 	hooked = setmetatable({}, { __mode = "k" }),  -- [button] = true: its states followed
 	services = {},   -- what Services lays its row by (ChartServices): one table
+	alone = false,   -- (2.1.117) Services' last ask was not merged: its bar under the closed Book frame (Gild.Bar)
+}
+
+-- (2.1.117) the Book frame: the chart's third look, "g" (its part is below, after the chart's own pieces). Its places
+-- are the painting's own (Kit.BookMinimap's numbers, px of its file); what the painting has no place for is a share of
+-- the frame's width, as the concept has it
+local Gild = {
+	EDGE = 1,                       -- px of the file: the map reaches this far under the opening's black line
+	-- zoom's and the mail's ring across, of the frame's width: the concept's 0.055 a size up (the user, 2026-12-08:
+	-- "The buttons are too small on the edges of the map")
+	SMALL = 0.068,
+	SERVICE = 0.68,                 -- Services' own picture across, of its ring (a kind ChatGPT painted no button for)
+	-- the concept's rail: a ring across, its first ring's middle in from the frame's edge, and from one ring's middle to
+	-- the next (a further row the same step down)
+	COIN = 0.0825, RAIL_FIRST = 0.1174, RAIL_STEP = 0.1093,
+	-- zoom, as the concept places it by the map: a ring's middle in from the map's right edge (the concept's ring
+	-- edge 0.012 in, plus half its 0.055 ring; 2.1.117, the brain's decision 3: the middle the concept's whatever the
+	-- ring's size -- the user's size up, SMALL, no longer moves it in), the two rings' middles down from the map's
+	-- upper edge
+	ZOOM_MID = 0.0395, ZOOM_IN = 0.0765, ZOOM_OUT = 0.171,
+	MAIL_UP = 0.053,                -- the mail: up from the map's lower edge
+	LINE_UP = 8,                    -- the line over the map's lower edge (coordinates, Route's distance): units up
+	LABEL_PAD = 4,                  -- the zone name in from the label's ends, units
+	-- (the brain's decision 2, docs/plans/minimap-rework.md) the zone name and the clock in the concept's letters: the
+	-- Design Standard's window title's face (Cinzel), each as tall against its plate as the concept's -- measured on
+	-- request 7's concept: the capitals 29 px on a 52 px label (0.558), the clock's figures 25.5 on a 50 px time plate
+	-- (0.51) -- the plates the painting's own (63 and 62 px of its file, their parchment); Cinzel's capitals 0.719 of
+	-- its size, its figures 0.714. A name wider than its label is drawn smaller (W.FitText)
+	LETTER_ROLE = "WindowTitle", LETTER_MATERIAL = "LP",
+	LETTERS = { zone = { 63, 0.558, 0.719 }, clock = { 62, 0.51, 0.714 } },
+	CLOCK_ROOM = 0.8,               -- the clock's room: of its time plate's width
+	-- the least a name is drawn at, of its plate's height (a long name: "Thorium Point" is 173 units wide at the
+	-- label's height in the test client, its label 118: 0.68; W.FitText's own floor, 0.7, left it cut)
+	LETTER_FLOOR = 0.5,
+	MODEL_W = 268,                  -- the map's width the fitter's model is measured at (Gild.Model; its numbers per unit)
+	letters = {},                   -- [a text in the concept's letters] = its own font before { path, size, flags }
+	OFF = 0.5,                      -- a glyph's alpha while its service is switched off
+	-- a button: ChatGPT's button WHOLE (ring, stone and glyph one picture: Kit.BookHud's Button) and the size it
+	-- takes; `light`: the painting's own corner button -- only its light is laid over it
+	KINDS = { track = { button = "disc_track", size = "big", light = true },
+		clock = { button = "disc_clock", size = "big", light = true },
+		zoomIn = { button = "b_plus", size = "small" }, zoomOut = { button = "b_minus", size = "small" },
+		mail = { button = "b_envelope", size = "small" } },
+	RING = "b_ring",                -- ChatGPT's blank button: Services' own picture in it
+	-- Services' groups and kinds: the concept's own button for each one its rail shows, the second sheet's for the
+	-- rest (horn, envelope, bed, gavel, chest, tongs, helmet); a kind with neither keeps Services' picture in a ring
+	BUTTONS = { travel = "b_wing", trade = "b_pouch", repair = "b_anvil", trainers = "b_book", stable = "b_horseshoe",
+		looks = "b_mirror", errands = "b_scroll", addons = "b_gear", call = "b_horn",
+		flight = "b_wing", classtrainer = "b_book", barber = "b_mirror", mailbox = "b_envelope", innkeeper = "b_bed",
+		auction = "b_gavel", banker = "b_chest", proftrainer = "b_tongs", transmog = "b_helmet" },
+	-- the frame's measures round the map laid last (Gild.Measure), in the frame's units
+	d = { ink = true, open = {}, label = {}, time = {}, line = {},
+		spots = { { "tl", "TOPLEFT" }, { "tr", "TOPRIGHT" }, { "zin", "TOPRIGHT" }, { "br", "TOPRIGHT" },
+			{ "bl", "BOTTOMRIGHT" } } },
 }
 
 -- the look the parchment switch asks for
@@ -373,10 +427,40 @@ end
 
 -- `frame` scaled so `w` of its own units (its button's width) shows the brass button's body in `f`'s units (the
 -- same scale again at the next lay: the factor is read from what it shows now)
-function Chart.ToBody(frame, w, f)
+function Chart.ToBody(frame, w, f, body)
 	local fs, rs = Chart.Scale(f), Chart.Scale(frame)
 	if fs and rs and w and w > 0 then
-		frame:SetScale(frame:GetScale() * CHART.buttons.body * fs / (w * rs))
+		frame:SetScale(frame:GetScale() * (body or CHART.buttons.body) * fs / (w * rs))
+	end
+end
+
+-- a button's body in the look laid: the chart's brass button, or the Book frame's ring (`big`: a corner's)
+function Chart.Body(big)
+	if Chart.look == "g" then
+		return big and Gild.d.big or Gild.d.small
+	end
+	return CHART.buttons.body
+end
+
+-- the numbers of the look laid
+function Chart.D()
+	if Chart.look == "g" then
+		return Gild.d
+	end
+	return CHART[Chart.look or "p"]
+end
+
+-- a cover's or a slot's pictures shown or hidden: the chart's brass, or the Book frame's button (c.g)
+function Chart.Show(c, on)
+	on = on and true or false
+	if c.tex then
+		c.tex:SetShown(on and not c.g)
+	end
+	if c.ring then
+		c.ring:SetShown(on and c.g or false)
+		if c.round and c.round ~= c.ring then
+			c.round:SetShown(false)   -- (a Services slot under a whole button: its plain ring stays away)
+		end
 	end
 end
 
@@ -402,6 +486,10 @@ end
 
 -- a brass button's or a slot's picture: the state's cell (rest, lit, pressed), dimmed while its button is off
 function Chart.State(c, state)
+	if c.g then
+		c.ring:State(state == "lit", state == "pressed")
+		return
+	end
 	local a = c.atlas
 	local i = (state == "lit" and 1) or (state == "pressed" and 2) or 0
 	local col, row = c.col, i
@@ -444,7 +532,17 @@ end)
 local Cover_Enabled = Perf.Shared("the chart's buttons switched", function(self)
 	local c = CoverOf(self)
 	if c and self.IsEnabled then
-		c.tex:SetDesaturated(not self:IsEnabled())
+		local off = not self:IsEnabled()
+		if c.tex then
+			c.tex:SetDesaturated(off)
+		end
+		if c.ring then
+			if c.ring.Desaturate then
+				c.ring:Desaturate(off)   -- (a whole button: its light too)
+			else
+				c.ring.tex:SetDesaturated(off)
+			end
+		end
 	end
 end)
 
@@ -452,7 +550,7 @@ end)
 local Cover_Shown = Perf.Shared("the chart's zoom buttons shown", function(self)
 	local c = Chart.covers[self]
 	if c and c.layer then
-		c.tex:SetShown(c.on and self:IsVisible())
+		Chart.Show(c, c.on and self:IsVisible())
 	end
 end)
 
@@ -483,17 +581,7 @@ function Chart.Cover(host, kind, f, layer)
 	local c = Chart.covers[host]
 	local B = CHART.buttons
 	if not c then
-		local col = 0
-		for i, k in ipairs(B.kinds) do
-			if k == kind then
-				col = i - 1
-			end
-		end
-		local tex = (layer or host):CreateTexture(nil, layer and "ARTWORK" or "BORDER", nil, 0)
-		tex:SetTexture(Chart.DIR .. B.file)
-		tex:SetPoint("CENTER", host, "CENTER", 0, 0)
-		Kit:RegisterTexture(tex)   -- (the kit's shade, as the art round it)
-		c = { tex = tex, col = col, atlas = B, layer = layer }
+		c = { kind = kind, layer = layer }
 		Chart.covers[host] = c
 		Chart.Follow(host)
 		if layer then
@@ -501,10 +589,28 @@ function Chart.Cover(host, kind, f, layer)
 			Perf.HookScript(host, "OnHide", Cover_Shown)
 		end
 	end
-	local size = B.size * Chart.Units(f, c.layer or host)
-	c.tex:SetSize(size, size)
+	c.g = Chart.look == "g"
+	if c.g then
+		Gild.Cover(c, host, f)   -- (2.1.117: the Book frame's ring under its glyph)
+	else
+		if not c.tex then
+			local col = 0
+			for i, k in ipairs(B.kinds) do
+				if k == kind then
+					col = i - 1
+				end
+			end
+			local tex = (layer or host):CreateTexture(nil, layer and "ARTWORK" or "BORDER", nil, 0)
+			tex:SetTexture(Chart.DIR .. B.file)
+			tex:SetPoint("CENTER", host, "CENTER", 0, 0)
+			Kit:RegisterTexture(tex)   -- (the kit's shade, as the art round it)
+			c.tex, c.col, c.atlas = tex, col, B
+		end
+		local size = B.size * Chart.Units(f, c.layer or host)
+		c.tex:SetSize(size, size)
+	end
 	c.on = true
-	c.tex:SetShown(not c.layer or host:IsVisible())
+	Chart.Show(c, not c.layer or host:IsVisible())
 	Chart.State(c, host:IsMouseOver() and "lit" or "rest")
 	Cover_Enabled(host)
 end
@@ -520,10 +626,13 @@ function Chart.Spots(f, d)
 		end
 		Chart.spots = s
 	end
-	local top, foot = d.caps.top, d.caps.foot
-	local over = { { "tl", "TOPLEFT", top[1], -top[2] }, { "tr", "TOPRIGHT", -top[1], -top[2] },
-		{ "bl", "BOTTOMLEFT", foot[1], foot[2] }, { "br", "BOTTOMRIGHT", -foot[1], foot[2] },
-		{ "zin", "BOTTOMRIGHT", -foot[1], foot[2] + CHART.buttons.body + 2 } }
+	local over = d.spots   -- (the Book frame's: measured with it, Gild.Measure)
+	if not over then
+		local top, foot = d.caps.top, d.caps.foot
+		over = { { "tl", "TOPLEFT", top[1], -top[2] }, { "tr", "TOPRIGHT", -top[1], -top[2] },
+			{ "bl", "BOTTOMLEFT", foot[1], foot[2] }, { "br", "BOTTOMRIGHT", -foot[1], foot[2] },
+			{ "zin", "BOTTOMRIGHT", -foot[1], foot[2] + CHART.buttons.body + 2 } }
+	end
 	for _, e in ipairs(over) do
 		s[e[1]]:ClearAllPoints()
 		s[e[1]]:SetPoint("CENTER", f, e[2], e[3], e[4])
@@ -607,7 +716,7 @@ function Chart.Mail(f)
 	local mw = L.PlainWidth(mail, 20)
 	Chart.Take(ind)
 	Chart.Raise(ind, f)
-	Chart.ToBody(ind, mw, f)
+	Chart.ToBody(ind, mw, f, Chart.Body(false))
 	Chart.PlaceMail()
 	Chart.Fade(mail.MailIcon)
 	Chart.Reach(mail, mw)
@@ -657,7 +766,7 @@ function Chart.Zoom(f)
 			button:ClearAllPoints()
 			button:SetPoint("CENTER", Chart.spots[z[3]], "CENTER", 0, 0)
 			Chart.Raise(button, f)
-			Chart.ToBody(button, w, f)
+			Chart.ToBody(button, w, f, Chart.Body(false))
 			for _, get in ipairs(Chart.STATES) do
 				Chart.Fade(button[get] and button[get](button))
 			end
@@ -669,7 +778,7 @@ function Chart.Zoom(f)
 	local hit = Minimap.ZoomHitArea
 	if hit then
 		Chart.Take(hit)
-		local r = (CHART.buttons.body / 2 + 2) * Chart.Units(f, hit)
+		local r = (Chart.Body(false) / 2 + 2) * Chart.Units(f, hit)
 		hit:ClearAllPoints()
 		hit:SetPoint("TOPLEFT", Chart.spots.zin, "CENTER", -r, r)
 		hit:SetPoint("BOTTOMRIGHT", Chart.spots.br, "CENTER", r, -r)
@@ -680,7 +789,7 @@ end
 -- (BandOnRail while the chart is laid: the core's PlaceBand saved and scaled these to the frame) -> false when the
 -- frame's width cannot be read plainly
 function Chart.Band(f)
-	local d = CHART[Chart.look]
+	local d = Chart.D()
 	local band = Core.Lay.Band()
 	local fw = L.PlainWidth(f, nil)
 	if not (d and band and fw) then
@@ -705,7 +814,7 @@ function Chart.Band(f)
 		tracking:ClearAllPoints()
 		tracking:SetPoint("CENTER", Chart.spots.tl, "CENTER", 0, 0)
 		Chart.Raise(tracking, f)
-		Chart.ToBody(tracking, w, f)
+		Chart.ToBody(tracking, w, f, Chart.Body(true))
 		local button = tracking.Button
 		if button then
 			Chart.FadeArt(button)
@@ -719,7 +828,7 @@ function Chart.Band(f)
 		clock:ClearAllPoints()
 		clock:SetPoint("CENTER", Chart.spots.tr, "CENTER", 0, 0)
 		Chart.Raise(clock, f)
-		Chart.ToBody(clock, w, f)
+		Chart.ToBody(clock, w, f, Chart.Body(true))
 		Chart.FadeClock()
 		Chart.Reach(clock, w)
 		Chart.Cover(clock, "clock", f)
@@ -732,13 +841,20 @@ function Chart.Band(f)
 		Chart.Raise(timeButton, f)
 		Chart.Ink(_G.TimeManagerClockTicker, d.ink)
 	end
+	if Chart.look == "g" then
+		Gild.Letters(f, lw)
+	else
+		Gild.Letters(nil)
+	end
 	return true
 end
 
--- Services' rail under the frame (a texture of the bar's own, under its buttons)
+-- Services' rail under the frame (a texture of the bar's own, under its buttons; the Book frame's plate: Gild.Rail)
 function Chart.Rail(bar, on)
+	local g = Chart.look == "g"
+	Gild.Rail(bar, on and g)
 	local t = Chart.rail
-	if on and not t then
+	if on and not g and not t then
 		t = bar:CreateTexture(nil, "BACKGROUND", nil, -2)
 		t:SetAllPoints(bar)
 		Chart.Cut(t, CHART.rail)
@@ -746,24 +862,16 @@ function Chart.Rail(bar, on)
 		Chart.rail = t
 	end
 	if t then
-		t:SetShown(on and true or false)
+		t:SetShown(on and not g and true or false)
 	end
 end
 
 -- a Services button's slot (a texture of the button's own, under its icon; its states followed: the slot's lit rim is
--- its mouseover light, the button's own light off meanwhile)
+-- its mouseover light, the button's own light off meanwhile); on the Book frame its ring (Gild.Slot)
 function Chart.Slot(b, on)
 	local c = Chart.slots[b]
 	if on and not c then
-		-- (the cell round the button's body: its rim's shadow past it, at whatever size the button is laid)
-		local S = CHART.slot
-		local out = (S.size - S.body) / 2
-		local tex = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-		tex:SetTexture(Chart.DIR .. S.file)
-		tex:SetPoint("TOPLEFT", b, "TOPLEFT", -out, out)
-		tex:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", out, -out)
-		Kit:RegisterTexture(tex)
-		c = { tex = tex, atlas = S }
+		c = {}
 		Chart.slots[b] = c
 		Chart.Follow(b)
 	end
@@ -772,18 +880,438 @@ function Chart.Slot(b, on)
 	end
 	local light = b.GetHighlightTexture and b:GetHighlightTexture()
 	if on then
+		c.g = Chart.look == "g"
+		if c.g then
+			Gild.Slot(c, b)
+		elseif not c.tex then
+			-- (the cell round the button's body: its rim's shadow past it, at whatever size the button is laid)
+			local S = CHART.slot
+			local out = (S.size - S.body) / 2
+			local tex = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+			tex:SetTexture(Chart.DIR .. S.file)
+			tex:SetPoint("TOPLEFT", b, "TOPLEFT", -out, out)
+			tex:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", out, -out)
+			Kit:RegisterTexture(tex)
+			c.tex, c.atlas = tex, S
+		end
 		c.on = true
-		c.tex:Show()
+		Chart.Show(c, true)
 		Chart.State(c, b:IsMouseOver() and "lit" or "rest")
 		if light then
 			light:SetAlpha(0)
 		end
 	elseif c.on then
 		c.on = false
-		c.tex:Hide()
+		Chart.Show(c, false)
 		if light then
 			light:SetAlpha(1)
 		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.117) The Book frame: the square map's Square Border "Book frame", the minimap as ChatGPT painted it for the
+-- Design Standard (docs/DESIGN-STANDARD.md, docs/plans/design-overhaul.md) -- the chart's third look, "g", on the
+-- chart's own machinery (what it takes, fades, inks and gives back). Reworked to the concept (the user, 2026-12-08:
+-- "the ingame one deviates from the Concept too much ... it loses the depth, detail and slight 3d effect that it has on
+-- the concept"; docs/plans/minimap-rework.md): ChatGPT painted the frame for the game's map (268 wide, its height for
+-- its width), and it is laid WHOLE as painted (Kit.BookMinimap: Media/Minimap/frame.tga) on a frame UNDER the map --
+-- the iron rails, the cloth, the label and the time plate, the corner buttons, the services channel -- its opening's
+-- ring (the black line, the rounded corners, the frame's shade) laid again over the map. The map takes the painting's
+-- opening (Height follows Width while the Book frame is worn: MinimapPanel's Size.Wanted asks ChartRatio); every place
+-- is the painting's own: the tracking button and the calendar on its painted corner buttons (their light alone laid
+-- over them), the zone name on its label, the clock on its time plate. With Services merged the frame goes on down
+-- round Services' rows (its channel, a further row the channel's even band again); without, the frame closes under the
+-- map (its closed painting). Zoom in and out on small rings down the map's right side, the mail on one in its lower
+-- right corner, each ChatGPT's button whole; Services' buttons on ChatGPT's own button for their group, a kind without
+-- one Services' picture in ChatGPT's blank button.
+--------------------------------------------------------------------------------
+-- the painting's numbers, Kit.BookHud's drawer and Kit.BookMinimap; nil in an install without them (the chart's own
+-- look then)
+function Gild.Data()
+	local BM, BH = Kit.BookMinimap, Kit.BookHud
+	if type(BM) == "table" and BM.data and BM.Frame and type(BH) == "table" and BH.Button and BH.ButtonSide then
+		return BM.data, BH, BM
+	end
+	return nil
+end
+
+-- every measure of the frame round a map `mapW` wide (the frame's units) into Gild.d (or `into`: Gild.Model's own);
+-- `merged`: Services' rows are in its channel (else the frame closes under the map)
+function Gild.Measure(mapW, merged, into)
+	local D, BH = Gild.Data()
+	local F, C, e, d = D.frames.frame, D.frames.closed, Gild.EDGE, into or Gild.d
+	local box, o = F.box, F.open
+	local u = mapW / (o[3] - o[1] + 2 * e)
+	local W = (box[3] - box[1]) * u
+	d.u, d.width, d.merged = u, W, merged and true or false
+	-- the frame `f` round the map: its sides, its top, and its foot -- the opening's lower line, Services' channel
+	-- right under it (the bar's top), or the closed frame's lower edge
+	d.open[1], d.open[2], d.open[3] = (o[1] - e - box[1]) * u, (o[2] - e - box[2]) * u, (box[3] - o[3] - e) * u
+	d.open[4] = merged and -e * u or (C.box[4] - o[4] - e) * u
+	-- the corner buttons as painted: their middles, their ring across
+	local track, clock = F.discs.track, F.discs.clock
+	d.big, d.small = track[3] * u, W * Gild.SMALL
+	local s = d.spots
+	s[1][3], s[1][4] = (track[1] - box[1]) * u, -(track[2] - box[2]) * u
+	s[2][3], s[2][4] = -(box[3] - clock[1]) * u, -(clock[2] - box[2]) * u
+	-- (how far the corner buttons' squares stand past the frame's sides and its top: the core keeps them on screen)
+	local half = BH.ButtonSide(d.big) / 2
+	d.reachX = math.max(half - s[1][3], half + s[2][3], 0)
+	d.reachY = math.max(half + s[1][4], 0)
+	-- the zone name on the label, the clock in the middle of the time plate
+	local label, time = F.label, F.time
+	d.label.l, d.label.r = (label[1] - box[1]) * u + Gild.LABEL_PAD, (box[3] - label[3]) * u + Gild.LABEL_PAD
+	d.label.y = ((label[2] + label[4]) / 2 - box[2]) * u
+	d.time.x, d.time.y = (box[3] - (time[1] + time[3]) / 2) * u, ((time[2] + time[4]) / 2 - box[2]) * u
+	-- zoom down the map's right side, the mail in its lower right corner
+	local foot = math.max(d.open[4], 0)
+	local zoomX = d.open[3] + W * Gild.ZOOM_MID
+	s[3][3], s[3][4] = -zoomX, -(d.open[2] + W * Gild.ZOOM_IN)
+	s[4][3], s[4][4] = -zoomX, -(d.open[2] + W * Gild.ZOOM_OUT)
+	s[5][3], s[5][4] = -zoomX, foot + W * Gild.MAIL_UP
+	-- Services' row in the channel: a ring the concept's share across, its middle the channel's, the first ring and the
+	-- step the concept's; one row's bar from the opening's lower line to the frame's lower edge, a further row the
+	-- step down (the painting's channel band again: Gild.Frame)
+	local ch = F.channel
+	d.coin = W * Gild.COIN
+	d.rowH = (box[4] - o[4]) * u
+	d.railTop = ((ch[2] + ch[4]) / 2 - o[4]) * u - d.coin / 2
+	d.railFoot = d.rowH - d.railTop - d.coin
+	d.railStep = W * Gild.RAIL_STEP
+	d.rowGap = d.railStep - d.coin
+	d.railPad = math.max(W * Gild.RAIL_FIRST - d.coin / 2, 0)
+	d.line.y, d.line.l, d.line.r = foot + Gild.LINE_UP, d.open[1] + Gild.LABEL_PAD, d.open[3] + Gild.LABEL_PAD
+	-- (2.1.117; the brain's decision 8, 2026-12-09: the Quest Tracker touched the merged foot) how far the painting
+	-- reaches under its rails, its brackets: the merged foot's (under Services' rows) or the closed frame's (under `f`)
+	d.reach = ((merged and F.reach or C.reach) or 0) * u
+	-- (2.1.117; the brain's decision 6) Services' bar standing alone under the closed frame (not merged), ChatGPT's
+	-- painting of the channel as its own piece: its rails as wide as the frame's, one row its painting's height, a
+	-- ring the same as merged with its middle the bar's channel's, a further row the same step down; how far its
+	-- brackets reach under its rails; its top under the closed frame's brackets (`barDrop`: under `f`)
+	local B = D.bar
+	if B then
+		local ub = W / (B.box[3] - B.box[1])
+		local bc = B.channel
+		d.barH = (B.box[4] - B.box[2]) * ub
+		d.barTop = ((bc[2] + bc[4]) / 2 - B.box[2]) * ub - d.coin / 2
+		d.barFoot = d.barH - d.barTop - d.coin
+		d.barReach = (B.reach or 0) * ub
+	else
+		d.barH, d.barTop, d.barFoot, d.barReach = nil, nil, nil, nil
+	end
+	d.barDrop = (C.reach or 0) * u
+	return d
+end
+
+-- the map's height for its width while the Book frame is worn: the painting's opening (nil without the painting)
+function Gild.Ratio()
+	local D = Gild.Data()
+	local o = D and D.frames.frame.open
+	if not o then
+		return nil
+	end
+	local e = Gild.EDGE
+	return (o[4] - o[2] + 2 * e) / (o[3] - o[1] + 2 * e)
+end
+
+-- (2.1.117; the brain, 2026-12-09: the fitter's column from the painting itself) the Book frame round a map one unit
+-- wide, for LayoutFit's model (MinimapPanel's BookModel): its sides and top past the map, its closed foot under it,
+-- the merged foot's one row (from the opening's lower line to the frame's lower edge) and a further row's step, the
+-- opening's line over the map's lower edge, how far its corner buttons reach past its sides and top, and Services'
+-- slots a row; measured on a table of its own (the live frame's measures, Gild.d, untouched), its numbers into `out`
+-- (nil without the painting)
+function Gild.Model(out)
+	if not Gild.Data() then
+		return nil
+	end
+	local m = Gild.dm
+	if not m then
+		m = { open = {}, label = {}, time = {}, line = {}, spots = { {}, {}, {}, {}, {} } }
+		Gild.dm = m
+	end
+	local W = Gild.MODEL_W
+	Gild.Measure(W, false, m)
+	out.l, out.t, out.r, out.foot = m.open[1] / W, m.open[2] / W, m.open[3] / W, m.open[4] / W
+	out.edge, out.rowH, out.step = Gild.EDGE * m.u / W, m.rowH / W, m.railStep / W
+	out.reachX, out.reachY, out.perRow = m.reachX / W, m.reachY / W, Chart.PER_ROW
+	-- (the reach under the rails: the merged foot's, the closed frame's; Services' bar alone: one row's height, its
+	-- reach, its top under the closed frame -- 0 without its painting, the core's own row then)
+	local F, C = Gild.Data().frames.frame, Gild.Data().frames.closed
+	out.reachM, out.reachC = (F.reach or 0) * m.u / W, (C.reach or 0) * m.u / W
+	out.barH, out.barReach, out.barDrop = (m.barH or 0) / W, (m.barReach or 0) / W, m.barDrop / W
+	return out
+end
+
+-- the frame under the map the painting lies on: beside the map, one level under it (the client draws it wherever the
+-- map's mask lets it through, the map's own children -- Services' bar -- over it); shown while `f` is (made once)
+function Gild.Under(f)
+	local under = Gild.under
+	if not under then
+		under = CreateFrame("Frame", nil, f:GetParent())
+		under:EnableMouse(false)
+		Gild.under = under
+		local function Follow()
+			if Gild.under then
+				Gild.under:SetShown(Gild.laid and f:IsShown() or false)
+			end
+		end
+		f:HookScript("OnShow", Follow)
+		f:HookScript("OnHide", Follow)
+	end
+	under:SetFrameStrata(Minimap:GetFrameStrata())
+	under:SetFrameLevel(math.max(Minimap:GetFrameLevel() - 1, 0))
+	under:ClearAllPoints()
+	under:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+	return under
+end
+
+-- the painting round the map on `f` (w x h, as its points make it): with Services' rows (`bar`, merged) the frame
+-- goes on down round them, else it closes under the map
+function Gild.Frame(f, w, h, merged, bar)
+	local _, _, BM = Gild.Data()
+	local d = Gild.d
+	local under = Gild.Under(f)
+	if not Gild.paint then
+		Gild.paint = BM.Frame(under, f)
+	end
+	local ph = h
+	if merged then
+		local bh
+		if bar then
+			bh = select(2, Chart.Size(bar, nil, nil))
+		end
+		ph = h + ((bh and bh * Chart.Units(bar, f)) or d.rowH)
+	end
+	d.fw, d.fh = w, h
+	under:SetSize(w, ph)
+	Gild.laid = Gild.paint:Lay(under, merged and "frame" or "closed", w, ph) and true or false
+	under:SetShown(Gild.laid and f:IsShown())
+end
+
+-- the painting off (the chart's own look, or the chart gone)
+function Gild.Off()
+	Gild.laid = false
+	if Gild.paint then
+		Gild.paint:Hide()
+	end
+	if Gild.under then
+		Gild.under:Hide()
+	end
+	if Gild.barPaint then
+		Gild.barPaint:Hide()
+	end
+end
+
+-- the face the zone name and the clock wear on the Book frame: the standard's window title's (for this text: a
+-- Cyrillic one its stand-in, Design:Role), nil while the player's Titles face is their own pick (theirs wins, as on
+-- every Book window's title: Fonts:TitleStandardOn) or the standard is not here
+function Gild.LetterFace(text)
+	local Design = MelloUI.Design
+	local fonts = MelloUI.GetModule and MelloUI:GetModule("Fonts")
+	if not (Design and Design:Ready()) or (fonts and fonts.TitleStandardOn and not fonts:TitleStandardOn()) then
+		return nil
+	end
+	local plain = MelloUI.Safe.Text(text)
+	return (Design:Role(Gild.LETTER_ROLE, plain)), Design:Flag(Gild.LETTER_MATERIAL)
+end
+
+-- one text in the concept's letters at `size` (the frame's units) within `room`, or (size nil) its own font again --
+-- the kit's title face back on the zone name where it wore it
+function Gild.Letter(fs, size, room, f)
+	if not fs then
+		return
+	end
+	local held = Gild.letters[fs]
+	local face, flags
+	if size then
+		face, flags = Gild.LetterFace(fs:GetText())
+	end
+	if not face then
+		if held then
+			Gild.letters[fs] = nil
+			fs:SetTextScale(1)
+			MelloUI:SetFace(fs, held[1], held[2], held[3])
+			if held.title then
+				Kit:TitleFont(fs, true)
+			end
+		end
+		return
+	end
+	-- (the kit's title face let go first -- also when it took the text again since: its re-set saved ours)
+	local title = Kit.fontSavedOf[fs] ~= nil
+	if title then
+		Kit:TitleFont(fs, false)
+	end
+	if not held then
+		local ok, path, was, wasFlags = pcall(fs.GetFont, fs)
+		if not ok or MelloUI.Safe.IsSecret(path) or MelloUI.Safe.IsSecret(was) or not (path and was) then
+			return
+		end
+		held = { path, was, wasFlags or "" }
+		Gild.letters[fs] = held
+	end
+	held.title = held.title or title
+	local k = Chart.Units(f, fs)
+	held.size, held.room = size * k, room * k
+	if title or held.face ~= face or held.worn ~= held.size then
+		if MelloUI:SetFace(fs, face, held.size, flags) then
+			held.face, held.worn = face, held.size
+		end
+	end
+	MelloUI.Widgets.FitText(fs, held.room, Gild.LETTER_FLOOR)
+	if fs == MinimapZoneText and not Gild.textHooked then
+		-- a new zone's name: its face again (a Cyrillic one), fitted to the label (a zone change, never a frame's)
+		Gild.textHooked = true
+		hooksecurefunc(fs, "SetText", Gild.Refit)
+	end
+end
+
+function Gild.Refit(fs)
+	local held = Gild.letters[fs]
+	if not held then
+		return
+	end
+	local face, flags = Gild.LetterFace(fs:GetText())
+	if face and face ~= held.face and MelloUI:SetFace(fs, face, held.size, flags) then
+		held.face = face
+	end
+	MelloUI.Widgets.FitText(fs, held.room, Gild.LETTER_FLOOR)
+end
+
+-- the zone name on the label and the clock on its time plate in the concept's letters (`lw`: the label's room, the
+-- frame's units), or (f nil) both as they were
+function Gild.Letters(f, lw)
+	local text, ticker = MinimapZoneText, _G.TimeManagerClockTicker
+	if not f then
+		Gild.Letter(text)
+		Gild.Letter(ticker)
+		return
+	end
+	local d, D = Gild.d, Gild.Data()
+	local z, c = Gild.LETTERS.zone, Gild.LETTERS.clock
+	local time = D.frames.frame.time
+	Gild.Letter(text, z[1] * d.u * z[2] / z[3], lw, f)
+	Gild.Letter(ticker, c[1] * d.u * c[2] / c[3], (time[3] - time[1]) * d.u * Gild.CLOCK_ROOM, f)
+	Gild.lastF, Gild.lastW = f, lw
+end
+
+-- a button's picture (c: its record of Chart.covers), on the chart's layer or the button itself: ChatGPT's button
+-- whole; the painting's own corner button: its light alone over it (its picture there, unseen, carries the light)
+function Gild.Cover(c, host, f)
+	local _, BH = Gild.Data()
+	local G = Gild.KINDS[c.kind]
+	if not c.ring then
+		local on = c.layer or host
+		if G.light then
+			c.pic = on:CreateTexture(nil, c.layer and "ARTWORK" or "BORDER", nil, 0)
+			c.pic:SetAlpha(0)
+			c.ring = BH.Button(on, nil, nil, c.pic)
+			c.pic:ClearAllPoints()
+			c.pic:SetPoint("CENTER", host, "CENTER", 0, 0)
+		else
+			c.ring = BH.Button(on, c.layer and "ARTWORK" or "BORDER", 0)
+		end
+		c.ring:Set(G.button)
+	end
+	local size = Gild.d[G.size] * Chart.Units(f, c.layer or host)
+	if c.pic then
+		local side = BH.ButtonSide(size)
+		c.pic:SetSize(side, side)
+		c.ring:Set(G.button, side)
+	else
+		c.ring:Lay(host, size)
+	end
+end
+
+-- a Services button's plain button (c: its record of Chart.slots): ChatGPT's blank button under Services' own
+-- picture; a button ChatGPT painted whole wears that instead (Gild.Glyph, asked right after)
+function Gild.Slot(c, b)
+	local _, BH = Gild.Data()
+	if not c.round then
+		c.round = BH.Button(b, "BACKGROUND", 1)
+		c.round:Set(Gild.RING)
+	end
+	c.round:Lay(b, Gild.d.coin)
+	c.ring = c.ring or c.round
+end
+
+-- a Services button's picture on the Book frame (asked by Services once it set the button's own: `of` its group or
+-- kind, `off` a switch that is off -- Dungeon Call): ChatGPT's button WHOLE where it painted one for it (the button's
+-- own icon wears it, the plain button away, its light the slot's); the button's own alpha, Services' "none known
+-- here", is kept
+-- -> the picture's width as a share of the button's body; false: none for it, the button keeps its picture in the ring
+function Gild.Glyph(b, of, off)
+	local c = Chart.slots[b]
+	local icon = b.icon
+	if not (c and c.round and icon and Chart.laid and Chart.look == "g") then
+		return false
+	end
+	local _, BH = Gild.Data()
+	local coin = Gild.d.coin
+	local whole = of and of.key and Gild.BUTTONS[of.key]
+	local alpha = icon:GetAlpha()
+	local side = false
+	if whole then
+		c.button = c.button or BH.Button(b, nil, nil, icon)
+		if c.button:Set(whole, BH.ButtonSide(coin)) then
+			side = BH.ButtonSide(coin)
+		end
+	end
+	c.whole = side and true or false
+	-- the slot's picture under the states: the whole button's light, or the plain button's
+	if c.button and not c.whole then
+		c.button:SetShown(false)
+	end
+	c.ring = c.whole and c.button or c.round
+	Chart.Show(c, c.on)
+	Chart.State(c, (c.on and b:IsMouseOver()) and "lit" or "rest")
+	if not side then
+		return false
+	end
+	if b.mask then
+		icon:RemoveMaskTexture(b.mask)
+	end
+	icon:SetSize(side, side)
+	icon:SetAlpha(alpha)
+	if of.call then
+		icon:SetDesaturated(off and true or false)
+		icon:SetAlpha(off and Gild.OFF or 1)
+	end
+	return side / coin
+end
+
+-- Services' rows laid (Services' Chart.Lay, the bar as tall as its rows): merged the painting goes on down round them,
+-- the channel's even band again a further row (the bar's own buttons lie over it: the map's children draw over the
+-- frame under the map); not merged the bar's own painting on the bar (Gild.Bar)
+function Gild.Rail(bar, on)
+	local f, d = Chart.frame, Gild.d
+	if on and bar and f and Gild.laid and d.merged and d.fw then
+		Gild.Frame(f, d.fw, d.fh, true, bar)
+	end
+	-- (alone: Services' last answer, ChartServices -- the frame's own measures may still be the last lay's)
+	Gild.Bar(bar, on and bar and Gild.laid and Chart.alone and d.barH and true or false)
+end
+
+-- (2.1.117; the brain's decision 6, 2026-12-09) Services' bar standing alone under the closed frame: the bar's own
+-- painting (Kit.BookMinimap.Bar) laid on the bar as tall as its rows, under its buttons; off with `on` false (made on
+-- its first lay)
+function Gild.Bar(bar, on)
+	local p = Gild.barPaint
+	if on and not p then
+		local _, _, BM = Gild.Data()
+		p = BM and BM.Bar and BM.Bar(bar) or nil
+		Gild.barPaint = p
+	end
+	if not p then
+		return
+	end
+	local w, h
+	if on then
+		w, h = Chart.Size(bar, nil, nil)
+	end
+	if not (w and h and p:Lay(bar, w, h)) then
+		p:Hide()
 	end
 end
 
@@ -1040,27 +1568,49 @@ end
 -- `over` under its iron line), its texture in the look the parchment switch asks for, the brass buttons on its caps
 -- (the mail and the zoom buttons here, the top ones with the zone band: BandOnRail), the dial faded. -> false when it
 -- cannot be laid (an install without its numbers: the core hides the frame)
-function Dresser:LayChart(f, _, map, over)
+function Dresser:LayChart(f, b, map, over, merged)
 	if not (CHART and skin and MinimapCluster and Minimap) then
 		return false
 	end
-	local look = ChartLook()
-	local d = CHART[look]
-	local o = d.open
-	f:SetPoint("TOPLEFT", map, "TOPLEFT", -(o[1] - over), o[2] - over)
-	f:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", o[3] - over, -(o[4] - over))
-	f.gemReach = 0
-	if not Chart.tex then
-		Chart.tex = f:CreateTexture(nil, "ARTWORK", nil, 1)
-		Chart.tex:SetAllPoints(f)
-		Kit:RegisterTexture(Chart.tex)
-	end
-	if Chart.cut ~= look then
-		Chart.cut = look
-		Chart.Cut(Chart.tex, d)
+	-- (2.1.117) the Book frame: ChatGPT's painting round the map (`merged`: Services' rows in its channel)
+	local look = (b and b.sheet and Gild.Data()) and "g" or ChartLook()
+	local d
+	if look == "g" then
+		local mw, mh = Chart.Size(map, nil, nil)
+		if not (mw and mh) then
+			return false
+		end
+		local k = Chart.Units(map, f)
+		d = Gild.Measure(mw * k, merged)
+		local o = d.open
+		f:SetPoint("TOPLEFT", map, "TOPLEFT", -o[1], o[2])
+		f:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", o[3], -o[4])
+		-- (the closed frame's brackets under `f`; merged the foot lies under Services' bar: ChartBarReach)
+		f.gemReach = merged and 0 or d.reach
+		f.reachX, f.reachY = d.reachX, d.reachY
+		if Chart.tex then
+			Chart.tex:Hide()
+		end
+		Gild.Frame(f, mw * k + o[1] + o[3], mh * k + o[2] + o[4], merged, merged and _G.MelloUIServicesBar or nil)
+	else
+		d = CHART[look]
+		local o = d.open
+		f:SetPoint("TOPLEFT", map, "TOPLEFT", -(o[1] - over), o[2] - over)
+		f:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", o[3] - over, -(o[4] - over))
+		f.gemReach = 0
+		Gild.Off()
+		if not Chart.tex then
+			Chart.tex = f:CreateTexture(nil, "ARTWORK", nil, 1)
+			Chart.tex:SetAllPoints(f)
+			Kit:RegisterTexture(Chart.tex)
+		end
+		if Chart.cut ~= look then
+			Chart.cut = look
+			Chart.Cut(Chart.tex, d)
+		end
+		Chart.tex:Show()
 	end
 	Chart.look, Chart.laid, Chart.frame = look, true, f
-	Chart.tex:Show()
 	Chart.Spots(f, d)
 	Chart.Hooks()
 	-- (the kit's rim and plus / minus under the brass buttons hidden; the game's art they cover stays faded)
@@ -1070,9 +1620,23 @@ function Dresser:LayChart(f, _, map, over)
 		end
 	end
 	Chart.Fade(MinimapCluster.DielFrame)
+	-- (the game's addon list button stands at the map's upper right, under the frame: whole under the chart's wide
+	-- margin, its edge showed past the Book frame's slim rail in the test client)
+	Chart.Fade(AddonCompartmentFrame)
 	Chart.Mail(f)
 	Chart.Zoom(f)
 	return true
+end
+
+-- (2.1.117) the map's height for its width while the Book frame is worn (MinimapPanel's Size.Wanted): its painting's
+-- opening; nil without the painting
+function Dresser:ChartRatio()
+	return Gild.Ratio()
+end
+
+-- (2.1.117) the Book frame's measures per unit of the map's width, for LayoutFit's model: Gild.Model
+function Dresser:BookModel(out)
+	return Gild.Model(out)
 end
 
 -- whether the chart is laid round the map now (the core's ChartOn)
@@ -1090,9 +1654,11 @@ function Dresser:ChartOff()
 	if Chart.tex then
 		Chart.tex:Hide()
 	end
+	Gild.Off()
+	Gild.Letters(nil)
 	for _, c in pairs(Chart.covers) do
 		c.on = false
-		c.tex:Hide()
+		Chart.Show(c, false)
 	end
 	if Chart.layer then
 		Chart.layer:Hide()
@@ -1130,26 +1696,60 @@ function Dresser:ChartOff()
 end
 
 -- the line under the map on the chart's foot: its middle up from the foot, its room in from the sides (clear of the
--- foot's brass buttons), and how far the rail hangs under the frame
+-- foot's brass buttons), how far the rail hangs under the frame, and (2.1.117) how far the bar hangs under the frame
+-- not merged where that differs (nil: the same)
 function Dresser:ChartLine()
-	local d = CHART[Chart.look or "p"]
+	local d = Chart.D()
+	if d.spots then
+		-- (the Book frame: the line over the map's lower edge, Services' channel right under the map; not merged its own
+		-- bar under the closed frame's brackets -- told apart by the caller, which knows the merge now: the frame's own
+		-- measures may still be the last lay's while Services lays first)
+		return d.line.y, d.line.l, d.line.r, 0, d.barH and d.barDrop or 0
+	end
 	local clear = d.caps.foot[1] + CHART.buttons.body / 2 + 2
 	return d.line.y, math.max(d.line.l, clear), math.max(d.line.r, clear), CHART.rail.drop
 end
 
 -- what Services lays its row on the rail by (the frame `f`'s width, a slot's body and its icon's share of it, the
 -- rail's padding, the gap between two rows, how many a row) and the rail and slot it draws them with; nil while the
--- frame's width cannot be read plainly
-function Dresser:ChartServices(f)
+-- frame's width cannot be read plainly. `alone` (2.1.117): Services not merged, its bar under the closed frame -- only
+-- the Book frame has one (its own painting: Gild.Bar), nil in the chart's other looks (Services' own row then)
+function Dresser:ChartServices(f, alone)
 	local width = Chart.laid and L.PlainWidth(f, nil)
-	if not width then
+	if not width or (alone and not (Chart.look == "g" and Gild.d.barH)) then
 		return nil
 	end
+	Chart.alone = alone and true or false
 	local s = Chart.services
-	s.width, s.body, s.icon = width, CHART.slot.body, CHART.slot.icon
-	s.pad, s.rowGap, s.perRow = CHART.rail.pad, CHART.rail.rowGap, Chart.PER_ROW
+	s.width, s.perRow = width, Chart.PER_ROW
 	s.Rail, s.Slot = Chart.Rail, Chart.Slot
+	if Chart.look == "g" then
+		-- (2.1.117: a button in the painting's channel, a further row the concept's step down; Glyph: ChatGPT's button
+		-- whole as the button's picture)
+		local d = Gild.d
+		s.body, s.icon, s.pad, s.rowGap = d.coin, Gild.SERVICE, d.railPad, d.rowGap
+		s.padTop, s.padFoot, s.Glyph = d.railTop, d.railFoot, Gild.Glyph
+		if alone then
+			s.padTop, s.padFoot = d.barTop, d.barFoot   -- (the ring's middle the bar's channel's)
+		end
+		s.step = d.railStep   -- (the concept's step from one button to the next; a short row in the middle)
+	else
+		s.body, s.icon, s.pad, s.rowGap = CHART.slot.body, CHART.slot.icon, CHART.rail.pad, CHART.rail.rowGap
+		s.padTop, s.padFoot, s.Glyph, s.step = nil, nil, nil, nil
+	end
 	return s
+end
+
+-- (2.1.117; the brain's decision 8) how far the Book frame's painting reaches under Services' bar laid on its rail, in
+-- the bar's units: merged the frame's foot (its brackets) lies under the bar's rows, alone the bar's own brackets; 0
+-- in the chart's other looks or while the bar is not laid on it
+function Dresser:ChartBarReach(bar)
+	local d, f = Gild.d, Chart.frame
+	if not (Chart.laid and Chart.look == "g" and Gild.laid and bar and f) then
+		return 0
+	end
+	local reach = d.merged and d.reach or (d.barH and d.barReach) or 0
+	return reach / Chart.Units(bar, f)
 end
 
 -- the rail and every slot off (Services laid its row another way, or the chart went)
@@ -1157,6 +1757,7 @@ function Dresser:ChartUnservice()
 	if Chart.rail then
 		Chart.rail:Hide()
 	end
+	Gild.Rail(nil, false)
 	for b in pairs(Chart.slots) do
 		Chart.Slot(b, false)
 	end
@@ -1164,7 +1765,9 @@ end
 
 -- whether what lies on the chart's foot (the coordinates, Route's distance) takes the ink: on the parchment
 function Dresser:ChartInk()
-	return Chart.laid and CHART[Chart.look].ink and true or false
+	-- (the Book frame's line lies over the map, not on parchment: `spots` marks its numbers)
+	local d = Chart.laid and Chart.D()
+	return d and d.ink and not d.spots and true or false
 end
 
 -- /mmdump's painted part: the cluster's art and this skin's pieces
@@ -1182,7 +1785,7 @@ function Dresser:Dump(msg)
 		tostring(fw), tostring(fh), n)
 	for host, c in pairs(Chart.covers) do
 		local l, b, r, t = ScreenRect(host)
-		MelloUI:Print("   %-8s on %s shown %s  screen %s %s %s %s", tostring(CHART.buttons.kinds[c.col + 1]),
+		MelloUI:Print("   %-8s on %s shown %s  screen %s %s %s %s", tostring(c.kind),
 			tostring(c.on), tostring(host:IsVisible()), tostring(l), tostring(b), tostring(r), tostring(t))
 	end
 end
@@ -1192,6 +1795,13 @@ end
 MelloUI:On("parchment", Perf.Shared("'parchment' on the bus: the minimap's chart", function(area)
 	if area == "minimap" and Chart.laid and Core.Relayout then
 		Core:Relayout()
+	end
+end), M)
+
+-- (2.1.117) the fonts again (a Titles face of the player's own, or the standard's again): the Book frame's letters
+MelloUI:On("fonts", Perf.Shared("'fonts' on the bus: the minimap's Book letters", function()
+	if Chart.laid and Chart.look == "g" and Gild.lastF then
+		Gild.Letters(Gild.lastF, Gild.lastW)
 	end
 end), M)
 

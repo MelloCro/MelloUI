@@ -66,7 +66,7 @@ read_globals = {
 	"ExtraActionButton1", "ActionButton_UpdateRangeIndicator", "C_ActionBar",
 	-- (0.19.6, Quest Auto: the quest frame's and the greeting's own calls)
 	"AcceptQuest", "CompleteQuest", "GetActiveQuestID", "GetActiveTitle", "GetInventoryItemLink", "GetNumActiveQuests",
-	"GetNumQuestChoices", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestMoneyToGet", "GetQuestReward",
+	"GetNumQuestChoices", "GetNumQuestRewards", "GetNumQuestItems", "GetAvailableTitle", "GetRewardMoney", "GetRewardXP", "QuestGetAutoAccept", "AcknowledgeAutoAcceptQuest", "QuestFlagsPVP", "CloseQuest", "GetQuestItemInfo", "GetQuestItemLink", "GetQuestMoneyToGet", "GetQuestReward",
 	"IsQuestCompletable", "SelectActiveQuest", "SelectAvailableQuest",
 	-- (0.22.0, the bag window's side tabs: an item dropped into a bag, the Reagent Bag's icon)
 	"PutItemInBag", "PutItemInBackpack", "GetInventoryItemTexture",

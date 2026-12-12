@@ -461,7 +461,7 @@ local function QuestTip(row)
 		end
 	end
 	GameTooltip:AddLine(" ")
-	Book.TipLine(G("CLICK_QUEST_DETAILS", "Click to view quest details"), "GREEN_FONT_COLOR")
+	Book.TipHint(G("CLICK_QUEST_DETAILS", "Click to view quest details"), "GREEN_FONT_COLOR")
 	if Party(id) > 0 and GameTooltip.SetQuestPartyProgress then
 		GameTooltip:AddLine(" ")
 		Book.TipLine(G("PARTY_QUEST_STATUS_ON", "Party members on this quest:"), "NORMAL_FONT_COLOR")

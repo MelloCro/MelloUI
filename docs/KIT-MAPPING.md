@@ -482,6 +482,19 @@ bar's prints the measured pitch, the xp one the fill's state). Covers `actionbar
 `statusbars`. `Kit:SkinActionButton(button, replace, pitch)` does a button; the pieces sheet is
 `kit_raw/hud_pieces.png` (`tools/hud_pieces_sheet.py`).
 
+**With the Backdrop on Book (2.1.117, the default; `docs/plans/design-overhaul.md`, the action bars' entry):** the
+parts are ChatGPT's own paintings, cut by `Tools/make_book_bar.py` into `MelloUI_Oldschool/Media/Bar` and laid by
+`Modules/KitBookBar.lua` (`Kit.BookBar`). Nothing new is added: each stands where a mapped piece stood.
+
+| What it stands in for | Where | The painting |
+|---|---|---|
+| the backdrop's rails, corners and stone (`KitBackdrop.lua`'s drawer, the holder's pools `brail` / `bcorner` / `binner` / `stone`) | the group's outline, as every Backdrop look | `Media/Bar/frame.tga`: a corner block whole on each outer corner, the rail's painted turn in each inner one, each side its own painted rail in whole rivet-to-rivet stretches; `Media/Bar/stone.tga` inside while the Backdrop Background is Stone |
+| a bar button's rim (the slot rule of `Kit:ButtonRimRule()`, itself on the game's `NormalTexture`) | the rim's rect and layer, shown and hidden with it (`Kit:BookSlot`: `rim.libraryBorder` + `rim.standIn`, the rim at alpha 0) | `bslot_edge` / `_lit` / `_pressed` / `_checked` by the rim's states; `bslot_empty` under the icon while Button Background is Stone (the kit's slot stone at alpha 0 meanwhile); the icon in the edge's opening, its own dark border trimmed. `_pressed` is ChatGPT's pressed slot with its face (`bar_slot_pressed_face_take1`: the sheet's brass, the face a third darker); Action Buttons' Light While Pressed stands down on it (`Slot.paintsPress`) |
+| the button's cooldown swipes (the template's `cooldown` and `lossOfControlCooldown`: a square 3 px inside the icon) | the icon's rect, out of a fight; the template's inset, solid swipe and colours back when the slot goes | `Media/Bar/swipe.tga` (the edge's opening as its alpha), the icon's part of it (`SetTexCoordRange`); the swipe's colour the template's, written again after the texture |
+| the status bars' bracket and trough (`UI-HUD-ExperienceBar-Frame`, `-Background`) and the segment ticks (`-Divider`) | under the fill, on the trough's holder; its opening on the container's rect | `bxp_trough` in three (its pointed ends whole); the bracket, the kit's trough and the ticks hidden while it lies (`ApplyBookTroughs`) |
+| the status bars' fill (the game's `UI-HUD-ExperienceBar-Fill-*` atlases; elsewhere the player's Bar Texture) | the bar's own fill, cut at its value by the bar | ChatGPT's neutral strip whole, `Media/Bar/fill.tga`, through `BarTextures:SetLookFill` (the Shared Bar Texture's place; a picture picked for these bars wins); the experience bar in the concept's purple, the other kinds in the game's colour raised by the strip's gain; no shape mask, no soft ends |
+| the button's key, count and macro name (the template's font objects) | the same texts | the Design Standard's `ActionBarKeybind` / `ActionBarStackCount` / `ActionBarMacroName`, outlined (`TypeBookTexts`); the font objects again when the slots go |
+
 | game art | where | kit piece |
 |---|---|---|
 | `UI-HUD-ActionBar-IconFrame` (`NormalTexture`; `-Down` pushed, `-Mouseover` highlight / checked) | every action-style button: `ActionButtonTemplate` and `SmallActionButtonTemplate` (main, multi bars, stance, pet, possess) and the Camelot square bag slots | **R1**: `buttons/slot` on the button at the NormalTexture's ARTWORK (sublevel 2: above the Flash, under the OVERLAY name, equipped border, highlights, and the level-500 keybind / count), sized to the bar's PITCH (`gemSpan` 97/135 × 92/130: the first button's size + `bar.buttonPadding`) so neighbours share a gem; the icon fitted into the opening with its rounded `IconMask` / `SquareMask` taken off; pushed / highlight / checked faded (the rim's states). Re-sized from the bar's `UpdateGridLayout` (`rep:SetPitch`) |
@@ -513,6 +526,14 @@ Covers `backpack`.
 | `bags-button-autosort-up` (`BagItemAutoSortButton`) | the sort button | K2: the cog plate UNDER the game's round button (its glyph is its plate: kept, not faded) |
 | (MelloUI's own, Modules/Discard.lua, 0.18.2) the Discard button, a child of the sort button left of it; the same button under the loot window's list | the bag and loot windows | the user's pick A of `discard_sketch`: K2 (the cog plate, the kit size fitted to the sort button's 28 width, its hover / press following the button) with the `bin` glyph in the palette's text; without the kit (areas `backpack` / `loot`) the game's round column plate `chatframe-button-up` with the glyph white (Look.ColumnButton). The search box is 30 shorter while it shows (the game's width kept from `SetSearchBoxPoint`) |
 | left as the game's | icons, counts, cooldowns, the new-item / flash glows, junk coin, quest and upgrade marks, the search dimming, the filter icon, the free-slot count, the bag-icon dropdown, the bank | — |
+
+**The Book's Backpack and character page** (MelloUI_Book: BookBag.lua dressing MelloUI's own bag window, BookCharacter.lua;
+2.1.117, the user's pick C of the QG0 sheet, docs/plans/quality-glow.md): the quality border is NOT the game's there.
+`WhiteIconFrame` (`IconBorder`) is set aside (alpha 0 while the Book's look dresses the slot, the game's show / hide
+followed), and the character page's own quality strips and tinted `bags-glow-white` are gone: `Book.Quality`
+(BookQuality.lua) lays ChatGPT's QG1 halo (light from behind the frame, under the slot buttons; its glow fitted to
+the room beside a neighbour, two lit slots dark between; a side with no neighbour glows as made) and QG2's lit corners (on the corners' studs alone, the brass
+between them plain) for uncommon and better; common, poor and empty keep the plain brass.
 
 ## The minimap cluster (Modules/MinimapPanel.lua, 2026-09-21)
 
@@ -591,6 +612,66 @@ show), content frames (`FriendsList`, `RecentAlliesList`, `QuickJoinFrame`, `Fri
 | `SearchBoxNineSliceTemplate` (one `Background`) | the search field | `Kit:SkinSearchBox` |
 | the content frames | the pages | kept `Kit.RAIL_GAP` inside the double rail (`Kit:RailEdges`, nudges `railsTL` / `railsBR`); the menu button cleared by `Kit:ClearRails` |
 
+### The shared window shell in the Book look (2.1.117; MelloUI_Oldschool/Modules/KitBookWindow.lua)
+
+A window on the Book list (`Kit:SkinWindowShell`'s `book`: the social window, the old friends window, the AddOn list)
+wears ChatGPT's painting of the concept's window (Media/Window, cut by `Tools/make_book_window.py`;
+docs/plans/window-shell.md) IN PLACE of the shell above, and its controls wear the painted pieces in place of the
+kit's: `Kit:BookControl`, asked first by the kit's dressers (a control in no Book window keeps the rows above).
+
+| game art | where | Book piece |
+|---|---|---|
+| `NineSlice`, `Bg`, `TopTileStreaks`, `TitleContainer`, the portrait, the close button's art | the window | `frame.tga` WHOLE on a frame of ours under the window, laid at one density (`BH.Sheet`'s `cols`): rails, brackets, straps, the banner, the ring and the seat, the stone; `window_emblem_<name>` in the ring; the game's title mirrored on the cloth (Design role `WindowTitle`, or the player's own Titles face); `window_close` (rest / lit / pressed) on the seat |
+| `Left` / `Center` / `Right` (`128-RedButton`, `UI-Panel-Button`) + highlight art | a text button | `window_plate_dark_*` (rest / lit / pressed / off; three-slice), `window_plate_crimson_*` where `book.crimson` names the button, `window_plate_green_*` where `o.green` does (the Ready Check's Ready) |
+| `common-searchbar-a` / `Left` / `Middle` / `Right` | a search box | `window_field` (three-slice), the game's glass kept |
+| `common-dropdown-textholder` + `Arrow`, `common-dropdown-b-button` | a dropdown | `window_drop_rest` / `_lit` (three-slice, its arrow on the cap) |
+| the check button's normal / checked / pushed / highlight / disabled art | a check box | `window_tick_*` / `window_ticked_*` (rest / lit; greyed when it cannot be used) |
+| `common-sidetab` + `-selected` + `-hover` + the glow | a side tab | `window_tab_rest` / `_lit` (under the pointer), `window_tabsel_rest` (the gold face while selected), the game's icon kept |
+| `common-button-tertiary-square-*` | the Battle.net menu button | `window_square_*`, the game's icon kept |
+| `perks-divider-short`, `Options_HorizontalDivider` | a list's rule | `window_rule` (three-slice), shown with the game's line |
+| `minimal-scrollbar-*` (track, thumb, the step buttons' art) | a scroll bar | `window_track`, `window_thumb_rest` / `_lit` / `_pressed` (three-slice down), `window_arrow_rest` / `_lit` / `_pressed` / `_off` (the lower one turned over) |
+| a list row's highlight art | an AddOn list row | `window_light_hover` (the panel's own hover test), `window_light_selected` |
+| the inset's `Bg` and `NineSlice` | the AddOn list's list | `list.tga` (the dark list panel, laid at one density on a frame of ours one level under the list: `BH.Sheet`'s `cols`) |
+
+The small panels (sheet 4; each panel's own Book branch, its other looks unchanged; no close button on any of
+them, and a kit skin never adds one, so they wear `frame_small_noseat.tga`, the small frame painted without the
+seat, its cloth ending in a folded tail: Kit.BookWindow takes `<which>_noseat` for a window without a close button):
+
+| game art | where | Book piece |
+|---|---|---|
+| `Border` (`DialogBorderTemplate` / nine-slice), the dialog's `Bg`, `AlertIcon` | the confirm dialog (`StaticPopup<n>`, DialogPanel.lua) | `dialog_l.tga` + `dialog_r.tga` (one painting cut at its medallion, the halves meeting in the dialog's middle), `window_emblem_alert` in the medallion, the medallion's lower edge `BW.MEDAL_IN` under the dialog's top; `card.tga` (the parchment card) under the text and buttons, its text in dark ink; Yes / Okay on `window_plate_crimson_*`, the others on `window_plate_dark_*`. A game popup's question in the Design Standard's `DialogueText` (the player's own Interface text face at that size where they picked one), set as it shows and stepped down (16, 15, 14, then the game's own font object, put back by name) where what the game laid cannot hold it (`o.wear`, `o.fits`); its buttons' labels ours in `DialogueOption` on the plates (the game's faded: `o.label`); the plates up to 5 units past the button over and under it and 3 at its sides, only where the card has the room (`o.plateRoom`). Its second line (`SubText`) in `SecondaryText`; a wide text or the progress bar past the card: the card and painting wider and longer round them (`o.cover`, `BW.COVER_IN`); the progress bar itself the game's (kept, never faded); the gold / silver / copper boxes of a money input the Book's field; a money frame's numbers in the parchment's ink; the game's close button (`closeButton`) under `window_close` laid on it (no seat on this painting); the plain alert triangle (`showAlert`) faded under the medallion's "!", a gear or a custom icon kept. Never part of the popup's layout (our frames `ignoreInLayout`); a popup hung under another: its painting on our stack host (`BW.StackHost`), its medallion tucked under the popup above |
+| `SocialToastTemplate`'s backdrop (`BACKDROP_TOAST_12_12`) | the world refresh notice (`ShardTransferImminentFrame`) and the play time alert (`TimeAlertFrame`): text-sized toasts (DialogPanel.lua, `toast = true`) | dressed round their TEXT, never the game's box: several lines on `dialog_l.tga` + `dialog_r.tga` with `window_emblem_alert` whole on the top rail and `card.tga` 9 / 10 round the text (a frame of ours `TOAST_PAD` round it; larger than the game's box where the text asks), the text in the parchment's dark ink; one line (the notice folded) on the feed's band (`Media/Moments/feed_band.tga`, whole, its solid part under the text) in the standard's OW ink. The minimize button and `BNToastFrame` keep the game's look |
+| `StackSplitFrame`'s background picture(s) | Split Stack (StackSplitPanel.lua) | `frame_small_noseat.tga` (the window's painting at the small panels' density, the cloth over the box's top: `above`), "Split Stack" on the cloth (our own text, `o.titleText`: the box has no title string; the user's "Write the title"), `window_emblem_split` in the ring; `window_field` on a frame of ours under the amount; the two arrows `window_arrow_*` turned a quarter (kind "arrow"); Okay crimson, Cancel dark, their labels ours in `DialogueOption` (`o.label`) |
+| `ReadyCheckListenerFrame`'s `NineSlice`, `Bg`, `TitleContainer.TitleText` | the ready check (ReadyPanel.lua) | `frame_small_noseat.tga`, the title on the cloth, the initiator's portrait IN the ring (`o.face`: where the game puts it, put back on disable); `card.tga` right of the ring under the message (dark ink) and the buttons; Not Ready crimson, Ready on `window_plate_green_*` (`o.green`; S5), their labels ours in `DialogueOption`; the message in `DialogueText` while it stays clear of the buttons (else the game's own face: `o.wear`, `o.fits`). The dungeon and battleground ready popups keep the kit's dress |
+| `ColorPickerFrame`'s `Border`, `Header` (`LeftBG` / `CenterBG` / `RightBG`, its `Text` mirrored) | the colour picker (ColorPickerPanel.lua) | `frame_small_noseat.tga`, `window_emblem_wheel` in the ring (S4c), the title on the cloth; the hex box on `window_field`, each swatch on a `window_field` 3 units wider a side than the swatch; Okay crimson, Cancel dark, their labels ours in `DialogueOption`; the wheel, the value and opacity bars and their thumbs stay the game's |
+
+### Trade, merchant, bank, guild bank and auction house in the Book look (2.1.117; each panel's Book block, MelloUI_Oldschool/Modules/KitBookGoods.lua)
+
+Each window wears the shared shell above (`Kit.BookWindow`, `which = "standard"`) IN PLACE of the kit's dress, its
+controls on `Kit:BookControl`'s pieces, and the goods' own pieces where the shell has none: `Kit.BookGoods` (Card,
+Money, Ring, Divider, Glow, Tick; Media/Goods, cut by `Tools/make_book_goods.py`, `--check`; docs/plans/windows-sheet3.md).
+The bottom tabs, the Auctions page's sub-tabs, the auction lists' column headers and the guild bank's tab icon picker
+keep the kit's cards and plates (the shell has no bottom tab or header band yet).
+
+| game art | where | Book piece |
+|---|---|---|
+| the frame art, the player's portrait | the trade window (TradePanel.lua) | the shell's frame, the player's portrait IN its ring (put back on disable); the other player's portrait in `goods_ring` where the game draws it (its metal corner faded); both names on the cloth beside their rings (strings of ours, the standard's `TradePlayerName`, smaller where a name is long: down to the size its first 12 letters fit at, never under half, then cut) |
+| `TradeFrame`'s divider art | the trade window | `goods_divider` (standing, its middle repeated) with `goods_swap` in its middle |
+| each row's `NameFrame` (`UI-QuestItemNameFrame`) and `SlotTexture`, the item button's art | the trade rows | `goods_card_rest` / `_lit` (from the slot to the row's end, lit under the pointer); the item button on `window_square_*` |
+| the money boxes' art | the trade window | `goods_money` (the parchment plate), the other player's amounts in ink |
+| `TradeHighlightPlayer*` / `TradeHighlightRecipient*` | a side that accepted | `goods_glow` (a nine round the side) + `goods_tick` at its top right, shown and hidden with the game's own frames (theirs faded) |
+| Trade / Cancel | the trade window | `window_plate_green_*` / `window_plate_crimson_*` |
+| `MerchantItem<n>`'s `NameFrame` (`UI-Merchant-LabelSlots`) and `SlotTexture`, the item buttons' art | the merchant (MerchantPanel.lua) | `goods_card_rest` / `_lit`; the item, buyback, repair-all, repair-one, guild repair and sell-junk buttons on `window_square_*` (the game's icons kept); the page arrows on `window_arrow_*` turned (the game's Prev / Next words faded: the concept has the arrows alone), "Page 1 of 2" in the standard's dark-stone `SecondaryText` ink; the filter on `window_drop_*`; the vendor's portrait in the ring, the vendor's name on the cloth; each name on ONE line at 0.215 of its card (the shell's compact item face, the player's pick), the price line's middle at 0.72 of the card (its faded name plate, which the game anchors the price to, moved; put back on disable) |
+| the money and currency boxes, the list inset, the buyback wash (`BuybackBG`), the foot art (`MerchantFrameBottomLeftBorder`) | the merchant | `goods_money` under the money and the extra currencies (amounts in ink); the rest faded (the painting's stone) |
+| `BankFrame`'s frame art, the banker's portrait, `BankPanel`'s `NineSlice` / `EdgeShadows`, each slot's background | the bank (BankPanel.lua) | the shell's frame, `window_emblem_bank` (the vault door) in the ring over the portrait (faded); every slot and bag slot on `window_square_*`; the page tabs on `window_tab_*`; Purchase / Withdraw / Deposit and MelloUI's Deposit / Take Out on `window_plate_dark_*`; the search on `window_field`; the divider on `window_rule`; the money bar's box on `goods_money` (amounts in ink); the sort button the game's |
+| `GuildBankFrame`'s frame art (corners, rails, marble, black page, the tab name and limit bands), the tabard, the columns' backgrounds, the bank tabs' pictures | the guild bank (GuildBankPanel.lua) | the shell's frame; in the ring the guild's tabard (the game's `Emblem` drawn again from `GetGuildTabardFiles()`: background, border and emblem in the game's four mirrored quarters, its 80 x 60 box inside the ring's round, after the game's own `UpdateTabard`), `window_emblem_bank` (the vault door) only while the guild has no emblem; the game's portrait and tabard faded; the guild's name on the cloth; every slot on `window_square_*`; each bank tab's button on `window_tab_*` (the open one on `window_tabsel_*`: the shell reads the checked state, the game's checked light faded); Deposit / Withdraw / Purchase / Save and MelloUI's Deposit Items / Take Out Items on `window_plate_dark_*`; the search on `window_field`; the log's scroll bar on the shell's; `MoneyFrameBG` on `goods_money` (its lines in ink); the logs and the info on the painting's stone |
+| `AuctionHouseFrame`'s `NineSlice`, `Bg`, `TopTileStreaks`, `TitleContainer`, the portrait | the auction house (AuctionHousePanel.lua) | the shell's frame, `window_emblem_auction` (the gavel) in the ring over the auctioneer (faded), the page's name on the cloth |
+| each box's `Background` + `NineSlice` (categories, results, forms, your auctions and bids) | the auction house | `list.tga` (the shell's `inset`) |
+| a list row's highlight, `SelectedHighlight`, a category's grey plate | the auction lists | `window_light_hover` / `_selected` (the shell's `light`: lit under the pointer and while the game shows the row selected); a row whose text the game draws in its `BACKGROUND` layer (your auctions' summary) keeps the game's own (the light would cover it) |
+| the search and price boxes, the Filter / Duration dropdowns, Buyout Mode and the other check boxes, the scroll bars, the favourites / refresh buttons | the auction house | `window_field`, `window_drop_*`, `window_tick_*`, the shell's scroll bar, `window_square_*` |
+| the text buttons (`Left` / `Middle` / `Right`) | the auction house | `window_plate_dark_*`; the buy pages' Buyout and Buy on `window_plate_crimson_*` |
+| `MoneyFrameInset`'s `Bg` / `NineSlice`, `MoneyFrameBorder`'s gold edge | the auction house | `goods_money` on the money box, the amounts in ink; the item slots keep the game's round art |
+
 ## The chat windows (Modules/ChatPanel.lua, 2026-09-21)
 
 `ChatFrame1..10` (`FloatingChatFrameTemplate`), their tabs, minimized tabs, edit boxes, side button frames and the
@@ -614,31 +695,44 @@ The body is the stone tile at the slider's alpha (2026-09-21, after the round: "
 | `MinimalScrollBar` | the scroll bar | T2 / H1 / S1 by the sweep (its mouse-away fade is the game's, left) |
 | left as the game's | the resize grabber (`UI-ChatIM-SizeGrabber`), the dock's overflow arrow (`chat-tab-arrow`), the tabs' new-message glow / flash, the combat log's filter bar (`CombatLogQuickButtonFrame_Custom`), the social toast button | — |
 
-## The damage meter (Modules/DamageMeterPanel.lua, 2026-09-21)
+## The damage meter (MelloUI_Oldschool/Modules/DamageMeterPanel.lua)
 
 `DamageMeter` (Blizzard_DamageMeter, an Edit Mode system) and its session windows `DamageMeterSessionWindowN` with
-their source / spell breakdown window. User's pick: **D1 = P1** (`kit_raw/dpsmeter_catalog.png`); on sight: the
-header's controls and the bars' contents condensed into their plates. `/dmdump [n] [frames|reps]`. Covers
-`damagemeter`.
-
-| game art | where | kit piece |
-|---|---|---|
-| `damagemeters-background` (`MinimizeContainer.Background`, alpha = the meter's transparency setting) | a session window's body | L1: `frame` (single rail + stone) as the container's child ONE LEVEL UNDER the window (so the header plate, a region of the window, draws over the rail where they cross), its alpha following `SetBackgroundAlpha` (the transparency slider), collapsing with the container |
-| `common-dropdown-bg` (the breakdown window's `Background`, keyed `DamageMeterSourceBackground`) | the source / spell breakdown window's body | L1 the same, at the session window's transparency |
-| `ui-damagemeters-header-bar` (`Header`, 32 px) | the header band | `lists/header` as the window's regions; the timer, type / session dropdowns, settings cog and minimize button at 0.8 of their size, each centred on the band's line, the outer ones off the caps' gems (23 % of a header cap); the game's anchors restored on disable |
-| `ui-damagemeters-bar-shadowbg` + `-shadowedge` (an entry's `StatusBar.Background` / `BackgroundEdge`) | every entry bar (list rows, the pinned local player row, the breakdown rows) | **P1** with `capOut`: the bracket as the bar's regions one layer above the fill, the caps OUTSIDE the bar's rect and the bar set in from the game's anchors by the arms — a StatusBar's fill cannot be re-anchored, so the bar itself ends where the gems begin; the trough under the fill; the name and value at 0.8 of the meter's text scale inside it; the icon square at the entry's height (the XML fixes it at 24 px whatever the bar height) |
-| (fit, 2026-09-23) | every entry's bracket | the WHOLE bracket, gem caps included, is the row's height (`StripMixin:FitWhole`: the cap piece is 1.6x the mid's box, so fitted to the bar the caps stood ~5 px out of a 23 px row and the right one into the rail); the StatusBar is shortened to the opening at that scale and set in by the arms at that scale, from the game's own anchors, so SetBarHeight refits it (user: "scale down the artwork ... to fit") |
-| the class icon (`GetClassAtlas`, a source entry's `Icon.Icon`) | the rows' icons | the painted class medallion (`MelloUI:ClassIconPath`) after the game's `UpdateIcon`; a spec icon, which the game prefers when it knows the spec, stays; no rim added (no border art there) |
-| `ui-questtrackerbutton-collapse-all` / `-expand-all` | the minimize button | `buttons/minus` / `plus` following the atlas the game sets (the rule lookup is case-insensitive now: the client hands the canonical `UI-QuestTrackerButton-Collapse-All` back) |
-| the settings dropdown's `Icon` (`common-dropdown-a-button-settings-shadowless`, keyed `DamageMeterSettingsIcon`) | the settings button | the `flat` cog (0.19.9: the NewUI2 cog plate in the glyph's place, the glyph faded; 2026-09-23: laid under it, the two gears read as stacked) |
-| the type dropdown's `Arrow` (`WowStyle1ArrowDropdownTemplate`, `hasShadow` false: the game re-atlases it through `common-dropdown-a-button-shadowless` / `-hover-` / `-pressed-` / `-open-` / `-disabled-shadowless`; keyed by hand on the first) | the "Damage Done" / "Healing Done" … dropdown | `state buttons/arrow_down`, natural size, in the arrow's place; hover and press from the button (user, 2026-09-23: **A** of `kit_raw/meter_arrow_catalog.png`, not K2, which would stand a second cog beside the settings cog) |
-| `WowStyle2DropdownTemplate` (session: `common-dropdown-c-button`, sized 18 or 32 px in Lua for a short name) | the session dropdown | **B6** (`common-dropdown-b-button`: the single-rail band, tints for its states), claimed by the panel before the sweep, its hover arrow faded. Was D1 by the sweep until 2026-09-23: the plate's caps are wider than the button and it collapsed into a stub |
-| `MinimalScrollBar` | the scroll bars | T2 / H1 / S1 by the sweep |
-| left as the game's | the type dropdown's arrow button (`common-dropdown-a-button-shadowless`, undecided), the scale handles (functional grips), the "not active" text, the entries' texts and fills | — |
+their source / spell breakdown window, in the Book look below. `/dmdump [n] [frames|reps]`. Covers `damagemeter`.
+The kit dress of 2026-09-21 (the user's pick D1 = P1, `kit_raw/dpsmeter_catalog.png`: L1 body, the header plate, P1
+brackets on the entries, the class medallions, minus / plus, the cog plate, B6 on the session dropdown, the "not
+active" line inked on the meter's parchment) was removed 2026-12-09 with its five mappings
+(`ui-damagemeters-bar-shadowbg`, `ui-damagemeters-header-bar`, `damagemeters-background`,
+`DamageMeterSourceBackground`, `DamageMeterSettingsIcon`): unreachable since the Book look (DamageMeterPanel.lua's
+`SkinSession` builds the Book whenever `Kit.BookMeter` exists, and it exists whenever Oldschool's own Media loads).
+The Book is dark only: the meter's Parchment is the Fight History's (Modules/MeterHistory.lua).
 
 The hover effect (the resize grip and the scroll bar fading in) starts from each window's own `OnEnter`, which a cursor
 landing on a row never fires (the rows take the mouse; the main window's poll only runs while a session timer is
 live): every row's `OnEnter` hands it on to its window (`HandOnHover`).
+
+### The damage meter in the Book look (2.1.117; DamageMeterPanel.lua's Book section, KitBookMeter.lua)
+
+While Oldschool's paintings are there (`Kit.BookMeter`, Media/Meter cut by `Tools/make_book_meter.py` from ChatGPT's
+MTR1-MTR3; docs/plans/hud-meter-threat.md) a session window wears the concept sheet 5's "Damage" panel IN PLACE of the
+kit dress above, built at the window's first show, and its breakdown window (the game's `SourceWindow`) the same
+painting from under its band. The session switch (a one-letter WowStyle2 button, 18 wide; 32 where a language's short
+names take two letters) stands on the Book's coin, its letter on it; both scroll bars wear the Book's shared controls
+(the window shell's `Kit.BookWindow.Host(win)`, `Kit:BookControl` "scroll", on and off with this dress); the type keeps
+its painted icon (no box, as the concept); the breakdown's close button keeps the kit's dress, the open dropdown menus
+the game's look.
+
+| game art | where | Book piece |
+|---|---|---|
+| `ui-damagemeters-header-bar` (`Header`) + `damagemeters-background` (`MinimizeContainer.Background`) | the window | the painting WHOLE on a frame of ours under the window, laid at one density by `BH.Sheet`'s `cols` (its middle cut or turned over across, its body again down, its foot over the end): `frame.tga` (rails, caps, the band with its bracket and the settings seat, the band's line on the header's foot), `body.tga` under it (the stone inside the rails, its alpha the game's Background Transparency); the rails stand out past the window (`Kit.BookMeter.Out`); folded to its header: the band alone |
+| `common-dropdown-bg` (the breakdown window's `Background`) | the breakdown window | the same painting from under its band (its first row the band's line, under the settings seat's ring: no band, no header) on a frame of ours under the window, in from its edges by `Kit.BookMeter.UnderIn` (a side where the meter window's painting ends, so the two meet; the line and the foot clear of the list); the body's stone at the meter window's Background Transparency |
+| `ui-damagemeters-bar-shadowbg` + `-shadowedge` (an entry's `StatusBar.Background` / `BackgroundEdge`) | every row (the list, the pinned local player row, the breakdown's rows) | `meter_trough` (three-slice) on the shadow band's rect, under the fill |
+| `UI-HUD-CoolDownManager-Bar` (the entry's `StatusBar` texture) | the rows' fill | `fill.tga` as the status bar's texture (the game's colour over its grey; the atlas handed back with the look) |
+| the settings dropdown's `Icon` | the settings button | `meter_gear` (rest / lit / pressed) in the band's seat, its ring over the seat's own |
+| `ui-questtrackerbutton-collapse-all` / `-expand-all` (+ pressed, highlight) | the minimize button | `meter_minus` / `meter_plus` (rest / lit / pressed) at the band's right end, before its bracket |
+| the session dropdown's `Background` + hover `Arrow` | the session switch | the Book's coin, `round_plain_rest` / `_lit` / `_pressed` (Media/Hud, `Kit.BookHud.Round`), the minimize button's ring across (the switch's width less 6 where it is wider), the game's letter on it; not the shared dropdown plate, whose caps (9 + 23 units) are wider than the button; the meter's own `meter_plate_*` pieces stay cut but unused |
+| `MinimalScrollBar` (`Track` Begin / Middle / End, its `Thumb`'s, `Back`, `Forward`) | the meter window's and the breakdown window's scroll bars | the Book's track, thumb (rest / lit / pressed) and arrows (the window shell's control "scroll"); the game's 0.3 alpha on the meter's bar carries them |
+| the type dropdown's `Arrow` | the type's button | the type's icon (`meter_icon_damage`, `_healing`, `_absorbs`, `_interrupts`, `_dispels`, `_taken`, `_avoidable`, `_deaths`, `_enemy`; Enum.DamageMeterType), its name beside it up to the timer |
 
 **MelloUI's own meter (Modules/Meter.lua, MeterBar.lua, MeterHistory.lua; 0.17.0)** replaces these windows while it
 is on (the game's `damageMeterEnabled` off, its windows never shown), so this panel's dressing only matters with it
@@ -649,39 +743,63 @@ the party's on top of each party frame, the game's Show Party Pets giving them r
 area). None of them writes a game region (CLAUDE.md hard rule 1, the cover rule). The header's small diamonds for the
 game's windows (meter-and-gains.md section 3) are not done yet (low priority).
 
-## The tooltips (MelloUI_Oldschool/Modules/TooltipPanel.lua; MelloUI's own tooltip, 2.1.116)
+## The tooltips (MelloUI_Oldschool/Modules/TooltipPanel.lua; MelloUI's own tooltip, 2.1.116; redone 2.1.117)
 
-Every GameTooltip that is not forbidden or embedded, by the user's picks (2026-12-05, docs/plans/book-tooltip.md,
-step 12, sketch 6): **B** (paper in a carved iron frame, the name on a plate) with the Parchment background, **C**
-(dark stone, the crimson banner, the gem in the name's colour) without. **Not a reskin and no `Kit:Replace`:** a panel of
-MelloUI's own (a child frame of the tooltip, 20 levels over it, opaque) laid from the concept's measured sizes, the
-game's lines copied onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip
-way). The game's tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding.
-ChatGPT's pieces, cut by `Tools/make_book_tooltip.py` into ONE texture each: the fill cut by the client
-(`SetTextureSliceMargins`, Tiled, `SetScale`); every strip (frame and shade edges, the plate's middle, the rule, the
-trough) laid as crops of its art side by side at sizes given (this client's slicing measures a tile otherwise than
-its box: the banner's cloth repeated in its depth, 2026-12-05); the fonts Alegreya (lining figures, OFL) in `Media/Tooltip/`, numbers in
-`Media/TooltipBook.lua`. Covers `tooltip`.
+Every GameTooltip that is not forbidden or embedded. Since 2.1.117 the panel is ChatGPT's own painting (the
+user, 2026-12-07, of the concepts against the rebuilt art: "using the thing that he made for you"; built 2026-12-08,
+docs/plans/design-overhaul.md "Tooltip built"): **B** the parchment with the Parchment background, **C** dark stone
+without, each inside its twisted gilded rope with a knot a corner; no header plate, no banner, no gem. **Not a reskin
+and no `Kit:Replace`:** a panel of MelloUI's own (a child frame of the tooltip, 20 levels over it, opaque), the game's
+lines copied onto it after every show and data post-call, and once more on the next frame (the PrettyTooltip way).
+The game's tooltip stays shown under it (addons keep writing to it); its box is made the panel's with SetPadding.
+The art (`Media/Tooltip`, cut by `Tools/make_book_tooltip.py` from the masters `tooltip_panel_take1`,
+`tooltip_panel_dark_take2`, `tooltip_parts_take1`, `tooltip_tab_dark_take2`; numbers `Media/TooltipBook.lua`) is laid
+by the Book's painted-frame layer, `Kit.BookChat` (`Frame:Panel`): the SHEET (the painting inside its rope, one file
+a look, cut in nine by the laying: its shaded edges as painted, its even middle alone growing) under the ROPE (four
+knot blocks whole at the corners, each side's strip at the painted density only, back and forth turned over on a
+long side; never stretched). The tooltip's box is the rope's outer outline. Nothing is cut by the client's slicing
+(this client measures a tile otherwise than its box, 2026-12-05); the trough is laid as crops of its art side by
+side. The layout is the whole-screen concept's tooltip, measured (`TooltipBook.lua`'s `layout`). Covers `tooltip`.
+
+**The Design Standard's tooltip (2.1.117, docs/DESIGN-STANDARD.md 5 and F1.6; `MelloUI.Design`, Core/Design.lua):**
+type, inks and spacing are asked of the standard, never typed here. A line's type is its role's (`FIT.RowRoles`,
+`FIT.Dress`: ItemName, TooltipBody, TooltipStatLabel / Value, TooltipRequirement, TooltipRestriction, TooltipUseEffect,
+TooltipHint, FlavourText in Alegreya italic); its colour is the game's meaning on the material, paper "LP" or stone "DS"
+(`FIT.Tone`: a rarity, a class, a reaction, a Use line, an unmet requirement, flavour text; a name asks the rarity
+and class rows first; the game's gold is the material's heading ink). The name stands as the game wrote it (no
+capitals), in Noto Sans SemiBold 16 on both materials (ChatGPT's ruling, 2026-12-08: the concept's serif is
+illustrative). There is NO rule under the header. A tooltip has ONE rule, ChatGPT's painted line for the material
+(`FIT.Line`, the look's `rule` of parts.tga, 2.4 units deep, 16.5 from each side): before the flavour text, without
+one before the first Equip / Use / Chance on hit line, never over the first line under the icon; a unit's before
+the lines after its own; a group's gap (9) each side of it. The box (the concept's, measured): the text 20 from the
+sides, the first line 16.5 under the top, the body 7 under the name, 15 under the last line; a line's box is as tall
+as its size, its role's gap under it. The health bar's fill is ChatGPT's neutral strip (`fill.tga`) in the
+standard's colour of what the unit is to the player (`Design:Fill("bars", ...)`), given times one over the strip's
+mean grey with no channel past 1 (`FIT.BarColour`), in ChatGPT's trough. Without the standard's data (an older
+MelloUI under a newer Oldschool) the concepts' inks and Noto Sans stand in (harness check X1).
 
 | game part | while the panel shows | the panel's |
 |---|---|---|
-| `NineSlice` (the box) | alpha 0 | fill (BACKGROUND -8: one density on the screen), shade (MOD, -6 / -5), iron frame (BORDER 0 / 1) |
-| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the name on the plate / banner, a row per line by its capitals' tops, wraps, the rule before the first Use / Equip line, the sell price's coins, each picture on its line's row |
-| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own StatusBar in the trough, the game bar's values passed on (secrets as they are), an enemy's red, a player's in the class colour (Tooltip's Class / Reaction Health Colour); the unit's health written on it (UnitHealth in AbbreviateNumbers) |
-| `CompareHeader` ("Equipped") | alpha 0 | a tab of the plate's pieces over the frame's top |
+| `NineSlice` (the box) | alpha 0 | ChatGPT's painted panel (BACKGROUND -8 up: the sheet, the rope's strips, the knots; `Frame:Panel`) |
+| TextLeft / TextRight lines, money frames, line pictures (AddTexture) | alpha 0 (a side table; alpha 1 when the panel goes) | the header (the icon in ChatGPT's frame top left, the name beside it as the game wrote it, a right-hand text muted at the right, the lines that end by the icon's foot beside it, no rule under it), a row per line in its role's type and box, wraps, the one painted rule (before the flavour text, else the first Use / Equip line), the sell price's coins at the right, each picture on its line's row |
+| `StatusBar` (the unit's health, a fraction 0 to 1) | alpha 0 | its own slim StatusBar in ChatGPT's trough, the game bar's values passed on (secrets as they are), its fill ChatGPT's neutral strip in a colour (`FIT.BarColour`): a player's class colour (Tooltip's Class / Reaction Health Colour), else the standard's for hostile, neutral or friendly (a tapped creature the game's own); no number on it |
+| `CompareHeader` ("Equipped") | alpha 0 | ChatGPT's small roped tab of the material over the panel's top (`Frame:Sheet`) |
 | `CloseButton`, other addons' frames on the tooltip | raised over the panel | -- |
 | `ItemTooltip`, `BottomFontString`, `widgetContainer`, status / progress bar pools, a picture on no body line | -- | none: the game's own tooltip shows (nothing lost) |
 | `Tooltip-NineSlice-CornerTopLeft` (TT1, `frame`) | the tabard window's box only now | the single rail and stone |
 
-A unit's tooltip is a card (the plan's step 13, the user's pick C; `CARD` in TooltipPanel.lua): the game's own
-lines (the tooltip data's `lineIndex`) centred under the name, a player's guild, level, class and faction lines composed
-into three, the class emblem on C's gem (`gemBox`) or beside B's name, the unit frame's frame-settings hint left out,
-other addons' and quest lines left-aligned under the rule. Any of its lines read secret: the game's lines as they come.
+The header's icon (`FIT.Icon`): the tooltip data's item, toy, spell, aura, currency or mount picture; a player's class
+square (`UI-CharacterCreate-Classes`, `CLASS_ICON_TCOORDS`) in its place; none for a creature or a text. One that
+does not read (a fight) is the one kept at the tooltip's last plain lay, as the name's widths are. A unit's lines
+(`CARD`): left-aligned; the level line under the name (a player's "Level 15 Paladin", the level and class in their
+colours; a creature's as the game wrote it, its number in the difficulty colour); a player's guild, then "Race [crest]
+Faction" composed, beside the class square while they end by its foot; the unit frame's frame-settings hint left out;
+other addons' and quest lines under the painted rule. Any of its lines read secret: the game's lines as they come.
 
 Past what a string reads of itself (`FIT`, the user's game 2026-12-06): a width that reads secret on a plain text (a tooltip placed on a
 minimap icon) is measured on an unseen twin of the same face and size (`FIT.Twin`, on a frame of our own on UIParent); a text with
 line breaks takes that many lines (word wrap on at no width); a title the game wraps (or one with line breaks, or a wrappable one
-over `FIT.NAME_LONG`) is the body's first line with no plate; a secret name is centred in a room from the game's box (`FIT.NameEst`).
+over `FIT.NAME_LONG`) is the body's first line with no header; a secret name is given a room from the game's box (`FIT.NameEst`).
 A secret text on the body (a fight) and nothing the panel lays itself (bar, card, pictures, money): each row stands on its game line
 in the line's own font (TOPLEFT, and TOPRIGHT + 1 where it may wrap), the game's box padded left / top / bottom so its lines sit where
 the rows go (`FIT.Follow`, `FIT.MirrorPads`); a game line without a font object: the game's own tooltip.
@@ -706,6 +824,24 @@ little later.
 |---|---|---|
 | the template frame (`NineSlice` "ChatBubble", `String`, `Tail`) | its alpha 0 (alpha 1 when ours goes) | fill (BACKGROUND -7), edges and corners (BORDER 0 / 1), ribbon (BACKGROUND -8), rule (ARTWORK), name and text (OVERLAY) |
 | a forbidden bubble (dungeons and raids, as far as known), a secret text | -- | none: the game's own bubble shows |
+
+## The moments on the painted banner (MelloUI's own; 2.1.117, docs/plans/hud-moments-feed.md)
+
+Concept sheet 5's banners (the brain's GO, 2026-12-08), ChatGPT's paintings used as made: the orders MOM1 (the quest
+banner: crimson cloth over a parchment plate), MOM2 (the level banner: an oxblood band in brass rims), MOM3 (the
+crimson and the green medallion, the laurel's gold disc, the "!" and the tick), cut by `Tools/make_book_moments.py` into
+`Media/Moments/` (`banner_quest`, `banner_level`, `parts`), their numbers in `Media/MomentsBook.lua`; laid by one system,
+`Modules/KitBookMoments.lua` (`Kit.BookMoments.Banner`: its two ends whole, between them an odd count of whole copies
+of its even middle, every second turned over, drawn out 1.75 / pressed 0.5 at the most; `Kit.BookMoments.Piece`). No
+game region is covered: the pieces lie on MelloUI's own moment frames, while Oldschool's effects are on
+(`Kit:IsOn("effects")`); with them off, or in another look, the moments as the core draws them.
+
+| moment (who asks) | ours |
+|---|---|
+| Quest Complete, Quest Accepted (`Core/QuestMoments.lua`'s dress, `QuestMomentsPainted.lua`), every frame set | the quest banner (ARTWORK 0) unrolling from the medallion, the medallion and its mark (ARTWORK 1 / 3) on a frame above it, the core's letters lifted onto it ("Quest Complete" / "Quest Accepted" as the concept writes them: QuestMomentTitle's serif stand-in, `Kit.BookMoments.Words`, in the cloth's cream-gold), the quest's name on the parchment (QuestMomentCaption's stand-in, dark ink, its own case); no rays behind it, a thin light on the plate's lower gold edge; no "Ready to turn in" |
+| the level line, a new standing (`Core/Notice.lua`'s `MelloUI.NoticeDress`, `MomentLinePainted.lua`) | the level banner on the notice's frame, the laurel's disc with the level (LevelUpMedallionNumber; none for a standing), the title on the band (LevelUpTitle's serif stand-in, the concept's case and cream-gold), the line's second line under it, the wide painted rays behind the whole banner, standing; the notice's text, band and rule stand down |
+| a quest's progress, an objective done (the same dress; MOP1, `BuildData/output/hud_moments_feed/concept_progress_take1.png`, the user's "Yey"), every frame set | MOP1's ring (PRG1 / PRG1B: `ring_base` the rims and the empty well, `ring_dim` the unlit channel with the well cut out, `ring_lit` the lit one, `ring_clamp` a clamp in a square of its own, cut and registered by `make_book_moments.py`) on a frame of its own, placed and scaled whole: the well's picture under a round mask (the item's icon; a creature's portrait where a unit of that name is at hand; else the objective's emblem, PRG3's dark slate disc with its gold relief -- `emblem_kill` crossed swords, `emblem_use` an open hand, `emblem_explore` a map with a flag, `emblem_loot` a tied sack, `emblem_quest` an "!" -- the core's own mark only should a piece be missing), the channel lit to the count's share by the game's radial sweep with `ring_lit` as its swipe (whole at the full circle), a clamp at each segment's start; progress: PRG2's crimson ribbon and finials behind (`prog_ribbon`), the count's plate over the ring's foot (`prog_plate`), the count on it in the title's serif figures and dark ink, then the flight to the tracker; objective: the quest banner beside and under the ring, the objective's words on the cloth (a kill as the game's own kill line words it, never "slain" twice), "Complete" on the parchment, the green tick badge (`prog_badge`) landing on the ring's foot. The set's ring, plaque and plate stand down from these two |
+| Gains' lines (`Modules/Gains.lua`'s dress `M.dress`, `GainsPainted.lua`; the user's "As concept") | each line on the feed band (FED1B: the slate between two gold rules, whole, BACKGROUND), the slot 52 units; a picture at its left: an item's, a bought item's or a currency's icon on the brass frame's well (FED1: the frame ARTWORK 0, the icon 1, the frame's ring with the well cut out 2), the coin pile for money, the shield for reputation, the XP badge with "XP" for experience (FED2), none for a skill; the sentence beside it ("You receive: [item] x3" in the quality colour, the painted coins in the money line, the game's own reputation, experience and skill sentences) at the concept's size on the player's own face (the font object's + 5), the lead in the heading's ink, the game's meanings as on dark stone, reputation in the chat's faction colour brightened; Gains' own texts, gem and soft band stand down, its pooled lines, place, hold and fade kept. The reputation and experience lines are Oldschool's alone (the user's "Old school only"): none while no dress draws the lines (Gains' `DRESS_ONLY`), their rows asleep outside the Oldschool skin |
 
 ## The whole UI's shade (Modules/KitShade.lua, 0.14.0)
 
@@ -743,6 +879,30 @@ round buttons wear the kit's round rim; off, the minimap's tracking rim.
 | the Quest Tracker's nearest-first switch | `buttons/arrow_up_normal` / `_hover` on the title plate's left gem, dimmed while off |
 | the flight map's wanted flight point | no kit piece since the one look (stage B, the user's pick B): one bead of the route's own trail (Route.lua's painter `Dot`, style `M.flight.BEAD`), 10 units on the point's 16-unit button, pulsing through `Anim:Pulse`; shown only while the map shows that button (was `deco/gem_small`) |
 | the palette pickers (the configurator's Look > General, the installer's Look step) | `W.PaletteSwatch` (a strip of a palette's colours) beside a D1 dropdown; the installer's `W.Card`s in the palette look; Home's Your setup names the palette in use (`W.PaletteName`) with Change… to its row on Look |
+
+### The widget column's rows in the Book look (2.1.117; MelloUI_Oldschool/Modules/WidgetRowPainted.lua)
+
+The user, 2026-12-08, of the concept WGT0 (`masters/gilded_chronicle/sheets/widget_rows_concept_take1.png`): "1. Yey".
+While Oldschool dresses the unit frames (`Kit:IsOn("unitframes")`) every row of the widget column (Core/Reminders.lua's
+column: Threat, Summons, Corpse, the meter's summary, Voice Over, ...) wears the concept's row, ChatGPT's paintings
+WGT1-WGT4 (`widget_frame_empty_take1`, `widget_parts_take1`, `widget_glyphs_take1`, `widget_emblems_take1`) cut by
+`Tools/make_book_widget.py` (--check) into `Media/Widget/` (frame.tga, parts.tga) and `Media/WidgetBook.lua`
+(`Kit.BookWidget`, KitBookWidget.lua). The core's hook: `Rem.SetRowDress(d)` (`Col.Wear` at each fill; `d.Metrics`
+the places of the core's lines and buttons, `d.Row` / `d.Button` after a fill and a button's picture, `d.RowOff` hands
+everything back). With no dress, or the look off, every row is as it always was (f124/widgetbook proves it against
+HEAD's core). Nothing made at login: a row's parts at its first fill under the dress, a button's coin at its first
+picture.
+
+| core part | Book piece |
+|---|---|
+| the row's band (`row.band`, the Shade band) | the painting `frame.tga` WHOLE (`BH.Sheet`, one density): the iron rail with its brass caps on the right, the dark stone, from the face's middle (its left end under the ring) to the row's right; the band away |
+| the face's kit rim (`roundslot`) | `w_ring`, the brass portrait ring, through `Kit:BookCoin` (a hollow ring OVER the picture; lit under the pointer); the picture in the ring's opening (`rim.ownOpening`) |
+| the face's picture | a unit's portrait, a 3D face, an item's or a spell's icon as the core gives them; a row whose face is its kind's stand-in icon (corpse, timed, summon, resurrect, ready, whisper, auction, the meter's summary, threat) its painted emblem `w_emb_<kind>` |
+| the title | on `w_plate` (three-slice, the square end under the ring, the angled end past the title, at most to the time) |
+| the ring's swipe, track and spark (the time, a share) | veiled for a bar under the lines: the meter's `meter_trough` and painted fill (`Kit.BookMeter.FILL`), the game's gold (`NORMAL_FONT_COLOR`) for a time, its red (`RED_FONT_COLOR`) for the threat; held while paused; back in a compact row (a fight) |
+| the count's disc and edge (`Look.Count`) | `w_badge`, the red badge in its brass ring, a layer under the number |
+| the crest (a rare's) and the mark's star | `w_star_silver` (rare) / `w_star_gold` (rare elite, a mark) at the ring's upper left |
+| a button's plain rim, kit rim, disc, hover light and lit glow | the coin `w_yes` (a tick), `w_no` (a cross), `w_coin` (the rest), rest / lit / pressed, greyed while it cannot act; the glyph `w_<glyph>` painted on it (pause, play, skip, stop, list, padlock, open padlock, check, cross, way, reply; the core's drawn one veiled), a game icon on the stone as it is |
 
 ## MelloUI's own services bar (Modules/Services.lua, 2026-09-22)
 

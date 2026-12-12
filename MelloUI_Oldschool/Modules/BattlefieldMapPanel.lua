@@ -38,6 +38,21 @@
 -- dressed on the map's first show, not at login (user, 2026-09-24: "dress
 -- rarely used windows on first open"; see Sync).
 --
+-- In the Book's look (2.1.117; the user's pick, 2026-12-09: "5. Zone map: B";
+-- docs/plans/window-shell.md 16.4) the frame is the shared window shell's
+-- small painting instead (Kit.BookWindow, KitBookWindow.lua): the iron rail,
+-- the crimson banner with the map's name, the compass in the medallion, the
+-- close button on its seat, the stone round the map, sheet 6's dark list
+-- panel round the map (its brass edge just outside the map's edges) -- on a
+-- frame of ours round the map grown by the painting's page (the rails, the
+-- panel's edge and the medallion never on the map), under the map's canvas. The game's border art and its
+-- tab's art and label faded; the tab stays the handle it is (drag, its
+-- menu), now over the banner. Its alpha (way B): the game's own border
+-- opacity while the map rests, full while the game shows the tab under the
+-- pointer -- read on the game's own changes (post-hooks on the border's and
+-- the tab's SetAlpha: the opacity setting, the tab's 0.15 s fades), written
+-- to our frame only when it changed.
+--
 -- /bfmapdump [art | frames | reps]: what the battlefield map is made of on
 -- this client and what the skin made of it.
 --------------------------------------------------------------------------------
@@ -233,6 +248,109 @@ local function SkinTab(tab)
 	end
 end
 
+-- The Book's look: the shell's small painting (see the file's head)
+local BOOK_GAP = 2       -- units of stone between the list panel round the map and the rails' inner edges
+local BOOK_CLEAR = 1     -- units between the medallion ring's foot and the list panel's top
+
+local function BookOn()
+	local BW = Kit.BookWindow
+	return BW ~= nil and BW.data.frames.small ~= nil
+end
+
+-- the list panel's brass edge: the map's rect grown by it (its dark inside the map's), 0 without the panel's art
+local function BookEdge()
+	local list = Kit.BookWindow.data.frames.list
+	return list and list.page[1] or 0
+end
+
+-- the frame the painting is laid on, from the map's edges: its sides (the painting's overhang past them), its top
+-- and its foot -- so the rails' inner edges stand BOOK_GAP off the list panel round the map and the medallion's ring
+-- clears the panel's top
+local function BookMargins()
+	local BW = Kit.BookWindow
+	local d = BW.data.frames.small
+	local edge = BookEdge()
+	local over = d.banner[2] + BW.ABOVE
+	local side = d.page[1] + BOOK_GAP + edge
+	local top = math.max(d.ring[2] + d.ring[4] - over + BOOK_CLEAR, d.page[2] - over + BOOK_GAP) + edge
+	local foot = d.page[4] - BW.FOOT + BOOK_GAP + edge
+	return side, top, foot
+end
+
+-- (way B) the painting's alpha: the border's (the player's opacity) at rest, full as the game fades the tab in
+local function BookAlpha()
+	local f = Window()
+	local bf, tab = f and f.BorderFrame, Tab()
+	local win = skin and skin.win
+	if not (active and win and bf and tab) then
+		return
+	end
+	local okB, rest = pcall(bf.GetAlpha, bf)
+	local okT, a = pcall(tab.GetAlpha, tab)
+	rest = okB and MelloUI.Safe.Number(rest) or 1
+	a = okT and MelloUI.Safe.Number(a) or 0
+	local full = MelloUI.Safe.Number(rawget(_G, "BATTLEFIELD_TAB_DEFAULT_ALPHA")) or 0.75
+	local want = rest + (1 - rest) * math.min(1, math.max(0, a / math.max(full, 0.01)))
+	if want ~= skin.alpha then
+		skin.alpha = want
+		win:SetAlpha(want)
+	end
+end
+
+local function BuildBook(f, bf)
+	local tab = Tab()
+	local side, top, foot = BookMargins()
+	local win = CreateFrame("Frame", nil, f)
+	win:EnableMouse(false)
+	-- (the map frame's own level: the canvas, one over it, draws over the painting)
+	local okL, level = pcall(f.GetFrameLevel, f)
+	if okL and type(level) == "number" and not Secret(level) then
+		win:SetFrameLevel(level)
+	end
+	local map = MapRect(f)
+	win:SetPoint("TOPLEFT", map, "TOPLEFT", 0, top)
+	win:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", 0, -foot)
+	local art = BorderArt(bf)
+	if tab then
+		for _, key in ipairs({ "Left", "Middle", "Right" }) do
+			if tab[key] then
+				art[#art + 1] = tab[key]
+			end
+		end
+		local hl = tab.GetHighlightTexture and tab:GetHighlightTexture()
+		if hl then
+			art[#art + 1] = hl
+		end
+	end
+	local d = Kit.BookWindow.Dress(win, { which = "small", emblem = "compass", close = bf.CloseButton, above = true,
+		title = TabText(tab), side = side, art = art })
+	if not d then
+		win:Hide()
+		return false
+	end
+	skin.win, skin.book = win, d
+	skin.reps[#skin.reps + 1] = d
+	-- sheet 6's dark list panel round the map: a frame of ours inside the dressed one (on and off with the dress, its
+	-- alpha), one level under the map's canvas
+	local edge = BookEdge()
+	if edge > 0 then
+		local panel = CreateFrame("Frame", nil, win)
+		panel:EnableMouse(false)
+		panel:SetPoint("TOPLEFT", map, "TOPLEFT", -edge, edge)
+		panel:SetPoint("BOTTOMRIGHT", map, "BOTTOMRIGHT", edge, -edge)
+		skin.panel = panel
+		Kit:BookControl("inset", panel, { under = map })
+	end
+	hooksecurefunc(bf, "SetAlpha", BookAlpha)
+	if tab then
+		hooksecurefunc(tab, "SetAlpha", BookAlpha)
+	end
+	if active then
+		d:Enable()
+	end
+	return true
+end
+
 local function Build()
 	local f = Window()
 	if not f or (skin and skin.built) then
@@ -241,6 +359,9 @@ local function Build()
 	local bf = f.BorderFrame
 	skin = skin or { reps = {}, borderArt = {} }
 	skin.built = true
+	if bf and BookOn() and BuildBook(f, bf) then
+		return
+	end
 	if bf then
 		local host = CreateFrame("Frame", nil, bf)
 		host:SetAllPoints(bf)
@@ -328,6 +449,7 @@ local function Activate()
 		rep:Enable()
 	end
 	HoldLabel(true)
+	BookAlpha()
 end
 
 local function Deactivate()

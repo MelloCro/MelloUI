@@ -75,12 +75,18 @@ local skin = nil          -- { reps = { every replacement }, built, ring, portra
 local active = false
 local hooked = false
 
+-- (2.1.117, batch 4 of the windows, docs/plans/windows-sheet3.md §9) the Book's dress -- the shared painted shell
+-- and its controls -- only once it stands whole in the simulator; until then the kit's dress below (SHARED-FOLDER §4).
+-- On (2026-12-09, the brain's word): seen whole in the simulator with the shell's title / above / keep / foot (§9.3)
+local BOOK_READY = true
+
 -- what this module made or changed, kept OFF the game's frames (weak keys)
 local done = setmetatable({}, { __mode = "k" })        -- [frame / region] = true: looked at once
 local labels = setmetatable({}, { __mode = "k" })      -- [selector label] = its saved font, height and layer (false: not yet saved)
 local fadedArt = {}                                    -- art faded with no piece of its own (the gold frame)
 local panels = {}                                      -- our inner-panel textures (the inset's, the greeting's band)
 local found = {}                                       -- [part] = a line for /tabarddump
+local book = { inked = {} }                            -- the Book's own: the money plate and its box, the inked coins
 
 -- the palette's tones (WINDOW-RULES 2e): a box ON the dimmed inset takes the
 -- main window's tone, a step lighter than the panel round it. Handed to the
@@ -341,6 +347,11 @@ end
 -- faded: two rails 4 px apart would be the doubled-rail bug.
 local function SkinContent(f)
 	local inset = f.Inset
+	-- (2.1.117) a Book window's inset on the Book's list panel
+	if inset and not done[inset] and skin.book and Kit:BookControl("inset", inset) then
+		done[inset] = true
+		found.inset = string.format("%s on the Book's list panel", Label(inset))
+	end
 	if inset and not done[inset] then
 		done[inset] = true
 		Kit:SkinInset(inset, Replace, f)
@@ -375,6 +386,11 @@ local function SkinGreeting(f)
 		return
 	end
 	done[fs] = true
+	-- (2.1.117) a Book window: the greeting on the painting's own dark stone, no band of the inner panel over it
+	if skin.book then
+		found.greeting = string.format("%s on the Book's stone", Label(fs))
+		return
+	end
 	local rect = CreateFrame("Frame", nil, f)
 	rect:EnableMouse(false)
 	rect:SetPoint("TOPLEFT", fs, "TOPLEFT", -6, 4)
@@ -431,6 +447,11 @@ local function SkinCost(f)
 		return
 	end
 	done[cost] = true
+	-- (2.1.117) a Book window: the cost box on the Book's dark list panel (its tooltip backdrop faded)
+	if skin.book and Kit:BookControl("inset", cost) then
+		found.cost = string.format("%s on the Book's list panel", Label(cost))
+		return
+	end
 	local rect = PadRect(cost)
 	local nine = cost.NineSlice
 	local corner = nine and nine.TopLeftCorner
@@ -594,6 +615,47 @@ local function SkinRow(row)
 		p.text and ("'" .. tostring(TextOf(p.text) or "?") .. "' full size") or "-- none", tostring(prev), tostring(nxt))
 end
 
+-- (2.1.117) a Book window: the column on the Book's dark list panel -- over the rows' own extent (the container has
+-- no size of its own: the first row's left arrow to the last row's right arrow, half a rail round), one level under
+-- the rows, the game's column picture faded with it -- each row's label plate faded (the label on the panel, at the
+-- interface's full size), its arrows on the Book's arrow boxes
+local function BookColumn(container, rows)
+	if done[container] then
+		return
+	end
+	done[container] = true
+	local first, last = RowParts(rows[1]), RowParts(rows[#rows])
+	local pad = RailPad()
+	local rect = CreateFrame("Frame", nil, container)
+	rect:EnableMouse(false)
+	rect:SetPoint("TOPLEFT", first.prev or rows[1], "TOPLEFT", -pad, pad)
+	rect:SetPoint("BOTTOMRIGHT", last.next or rows[#rows], "BOTTOMRIGHT", pad, -pad)
+	local c = Kit:BookControl("inset", rect, { under = rows[1] })
+	if c and _G.TabardFrameCustomizationBorder then
+		c:Also(_G.TabardFrameCustomizationBorder)
+	end
+	local arrows = 0
+	for _, row in ipairs(rows) do
+		done[row] = true
+		local p = RowParts(row)
+		for _, piece in ipairs(List(p.left, p.middle, p.right)) do
+			if c then
+				c:Also(piece)
+			end
+		end
+		if p.text then
+			labels[p.text] = labels[p.text] or false
+			if active then
+				LabelOn(p.text)
+			end
+		end
+		arrows = arrows + (p.prev and Kit:BookControl("arrow", p.prev, { turn = -1 }) and 1 or 0)
+			+ (p.next and Kit:BookControl("arrow", p.next, { turn = 1 }) and 1 or 0)
+	end
+	found.column = string.format("%s, %d rows on the Book's list panel %s, %d arrows on the Book's arrow boxes",
+		Label(container), #rows, tostring(c ~= nil), arrows)
+end
+
 local function SkinColumn(f)
 	local rows = Rows()
 	if #rows == 0 then
@@ -601,6 +663,10 @@ local function SkinColumn(f)
 		return
 	end
 	local container = _G.TabardFrameCustomizationFrame or rows[1]:GetParent() or f
+	if skin.book then
+		BookColumn(container, rows)
+		return
+	end
 	if not done[container] then
 		done[container] = true
 		local border = _G.TabardFrameCustomizationBorder
@@ -672,7 +738,12 @@ local function SkinRotate(f)
 		if not done[b] then
 			done[b] = true
 			local normal = b.GetNormalTexture and b:GetNormalTexture()
-			local rep
+			-- (2.1.117) a Book window: a square button of the scene's strip on the Book's brass square (its icon over
+			-- it); the game's round rotate buttons stay as they are (their glyph is their plate)
+			local rep = skin.book and b.Icon and Kit:BookControl("square", b) or nil
+			if skin.book then
+				normal = nil
+			end
 			if normal and b.Icon then
 				rep = Replace(normal, { as = "UI-SquareButton-Up", button = b, alsoFade = Kit:OtherTextures(b, b.Icon) })
 			elseif normal then
@@ -697,6 +768,40 @@ end
 -- plate at the gold edge's own level: over the window's stone, under the
 -- coins (the money frame's buttons one level up).
 --------------------------------------------------------------------------------
+local function BookMoney(f, bg, inset, fade)
+	if inset then
+		fade[#fade + 1] = inset.Bg
+		for _, region in ipairs(inset.NineSlice and Kit:OtherTextures(inset.NineSlice) or {}) do
+			fade[#fade + 1] = region
+		end
+	end
+	for _, region in ipairs(fade) do
+		if region and region.GetObjectType and region:GetObjectType() == "Texture" and not pieceOf[region] then
+			fadedArt[#fadedArt + 1] = region
+			if active then
+				Kit:Fade(region)
+			end
+		end
+	end
+	book.money, book.box = Kit.BookGoods.Money(bg, "BACKGROUND", 2), bg
+	book.money:SetShown(active)
+	local money = _G.TabardFrameMoneyFrame or f.MoneyFrame
+	local QI = MelloUI.QuestInk
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = money and (money[key] or _G[(money:GetName() or "") .. key])
+		local fs = b and b.GetFontString and b:GetFontString()
+		if QI and fs and not book.inked[fs] then
+			book.inked[fs] = true
+			book.inked[#book.inked + 1] = fs
+			QI.WatchColour(fs)
+			if active then
+				QI.Ink(fs, "auto")
+			end
+		end
+	end
+	found.money = string.format("%s: the goods' money plate, %d coins inked", Label(bg), #book.inked)
+end
+
 local function SkinMoney(f)
 	local bg = _G.TabardFrameMoneyBg or f.MoneyBg
 	if not bg then
@@ -710,6 +815,13 @@ local function SkinMoney(f)
 	local middle = Part(bg, "Middle", "Middle")
 	local inset = _G.TabardFrameMoneyInset or f.MoneyInset
 	local fade = List(Part(bg, "Left", "Left"), Part(bg, "Right", "Right"))
+	-- (2.1.117) a Book window: the goods' parchment money plate on the money's gold edge (its pieces and the inset
+	-- faded), the coins' amounts in ink
+	if skin.book and Kit.BookGoods then
+		fade[#fade + 1] = middle
+		BookMoney(f, bg, inset, fade)
+		return
+	end
 	if inset then
 		fade[#fade + 1] = inset.Bg
 		if inset.NineSlice then
@@ -747,7 +859,15 @@ local function Build()
 	local portrait = Portrait(f)
 	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: the money and Accept / Cancel under the double rail's
 	-- bottom rail, the customization column against its right one): the window is filled to its edges ("Mixed")
-	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, bg = "UI-Background-Rock", outward = true })
+	-- (2.1.117) on the Book list: ChatGPT's painted shell (Kit:BookShell), the vendor's portrait in its ring, Accept
+	-- (the window's main action) on the crimson plate, Cancel on the dark one; the vendor's name (the game's
+	-- TabardFrameNameText) on the cloth; the painting laid higher (`above`, the shell holding the close button on its
+	-- seat): the greeting's first line under the ring's brass edge otherwise
+	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = portrait, bg = "UI-Background-Rock", outward = true,
+		book = BOOK_READY and { face = portrait, crimson = { _G.TabardFrameAcceptButton }, title = _G.TabardFrameNameText,
+			-- (foot: the bottom row sat on the bottom rail's inner line: 3 units of painting under it, its gap
+			-- at the sides' own)
+			above = true, foot = 3 } or nil })
 	found.shell = string.format("NineSlice %s, page stone %s, title container %s, close %s", tostring(f.NineSlice ~= nil),
 		tostring(f.Bg ~= nil), tostring(f.TitleContainer ~= nil), tostring(f.CloseButton ~= nil))
 	if ring then
@@ -787,10 +907,16 @@ local function Refresh()
 	end
 	FitRing()
 	PlaceTitles(true)
+	if book.money then
+		book.money:Lay(book.box)
+	end
 	C_Timer.After(0, function()
 		if active and f:IsShown() then
 			FitRing()
 			PlaceTitles(true)
+			if book.money then
+				book.money:Lay(book.box)
+			end
 		end
 	end)
 end
@@ -816,6 +942,13 @@ local function Activate()
 	for fs in pairs(labels) do
 		LabelOn(fs)
 	end
+	if book.money then
+		book.money:SetShown(true)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
 	Refresh()
 end
 
@@ -837,6 +970,13 @@ local function Deactivate()
 	end
 	for fs in pairs(labels) do
 		LabelOff(fs)
+	end
+	if book.money then
+		book.money:SetShown(false)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and book.inked or {}) do
+		QI.Plain(fs, true)
 	end
 	-- the vendor's name back where the game put it, in its font (the ring's
 	-- onDisable put the portrait back)

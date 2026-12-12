@@ -24,6 +24,7 @@ Four files, each a 32-bit TGA on a power-of-two canvas (TGAs have no mipmaps: ev
   backpack_rails.tga   the side rails side by side, each one period (500 painting px) resampled to 256 px down (REPEAT
                        down).
   backpack_stone.tga   the inside: the window's own stone, one period both ways (REPEAT both ways).
+  backpack_paper.tga   the money strip's paper: the one parchment's tile (REPEAT both ways), under the foot band's hole.
 
 Sizes in UI units: the frame at FR = 0.35 units a painting px (its close as big as the Book's), the plates 18 units
 tall, the slot frame 41 units round a 37 unit item, the line 9.2 units tall; the button art 35.4 units (its canvas).
@@ -46,8 +47,11 @@ OUT_DIR = os.path.join(MEDIA, "Oldschool")
 DATA = os.path.join(MEDIA, "BackpackBook.lua")
 
 FR = 0.35            # UI units a painting px (the frame, the field, the strip's divider)
-FRAME_K = 0.6        # texture px a painting px for the frame's fixed pieces and the field
+FRAME_K = 0.7        # texture px a painting px for the frame's fixed pieces and the field: 2 px a UI unit (the
+#                      Design Standard's "How a file is stored": preferred 2.0; it was 0.6, 1.71 px a unit, which the
+#                      user's 2560 x 1440 screen at UI scale 1, 1.875 px a unit, drew bigger than its file)
 PLATE_K = 18 / 34    # UI units a plate px (the Book's list plates, 34 px tall: 18 units)
+ATLAS = (1024, 512)  # backpack.tga's px (512 x 512 until the frame's pieces went to 2 px a unit)
 LINE_U = 0.2         # UI units a px of the line (the pieces sheet's groove)
 BTN_U = 94 / 186 * FR  # UI units a px of the sheet's buttons (186 px: as big as the painting's 94 px)
 SLOT_U = 41 / 87     # UI units a px of the slot frame (41 units round a 37 unit item)
@@ -77,10 +81,122 @@ def grade(a):
 
 
 # ------------------------------------------------------------------------------------------------------------- helpers
-def load(name):
+FOOT = ("foot_left", "foot_mid", "foot_right")
+# (2.1.117, the Design Standard's art request 5 -- ChatGPT's ruling, BuildData/output/design_standard/gpt/
+# answer_art_request4_5.md: "keep the shipped painted border, stone band, rail and brass corners exactly as they are,
+# replace only the paper inside the border's inner line with the tiled v2 fill", "Remove the original paper's inner
+# shading") The money strip's own paper is cut out of the foot band and the one parchment lies under the hole
+# (backpack_paper.tga, laid by BookBag.lua). Px of the three pieces side by side (FOOT_SIZE): the paper's first and
+# last px inside the border's dark line (left, top, right, bottom); its four clipped corners, each the first paper px
+# along the corner's diagonal (px across plus px down from the box's corner px: top left, top right, bottom left,
+# bottom right); the line: where a side's median luminance is under FOOT_LINE the px is the line's, the next one in
+# is the paper's first. The hole's edge: none of the hole on the line's last px, half on the paper's first, all of
+# it from the next ("Approximately 2 source px boundary falloff: Approved"). FOOT_UNDER: the px the paper lies on
+# under the band past the hole, on every side.
+FOOT_SIZE = (659, 229)
+FOOT_PAPER = (84, 26, 577, 105)
+FOOT_CLIP = (13, 13, 11, 12)
+FOOT_LINE = 46
+FOOT_UNDER = 3
+MONEY_PAD = 13   # SmallMoneyFrameTemplate: its last coin stands this far in from the frame's right edge (units)
+# ChatGPT's insets for what is written on the strip (units from the paper's inner edge): the left block's start, the
+# money's end
+FOOT_TEXT = (6, 6)
+_foot = {}
+
+
+def foot_corners():
+    x0, y0, x1, y1 = FOOT_PAPER
+    return ((x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1))
+
+
+def foot_check(a):
+    """the painting still has its dark line where FOOT_PAPER and FOOT_CLIP say (else: measure it again)"""
+    lum = a[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    x0, y0, x1, y1 = FOOT_PAPER
+    mid = slice(x0 + 26, x1 - 26)
+    rows = slice(y0 + 19, y1 - 15)
+    sides = {"top": (lum[y0 - 1, mid], lum[y0, mid]), "bottom": (lum[y1 + 1, mid], lum[y1, mid]),
+             "left": (lum[rows, x0 - 1], lum[rows, x0]), "right": (lum[rows, x1 + 1], lum[rows, x1])}
+    for (cx, cy, sx, sy), c, name in zip(foot_corners(), FOOT_CLIP, ("top left", "top right", "bottom left",
+                                                                    "bottom right")):
+        def along(s):
+            return np.array([lum[cy + sy * (s - dx), cx + sx * dx] for dx in range(3, s - 2)])
+        sides[name + " corner"] = (along(c - 1), along(c))
+    for name, (line, paper) in sides.items():
+        if not (np.median(line) < FOOT_LINE <= np.median(paper)):
+            raise SystemExit("the foot band's dark line is not where FOOT_PAPER / FOOT_CLIP say (%s: %.1f, %.1f): "
+                             "measure the painting again" % (name, np.median(line), np.median(paper)))
+
+
+def foot_hole(h, w):
+    """how much of each px is the hole (0 .. 1): all of it inside the paper's box and its clipped corners"""
+    x0, y0, x1, y1 = FOOT_PAPER
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    ramps = [xx - (x0 - 1), (x1 + 1) - xx, yy - (y0 - 1), (y1 + 1) - yy]
+    for (cx, cy, sx, sy), c in zip(foot_corners(), FOOT_CLIP):
+        ramps.append(sx * (xx - cx) + sy * (yy - cy) - (c - 1))
+    return np.clip(np.minimum.reduce(ramps) / 2, 0, 1)
+
+
+def foot(name):
+    """The foot band's three pieces with the money strip's paper cut out (see FOOT). The three are cut as one
+    picture, so they still meet; nothing outside the hole is touched."""
+    if not _foot:
+        parts = [raw(n) for n in FOOT]
+        a = np.concatenate(parts, axis=1)
+        assert (a.shape[1], a.shape[0]) == FOOT_SIZE, a.shape
+        foot_check(a)
+        a[..., 3] *= 1 - foot_hole(*a.shape[:2])
+        x = 0
+        for n, p in zip(FOOT, parts):
+            _foot[n] = a[:, x:x + p.shape[1]].copy()
+            x += p.shape[1]
+    return _foot[name]
+
+
+def foot_paper():
+    """The money strip's paper: (the file's picture, one copy's side in units, what was measured). The family's tile
+    (book_tooltip_paper.family_tile: the picture MelloUI_Oldschool/Media/Hud/paper.tga holds, the Book's own copy of
+    it so the bags never wait on that addon's version), and the strip as the client lays it -- the tile at its
+    density under the cut band -- measured where letters stand: inside ChatGPT's clearances (FOOT_TEXT across, 5
+    units from the top and the bottom)."""
+    import book_tooltip_paper as paper
+    from scipy import ndimage
+    tile, units, report, limits = paper.family_tile("Bag and map footer")
+    w, h = FOOT_SIZE
+    band = np.concatenate([foot(n) for n in FOOT], axis=1)
+    x0, y0, x1, y1 = FOOT_PAPER
+    # a px of the band is FR units; the tile's first px at the paper's own top left (FOOT_UNDER out of the hole)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    k = FR / units * tile.shape[0]
+    at = [(yy - (y0 - FOOT_UNDER)) * k, (xx - (x0 - FOOT_UNDER)) * k]
+    under = np.dstack([ndimage.map_coordinates(tile[..., c], at, order=1, mode="grid-wrap") for c in range(3)])
+    alpha = band[..., 3:4] / 255
+    laid = band[..., :3] * alpha + under * (1 - alpha)
+    ix, iy = int(np.ceil(FOOT_TEXT[0] / FR)), int(np.ceil(5 / FR))
+    area = laid[y0 + iy:y1 + 1 - iy, x0 + ix:x1 + 1 - ix]
+    v = paper.fill_numbers(area, FR / paper.P, mode="nearest", limits=limits)
+    report = ["footer: " + line for line in report]
+    report.append("footer as laid, the reading area %d x %d px of the band (%.1f x %.1f units): mean %s (off the "
+                  "nominal %s by %+d %+d %+d), reading tones %s to %s, under the darkest limit %.1f %%, over the "
+                  "lightest %.1f %%"
+                  % (area.shape[1], area.shape[0], area.shape[1] * FR, area.shape[0] * FR, paper.hexa(v["mean"]),
+                     paper.hexa(limits[1]), *[int(round(x)) for x in v["off"]], paper.hexa(v["dark"]),
+                     paper.hexa(v["light"]), v["under"] * 100, v["over"] * 100))
+    if v["under"] or v["over"]:
+        raise SystemExit("the footer's paper as laid is outside its limits: it goes back to ChatGPT; " + report[-1])
+    return tile, units, report
+
+
+def raw(name):
     with Image.open(os.path.join(SRC, name + ".png")) as im:
         a = np.asarray(im.convert("RGBA")).astype(np.float32)
     return a if name in BOOK_OWN else grade(a)
+
+
+def load(name):
+    return foot(name) if name in FOOT else raw(name)
 
 
 def premul(a):
@@ -101,6 +217,43 @@ def resize(a, w, h):
     p = premul(a)
     chans = [np.asarray(Image.fromarray(p[..., c]).resize((w, h), Image.LANCZOS)) for c in range(4)]
     return unpremul(np.clip(np.stack(chans, -1), 0, 255))
+
+
+def bleed(a):
+    """a's colour carried into its empty px (each takes the nearest px's that has any): the client blends neighbours'
+    colours whatever their alpha, so an empty px left black darkens the edge beside it"""
+    from scipy import ndimage
+    empty = a[..., 3] <= 0.5
+    if not empty.any() or empty.all():
+        return a
+    at = ndimage.distance_transform_edt(empty, return_distances=False, return_indices=True)
+    out = a.copy()
+    out[..., :3] = a[at[0], at[1], :3]
+    return out
+
+
+# the money strip's divider: its first px across that are the old paper alone (the ground it is lifted off), and the
+# lift -- a px this far (levels, its strongest channel) from its own row's paper is none of the line, this far all of it
+DIVIDER_PAPER = 14
+DIVIDER_LIFT = (20, 80)
+
+
+def divider():
+    """The money strip's divider lifted off the paper it was painted on (2.1.117, art request 5: the strip's paper is
+    the one parchment now, and the piece's own paper showed on it as a patch; lifting a piece off its ground is the
+    developer's in the Design Standard's three hands). A px is the line's by how far it stands from its own row's
+    paper, and keeps the colour that gives the painted px back on that paper: the line and its highlight as painted,
+    nothing of them changed."""
+    a = raw("strip_divider")
+    ground = np.median(a[:, :DIVIDER_PAPER, :3], axis=1, keepdims=True)
+    diff = a[..., :3] - ground
+    lo, hi = DIVIDER_LIFT
+    alpha = np.clip((np.abs(diff).max(-1) - lo) / (hi - lo), 0, 1)
+    alpha[:, :DIVIDER_PAPER] = 0    # (the old paper alone: none of its mottle stays)
+    own = ground + diff / np.maximum(alpha, 0.05)[..., None]
+    a[..., :3] = np.where(alpha[..., None] > 0, np.clip(own, 0, 255), ground)
+    a[..., 3] *= alpha
+    return a
 
 
 def periodic_resize(a, w, h, axis):
@@ -147,8 +300,8 @@ def fixed_pieces():
 
     for n in ("top_left", "top_right", "foot_left", "foot_right", "field_left", "field_right"):
         frame(n)
-    div = load("strip_divider")
-    P["divider"] = (resize(div, round(div.shape[1] * FRAME_K), round(div.shape[0] * FRAME_K)),
+    div = divider()
+    P["divider"] = (bleed(resize(div, round(div.shape[1] * FRAME_K), round(div.shape[0] * FRAME_K))),
                     (div.shape[1] * FR, div.shape[0] * FR))
     for kind in ("cog", "bin", "broom"):
         for state in ("rest", "lit", "pressed"):
@@ -252,6 +405,8 @@ def stone():
     s = periodic_resize(a, 512, h, 1)
     s = periodic_resize(s, 512, 256, 0)
     s[..., 3] = 255
+    # (2.1.117, the Design Standard's art request 4 -- ChatGPT's ruling: "approve the stone exactly as shipped": the
+    # limits govern the tones a letter stands on, not single specks of grain; nothing is pressed here)
     return s, (w * FR, h * FR)
 
 
@@ -274,6 +429,10 @@ LAY = {
     "title": ((410 - FX0) * FR, (FX1 - 1040) * FR, 105 * FR, 17), "grab": 170 * FR,
     # the money strip's middle above the window's foot; the parchment's ends in from the sides
     "strip_y": (FH - 1035) * FR, "strip_in": 75 * FR,
+    # the money strip's paper under the foot band's hole: in from the window's left, right and foot, and its top above
+    # the foot (FOOT_UNDER px under the band on every side)
+    "foot_paper": ((FOOT_PAPER[0] - FOOT_UNDER) * FR, (FOOT_SIZE[0] - 1 - FOOT_PAPER[2] - FOOT_UNDER) * FR,
+                   (FOOT_SIZE[1] - 1 - FOOT_PAPER[3] - FOOT_UNDER) * FR, (FOOT_SIZE[1] - FOOT_PAPER[1] + FOOT_UNDER) * FR),
 }
 # the right ends' soft left edges (cut_backpack.py's soft_edge: 24 px on the field's and the line's, 20 on the
 # plates'), in units: the middle runs under them so far
@@ -283,7 +442,14 @@ SOFT = {"field": 24 * FR, "line": 24 * LINE_U, "plate_sub": 20 * PLATE_K, "plate
 # 2, the user's pick "Concept's, ivory": bp_org_sketch.py's lay_concept): room for a seam between rows, a group's plate
 # with room under it, a name's plate 30 wider than its name
 LOOK_G = {
-    "TOP": 107, "SIDE": 25, "FOOT": 81.4, "MONEY_Y": round((FH - 1035) * FR - 7, 2), "MONEY_IN": 8,
+    "TOP": 107, "SIDE": 25, "FOOT": 81.4,
+    # what is written on the money strip (ChatGPT's ruling on art request 5): its middle on the paper's (the paper's
+    # 28 units, "Vertical centre: 14 units from inner paper edge"), the left block FOOT_TEXT[0] in from the paper's
+    # left edge, the money's last coin FOOT_TEXT[1] in from its right edge (MONEY_IN: the money frame's right edge
+    # past the content's side)
+    "FOOT_MID": round((FOOT_SIZE[1] - (FOOT_PAPER[1] + FOOT_PAPER[3] + 1) / 2) * FR, 2),
+    "FOOT_LEFT": round(FOOT_PAPER[0] * FR + FOOT_TEXT[0], 2),
+    "MONEY_IN": round((FOOT_SIZE[0] - 1 - FOOT_PAPER[2]) * FR + FOOT_TEXT[1] - MONEY_PAD - 25, 2),
     "HEAD": 22, "HEAD_H": 18, "GROUP_H": 29, "GROUP_HEAD_H": 22, "LINE_GAP": 13, "HEAD_PAD": 30, "FOLD_W": 11,
     "TEXT_IN": 11, "FOLD_IN": 22, "WORTH_IN": 9, "SELL_W": 72, "SELL_IN": 9, "GROUP_TEXT_IN": 28, "ROW_GAP": 15,
 }
@@ -319,6 +485,8 @@ HEADER = """--------------------------------------------------------------------
 --   rails[name] = { u0, u1, w, period }       backpack_rails.tga (size: rails): its columns, its width and its
 --                                             repeat's height (units; REPEAT down)
 --   stone = { w, h }                          backpack_stone.tga, one copy's size (units; REPEAT both ways)
+--   paper = side                              backpack_paper.tga, one copy's side (units; REPEAT both ways): the
+--                                             money strip's paper, under the foot band's hole (lay.foot_paper)
 --   lay                                       where the window's parts are (units; BookBag.lua reads them)
 --   G                                         the bag window's heights and insets while this look dresses it
 --   hole                                      the slot frame's hole (px of its 87 x 85)
@@ -329,12 +497,15 @@ local _, ns = ...
 ns.BackpackBookData = """
 
 
+REPORT = []    # what the last build measured (printed after the files)
+
+
 def build():
     files, data = {}, {}
     pieces = fixed_pieces()
-    atlas, boxes = pack(pieces, (512, 512))
+    atlas, boxes = pack(pieces, ATLAS)
     files[os.path.join(OUT_DIR, "backpack.tga")] = tga(atlas)
-    data["atlas"] = (512, 512)
+    data["atlas"] = ATLAS
     data["pieces"] = {n: (*boxes[n], r3(pieces[n][1][0]), r3(pieces[n][1][1])) for n in boxes}
     s, rows = strips()
     files[os.path.join(OUT_DIR, "backpack_strips.tga")] = tga(s)
@@ -347,6 +518,10 @@ def build():
     st, (sw, sh) = stone()
     files[os.path.join(OUT_DIR, "backpack_stone.tga")] = tga(st)
     data["stone"] = (r3(sw), r3(sh))
+    pp, paper_units, report = foot_paper()
+    files[os.path.join(OUT_DIR, "backpack_paper.tga")] = tga(pp)
+    data["paper"] = r3(paper_units)
+    REPORT[:] = report
     data["lay"] = {k: (tuple(r3(x) for x in v) if isinstance(v, tuple) else r3(v)) for k, v in LAY.items()}
     data["G"] = LOOK_G
     data["hole"] = HOLE
@@ -375,6 +550,8 @@ def main():
         sys.exit(1)
     if not stale:
         print("up to date")
+    for line in REPORT:
+        print(line)
 
 
 if __name__ == "__main__":

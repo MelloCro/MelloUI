@@ -261,12 +261,23 @@ local function SizeTexts(button, size)
 	if not t then
 		return
 	end
-	if t.outside then
+	-- (2.1.117) on the Book's rings, while Buff Numbers Font follows the UI ("shared"), the Design Standard's roles
+	-- (BuffDuration, BuffStackCount: Noto Sans, outlined, light over the world); a face the player picked wins
+	local Design = MelloUI.Design
+	local db = M.db or MelloUI:GetModuleDB("Auras")
+	local roles = t.bookOn and Design and Design:Ready() and (not db or db.textFont == nil or db.textFont == "shared")
+	if roles and t.outside then
+		Design:Text(t.time, "BuffDuration", "OW", "PrimaryText")
+	elseif t.outside then
 		Try(t.time.SetFont, t.time, NumberFace(), 11, "OUTLINE")
 	else
 		M.TimeFont(t.time, size)
 	end
-	Try(t.count.SetFont, t.count, NumberFace(), math.max(8, math.floor(size * 0.4 + 0.5)), "OUTLINE")
+	if roles then
+		Design:Text(t.count, "BuffStackCount", "OW", "PrimaryText")
+	else
+		Try(t.count.SetFont, t.count, NumberFace(), math.max(8, math.floor(size * 0.4 + 0.5)), "OUTLINE")
+	end
 end
 
 -- (2.1.54; BaQstein: "put them above the icon") an icon's time on its place: a row with a Timer Position of its own
@@ -356,11 +367,42 @@ end
 -- a button's type borders where its frame is: over the Aura Border's rim or border style it wears (the frame taking the
 -- type's colour, never a second frame round it -- the user, 2026-11-16, of the outline round a rim: "doesent look
 -- right"), else round its icon's plain black edge (set out by about a tenth of its size, 2 at the least: the sketch's)
+-- (2.1.117) a type border's art for the look its button wears: on the Book's ring its painted band (white: the engine
+-- tints it, PreserveAsset), else the game's outline
+local function DressBand(tex, book)
+	if book then
+		MelloUI.Kit.BookAura.Piece(tex, "band")
+	else
+		tex:SetTexture(TINT)
+		tex:SetTexCoord(TINT_COORDS[1], TINT_COORDS[2], TINT_COORDS[3], TINT_COORDS[4])
+	end
+end
+
+-- every button whose look changed to or from the Book's ring: its type borders in the new art, handed to the button
+-- again with it (out of combat: the rows are protected -- LayDispel)
+local BandsNow = Perf.Shared("Buffs & Debuffs: the type borders' art", function()
+	for button, t in pairs(texts) do
+		local d = t.dispel
+		local book = t.bookOn and true or false
+		if d and d.book ~= book then
+			d.book = book
+			for _, part in ipairs({ { d.harm, false }, { d.help, true } }) do
+				Try(button.RemoveDispelTypeTexture, button, part[1])
+				DressBand(part[1], book)
+				Try(button.AddDispelTypeTexture, button, part[1], DispelOptions(d.kind, part[2]))
+			end
+		end
+	end
+end, "callback")
+
 local function LayBorders(button)
 	local t = texts[button]
 	local d = t and t.dispel
 	if not d then
 		return
+	end
+	if d.book ~= (t.bookOn and true or false) then
+		MelloUI.Kit:WhenOutOfCombat(BandsNow, "Auras: the type borders' art")
 	end
 	local at = t.frameAt
 	local pad = math.max(2, math.floor((t.size or 30) * 0.09 + 0.5))
@@ -414,9 +456,16 @@ end, "callback")
 -- thin rim the buttons wear round the icon (its edge 2 px under the rim's
 -- inner edge, as the side tabs'), the debuff colour above it at the icon's
 -- edge. Every button made is kept, so a new choice reaches all of them.
-local function AuraLook()
+-- (2.1.117) `t`: a button's texts. Oldschool's "book" (the Book's brass rings, Kit.BookAura: MelloUI_Oldschool's
+-- KitBookAuras.lua) is your rows' alone (t.book: your buffs, your separate debuffs, their weapon buffs); the player
+-- frame's, the target's and the nameplates' rows keep Thin under it, as they do where the Book's art is missing
+local function AuraLook(t)
 	local Kit = MelloUI.Kit
-	return Kit and Kit.BorderValue and Kit:BorderValue("aura") or "black"
+	local look = Kit and Kit.BorderValue and Kit:BorderValue("aura") or "black"
+	if look == "book" and not (t and t.book and Kit.BookAura) then
+		look = "thin"
+	end
+	return look
 end
 
 -- The UI shade (0.14.0; the ui-shade-plan memory: a soft dark shade that
@@ -440,6 +489,7 @@ end
 -- own reach is cut to it, and no partner is made with less than MIN_REACH
 -- (the target's close rows, a rim that fills the gap).
 local SQUARE = "shade/square"
+local ROUND = "shade/round"   -- (2.1.117: the Book's ring)
 local MIN_REACH = 1   -- UI units
 
 -- the widest reach of a shadow shape, painted px (nil: none in the sheet)
@@ -484,10 +534,25 @@ local function ShadeButton(button, t, rimSide, piece)
 	end
 	local so = t.shadeOpts
 	if not so then
-		so = { el = Kit:ShadeElement(button, "buffs", { host = button }), edge = { shape = SQUARE }, rim = {} }
+		so = { el = Kit:ShadeElement(button, "buffs", { host = button }), edge = { shape = SQUARE }, rim = {},
+			book = { shape = ROUND } }
 		t.shadeOpts = so
 	end
 	local gap = t.gap or 0
+	-- (2.1.117, the user's game: "attempt to perform boolean test on a secret boolean value") the ring is a region under
+	-- the engine's aura button, which hands its regions a secret Shown: never read back, our own flag says it (BookLook
+	-- sets it before this call, UnBook clears it as it hides the ring)
+	if t.ring and t.bookOn then
+		-- (2.1.117) the Book's ring: the round shade's body (its picture less its reach) at the ring's outer edge
+		local pad, e = PadOf(Kit, ROUND)
+		local size = e and type(e.size) == "table" and tonumber(e.size[1])
+		local inner = pad and size and size - (tonumber(e.pad[1]) or 0) - (tonumber(e.pad[3]) or 0)
+		local outer = rimSide and rimSide * MelloUI.Kit.BookAura.data.ring
+		if inner and inner > 0 and outer then
+			FitPartner(Kit, so, "book", t.ring, outer / inner, pad, (outer - t.size) / 2, gap)
+		end
+		return
+	end
 	if rimSide then
 		local pad = PadOf(Kit, MelloUI.Kept.pieceNameOf[t.rim])
 		if pad and piece and piece.w > 0 then
@@ -504,13 +569,88 @@ local function ShadeButton(button, t, rimSide, piece)
 	end
 end
 
+-- (2.1.117; the user's pick B of aura_rows_concept_take1: docs/plans/buffs-book.md) the Book's brass ring: ChatGPT's
+-- painted ring at take B's size round the button (Kit.BookAura), the icon round inside it (a mask, set once: nothing
+-- on the button changes per update), the ring's painted shade over the icon's edge, the count in the icon's corner;
+-- the type band lies over the ring (LayBorders); all our own textures on the button, none of the game's touched
+local function BookLook(button, t, Kit)
+	local BA = Kit.BookAura
+	if t.rim then
+		t.rim:Hide()
+	end
+	if t.lib then
+		t.lib:SetShown(false)
+	end
+	t.edge:Hide()
+	if not t.ring then
+		t.ring = t.over:CreateTexture(nil, "OVERLAY", nil, 3)
+		BA.Piece(t.ring, "ring")
+		t.inShade = t.over:CreateTexture(nil, "OVERLAY", nil, 1)
+		BA.Piece(t.inShade, "shade")
+		t.mask = button:CreateMaskTexture()
+		t.mask:SetTexture(BA.MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+	end
+	local side = BA.Side(t.size)
+	t.ring:ClearAllPoints()
+	t.ring:SetPoint("CENTER", button, "CENTER")
+	t.ring:SetSize(side, side)
+	t.ring:Show()
+	t.inShade:SetAllPoints(t.ring)
+	t.inShade:Show()
+	local d = BA.Icon(t.size)
+	t.icon:ClearAllPoints()
+	t.icon:SetPoint("CENTER", button, "CENTER")
+	t.icon:SetSize(d, d)
+	t.mask:SetAllPoints(t.icon)
+	if not t.masked then
+		t.icon:AddMaskTexture(t.mask)
+		t.masked = true
+	end
+	t.count:ClearAllPoints()
+	t.count:SetPoint("BOTTOMRIGHT", t.icon, "BOTTOMRIGHT", -1, 0)
+	t.frameAt = t.ring
+	if not t.bookOn then
+		t.bookOn = true
+		SizeTexts(button, t.size)
+	end
+	ShadeButton(button, t, side)
+end
+
+-- the Book's ring taken off again (another Aura Border picked): the icon square at the button's size, the count where
+-- it stood
+local function UnBook(button, t)
+	if not t.bookOn then
+		return
+	end
+	t.bookOn = nil
+	t.ring:Hide()
+	t.inShade:Hide()
+	if t.masked then
+		t.icon:RemoveMaskTexture(t.mask)
+		t.masked = nil
+	end
+	t.icon:ClearAllPoints()
+	t.icon:SetAllPoints(button)
+	t.count:ClearAllPoints()
+	t.count:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 2, -1)
+	-- (the standard's colour and shadow off the texts again: their font object's, by name)
+	t.time:SetFontObject("NumberFontNormal")
+	t.count:SetFontObject("NumberFontNormal")
+	SizeTexts(button, t.size)
+end
+
 local function ApplyAuraLook(button)
 	local t = texts[button]
 	local Kit = MelloUI.Kit
 	if not (t and Kit and Kit.Slot) then
 		return
 	end
-	local look = AuraLook()
+	local look = AuraLook(t)
+	if look == "book" then
+		BookLook(button, t, Kit)
+		return
+	end
+	UnBook(button, t)
 	local kind = Kit.buttonLooks and Kit.buttonLooks.rimKind[look]
 	-- (0.19.8) a style of the border library's (Single rail, Backdrop:
 	-- Modules/KitBorders.lua), at a button's weight, its opening 2 px over the
@@ -630,20 +770,21 @@ local function InitButton(button, o)
 	-- (gap: the room between two buttons of the row, the shade's reach kept in it)
 	-- (timeKey: the Timer Position it follows -- LayTime; a row whose time stood under its icons follows Your Buffs')
 	texts[button] = { time = time, count = count, timeKey = o.timeKey or (o.durationBelow and "timePlace" or nil), edge = edge, size = o.size, shade = o.shade,
-		gap = o.shade and math.min(o.spacing or 0, o.lineSpacing or o.spacing or 0) or nil, over = over }
+		gap = o.shade and math.min(o.spacing or 0, o.lineSpacing or o.spacing or 0) or nil, over = over,
+		icon = icon, book = o.book }   -- (2.1.117: book, a row that may wear the Book's ring -- AuraLook)
 	LayTime(button)
 	SizeTexts(button, o.size)
 	ApplyAuraLook(button)
 	if o.dispel and button.AddDispelTypeTexture then
 		-- (2.1.54) two type borders, both the game's, coloured by the engine (the aura's type can read secret): one for
 		-- debuffs, one for buffs -- an aura is one or the other, so one shows at most -- each on its place's settings
+		local book = texts[button].bookOn and true or false   -- (2.1.117: on the Book's ring its band)
 		local function Border()
 			local border = over:CreateTexture(nil, "OVERLAY", nil, 5)   -- above an Aura Border rim
-			border:SetTexture(TINT)
-			border:SetTexCoord(TINT_COORDS[1], TINT_COORDS[2], TINT_COORDS[3], TINT_COORDS[4])
+			DressBand(border, book)
 			return border
 		end
-		local d = { kind = o.dispel, harm = Border(), help = Border() }
+		local d = { kind = o.dispel, harm = Border(), help = Border(), book = book }
 		texts[button].dispel = d
 		LayBorders(button)
 		Try(button.AddDispelTypeTexture, button, d.harm, DispelOptions(d.kind, false))
@@ -1089,7 +1230,7 @@ function Apart.Set(want)
 		local corner, gx, gy = Apart.FlowOf()
 		local spacing = M.db.debuffSpacing or 6
 		local ok, c = pcall(NewContainer, UIParent, "player", { { key = "debuffs", filter = "HARMFUL", max = 16 } },
-			{ size = M.db.debuffSize or 30, durationBelow = true, compactTime = true, dispel = "player", cancel = true,
+			{ size = M.db.debuffSize or 30, durationBelow = true, compactTime = true, dispel = "player", cancel = true, book = true,
 				tooltip = "ANCHOR_BOTTOMLEFT", anchor = corner, gx = gx, gy = gy, line = Apart.Line(),
 				spacing = spacing, lineSpacing = spacing + 10, shade = true })
 		if not ok then
@@ -1637,7 +1778,7 @@ local function SetPlayer(on)
 		local ok, c = pcall(NewContainer, UIParent, "player", {
 			{ key = "buffs", filter = "HELPFUL", max = 40 },
 			{ key = "debuffs", filter = "HARMFUL", max = 16 },
-		}, { size = M.db.playerSize, durationBelow = true, compactTime = true, dispel = "player", cancel = true,
+		}, { size = M.db.playerSize, durationBelow = true, compactTime = true, dispel = "player", cancel = true, book = true,
 			tooltip = "ANCHOR_BOTTOMLEFT",
 			anchor = (FlowOf(nil)), gx = select(2, FlowOf(nil)), gy = select(3, FlowOf(nil)), line = PlayerLine(),
 			spacing = M.db.playerSpacing or 6, lineSpacing = (M.db.playerSpacing or 6) + 10, shade = true })

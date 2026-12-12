@@ -178,9 +178,25 @@ local function Ours()
 	return m and x and y and px and py and Same(m, x, y, Plain(point.uiMapID), px, py) or false
 end
 
+-- (2.1.117) Whether the step's own pin still waits to go up (Guide.Step; MelloUI.Safe.SetPin keeps one pin back, the
+-- newest: the player's own pick takes the step's place there)
+local function Waits()
+	local w = Guide.waits
+	if not w then
+		return false
+	end
+	local m, x, y = MelloUI.Safe.HeldPin()
+	if m == w[1] and x == w[2] and y == w[3] then
+		return true
+	end
+	Guide.waits = nil
+	return false
+end
+
 function Guide.Forget()
 	Guide.mapID, Guide.x, Guide.y = nil, nil, nil
 	Guide.stepMap, Guide.stepX, Guide.stepY = nil, nil, nil
+	Guide.waits = nil   -- (2.1.117: a step's pin that waited to go up is no longer asked for, Guide.Step)
 	Guide.quest = nil
 	Guide.sig, Guide.itemSig, Guide.goalSig = nil, nil, nil
 	for _, reader in ipairs(Guide.readers) do
@@ -606,6 +622,9 @@ function Guide.Step(force)   -- force: a click on the step (laid again, over the
 	if not force and has and not Ours() then
 		return   -- the player's own pin stays (followed again once it is gone)
 	end
+	if not force and MelloUI.Safe.HeldPin() and not Waits() then
+		return   -- (2.1.117) so does a pin of the player's that still waits to go up
+	end
 	-- (2.1.63) its quest in the log at the game's own point for it: that quest tracked, no pin (a pin of ours from the
 	-- step before taken away -- a map pin goes before a tracked quest -- and on a click the player's own too)
 	local quest = M.TrackQuest and StepQuest(reader, zone, x, y)
@@ -625,25 +644,47 @@ function Guide.Step(force)   -- force: a click on the step (laid again, over the
 	end
 	Guide.stepMap, Guide.stepX, Guide.stepY = zone, x, y
 	local pm, px, py = Guide.Pinnable(zone, x, y)
-	if not pm or not pcall(C_Map.SetUserWaypoint, UiMapPoint.CreateFromCoordinates(pm, px, py)) then
+	if not pm then
 		return Unlaid(has)
 	end
-	-- (the pin as the game keeps it: a client that moves it to another map or rounds it still knows it for ours)
-	local okG, point = pcall(C_Map.GetUserWaypoint)
-	local gm, gx, gy
-	if okG and type(point) == "table" then
-		gm = tonumber(Plain(point.uiMapID))
-		gx, gy = M.VectorXY(point.position)
+	-- (2.1.117) through the one setter (MelloUI.Safe.SetPin, super-tracked there): with the pad and the game's map open
+	-- a pin the map would have to make a frame for waits (Guide.waits), and is known for ours once it is up -- not when
+	-- the step is another by then, the guide is no longer followed or the step's pin was taken off (Guide.Unpin)
+	local stands = false
+	local token = { pm, px, py }
+	Guide.waits = nil
+	local ok, kept = MelloUI.Safe.SetPin(pm, px, py, function(okSet)
+		-- (the pin as the game keeps it: a client that moves it to another map or rounds it still knows it for ours)
+		local okG, point, gm, gx, gy
+		if okSet then
+			okG, point = pcall(C_Map.GetUserWaypoint)
+		end
+		if okG and type(point) == "table" then
+			gm = tonumber(Plain(point.uiMapID))
+			gx, gy = M.VectorXY(point.position)
+		end
+		if not (gm and gx and gy) then
+			return   -- (taken without a word and not there: nothing of ours stands)
+		end
+		Guide.mapID, Guide.x, Guide.y = gm, gx, gy
+		if M.db then
+			M.db.guidePin = { gm, gx, gy }   -- (known for ours after a /reload: Laid)
+		end
+		stands = true
+	end, function()
+		local mine = Guide.waits == token
+		if mine then
+			Guide.waits = nil
+		end
+		return mine and Following() and Guide.active == reader
+			and Same(zone, x, y, Guide.stepMap, Guide.stepX, Guide.stepY)
+	end)
+	if kept then
+		Guide.waits = token
+		return true
 	end
-	if not (gm and gx and gy) then
-		return Unlaid(has)   -- (taken without a word and not there: nothing of ours stands)
-	end
-	Guide.mapID, Guide.x, Guide.y = gm, gx, gy
-	if M.db then
-		M.db.guidePin = { gm, gx, gy }   -- (known for ours after a /reload: Laid)
-	end
-	if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-		pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+	if not (ok and stands) then
+		return Unlaid(has)
 	end
 	return true
 end
@@ -858,6 +899,16 @@ end
 -- so following does not put it back before the next step or a click. A pin of the player's own stays.
 function Guide.Unpin()
 	local okH, has = pcall(C_Map.HasUserWaypoint)
+	-- (2.1.117) a pin of the step's that still waits to go up (Guide.Step): it never does, and the pin of the step
+	-- before, still up in its place, goes with it
+	if Waits() then
+		Guide.waits = nil
+		MelloUI.Safe.DropPin()
+		if okH and Plain(has) and Ours() and C_Map.ClearUserWaypoint then
+			pcall(C_Map.ClearUserWaypoint)
+		end
+		return
+	end
 	-- (2.1.63) a step whose quest the game tracks for it (Guide.Step): that tracking let go, as its pin would be
 	if not (okH and Plain(has)) and Guide.quest and M.UntrackQuest then
 		M.UntrackQuest(Guide.quest)
@@ -2165,11 +2216,12 @@ do
 						lines[#lines + 1] = "From " .. who .. ((lo and hi and lo ~= hi) and (" (level " .. lo .. "-" .. hi .. ")")
 							or (lo and (" (level " .. lo .. ")") or ""))
 					end
-					lines[#lines + 1] = W.Tr("Click: the way there")
 					local si, gi = i, g
+					-- (2.1.117) `hint`, its click, in English: the map's tooltip leans it on a line of its own
+					-- (MapObjectives' GuideTip, W.ShowTooltip translates it)
 					out[#out + 1] = { key = "polestar:" .. tostring(guide.id) .. ":" .. i .. ":" .. g, kind = KIND[gv.t] or 4,
 						text = n and (text .. " (" .. n .. ")") or text, quest = tonumber(Plain(gv.quest)), verb = VERB[gv.t],
-						cont = cont, places = places, lines = lines,
+						cont = cont, places = places, lines = lines, hint = "Click: the way there",
 						Aim = function() pcall(e.AimGoal, si, gi) end }
 				end
 			end

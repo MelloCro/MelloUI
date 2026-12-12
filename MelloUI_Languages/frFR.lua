@@ -46,6 +46,8 @@ Lang:Add("frFR", {
 	["An objective finished: its ring closes with a flare of light, sparks and a tick, and the count turns into Complete."] = "Une fois l’objectif accompli, son anneau se referme dans un éclat lumineux, accompagné d’étincelles et d’une coche. Le compteur affiche alors « Terminé ».",
 	["Quest Done"] = "Quête terminée",
 	["A quest ready to turn in: a gilded crest lands with the hand-in mark, and the quest's title opens under Quest Complete."] = "Quand une quête peut être rendue, un blason doré apparaît avec le symbole de remise. Le titre de la quête s’affiche sous « Quête terminée ».",
+	["Quest Accepted"] = "Quête acceptée", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "Une quête acceptée : un blason apparaît avec le symbole de quête et le titre de la quête s’affiche sous « Quête acceptée ». Si plusieurs sont acceptées d’un coup, la plus récente s’affiche.", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "Joueurs MelloUI", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Fait savoir aux autres joueurs MelloUI de votre groupe que vous utilisez aussi MelloUI. Son moment, sur la page Animations, s'affiche quand l'un d'eux vous rejoint.", -- draft
@@ -292,6 +294,8 @@ Lang:Add("frFR", {
 	["The chat channels window in the kit."] = "La fenêtre des canaux de discussion dans l'interface MelloUI.",
 	["Help window"] = "Fenêtre d'aide",
 	["The help / customer support window in the kit."] = "La fenêtre d'aide / d'assistance clientèle dans l'interface MelloUI.",
+	["Chat settings"] = "Réglages du chat", -- draft
+	["The chat settings window in the Book look."] = "La fenêtre des réglages du chat avec l'aspect Livre.", -- draft
 	["Unit frames"] = "Cadres d’unité",
 	["The player, target, focus, pet and party frames in the painted art."] = "Les cadres du joueur, de la cible, de la focalisation, du familier et du groupe dans les graphismes peints.",
 	["Cast bars"] = "Barres d'incantation",
@@ -872,6 +876,10 @@ Lang:Add("frFR", {
 	["A line when you gain money. Gains in a row add up on one line."] = "Une ligne quand vous gagnez de l'argent. Les gains d'affilée s'additionnent sur une ligne.",
 	["Currencies"] = "Monnaies",
 	["A line for other currencies you gain: honor, tokens and marks."] = "Une ligne pour les autres monnaies gagnées : honneur, insignes et marques.",
+	["Reputation"] = "Réputation", -- draft
+	["A line when your reputation with a faction goes up."] = "Une ligne quand votre réputation auprès d'une faction augmente.", -- draft
+	["Experience"] = "Expérience", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "Une ligne quand vous gagnez de l'expérience. Les gains d'affilée s'additionnent sur une ligne.", -- draft
 	["Item Names In Quality Colour"] = "Noms d'objets dans la couleur de qualité",
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "Les noms d'objets dans leur couleur de qualité. Désactivé : dans la couleur du texte, pour une meilleure lisibilité sur fond clair.",
 	["Lines"] = "Lignes",
@@ -1754,6 +1762,8 @@ Lang:Add("frFR", {
 	["Channels Kit"] = "Interface des canaux",
 	-- HelpPanel
 	["Help Kit"] = "Interface de l'aide",
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "Kit des réglages du chat", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "Panneau des métiers",
 	["The professions window dressed in the painted kit on the game's own layout."] = "La fenêtre des métiers dans l'habillage graphique de MelloUI sur la disposition du jeu.",
@@ -1796,8 +1806,6 @@ Lang:Add("frFR", {
 	["Bar Texture, Dark"] = "Texture des barres, sombre",
 	["Bar Background Opacity"] = "Opacité du fond des barres",
 	["How solid the bars' background is. Lower lets the world show through."] = "L'opacité du fond des barres. Plus bas laisse voir le monde.",
-	["Red gems"] = "Gemmes rouges",
-	["Iron gems"] = "Gemmes de fer",
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Interface des barres d'incantation",
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Les barres d'incantation dans l'habillage graphique de MelloUI sur la disposition du jeu.",
@@ -1807,13 +1815,12 @@ Lang:Add("frFR", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "Interface des barres d'actions",
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Les barres d'actions, le micro-menu, la barre de sacs et les barres d'expérience dans l'habillage graphique de MelloUI sur la disposition du jeu.",
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond des barres d'actions : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
+	["Red gems"] = "Gemmes rouges",
+	["Iron gems"] = "Gemmes de fer",
 	["Backdrop Background"] = "Matière du fond",
 	["What shows behind the buttons inside the backdrop."] = "Ce qui s'affiche derrière les boutons dans le fond.",
 	["Button Background"] = "Fond des boutons",
 	["What an empty button shows."] = "Ce qu'affiche un bouton vide.",
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond du micro-menu : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond de la barre de sacs : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
 	-- BackpackPanel
 	["Backpack Kit"] = "Interface du sac à dos",
 	["The bag windows dressed in the painted kit on the game's own layout."] = "Les fenêtres de sac dans l'habillage graphique de MelloUI sur la disposition du jeu.",
@@ -2083,7 +2090,6 @@ Lang:Add("frFR", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Chaque donjon et raid : ses boss, les objets qu'ils laissent tomber, et votre liste d'objets à surveiller.",
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Les boss de chaque donjon et leur butin près de la carte ; marquez d'une étoile les objets voulus et un jet de butin vous prévient quand l'un tombe.",
 	["Open Dungeon Info"] = "Ouvrir les infos des donjons",
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Ouvre les infos des donjons près de la carte. /dungeoninfo les ouvre aussi.",
 	["At A Dungeon's Door"] = "À la porte d'un donjon",
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "À l’entrée d’un donjon, une ligne de la colonne de widgets présente ses boss, le butin que vous y avez obtenu et ses quêtes.",
 	-- HealFlight
@@ -2585,6 +2591,7 @@ Lang:Add("frFR", {
 	["Only with the painted Minimap skin"] = "Seulement avec l'habillage peint de la minicarte",
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "Utiliser le compteur de dégâts de MelloUI (remplace celui du jeu)",
 	["Only for the game's meter (MelloUI's meter off)"] = "Seulement pour le compteur du jeu (compteur de MelloUI désactivé)",
+	["Only with MelloUI's meter and its Fight History on"] = "Seulement avec le compteur de MelloUI et son historique des combats actifs", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "Disponible uniquement si « Barre de performance » est réglé sur « Personnalisé »",
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "Seulement avec les Retouches de discussion activées ou la discussion peinte (son habillage peint, la refonte activée)",
 	["Only with the Minimal Chat View"] = "Uniquement avec la vue de chat minimale",
@@ -2623,6 +2630,8 @@ Lang:Add("frFR", {
 	["Only with Route on (its minimap drawing)"] = "Seulement avec l'Itinéraire activé (son tracé sur la minicarte)",
 	["Restock List And Shop"] = "Liste de réapprovisionnement et achat",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Nécessite la Fenêtre de chuchotement de la discussion ou la Vue Minimale",
+	["Only with the Oldschool skin"] = "Seulement avec l'habillage Oldschool", -- draft
+	["Only without the Oldschool skin"] = "Seulement sans l'habillage Oldschool", -- draft
 	["Only with Heal Flight on"] = "Seulement avec Effets de soin activés",
 	["XP Bar"] = "Barre d'expérience",
 	["Bag Window"] = "Fenêtre des sacs",
@@ -3311,8 +3320,6 @@ Lang:Add("frFR", {
 	["Opened"] = "Ouvert",
 	-- Core/Widgets.lua
 	["Done"] = "Terminé",
-	["Not in combat."] = "Hors combat.",
-	["Settings"] = "Réglages",
 	-- Core/Notice.lua
 	["Notices show here. Drag to move."] = "Les notifications s’affichent ici. Faites glisser pour les déplacer.",
 	-- Core/Reminders.lua
@@ -3355,6 +3362,7 @@ Lang:Add("frFR", {
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "Itinéraire après le combat",
 	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "QUÊTE ACCEPTÉE", -- draft
 	["QUEST COMPLETE"] = "QUÊTE TERMINÉE",
 	["Ready to turn in"] = "À rendre",
 	["COMPLETE"] = "TERMINÉ",
@@ -3381,6 +3389,7 @@ Lang:Add("frFR", {
 	["Plays this animation once, so you can see it."] = "Joue cette animation une fois pour vous permettre de la voir.",
 	["%s is off: switch it on to see it."] = "Pour voir l’animation « %s », activez cette option.",
 	["Plays the sound you picked."] = "Joue le son choisi.",
+	["Settings"] = "Réglages",
 	["This switch's own settings."] = "Réglages propres à cette option.",
 	["cast bar"] = "barre d’incantation",
 	["CPU %s ms"] = "Processeur : %s ms",
@@ -4328,6 +4337,19 @@ Lang:Add("frFR", {
 	-- MelloUI_Oldschool/Modules/KitPainted.lua
 	["Level orb changed: type /reload to see it on frames already shown."] = "Orbe de niveau modifié. Tapez /reload pour voir le changement sur les cadres déjà affichés.",
 	["Window look changed: type /reload to see it on windows already opened."] = "Style des fenêtres modifié. Tapez /reload pour voir le changement dans les fenêtres déjà ouvertes.",
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "Quête terminée", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "Niveau %d atteint", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "Acheté :", -- draft
+	["You receive:"] = "Vous recevez :", -- draft
+	["Reputation with %s increased by %s."] = "Réputation auprès de %s augmentée de %s.", -- draft
+	["You gain %s experience."] = "Vous gagnez %s points d'expérience.", -- draft
+	["Your skill in %s has increased to %s."] = "Votre compétence en %s est passée à %s.", -- draft
+	["Your skill in %s has increased."] = "Votre compétence en %s a augmenté.", -- draft
+	-- MelloUI_Oldschool/Modules/TalkScroll.lua
+	["Unknown"] = "Inconnu",
 	-- MelloUI_QuestList/QuestList.lua
 	["Tracking the %s entrance of %s for %s (%s is found inside), {dist} away"] = "Suivi de l’entrée %s de %s pour la quête « %s » (%s se trouve à l’intérieur), à {dist}",
 	-- MelloUI_QuestList/QuestListParty.lua
@@ -4341,14 +4363,8 @@ Lang:Add("frFR", {
 	["Search quests"] = "Rechercher des quêtes",
 	["Quest Log"] = "Journal des quêtes",
 	["Quests that start from"] = "Origine des quêtes",
-	["Hide quests 5+ levels above me"] = "Masquer les quêtes dont le niveau dépasse le mien de 5 niveaux ou plus",
-	["Hide completed quests"] = "Masquer les quêtes terminées",
-	["Show hidden quests (%d)"] = "Afficher les quêtes masquées (%d)",
 	["Filter"] = "Filtrer",
 	["%d of %d done"] = "%d sur %d terminées",
-	["No quests match the filter."] = "Aucune quête ne correspond aux filtres.",
-	["No quests known for this zone."] = "Aucune quête connue dans cette zone.",
-	["All completed."] = "Toutes les quêtes sont terminées.",
 	["The Quest List needs Questie"] = "La liste des quêtes nécessite Questie",
 	["It lists every quest of a zone from Questie's quest data."] = "La liste affiche toutes les quêtes d’une zone à partir des données de quête de Questie.",
 	["Get Questie, then type /reload."] = "Installez Questie, puis saisissez /reload.",
@@ -4438,7 +4454,6 @@ Lang:Add("frFR", {
 	["Click: its menu  -  Right-click: its settings"] = "Clic : son menu — clic droit : ses réglages",
 	["Next guide tab: %s (%d/%d)"] = "Onglet de guide suivant : %s (%d/%d)",
 	["Viewing step %s. Click: back to step %s."] = "Étape %s affichée. Cliquez pour revenir à l’étape %s.",
-	["Click: the way there"] = "Clic : afficher l’itinéraire",
 	["The other guides are switched off for this character: type /reload to finish."] = "Les autres guides sont désactivés pour ce personnage ; tapez /reload pour terminer.",
 	-- MelloUI_Route/RouteRecorder.lua
 	["road note"] = "Note de route",
@@ -4462,6 +4477,9 @@ Lang:Add("frFR", {
 	["Undercity"] = "Fossoyeuse",
 	-- MelloUI_Book/Book.lua
 	["Guild"] = "Guilde",
+	-- MelloUI_Book/BookDungeonInfo.lua
+	["My Items"] = "Mes objets",
+	["Loot"] = "Butin",
 	-- MelloUI_Chat/Chat.lua
 	["them"] = "cette personne",
 	["%s  (%d lines)"] = "%s  (%d lignes)",
@@ -4545,6 +4563,7 @@ Lang:Add("frFR", {
 	["Dungeon call:"] = "Appel de donjon :", -- draft
 	["%s open"] = "%s libre", -- draft
 	["click to answer"] = "cliquez pour répondre", -- draft
+	["Dungeon Call reminder"] = "Rappel d'appel de donjon", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "Niveaux %d à %d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s (%s, niveau %d) cherche :", -- draft
@@ -4573,7 +4592,6 @@ Lang:Add("frFR", {
 	["No drops seen yet: they are counted as bosses and other creatures fall in front of you in a dungeon or raid."] = "Aucun objet observé pour le moment. Les butins sont enregistrés lorsque vous voyez tomber un objet sur un boss ou une autre créature d'un donjon ou d'un raid.",
 	["Copy all of this (Ctrl+A, Ctrl+C) and post it in MelloUI's Discord or on its CurseForge page: what you saw goes into the next update, for everyone."] = "Copiez tout (Ctrl+A, Ctrl+C), puis publiez-le sur le Discord de MelloUI ou sa page CurseForge. Vos observations pourront figurer dans la prochaine mise à jour pour tout le monde.",
 	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
-	["My Items"] = "Mes objets",
 	["For your level"] = "À votre niveau",
 	["Later"] = "Pour plus tard",
 	["Earlier"] = "Pour les niveaux inférieurs",
@@ -4583,7 +4601,6 @@ Lang:Add("frFR", {
 	["levels %d-%d"] = "niveaux %d à %d",
 	["Raid, %d players"] = "Raid à %d joueurs",
 	["Bosses"] = "Boss",
-	["Loot"] = "Butin",
 	["Boss %d of %d"] = "Boss %d sur %d",
 	["Boss %d of %d, the last"] = "Dernier boss : %d sur %d",
 	["The map goes to its door."] = "Centrer la carte sur son entrée.",
@@ -4788,7 +4805,14 @@ Lang:Add("frFR", {
 	["  QuestieFrame%d: %s, Icon %s, quest %s, alpha %s, glow %s; seen %s, out of sight %s, own hook %s, its UpdateTexture the hooked one %s, on %s; look %s, cover %s, drawn here %s; in sight: %s"] = "  QuestieFrame%d : %s, icône %s, quête %s, opacité %s, halo %s. Détecté %s, hors champ %s, pris en charge %s, UpdateTexture interceptée %s, actif %s. Style %s, recouvrement %s, dessiné ici %s. Dans le champ : %s",
 	["nothing"] = "aucun",
 	-- kept: Core/Skin.lua
+	["Not in combat."] = "Hors combat.",
 	["Food"] = "Nourriture",
+	-- kept: Core/Design.lua
+	["Poor"] = "Médiocre",
+	["Common"] = "Commun",
+	["Uncommon"] = "Inhabituel",
+	["Epic"] = "Épique",
+	["Legendary"] = "Légendaire",
 	-- kept: Core/Widgets.lua
 	["%d%%"] = "%d%%",
 	["line"] = "ligne",
@@ -4853,6 +4877,7 @@ Lang:Add("frFR", {
 	["A button beside the mailbox's To field lists your characters and your friends' to pick from."] = "Un bouton à côté du champ « À » permet de choisir vos personnages et ceux de vos amis.",
 	["The loot window's Discard button and Loot All Key."] = "Le bouton Jeter de la fenêtre de butin et la touche Tout ramasser.",
 	["arrows"] = "flèches",
+	["taken"] = "occupé", -- draft
 	-- kept: Core/Tutorial.lua
 	["This client has no help tips; the tour needs them."] = "Ce client ne propose pas d’astuces d’aide ; la visite guidée en a besoin.",
 	-- kept: Core/Backup.lua
@@ -5111,11 +5136,6 @@ Lang:Add("frFR", {
 	["Heal probe: listening %s, dot %s, Reduce Motion %s, %d casts noted (the last %d, oldest first)"] = "Sonde de soins : écoute %s, point %s, réduction des animations %s, %d soins relevés (les %d derniers, du plus ancien au plus récent)",
 	["  (no casts yet: /melloheal, then cast)"] = "  (aucun soin relevé : saisissez /melloheal, puis lancez un soin)",
 	-- kept: Modules/BagWindow.lua
-	["Poor"] = "Médiocre",
-	["Common"] = "Commun",
-	["Uncommon"] = "Inhabituel",
-	["Epic"] = "Épique",
-	["Legendary"] = "Légendaire",
 	["Bag window: Loot Flight is off (Animations > Bars & Windows), or Reduce Motion is on."] = "Fenêtre des sacs : l’animation du butin est désactivée (Animations > Barres et fenêtres) ou la réduction des mouvements est active.",
 	["Bag window: no item is shown in the bag window to fly into."] = "Fenêtre des sacs : aucun objet n’est affiché dans lequel faire voler le butin.",
 	["Bag window: Bags Full Warning is off (Animations > Bars & Windows), or Reduce Motion is on."] = "Fenêtre des sacs : l’alerte de sacs pleins est désactivée (Animations > Barres et fenêtres) ou la réduction des mouvements est active.",
@@ -5186,6 +5206,8 @@ Lang:Add("frFR", {
 	["Level Orb"] = "Orbe de niveau",
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Le badge autour du niveau sur les cadres d'unité et les barres d'info. Les cadres déjà affichés changent après un /reload.",
 	["Portrait Ring"] = "Anneau des portraits",
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "Bannière de montée de niveau", -- draft
 	-- kept: MelloUI_Oldschool/Modules/ProfessionsPanel.lua
 	["Click to choose the crafting page's and the recipe list's backgrounds."] = "Cliquez pour choisir le fond de la page d’artisanat et de la liste des recettes.",
 	["Page Background"] = "Fond de la page",
@@ -5197,7 +5219,6 @@ Lang:Add("frFR", {
 	-- kept: MelloUI_QuestList/QuestList.lua
 	["Mob drop"] = "Butin d’ennemi",
 	["Picked up"] = "Ramassé",
-	["Unknown"] = "Inconnu",
 	["%s: %d of %d quests done, %d in your log, %d not picked up%s."] = "%s : %d quêtes terminées sur %d, %d dans votre journal, %d non acceptées%s.",
 	["Quest List: its quest data (Media\\QuestListData.lua) is missing, so the list stays off. Reinstall MelloUI from its download, copying every folder."] = "Liste des quêtes : les données de quêtes (Media\\QuestListData.lua) sont introuvables ; la liste reste désactivée. Réinstallez MelloUI depuis son téléchargement en copiant tous les dossiers.",
 	["Focused Quest Only: %s; Only The Tracked Quests: %s; Objective Marks: %s."] = "Quête suivie uniquement : %s. Quêtes suivies uniquement : %s. Repères d’objectif : %s.",
@@ -5220,6 +5241,12 @@ Lang:Add("frFR", {
 	["Completed"] = "Terminée",
 	["Click: route to the entrance"] = "Clic : lancer l'itinéraire vers l'entrée",
 	["Alt-click: hide"] = "Alt-clic : masquer",
+	["Hide quests 5+ levels above me"] = "Masquer les quêtes dont le niveau dépasse le mien de 5 niveaux ou plus",
+	["Hide completed quests"] = "Masquer les quêtes terminées",
+	["Show hidden quests (%d)"] = "Afficher les quêtes masquées (%d)",
+	["No quests match the filter."] = "Aucune quête ne correspond aux filtres.",
+	["No quests known for this zone."] = "Aucune quête connue dans cette zone.",
+	["All completed."] = "Toutes les quêtes sont terminées.",
 	-- kept: MelloUI_QuestList/QuestListMap.lua
 	["Quest List: the entrance of %s will be put on the map when you walk out of it."] = "Liste des quêtes : l’entrée de %s sera ajoutée à la carte lorsque vous en sortirez.",
 	["Quest List: learned where the entrance of %s is; %s."] = "Liste des quêtes : l’emplacement de l’entrée de %s a été mémorisé ; %s.",
@@ -5253,6 +5280,7 @@ Lang:Add("frFR", {
 	["Following guides: %s"] = "Suivi des guides : %s",
 	["The step before: RestedXP goes back to it while it is not done yet. A done one is only shown here, and RestedXP stays on its own step."] = "Étape précédente : RestedXP y revient tant qu’elle n’est pas terminée. Une étape déjà terminée reste affichée ici, tandis que RestedXP conserve son étape actuelle.",
 	["Shows the next step here, back up to RestedXP's own step."] = "Affiche ici les étapes suivantes jusqu’à celle de RestedXP.",
+	["Click: the way there"] = "Clic : afficher l’itinéraire",
 	["Keep them all"] = "Tout conserver",
 	-- kept: MelloUI_Route/RouteRecorder.lua
 	["Gate"] = "Entrée de ville",
@@ -5270,6 +5298,8 @@ Lang:Add("frFR", {
 	["Clear city"] = "Effacer la ville",
 	-- kept: MelloUI_Book/BookStats.lua
 	["%.1f%%"] = "%.1f%%",
+	-- kept: MelloUI_Book/BookQuestList.lua
+	["Available"] = "Disponible",
 	-- kept: MelloUI_Chat/Chat.lua
 	["Whisper popups"] = "Fenêtres de chuchotement",
 	["/chatink: no chat window %d."] = "/chatink : aucune fenêtre de discussion n° %d.",
@@ -5554,7 +5584,6 @@ Lang:Add("frFR", {
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "Les attaques qui vous ratent : ratés, esquives, parades, blocages, absorptions, résistances et immunités.", -- draft
 -- stale: ["Attunements"] = "Accès",
 -- stale: ["Aura probe: /melloaura [unit <unit> | spell <id> | ids | report | off]"] = "Sonde d’auras : /melloaura [unit <unité> | spell <id> | ids | report | off]",
--- stale: ["Available"] = "Disponible",
 -- stale: ["BUFFS by spell (yours and your group's)"] = "AMÉLIORATIONS par sort (les vôtres et celles du groupe)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "Fenêtre des sacs : l’équipement porté déposé sur une case + va dans un emplacement libre. Avant, il retournait sur le personnage.",
 -- stale: ["Bags by Kind"] = "Sacs par type",
@@ -6176,6 +6205,7 @@ Lang:Add("frFR", {
 -- stale: ["Opacity of the Dark background."] = "Opacité du fond Sombre.", -- draft
 -- stale: ["Open MelloUI"] = "Ouvrir MelloUI", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Ouvre la carte de MelloUI : la molette zoome vers le curseur, un glissement regarde autour, un clic glisse dans la zone sous le curseur et un clic droit ressort. Votre touche de carte (M) l'ouvre, votre touche de journal des quêtes (L) l'ouvre avec vos quêtes à côté ; /mellomap l'ouvre aussi.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Ouvre les infos des donjons près de la carte. /dungeoninfo les ouvre aussi.",
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Options deux par ligne, aucune grisée (les réglages d'un interrupteur derrière sa roue) ; Apparence contient chaque police, texture de barre, fond et bordure.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Options deux par ligne, aucune grisée (les réglages d'un interrupteur derrière son engrenage) ; Apparence réunit chaque police, texture et bordure ; les profils gardent chaque réglage exactement.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Options, macros, mode Édition, liste des add-ons", -- draft
@@ -6433,9 +6463,12 @@ Lang:Add("frFR", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "Les barres glissent vers une nouvelle valeur au lieu de sauter.", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Les barres de votre expérience et de la réputation suivie. Toujours : jamais estompé. En combat : estompé hors combat, de retour en combat. Au survol : estompé en permanence, affiché quand vous le survolez.", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "Les barres sous votre personnage et la colonne de bouclier à côté (Affichage personnel). En combat, elles reviennent aussi pendant que vous incantez. (Pas d'Au survol : le pointeur les traverse vers le monde.) Toujours : jamais estompé. En combat : estompé hors combat, de retour en combat.", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond des barres d'actions : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "La bordure du fond autour des barres d'actions (et des barres d'expérience et de réputation) : les gemmes rouges ou de fer à ses coins, ou l'un des styles de bordure d'Oldschool > Bordures (dessiné épais, ses coins intérieurs biseautés). Le fond de chaque élément s'active dans Barres (son Fond) ; les éléments activés placés ensemble partagent un fond, à l'apparence du premier d'entre eux : barre d'actions 1, les autres barres, le micro-menu, la barre de sacs.", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "La bordure du fond autour de la barre de sacs : les gemmes rouges ou de fer à ses coins, ou l'un des styles de bordure d'Oldschool > Bordures (dessiné épais, ses coins intérieurs biseautés). Le fond de chaque élément s'active dans Barres (son Fond) ; les éléments activés placés ensemble partagent un fond, à l'apparence du premier d'entre eux : barre d'actions 1, les autres barres, le micro-menu, la barre de sacs.", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "La bordure du fond autour du micro-menu : les gemmes rouges ou de fer à ses coins, ou l'un des styles de bordure d'Oldschool > Bordures (dessiné épais, ses coins intérieurs biseautés). Le fond de chaque élément s'active dans Barres (son Fond) ; les éléments activés placés ensemble partagent un fond, à l'apparence du premier d'entre eux : barre d'actions 1, les autres barres, le micro-menu, la barre de sacs.", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond de la barre de sacs : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "La bordure du fond du micro-menu : gemmes rouges ou de fer, ou un style de bordure. Activez le fond dans Barres.",
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "La bordure de chaque fenêtre de raid et cadre de groupe en style raid : le rail simple qu'ils portent aujourd'hui, l'un des contours fins des boutons, ou le fond, ses gemmes d'angle de la couleur du fond des barres d'actions.", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "La bordure autour de la carte carrée : le cadre des fenêtres avec ses coins de gemmes, un rail de fer simple, le cadre lourd des barres d'actions avec des gemmes rouges ou de fer, l'un des fins bords des boutons (dessiné plus épais, à la taille de la carte), ou aucune. Choisie avec des images sur la page Minicarte, sa partie Bordure. Les bordures peintes nécessitent l'habillage peint de la minicarte (Oldschool) ; sans lui, la carte porte le panneau de discussion.", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "Les améliorations que vous vous donnez avec un temps de recharge -- Mur protecteur, Maîtrise du blocage, Dernier rempart, Évasion, Bloc de glace, Témérité, celle d'un bijou -- en icônes au-dessus de la barre de vie, leur temps tournant autour d'elles et leurs secondes dessus, les plus importantes d'abord : une immunité, puis dégâts subis réduits, plus de vie, blocage, évasion, le reste. D'après les données de sorts du jeu, pour chaque classe.", -- draft

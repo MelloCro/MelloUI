@@ -593,7 +593,8 @@ local RowEnter = Shared("OnEnter on an Elements list row", function(self)
 	end
 	if not self.head then
 		local why = type(it.entry) == "table" and it.entry.placeholder ~= nil and TEXT.gameHiddenPlate or TEXT.gameHidden
-		Tip(self, it.label, it.gameHidden and (TEXT.row .. "\n" .. why) or TEXT.row)
+		-- (2.1.117: why the game hides it on its own line, above the click's hint, which leans: W.ShowTooltip)
+		E:Tooltip(self, it.label, TEXT.row, it.gameHidden and why or nil)
 	end
 	local P = Movers()
 	if P and P.Peek and not self.head then

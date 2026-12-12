@@ -141,6 +141,11 @@ end
 -- The hover plate is refitted each time it is shown, as the quest log's: a
 -- pooled row may have been laid out again while its plate was hidden.
 local function ShowPlate(rep, shown)
+	if rep.key == "BookControl" then
+		-- (2.1.117: the window shell's painted row light)
+		rep:Light(shown, false)
+		return
+	end
 	rep.object:SetShown(shown and true or false)
 	if shown then
 		rep:Refit()
@@ -202,6 +207,11 @@ end
 -- should that be another object than the one faded, it is faded too
 local function KeepFaded(rep, region)
 	if not (rep and region) or region == rep.region then
+		return
+	end
+	if rep.key == "BookControl" then
+		-- (2.1.117: the window shell's check box keeps its own list)
+		rep:Also(region)
 		return
 	end
 	for _, r in ipairs(rep.alsoFade) do
@@ -458,11 +468,15 @@ local function SkinRow(row, elementData)
 		entries[row] = st
 		-- the hover plate: the quest log's, under the row's text (a frame one
 		-- level under the row), in place of the game's highlight if it has one
-		local plate = Replace(row, { as = HOVER_KEY, parent = row, rect = row, noFade = true, alsoFade = RowHighlights(row) })
+		-- (2.1.117: on the Book list, the window shell's painted row light)
+		local plate = (Kit.BookControl and Kit:BookControl("light", row, { hover = RowHighlights(row) }))
+			or Replace(row, { as = HOVER_KEY, parent = row, rect = row, noFade = true, alsoFade = RowHighlights(row) })
 		if plate then
-			plate.SetShown = ShowPlate
-			plate.onEnable = function()
-				SyncHover(row)
+			if plate.key ~= "BookControl" then
+				plate.SetShown = ShowPlate
+				plate.onEnable = function()
+					SyncHover(row)
+				end
 			end
 			st.plate = plate
 			Perf.HookScript(row, "OnEnter", RowEnterLeave)
@@ -622,7 +636,9 @@ local function SkinDividers(al)
 			if region ~= al.Bg and region ~= al.TopTileStreaks and found.dividers[region] == nil and DividerCandidate(region) then
 				local parent = region:GetParent()
 				local level = lineLevel and (lineLevel - parent:GetFrameLevel()) or 1
-				found.dividers[region] = Replace(region, { as = DIVIDER_KEY, rect = region, parent = parent, level = level })
+				-- (2.1.117: on the Book list, the window shell's painted rule)
+				found.dividers[region] = (Kit.BookControl and Kit:BookControl("rule", region))
+					or Replace(region, { as = DIVIDER_KEY, rect = region, parent = parent, level = level })
 					or false   -- (at the kit's own weight: the rule's `natural`)
 			end
 		end
@@ -662,18 +678,24 @@ local function Build()
 		return skin
 	end
 	skin = { reps = {}, followers = {} }
+	-- (2.1.117) on the Book list (docs/plans/window-shell.md, sheet 6's AddOns window): the window shell's painting,
+	-- its emblem in the ring, Okay and Cancel on the crimson plate -- made first, so the line below and the controls
+	-- the sweep finds take the shell's own look (the dress makes no texture before it is switched on: the divider is
+	-- still found among the game's own)
+	Kit:SkinWindowShell(al, Replace, skin, { noRing = true, bg = "UI-Background-Rock", outward = true,
+		book = { emblem = "addons", crimson = { al.OkayButton, al.CancelButton } } })
 	-- the divider first: found among the game's textures before any of ours exist
 	SkinDividers(al)
-	-- the shell of a window without a portrait (WINDOW-RULES: no ring, the
-	-- corner keeps its gem until the title plate's caps take the top corners),
-	-- the rock as the page stone and the rail without its own body (one
-	-- background per window)
-	-- `outward` (0.20.1; the user's screenshot, 2026-10-11: the search box into the right rail, the profile dropdown
-	-- and the list's boxes against the left one, Enable All / Okay under the bottom one): the window is filled to its
-	-- edges, so the rail wraps it ("Mixed")
-	Kit:SkinWindowShell(al, Replace, skin, { noRing = true, bg = "UI-Background-Rock", outward = true })
+	-- (without the Book list: the shell of a window without a portrait (WINDOW-RULES: no ring, the corner keeps its gem
+	-- until the title plate's caps take the top corners), the rock as the page stone and the rail without its own body
+	-- (one background per window); `outward` (0.20.1; the user's screenshot, 2026-10-11: the search box into the right
+	-- rail, the profile dropdown and the list's boxes against the left one, Enable All / Okay under the bottom one): the
+	-- window is filled to its edges, so the rail wraps it ("Mixed"))
 	-- the list on the darker list-box stone inside the single rail
-	if al.Inset then
+	-- (the Book look: the dark list panel of sheet 6, KitBookWindow's "inset", one level under the list itself; the
+	-- old look's stone below stays unmade)
+	local bookInset = al.Inset and Kit.BookControl and Kit:BookControl("inset", al.Inset, { under = ListBox(al) })
+	if al.Inset and not bookInset then
 		Kit:SkinInset(al.Inset, Replace, al, true)
 		-- the rows over their stone (user, 2026-09-24: the list showed empty
 		-- -- the inset stands a level above the list here, and its stone,

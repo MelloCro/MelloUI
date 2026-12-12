@@ -74,6 +74,9 @@ local assets = setmetatable({}, { __mode = "k" })      -- [button or texture] = 
 local hookedOnce = setmetatable({}, { __mode = "k" })  -- [object] = true once our hooks are on it
 local found = { hooks = {}, syncs = 0, triggers = {} } -- what the build found, for the dump
 local listOwner = {}                                   -- our key in the list's callback registry
+-- the Book's look (its section is over Build): [row] = its light (false: none), the game's art it fades, the coins
+-- it inks, its money plate
+local Book = { rows = setmetatable({}, { __mode = "k" }), fade = {}, inked = {} }
 
 -- secret-safe reads, one set for the addon (MelloUI.Safe, Core.lua)
 local Secret = MelloUI.Safe.IsSecret
@@ -716,6 +719,10 @@ local function SyncRow(row, data)
 	if not (active and row and row.GetRegions and row.CreateTexture) then
 		return
 	end
+	if Book.dress then
+		Book.Row(row)
+		return
+	end
 	local st = rows[row] or MakeRow(row)
 	found.syncs = found.syncs + 1
 	if not Shown(row) then
@@ -1340,6 +1347,172 @@ local function KeepInsetUnder(f, list, step)
 	found.insetLevels = { holder = holder:GetFrameLevel(), list = listLevel, window = windowLevel }
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.117; the brain's batch 2, docs/plans/windows-sheet3.md §8) The Book's look, in the kit's place (Build below:
+-- the kit's dress stays for a client without the Book's art): the window on the shared painted shell
+-- (Kit:SkinWindowShell's `book`: its frame, the trainer's face IN its ring, his name on the cloth, the painted
+-- close), its controls on the shell's pieces (Kit:BookControl: the services' list on the dark list panel; each row's
+-- light -- lit under the pointer, the gold one on the service the game selected -- the rows' and the header bands'
+-- own art faded under it; Train on the crimson plate; the filter and the scroll bar), and the money on the goods'
+-- parchment plate (Kit.BookGoods), its coins in ink. The profession's rank bar keeps the kit's bar border (the Book
+-- has no bar piece). Nothing of the game's moved, sized or re-scripted.
+--------------------------------------------------------------------------------
+local function BookAdd(list, t)
+	if IsTexture(t) and not pieceOf[t] then
+		list[#list + 1] = t
+	end
+	return list
+end
+
+-- a row's light: the pointer on it, the game's selected mark shown; dimmed under its name by the shell (o.ink: the
+-- strongest step keeping the name's colour at 4.5 : 1 on it -- the brain's correction, 2026-12-09, rule 8: the chosen
+-- service's name must read)
+function Book.Light(row)
+	local c = Book.rows[row]
+	if c then
+		local sel = row.selectedTex
+		c:Light(MouseOver(row), IsTexture(sel) and Shown(sel))
+	end
+end
+
+-- one row (a service, a category's band, the step button over the list): its light, the game's plate, highlight,
+-- selected mark and band faded under it (made once a row: the game uses its rows again)
+function Book.Row(row)
+	if not (row and row.GetRegions) then
+		return
+	end
+	local c = Book.rows[row]
+	if c == nil then
+		local fade = {}
+		BookAdd(fade, row.GetNormalTexture and row:GetNormalTexture())
+		BookAdd(fade, row.GetHighlightTexture and row:GetHighlightTexture())
+		for _, key in ipairs({ "selectedTex", "LeftPiece", "RightPiece", "CenterPiece" }) do
+			BookAdd(fade, row[key])
+		end
+		-- (ink: the row's name -- a service's, a category band's label, the step button's text)
+		c = Kit:BookControl("light", row, { hover = fade, ink = row.name or row.Label or row.Text }) or false
+		Book.rows[row] = c
+		if c then
+			local function Again()
+				if active then
+					Book.Light(row)
+				end
+			end
+			HookScriptSafe(row, "OnEnter", Again)
+			HookScriptSafe(row, "OnLeave", Again)
+			local sel = row.selectedTex
+			if IsTexture(sel) then
+				hooksecurefunc(sel, "Show", Again)
+				hooksecurefunc(sel, "Hide", Again)
+				hooksecurefunc(sel, "SetShown", Again)
+			end
+		end
+	end
+	if c then
+		Book.Light(row)
+	end
+end
+
+-- the money: the parchment plate on the game's money box (its border faded), the coins in ink
+Book.MONEY_RISE, Book.MONEY_HALF = 6, 10
+function Book.Money(f)
+	local G = Kit.BookGoods
+	local box = Part(f, { "MoneyBg", "moneyBg" }, { "MoneyBg" })
+	if not (G and IsTexture(box)) then
+		return
+	end
+	BookAdd(Book.fade, box)
+	-- (the brain's review, 2026-12-09: the plate lay on the border texture's whole rect -- 34 units deep, 9 under the
+	-- window, over the frame's bronze corner) its rect a band round the coins: their middle MONEY_RISE over the
+	-- texture's (Blizzard_TrainerUI.xml: the money frame RIGHT of MoneyBg, 8, 6), MONEY_HALF a side -- 4 to 24 units
+	-- over the window's foot, between the rail (the shell's foot) and the list's inset (26)
+	local band = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+	band:Hide()
+	band:SetPoint("TOPLEFT", box, "LEFT", 0, Book.MONEY_RISE + Book.MONEY_HALF)
+	band:SetPoint("BOTTOMRIGHT", box, "RIGHT", 0, Book.MONEY_RISE - Book.MONEY_HALF)
+	Book.money, Book.moneyBox = G.Money(f, "ARTWORK", 0), band
+	local mf = f.money
+	local QI = MelloUI.QuestInk
+	for _, key in ipairs({ "GoldButton", "SilverButton", "CopperButton" }) do
+		local b = type(mf) == "table" and mf[key]
+		local fs = b and b.GetFontString and b:GetFontString()
+		if fs and QI then
+			Book.inked[#Book.inked + 1] = fs
+			QI.WatchColour(fs)
+		end
+	end
+end
+
+-- (one rep in skin.reps: the Book's own pieces on and off with the dress)
+local BookRep = { key = "TrainerBook" }
+
+function BookRep:Enable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Fade(t)
+	end
+	if Book.money then
+		Book.money:Lay(Book.moneyBox)
+		Book.money:SetShown(true)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Ink(fs, "auto")
+	end
+end
+
+function BookRep:Disable()
+	for _, t in ipairs(Book.fade) do
+		Kit:Unfade(t)
+	end
+	if Book.money then
+		Book.money:SetShown(false)
+	end
+	local QI = MelloUI.QuestInk
+	for _, fs in ipairs(QI and Book.inked or {}) do
+		QI.Plain(fs, true)
+	end
+end
+
+function BookRep.SetShown()
+	-- (the window's own show and hide carry the pieces)
+end
+
+-- the Book's build (the shell made by Build's Kit:SkinWindowShell): the controls, the money, the list's hooks
+function Book.Build(f, list)
+	Book.dress = skin.book
+	if f.Inset then
+		Kit:BookControl("inset", f.Inset, { under = list })
+	end
+	-- (the brain's review, 2026-12-09) a profession trainer's list stands in the bottom inset, which the game shows
+	-- under the skill step's row (Blizzard_TrainerUI.lua) and hides on a class trainer's window, 3 units deep the
+	-- wrong way; the sweep dressed it in the old kit's rail, which stood across the coin plate where it was hidden:
+	-- the Book's list panel there too, shown and hidden with it
+	if f.bottomInset then
+		Kit:BookControl("inset", f.bottomInset, { under = list })
+	end
+	-- the trainer's own brown backdrop under the list (TrainerTextures, the key BG: not ButtonFrameTemplate's Bg),
+	-- seen in the test client 2026-12-09 through every row: the list panel's stone in its place
+	BookAdd(Book.fade, f.BG)
+	local train = Part(f, { "TrainButton", "trainButton" }, {}) or _G.ClassTrainerTrainButton
+	if type(train) == "table" and train.GetRegions then
+		Kit:BookControl("button", train)
+		BookAdd(Book.fade, train.LeftSeparator)
+		BookAdd(Book.fade, train.RightSeparator)
+	end
+	if f.FilterDropdown then
+		Kit:BookControl("drop", f.FilterDropdown)
+	end
+	if f.ScrollBar then
+		Kit:BookControl("scroll", f.ScrollBar)
+	end
+	SkinRankBar(FindRankBar(f, list))
+	Book.Money(f)
+	skin.reps[#skin.reps + 1] = BookRep
+	Kit:SweepControls(f, Replace, skin, list)
+	HookList(f)
+	HookUpdates(f)
+end
+
 local function Build()
 	local f = Window()
 	if skin or not f then
@@ -1353,8 +1526,19 @@ local function Build()
 	-- Train under the double rail's bottom rail, the Settings dropdown and the
 	-- rows against its sides): the window is filled to its edges, so the rail
 	-- wraps it ("Mixed")
+	-- (2.1.117) on the Book list: the shared painted shell, the trainer's face in its ring, Train crimson (the Book's
+	-- section above)
 	local ring = Kit:SkinWindowShell(f, Replace, skin, { portrait = candidates[1] or f.PortraitContainer,
-		bg = f.Bg and "UI-Background-Rock" or nil, outward = true })
+		bg = f.Bg and "UI-Background-Rock" or nil, outward = true,
+		book = { face = candidates[1], crimson = { Part(f, { "TrainButton", "trainButton" }, {}) or _G.ClassTrainerTrainButton },
+			-- (the brain's review, 2026-12-09: the bottom buttons stood on the painting's foot rail -- the page's foot 6.9 units
+			-- over the window's lower edge, the game's buttons 4 to 5 over it) the painting's foot 6 units lower: the buttons
+			-- on the stone, about 3 clear of the rail
+			foot = 6 } })
+	if skin.book then
+		Book.Build(f, FindList(f))
+		return skin
+	end
 	found.ring = ring ~= nil
 	if ring then
 		SkinPortrait(f, ring)
@@ -1475,7 +1659,9 @@ local function Hook()
 			local list = FindList(window)
 			Kit:SweepControls(window, Replace, skin, list)
 			HookList(window)
-			KeepInsetUnder(window, list, StepButton(window))
+			if not Book.dress then
+				KeepInsetUnder(window, list, StepButton(window))
+			end
 		end
 		AfterOpen()
 		RefreshSoon("show")

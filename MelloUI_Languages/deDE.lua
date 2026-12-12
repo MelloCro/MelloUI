@@ -35,6 +35,8 @@ Lang:Add("deDE", {
 	["Poison"] = "Gift",
 	-- QuestMoments
 	["Item Picked Up"] = "Gegenstand aufgenommen",
+	["Quest Accepted"] = "Quest angenommen", -- draft
+	["A quest taken: a crest lands with the quest mark, and the quest's title opens under Quest Accepted. Several taken at once show the newest."] = "Eine angenommene Quest: Ein Wappen landet mit dem Questzeichen, und der Titel der Quest öffnet sich unter „Quest angenommen“. Mehrere auf einmal angenommene zeigen die neueste.", -- draft
 	-- GroupMoment
 	["MelloUI Players"] = "MelloUI-Spieler", -- draft
 	["Lets other MelloUI players in your group know you use MelloUI too. Its moment, on the Animations page, shows when one of them joins you."] = "Lässt andere MelloUI-Spieler in deiner Gruppe wissen, dass du auch MelloUI nutzt. Sein Moment auf der Seite Animationen zeigt sich, wenn einer von ihnen dir beitritt.", -- draft
@@ -280,6 +282,8 @@ Lang:Add("deDE", {
 	["The chat channels window in the kit."] = "Das Fenster der Chat-Channels im Kit.",
 	["Help window"] = "Hilfefenster",
 	["The help / customer support window in the kit."] = "Das Fenster für Hilfe und Kundensupport im Kit.",
+	["Chat settings"] = "Chat-Einstellungen", -- draft
+	["The chat settings window in the Book look."] = "Das Chat-Einstellungsfenster im Buch-Look.", -- draft
 	["Unit frames"] = "Einheitenfenster",
 	["The player, target, focus, pet and party frames in the painted art."] = "Die Spieler-, Ziel-, Fokus-, Begleiter- und Gruppenfenster in der gemalten Grafik.",
 	["Cast bars"] = "Zauberbalken",
@@ -838,6 +842,10 @@ Lang:Add("deDE", {
 	["A line when you gain money. Gains in a row add up on one line."] = "Eine Zeile, wenn du Geld bekommst. Gewinne hintereinander summieren sich in einer Zeile.",
 	["Currencies"] = "Währungen",
 	["A line for other currencies you gain: honor, tokens and marks."] = "Eine Zeile für andere Währungen, die du bekommst: Ehre, Marken und Abzeichen.",
+	["Reputation"] = "Ruf", -- draft
+	["A line when your reputation with a faction goes up."] = "Eine Zeile, wenn dein Ruf bei einer Fraktion steigt.", -- draft
+	["Experience"] = "Erfahrung", -- draft
+	["A line when you gain experience. Gains in a row add up on one line."] = "Eine Zeile, wenn du Erfahrung bekommst. Gewinne hintereinander summieren sich in einer Zeile.", -- draft
 	["Item Names In Quality Colour"] = "Gegenstandsnamen in Qualitätsfarbe",
 	["Item names in their quality colour. Off: in the text colour, easier to read on bright ground."] = "Gegenstandsnamen in ihrer Qualitätsfarbe. Aus: in der Textfarbe, auf hellem Grund leichter lesbar.",
 	["Lines"] = "Zeilen",
@@ -1653,6 +1661,8 @@ Lang:Add("deDE", {
 	["Channels Kit"] = "Channel-Kit",
 	-- HelpPanel
 	["Help Kit"] = "Hilfe-Kit",
+	-- ChatConfigPanel
+	["Chat Settings Kit"] = "Chat-Einstellungen-Kit", -- draft
 	-- ProfessionsPanel
 	["Professions Panel"] = "Berufe-Kit",
 	["The professions window dressed in the painted kit on the game's own layout."] = "Das Berufsfenster im gemalten Kit, im Layout des Spiels.",
@@ -1695,8 +1705,6 @@ Lang:Add("deDE", {
 	["Bar Texture, Dark"] = "Balkentextur, dunkel",
 	["Bar Background Opacity"] = "Deckkraft des Balkenhintergrunds",
 	["How solid the bars' background is. Lower lets the world show through."] = "Wie deckend der Hintergrund der Leisten ist. Niedriger lässt die Welt durchscheinen.",
-	["Red gems"] = "Rote Edelsteine",
-	["Iron gems"] = "Eiserne Edelsteine",
 	-- CastBarPanel
 	["Cast Bars Kit"] = "Zauberbalken-Kit",
 	["The cast bars dressed in the painted kit on the game's own layout."] = "Die Zauberbalken im gemalten Kit, im Layout des Spiels.",
@@ -1706,13 +1714,12 @@ Lang:Add("deDE", {
 	-- ActionBarPanel
 	["Action Bars Kit"] = "Aktionsleisten-Kit",
 	["The action bars, micro menu, bag bar and experience bars dressed in the painted kit on the game's own layout."] = "Die Aktionsleisten, das Mikromenü, die Taschenleiste und die Erfahrungsleisten im gemalten Kit, im Layout des Spiels.",
-	["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds der Aktionsleisten: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
+	["Red gems"] = "Rote Edelsteine",
+	["Iron gems"] = "Eiserne Edelsteine",
 	["Backdrop Background"] = "Hintergrund innen",
 	["What shows behind the buttons inside the backdrop."] = "Was hinter den Knöpfen im Hintergrund erscheint.",
 	["Button Background"] = "Knopfhintergrund",
 	["What an empty button shows."] = "Was ein leerer Knopf zeigt.",
-	["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds des Mikromenüs: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
-	["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds der Taschenleiste: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
 	-- BackpackPanel
 	["Backpack Kit"] = "Rucksack-Kit",
 	["The bag windows dressed in the painted kit on the game's own layout."] = "Die Taschenfenster im gemalten Kit, im Layout des Spiels.",
@@ -1950,7 +1957,6 @@ Lang:Add("deDE", {
 	["Every dungeon and raid: its bosses, what they drop, and your own list of items to watch for."] = "Jeder Dungeon und Schlachtzug: seine Bosse, was sie fallen lassen, und deine eigene Liste gewünschter Gegenstände.",
 	["Every dungeon's bosses and their loot beside the map; star the items you want and a loot roll tells you when one drops."] = "Die Bosse jedes Dungeons und ihre Beute neben der Karte; markiere gewünschte Gegenstände mit einem Stern, und ein Beutewurf sagt dir, wenn einer fällt.",
 	["Open Dungeon Info"] = "Dungeon-Info öffnen",
-	["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Öffnet Dungeon-Info neben der Karte. /dungeoninfo öffnet es auch.",
 	["At A Dungeon's Door"] = "An der Tür eines Dungeons",
 	["At a dungeon's door, a row in the widget column with its bosses, your drops there and its quests."] = "An der Tür eines Dungeons eine Zeile in der Widget-Spalte mit seinen Bossen, deiner Beute dort und seinen Quests.",
 	-- HealFlight
@@ -2439,6 +2445,7 @@ Lang:Add("deDE", {
 	["Only with the painted Minimap skin"] = "Nur mit dem gemalten Minikarten-Skin",
 	["Use MelloUI's Damage Meter (replaces the game's)"] = "MelloUIs Schadensanzeige nutzen (ersetzt die des Spiels)",
 	["Only for the game's meter (MelloUI's meter off)"] = "Nur für die Anzeige des Spiels (MelloUIs Anzeige aus)",
+	["Only with MelloUI's meter and its Fight History on"] = "Nur mit eingeschalteter MelloUI-Anzeige und eingeschaltetem Kampfverlauf", -- draft
 	["Only with Race Bar Shows: Your Pick"] = "Nur mit „Die Rennleiste zeigt: Eigene Wahl“", -- draft
 	["Only with Chat Tweaks on or the painted chat (its Painted Skin, the reskin on)"] = "Nur mit eingeschalteten Chat-Anpassungen oder dem gemalten Chat (sein gemalter Skin, die Neugestaltung an)",
 	["Only with the Minimal Chat View"] = "Nur mit der minimalen Chatansicht",
@@ -2475,6 +2482,8 @@ Lang:Add("deDE", {
 	["Only with Route on (its minimap drawing)"] = "Nur mit eingeschalteter Route (ihre Minikarten-Zeichnung)",
 	["Restock List And Shop"] = "Auffüllliste und Laden",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Braucht das Flüster-Popup-Fenster des Chats oder die Minimale Chatansicht",
+	["Only with the Oldschool skin"] = "Nur mit dem Oldschool-Skin", -- draft
+	["Only without the Oldschool skin"] = "Nur ohne den Oldschool-Skin", -- draft
 	["Only with Heal Flight on"] = "Nur mit eingeschaltetem Heilungsflug",
 	["XP Bar"] = "EP-Leiste",
 	["Bag Window"] = "Taschenfenster",
@@ -3070,6 +3079,7 @@ Lang:Add("deDE", {
 	-- Core/LevelCard.lua
 	["Route after the fight"] = "Route nach dem Kampf",
 	-- Core/QuestMoments.lua
+	["QUEST ACCEPTED"] = "QUEST ANGENOMMEN", -- draft
 	["Ready to turn in"] = "Abgabebereit",
 	-- Core/GroupMoment.lua
 	["%s uses MelloUI too"] = "%s nutzt auch MelloUI", -- draft
@@ -3713,6 +3723,19 @@ Lang:Add("deDE", {
 	["You have no pin to share: Ctrl-click on the map to set one."] = "Du hast keine Markierung zum Teilen: Strg-Klick auf die Karte setzt eine.",
 	["The map is off: switch it on in /mello (Quests and travel > Map)."] = "Die Karte ist aus: Schalte sie in /mello ein (Quests und Reisen > Karte).",
 	["Mouse"] = "Maus",
+	-- MelloUI_Oldschool/Modules/QuestMomentsPainted.lua
+	["Quest Complete"] = "Quest abgeschlossen", -- draft
+	-- MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level %d Reached"] = "Stufe %d erreicht", -- draft
+	-- MelloUI_Oldschool/Modules/GainsPainted.lua
+	["Bought:"] = "Gekauft:", -- draft
+	["You receive:"] = "Du erhältst:", -- draft
+	["Reputation with %s increased by %s."] = "Dein Ruf bei %s hat sich um %s verbessert.", -- draft
+	["You gain %s experience."] = "Du erhältst %s Erfahrung.", -- draft
+	["Your skill in %s has increased to %s."] = "Deine Fertigkeit in %s ist auf %s gestiegen.", -- draft
+	["Your skill in %s has increased."] = "Deine Fertigkeit in %s ist gestiegen.", -- draft
+	-- MelloUI_Oldschool/Modules/TalkScroll.lua
+	["Unknown"] = "Unbekannt", -- draft
 	-- MelloUI_QuestList/QuestList.lua
 	["Tracking the %s entrance of %s for %s (%s is found inside), {dist} away"] = "Verfolge den Eingang %s von %s für %s (%s ist drinnen), {dist} entfernt", -- draft
 	-- MelloUI_QuestList/QuestListParty.lua
@@ -3801,6 +3824,9 @@ Lang:Add("deDE", {
 	["Thunder Bluff"] = "Donnerfels", -- draft
 	-- MelloUI_Book/Book.lua
 	["Guild"] = "Gilde",
+	-- MelloUI_Book/BookDungeonInfo.lua
+	["My Items"] = "Meine Gegenstände",
+	["Loot"] = "Beute",
 	-- MelloUI_Chat/ChatView.lua
 	["Say"] = "Sagen",
 	["Yell"] = "Schreien",
@@ -3835,6 +3861,7 @@ Lang:Add("deDE", {
 	["Dungeon call:"] = "Dungeon-Ruf:", -- draft
 	["%s open"] = "%s offen", -- draft
 	["click to answer"] = "zum Antworten klicken", -- draft
+	["Dungeon Call reminder"] = "Erinnerung an den Dungeon-Ruf", -- draft
 	-- MelloUI_DungeonCall/DungeonCallCard.lua
 	["Levels %d to %d"] = "Stufe %d bis %d", -- draft
 	["%s (%s, level %d) is looking for:"] = "%s (%s, Stufe %d) sucht:", -- draft
@@ -3863,7 +3890,6 @@ Lang:Add("deDE", {
 	["No drops seen yet: they are counted as bosses and other creatures fall in front of you in a dungeon or raid."] = "Noch keine Beute gesehen: Sie wird gezählt, wenn Bosse und andere Kreaturen in einem Dungeon oder Schlachtzug vor dir fallen.",
 	["Copy all of this (Ctrl+A, Ctrl+C) and post it in MelloUI's Discord or on its CurseForge page: what you saw goes into the next update, for everyone."] = "Kopier das alles (Strg+A, Strg+C) und poste es in MelloUIs Discord oder auf seiner CurseForge-Seite: Was du gesehen hast, kommt ins nächste Update, für alle.",
 	-- MelloUI_DungeonInfo/DungeonInfoPanel.lua
-	["My Items"] = "Meine Gegenstände",
 	["For your level"] = "Für deine Stufe",
 	["Later"] = "Später",
 	["Earlier"] = "Früher",
@@ -3873,7 +3899,6 @@ Lang:Add("deDE", {
 	["levels %d-%d"] = "Stufen %d-%d",
 	["Raid, %d players"] = "Schlachtzug, %d Spieler",
 	["Bosses"] = "Bosse",
-	["Loot"] = "Beute",
 	["Boss %d of %d"] = "Boss %d von %d",
 	["Boss %d of %d, the last"] = "Boss %d von %d, der letzte",
 	["The map goes to its door."] = "Die Karte springt zu seinem Eingang.",
@@ -3966,6 +3991,12 @@ Lang:Add("deDE", {
 	["quest"] = "Quest", -- draft
 	-- kept: Core/Skin.lua
 	["Food"] = "Essen",
+	-- kept: Core/Design.lua
+	["Poor"] = "Schlecht",
+	["Common"] = "Verbreitet",
+	["Uncommon"] = "Selten",
+	["Epic"] = "Episch",
+	["Legendary"] = "Legendär",
 	-- kept: Core/Widgets.lua
 	["%d%%"] = "%d%%",
 	-- kept: Core/Notice.lua
@@ -3985,6 +4016,7 @@ Lang:Add("deDE", {
 	-- kept: Core/ConfigLayout.lua
 	["The loot window's Discard button and Loot All Key."] = "Die Wegwerfen-Taste des Beutefensters und die Alles-plündern-Taste.", -- draft
 	["arrows"] = "Pfeile",
+	["taken"] = "besetzt", -- draft
 	-- kept: Core/LayoutFit.lua
 	["Your screen is too small for Mello's layout at your UI scale; your own Edit Mode layout stays."] = "Dein Bildschirm ist bei deiner UI-Skalierung zu klein für Mellos Layout; dein eigenes Bearbeitungsmodus-Layout bleibt.", -- draft
 	["Mello's layout fits your screen, but not with some of your settings; your own Edit Mode layout stays."] = "Mellos Layout passt auf deinen Bildschirm, aber nicht mit einigen deiner Einstellungen; dein eigenes Bearbeitungsmodus-Layout bleibt.", -- draft
@@ -4105,11 +4137,6 @@ Lang:Add("deDE", {
 	-- kept: Modules/Fader.lua
 	["Off in the game's Options > Action Bars"] = "Aus in den Optionen des Spiels > Aktionsleisten", -- draft
 	-- kept: Modules/BagWindow.lua
-	["Poor"] = "Schlecht",
-	["Common"] = "Verbreitet",
-	["Uncommon"] = "Selten",
-	["Epic"] = "Episch",
-	["Legendary"] = "Legendär",
 	["Bag window: Loot Flight is off (Animations > Bars & Windows), or Reduce Motion is on."] = "Taschenfenster: Beuteflug ist aus (Animationen > Leisten & Fenster), oder Bewegung reduzieren ist an.",
 	["Bag window: no item is shown in the bag window to fly into."] = "Taschenfenster: Im Taschenfenster wird kein Gegenstand gezeigt, in den etwas fliegen könnte.",
 	["Bag window: Bags Full Warning is off (Animations > Bars & Windows), or Reduce Motion is on."] = "Taschenfenster: Die Warnung bei vollen Taschen ist aus (Animationen > Leisten & Fenster), oder Bewegung reduzieren ist an.",
@@ -4161,12 +4188,13 @@ Lang:Add("deDE", {
 	["Level Orb"] = "Stufenkugel",
 	["The badge around the level on unit frames and nameplates. Frames already shown change after a /reload."] = "Das Abzeichen um die Stufe auf Einheitenfenstern und Namensplaketten. Schon gezeigte Fenster ändern sich nach einem /reload.",
 	["Portrait Ring"] = "Porträtring",
+	-- kept: MelloUI_Oldschool/Modules/MomentLinePainted.lua
+	["Level-up banner"] = "Stufenaufstieg-Banner", -- draft
 	-- kept: MelloUI_Oldschool/Modules/WidgetPanel.lua
 	["Setup"] = "Einrichtung", -- draft
 	-- kept: MelloUI_QuestList/QuestList.lua
 	["Mob drop"] = "Beute von Gegnern", -- draft
 	["Picked up"] = "Angenommen", -- draft
-	["Unknown"] = "Unbekannt", -- draft
 	["%s: %d of %d quests done, %d in your log, %d not picked up%s."] = "%s: %d von %d Quests erledigt, %d in deinem Log, %d nicht angenommen%s.", -- draft
 	["Stand on the dock and type:  /qlmap dock Boat to Auberdine   (add  | horde  or  | alliance  for a faction-only route; default neutral)."] = "Stell dich auf den Anleger und gib ein:  /qlmap dock Boat to Auberdine   (für eine Route nur einer Fraktion  | horde  oder  | alliance  anhängen; sonst neutral).", -- draft
 	["Cannot read your position here."] = "Deine Position lässt sich hier nicht lesen.", -- draft
@@ -4192,6 +4220,8 @@ Lang:Add("deDE", {
 	["Shows the next step here, back up to RestedXP's own step."] = "Zeigt hier den nächsten Schritt, bis zurück zu RestedXPs eigenem Schritt.", -- draft
 	-- kept: MelloUI_Book/BookStats.lua
 	["%.1f%%"] = "%.1f%%",
+	-- kept: MelloUI_Book/BookQuestList.lua
+	["Available"] = "Verfügbar",
 	-- kept: MelloUI_Chat/ChatView.lua
 	["Speak in say (/s )."] = "Sagen (/s ).",
 	["Speak in party (/p )."] = "In der Gruppe sprechen (/p ).",
@@ -4365,7 +4395,6 @@ Lang:Add("deDE", {
 -- stale: ["Attach To The Player Frame"] = "An das Spielerfenster heften", -- draft
 -- stale: ["Attacks that miss you: misses, dodges, parries, blocks, absorbs, resists and immunes."] = "Angriffe, die dich verfehlen: Verfehlen, Ausweichen, Parieren, Blocken, Absorbieren, Widerstehen und Immunität.", -- draft
 -- stale: ["Attunements"] = "Einstimmungen",
--- stale: ["Available"] = "Verfügbar",
 -- stale: ["BUFFS by spell (yours and your group's)"] = "STÄRKUNGSZAUBER nach Zauber (deine und die deiner Gruppe)", -- draft
 -- stale: ["Bag window: worn gear dropped on a + slot goes into a free slot. Before, it went back on."] = "Taschenfenster: Angelegte Ausrüstung, die du auf ein +-Feld ziehst, kommt in einen freien Platz. Vorher ging sie zurück an den Charakter.", -- draft
 -- stale: ["Bags by Kind"] = "Taschen nach Art",
@@ -4982,6 +5011,7 @@ Lang:Add("deDE", {
 -- stale: ["Opacity of the Dark background."] = "Deckkraft des dunklen Hintergrunds.", -- draft
 -- stale: ["Open MelloUI"] = "MelloUI öffnen", -- draft
 -- stale: ["Open MelloUI's map: the wheel zooms toward the cursor, a drag looks around, a click glides into the zone under the cursor and a right-click goes out again. Your map key (M) opens it, your quest log key (L) opens it with your quests beside it; /mellomap opens it too."] = "Öffnet MelloUIs Karte: Das Rad zoomt zum Mauszeiger hin, Ziehen sieht sich um, ein Klick gleitet in die Zone unter dem Mauszeiger und ein Rechtsklick geht wieder hinaus. Deine Kartentaste (M) öffnet sie, deine Questlog-Taste (L) öffnet sie mit deinen Quests daneben; /mellomap öffnet sie auch.", -- draft
+-- stale: ["Opens Dungeon Info beside the map. /dungeoninfo opens it too."] = "Öffnet Dungeon-Info neben der Karte. /dungeoninfo öffnet es auch.",
 -- stale: ["Options two to a line, none greyed out (a switch's own settings behind its cog); Look holds every font, bar texture, background and border."] = "Optionen zu zweit in einer Zeile, keine ausgegraut (die Einstellungen eines Schalters hinter seinem Zahnrad); Aussehen enthält jede Schrift, Leistentextur, jeden Hintergrund und Rand.", -- draft
 -- stale: ["Options two to a line, none greyed out (a switch's settings behind its cog); Look holds every font, texture and border; profiles keep every setting exactly."] = "Optionen zu zweit pro Zeile, keine ausgegraut (die Einstellungen eines Schalters hinter seinem Zahnrad); Aussehen enthält jede Schrift, Textur und jeden Rand; Profile behalten jede Einstellung genau.", -- draft
 -- stale: ["Options, macros, Edit Mode, AddOn list"] = "Optionen, Makros, Bearbeitungsmodus, Addon-Liste", -- draft
@@ -5230,9 +5260,12 @@ Lang:Add("deDE", {
 -- stale: ["The bars glide to a new value instead of jumping."] = "Die Balken gleiten zu einem neuen Wert, statt zu springen.", -- draft
 -- stale: ["The bars of your experience and the reputation you watch. Always: never faded. In Combat: faded out of combat, back in a fight. On Mouseover: faded all the time, shown while you point at it."] = "Die Leisten deiner Erfahrung und des Rufs, den du beobachtest. Immer: nie ausgeblendet. Im Kampf: außerhalb des Kampfes ausgeblendet, im Kampf zurück. Beim Darüberfahren: die ganze Zeit ausgeblendet, sichtbar, solange du darauf zeigst.", -- draft
 -- stale: ["The bars under your character and the shield column beside it (Personal Display). In Combat, they also come back while you cast. (No On Mouseover: the pointer passes through them to the world.) Always: never faded. In Combat: faded out of combat, back in a fight."] = "Die Balken unter deinem Charakter und die Schildspalte daneben (Persönliche Anzeige). „Im Kampf“: Sie kommen auch zurück, solange du zauberst. (Kein „Beim Darüberfahren“: Der Mauszeiger geht durch sie hindurch in die Welt.) Immer: nie ausgeblendet. Im Kampf: außerhalb des Kampfes ausgeblendet, im Kampf zurück.", -- draft
+-- stale: ["The border of the action bars' backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds der Aktionsleisten: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
 -- stale: ["The border of the backdrop round the action bars (and the experience and reputation bars): the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Der Rand des Hintergrunds um die Aktionsleisten (und die Erfahrungs- und Rufleisten): die roten oder eisernen Edelsteine an seinen Ecken oder einer der Randstile aus Oldschool > Ränder (kräftig gezeichnet, seine inneren Ecken auf Gehrung). Der Hintergrund jedes Elements wird unter „Leisten“ eingeschaltet (sein Hintergrund); eingeschaltete Elemente, die nebeneinander stehen, teilen sich einen Hintergrund, im Aussehen des ersten davon: Aktionsleiste 1, die anderen Leisten, das Mikromenü, die Taschenleiste.", -- draft
 -- stale: ["The border of the backdrop round the bag bar: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Der Rand des Hintergrunds um die Taschenleiste: die roten oder eisernen Edelsteine an seinen Ecken oder einer der Randstile aus Oldschool > Ränder (kräftig gezeichnet, seine inneren Ecken auf Gehrung). Der Hintergrund jedes Elements wird unter „Leisten“ eingeschaltet (sein Hintergrund); eingeschaltete Elemente, die nebeneinander stehen, teilen sich einen Hintergrund, im Aussehen des ersten davon: Aktionsleiste 1, die anderen Leisten, das Mikromenü, die Taschenleiste.", -- draft
 -- stale: ["The border of the backdrop round the micro menu: the red or iron gems on its corners, or one of the border styles of Oldschool > Borders (drawn heavy, its inner corners mitred). Each element's backdrop is switched on on Bars (its Backdrop); switched-on elements placed together share one backdrop, in the look of the first of them: Action Bar 1, the other bars, the micro menu, the bag bar."] = "Der Rand des Hintergrunds um das Mikromenü: die roten oder eisernen Edelsteine an seinen Ecken oder einer der Randstile aus Oldschool > Ränder (kräftig gezeichnet, seine inneren Ecken auf Gehrung). Der Hintergrund jedes Elements wird unter „Leisten“ eingeschaltet (sein Hintergrund); eingeschaltete Elemente, die nebeneinander stehen, teilen sich einen Hintergrund, im Aussehen des ersten davon: Aktionsleiste 1, die anderen Leisten, das Mikromenü, die Taschenleiste.", -- draft
+-- stale: ["The border of the bag bar's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds der Taschenleiste: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
+-- stale: ["The border of the micro menu's backdrop: red or iron gems, or a border style. Turn the backdrop on in Bars."] = "Der Rand des Hintergrunds des Mikromenüs: rote oder eiserne Edelsteine oder ein Randstil. Schalte den Hintergrund unter Leisten ein.",
 -- stale: ["The border on each raid frame and raid-style party frame: the Single rail they wear today, one of the thin rims the buttons wear, or the Backdrop, its corner gems in the colour of the action bars' Backdrop."] = "Der Rand an jedem Schlachtzugsfenster und jedem Gruppenfenster im Schlachtzugsstil: die einfache Leiste, die sie heute tragen, einer der dünnen Ränder der Schaltflächen oder der Hintergrund, seine Eckedelsteine in der Farbe des Hintergrunds der Aktionsleisten.", -- draft
 -- stale: ["The border round the square map: the windows' frame with its gem corners, a single iron rail, the action bars' heavy frame with red or iron gems, one of the thin rims the buttons wear (drawn heavier, at the map's size), or none. Picked with pictures on the Minimap page, its Border part. The painted borders need the painted Minimap skin (Oldschool); without it the map wears the Chat panel."] = "Der Rand um die eckige Karte: der Fensterrahmen mit seinen Edelsteinecken, eine einfache Eisenleiste, der schwere Rahmen der Aktionsleisten mit roten oder eisernen Edelsteinen, einer der dünnen Ränder der Schaltflächen (kräftiger gezeichnet, in der Größe der Karte) oder keiner. Mit Bildern auf der Seite „Minikarte“ gewählt, ihr Teil „Rand“. Die gemalten Ränder brauchen den gemalten Minikarten-Skin (Oldschool); ohne ihn trägt die Karte den Chatrahmen.", -- draft
 -- stale: ["The buffs you give yourself on a cooldown -- Shield Wall, Shield Block, Last Stand, Evasion, Ice Block, Recklessness, a trinket's -- as icons above the health bar, their time sweeping round them and their seconds on them, the most important first: an immunity, then damage taken down, more health, block, evasion, the rest. From the game's own spell data, for every class."] = "Die Stärkungszauber, die du dir mit Abklingzeit selbst gibst -- Schildwall, Schildblock, Letztes Gefecht, Entrinnen, Eisblock, Tollkühnheit, die eines Schmuckstücks -- als Symbole über dem Gesundheitsbalken, ihre Zeit umläuft sie und ihre Sekunden stehen darauf, das Wichtigste zuerst: eine Immunität, dann weniger erlittener Schaden, mehr Gesundheit, Blocken, Ausweichen, der Rest. Aus den Zauberdaten des Spiels, für jede Klasse.", -- draft

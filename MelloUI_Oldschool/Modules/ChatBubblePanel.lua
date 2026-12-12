@@ -47,8 +47,7 @@ local Kit = MelloUI.Kit
 local M = MelloUI:RegisterModule("ChatBubblePanel", {
 	title = "Chat Bubble Kit",
 	desc = "Chat bubbles in the book's look: a gold edge with rivets and a crimson ribbon, paper or stone, the speaker's name on top.",
-	window = { label = "Chat Bubbles", desc = "Chat bubbles in the book's look: paper with the parchment, stone without, the speaker's name on top.", tab = "HUD",
-		new = "2.1.116" },
+	window = { label = "Chat Bubbles", desc = "Chat bubbles in the book's look: paper with the parchment, stone without, the speaker's name on top.", tab = "HUD" },
 	enabledByDefault = true,
 	defaults = {},
 	options = {},
