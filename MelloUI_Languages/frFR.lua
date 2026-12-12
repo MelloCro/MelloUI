@@ -6,6 +6,8 @@ if not (Lang and Lang:Wants("frFR")) then
 	return
 end
 Lang:Add("frFR", {
+			["Game Damage Numbers Size"] = "Taille des nombres de dégâts du jeu",
+	["The size of the game's own damage numbers over enemies (Combat Damage Style: Game)."] = "Taille des nombres de dégâts affichés par le jeu au-dessus des ennemis (style des dégâts de combat : Jeu).",
 	-- Colours
 	["Colours"] = "Couleurs",
 	["Your own colours for the classes, the powers and NPC standings."] = "Vos couleurs pour les classes, les ressources et les réputations des PNJ.",
