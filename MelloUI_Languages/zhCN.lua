@@ -954,7 +954,7 @@ Lang:Add("zhCN", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "保留可拾取任务物品的闪光，并在附近的矿石和草药上添加闪烁。", -- draft
 	["What you can loot, at a glance."] = "能拾取什么，一目了然。", -- draft
 	["Quest Item Sparkles"] = "任务物品闪光", -- draft
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "保留游戏在可拾取任务物品上的闪光。关闭后需重启游戏才生效。", -- draft
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "保留游戏在可拾取任务物品上的闪光。关闭后需重启游戏才生效。当游戏的自我高亮显示圆圈或轮廓时，此项会暂停：游戏用此项关闭的轮廓来绘制它们。", -- draft
 	["Ore Veins"] = "矿脉", -- draft
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "最近矿脉上的金色闪烁：可采集时明亮，技能不足时灰色。", -- draft
 	["Herbs"] = "草药", -- draft

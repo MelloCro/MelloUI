@@ -954,7 +954,7 @@ Lang:Add("ruRU", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "Сохраняет блеск на подбираемых предметах заданий и добавляет отблески над ближайшей рудой и травами.", -- draft
 	["What you can loot, at a glance."] = "Что можно забрать, с одного взгляда.", -- draft
 	["Quest Item Sparkles"] = "Искры предметов для заданий", -- draft
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "Сохраняет блеск игры на подбираемых предметах заданий. Отключение действует после перезапуска игры.", -- draft
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "Сохраняет блеск игры на подбираемых предметах заданий. Отключение действует после перезапуска игры. Пока самоподсветка игры показывает круг или контур, это ждёт: игра рисует их тем контуром, который это выключает.", -- draft
 	["Ore Veins"] = "Рудные жилы", -- draft
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "Золотые отблески над ближайшей жилой: яркие, если можно добыть, серые, если навыка мало.", -- draft
 	["Herbs"] = "Травы", -- draft

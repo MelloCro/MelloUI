@@ -954,7 +954,7 @@ Lang:Add("koKR", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "줍는 퀘스트 아이템의 반짝임을 유지하고 근처 광석과 약초에 빛을 더합니다.", -- draft
 	["What you can loot, at a glance."] = "주울 수 있는 것을 한눈에.", -- draft
 	["Quest Item Sparkles"] = "퀘스트 아이템 반짝임", -- draft
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "줍는 퀘스트 아이템의 게임 반짝임을 유지합니다. 끄면 게임 재시작 후 적용됩니다.", -- draft
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "줍는 퀘스트 아이템의 게임 반짝임을 유지합니다. 끄면 게임 재시작 후 적용됩니다. 게임의 자기 강조가 원이나 윤곽선을 표시하는 동안에는 기다립니다. 게임은 이 옵션이 끄는 윤곽선으로 그것들을 그립니다.", -- draft
 	["Ore Veins"] = "광맥", -- draft
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "가장 가까운 광맥 위 금빛 반짝임: 캘 수 있으면 밝게, 기술이 낮으면 회색.", -- draft
 	["Herbs"] = "약초", -- draft

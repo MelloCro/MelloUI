@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.122
+
+- Fixed: Loot Sparkles stopped the game's Self Highlight (the circle and outline around your character) from showing. While Self Highlight is on, Loot Sparkles leaves the game's outline alone, so the quest item sparkle waits.
+
 ## 2.1.121
 
 - Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.

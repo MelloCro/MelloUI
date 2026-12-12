@@ -954,7 +954,7 @@ Lang:Add("esES", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "Mantiene el destello en los objetos de misión saqueables y añade brillos sobre el mineral y las hierbas cercanas.", -- draft
 	["What you can loot, at a glance."] = "Lo que puedes despojar, de un vistazo.", -- draft
 	["Quest Item Sparkles"] = "Destellos de objetos de misión", -- draft
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "Mantiene el destello del juego en los objetos de misión saqueables. Apagarlo surte efecto tras reiniciar el juego.", -- draft
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "Mantiene el destello del juego en los objetos de misión saqueables. Apagarlo surte efecto tras reiniciar el juego. Mientras el resaltado propio del juego muestre un círculo o un contorno, esto espera: el juego los dibuja con el contorno que esto desactiva.", -- draft
 	["Ore Veins"] = "Vetas de mineral", -- draft
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "Brillos dorados sobre la veta más cercana: vivos si puedes extraerla, grises si tu habilidad es demasiado baja.", -- draft
 	["Herbs"] = "Hierbas", -- draft

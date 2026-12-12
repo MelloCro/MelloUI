@@ -972,7 +972,7 @@ Lang:Add("frFR", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "Garde l'éclat sur les objets de quête à ramasser, et ajoute des reflets sur le minerai et les herbes proches.",
 	["What you can loot, at a glance."] = "Ce que vous pouvez ramasser, d'un coup d'œil.",
 	["Quest Item Sparkles"] = "Étincelles des objets de quête",
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "Garde l'éclat du jeu sur les objets de quête à ramasser. La désactivation prend effet après un redémarrage du jeu.",
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "Garde l'éclat du jeu sur les objets de quête à ramasser. La désactivation prend effet après un redémarrage du jeu. Tant que la mise en évidence de soi du jeu affiche un cercle ou un contour, ceci attend : le jeu les dessine avec le contour que ceci désactive.",
 	["Ore Veins"] = "Filons de minerai",
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "Des reflets dorés sur le filon le plus proche : vifs si vous pouvez miner, gris si votre compétence est trop basse.",
 	["Herbs"] = "Herbes",

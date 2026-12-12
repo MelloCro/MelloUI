@@ -52,7 +52,8 @@ local M = MelloUI:RegisterModule("Sparkles", {
 	defaults = { questItems = true, ore = true, herbs = true, questObjects = false },
 	options = {
 		{ type = "toggle", key = "questItems", name = "Quest Item Sparkles",
-		  desc = "Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart." },
+		  desc = "Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. "
+			.. "While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off." },
 		{ type = "toggle", key = "ore", name = "Ore Veins",
 		  desc = "Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low." },
 		{ type = "toggle", key = "herbs", name = "Herbs",
@@ -87,6 +88,19 @@ local SOFT = {
 }
 -- the soft target's nameplate: on only while the object sparkles (the glints hang on it)
 local PLATE = { "SoftTargetNameplateInteract", "1", "savedSoftPlate" }
+-- (2.1.122; the user, 2026-12-12, the game's Self Highlight on Circle and Outline: "this option somehow does not
+-- work") the game draws Self Highlight's circle and outline with its outline, the one the sparkle needs off: while the
+-- player has either on, the quest items' hold stands aside and the outline is theirs again (lower case, as CVAR_UPDATE
+-- may name them)
+local HIGHLIGHT = { findyourselfanywhere = true, findyourselfmodecircle = true, findyourselfmodeoutline = true }
+
+local function SelfHighlight()
+	local function On(name)
+		return MelloUI:CVarText(name) == "1"
+	end
+	return On("findYourselfAnywhere") and (On("findYourselfModeCircle") or On("findYourselfModeOutline"))
+end
+
 -- a graphics preset: the CVars it sets back (lower case, as CVAR_UPDATE may name them)
 local PRESETS = { graphicsquality = true, raidgraphicsquality = true }
 for _, c in ipairs(LOOT) do
@@ -162,7 +176,7 @@ local function Holds()
 	if not db then
 		return
 	end
-	local loot = M.isEnabled and db.questItems and true or false
+	local loot = M.isEnabled and db.questItems and not SelfHighlight() and true or false
 	for _, c in ipairs(LOOT) do
 		MelloUI:HoldCVar(db, c[1], c[3], loot, c[2])
 	end
@@ -174,7 +188,7 @@ end
 local function AfterPreset()
 	S.presetDue = false
 	local db = M.db
-	if not (M.isEnabled and db and db.questItems) then
+	if not (M.isEnabled and db and db.questItems) or SelfHighlight() then
 		return
 	end
 	if MelloUI.InCombat() then
@@ -521,6 +535,13 @@ local OnEvent = Shared("OnEvent of the loot sparkles", function(_, event, a1, a2
 		if type(a1) == "string" and not Secret(a1) and PRESETS[a1:lower()] and not S.presetDue then
 			S.presetDue = true
 			C_Timer.After(1, AfterPreset)
+		elseif type(a1) == "string" and not Secret(a1) and HIGHLIGHT[a1:lower()] and not S.highlightDue then
+			-- (a moment later: never inside the Settings' own write of it -- CVAR_UPDATE comes within SetCVar)
+			S.highlightDue = true
+			C_Timer.After(0.2, function()
+				S.highlightDue = false
+				Holds()
+			end)
 		end
 	end
 end, "event")

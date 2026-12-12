@@ -956,7 +956,7 @@ Lang:Add("deDE", {
 	["Keeps the sparkle on lootable quest items, and adds glints over nearby ore and herbs."] = "Behält das Funkeln auf plünderbaren Questgegenständen und fügt Glitzer über nahen Erzen und Kräutern hinzu.",
 	["What you can loot, at a glance."] = "Was du plündern kannst, auf einen Blick.",
 	["Quest Item Sparkles"] = "Funkeln auf Questgegenständen",
-	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart."] = "Behält das Funkeln des Spiels auf plünderbaren Questgegenständen. Abschalten wirkt nach einem Neustart des Spiels.",
+	["Keeps the game's sparkle on lootable quest items. Turning it off takes effect after a game restart. While the game's Self Highlight shows a circle or an outline, this waits: the game draws those with the outline this turns off."] = "Behält das Funkeln des Spiels auf plünderbaren Questgegenständen. Abschalten wirkt nach einem Neustart des Spiels. Solange die Selbsthervorhebung des Spiels einen Kreis oder eine Kontur zeigt, wartet dies: Das Spiel zeichnet diese mit der Kontur, die hier ausgeschaltet wird.",
 	["Ore Veins"] = "Erzadern",
 	["Golden glints over the nearest ore vein: bright when you can mine it, grey when your skill is too low."] = "Goldener Glitzer über der nächsten Erzader: hell, wenn du sie abbauen kannst, grau, wenn deine Fertigkeit zu niedrig ist.",
 	["Herbs"] = "Kräuter",
