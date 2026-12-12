@@ -59,6 +59,7 @@ local floor, max, min = math.floor, math.max, math.min
 local ICON = "Interface\\Icons\\INV_Misc_Map_01"
 
 local T = {
+	VENDORS = "vendors",   -- (2.1.117: the HandyNotes vendors' one switch, its kinds its children)
 	SHARE = 0.72,      -- the map's width: this share of the screen's (its height from the world's 3 : 2) ...
 	WIDE = 0.95,       -- ... (2.1.0) the window with the column out at most this share (the map narrower to fit)
 	MIN_W = 480,       -- (2.1.0: 640 before the column stood beside it; a 4 : 3 screen at UI scale 1 takes the two)
@@ -107,7 +108,12 @@ local TEXT = {
 -- marks are built of; some start off (Town.Starts), kept in db.layers as true once switched on
 -- (2.1.55; the user's answer, 2026-11-16: "New group after Travel") the level labels' group, Levels (MapLevels.lua):
 -- its three rows start off (`off`: the user's "off" of the sketch's picks), the zones' and the creatures' are Questie's
-local GROUPS = { "Quests", "Travel", "Levels", "People and more", "HandyNotes" }
+-- (2.1.117; the user: a "Map" display group) the names, the caves and the painted map one group of how the map is
+-- drawn, after the people; the levels their own group as before (the user: "not liking the levels being grouped with
+-- map")
+local GROUPS = { "Quests", "Travel", "Levels", "People and more", "Map", "HandyNotes" }
+-- (2.1.117) a child switch's parent, a parent's children: filled after the list
+local PARENT, CHILDREN = {}, {}
 local SWITCHES = {
 	-- (2.1.51) Questie's givers too while they are the givers (MapAddonPins' LAYER.questGivers)
 	-- (2.1.52, stage 2) `questie`: a row whose marks are Questie's quest data -- without Questie it stands dimmed and
@@ -122,45 +128,77 @@ local SWITCHES = {
 	-- (2.1.92; the user: "Spirit Healer Locations are not shown on the MelloUI Map") the client's own graveyards, as the
 	-- game's map shows them (MapLayers' Spirits): on as there
 	{ key = "spirits", label = "Spirit healers", layers = { "spirits" }, group = 2, icon = "svc_spirit" },
+	-- (2.1.117; the user: "we can move the boat times to a menu the same way we did with the offline members") the
+	-- estimated boats a tick of this row's gear, with the boats' times shared
 	{ key = "transports", label = "Boats, zeppelins and portals", layers = { "transports" }, trails = true, group = 2,
-	  icon = "pin_boat" },
+	  icon = "pin_boat", options = { { setting = "boatsShare", label = "Share Boat Times" },
+		{ setting = "boatsChannel", label = "Boat Times From Every MelloUI Player" } } },
 	-- (2.1.98; the user's pick "C" of worldmap_sketch/boats) where the boats and zeppelins are now, worked out from their
 	-- loops (MapBoats.lua), and the times at their docks: on as the docks
-	{ key = "boats", label = "Boats and zeppelins (estimated)", layers = { "boats" }, group = 2, icon = "pin_boat" },
+	{ key = "boats", label = "Estimated boats and zeppelins", layers = { "boats" }, group = 2, icon = "pin_boat",
+	  parent = "transports" },
 	{ key = "entrances", label = "Dungeons and raids", layers = { "entrances" }, group = 2, icon = "pin_dungeon" },
 	-- (2.1.0, qu-01) the capitals and the towns the world map names
 	{ key = "places", label = "Cities and towns", layers = { "places", "towns" }, group = 2, icon = "svc_inn" },
+	{ key = "group", label = "Your party and raid", layers = { "group" }, group = 4, icon = "chan_party" },
+	-- (2.1.117; the user, 2026-12-07: "a single toggle for both addons", on the layers page) GuildMap's and OneForAll's
+	-- guild members (MapAddonPins' LAYER.guild): their own switch, apart from the other addons' pins
+	{ key = "guild", label = "Guild members", layers = { "addons_guild" }, group = 4, icon = "svc_guild", guild = true,
+	  -- (2.1.117; the user: "add a Gear icon to the left of the "Guild Members" checkbox with an additional options
+	  -- dropdown to allow toggling offline users") the row's gear: these settings of the module, ticked in its dropdown
+	  options = { { setting = "guildOffline", label = "Show Offline Members" },
+		{ setting = "guildShare", label = "Share My Position With My Guild" },
+		{ setting = "guildZoomScale", label = "Bigger When Zoomed Out" } } },
+	-- (2.1.117; the user: "break out "Other Addon's Pins" to per-addon toggles") each addon's pins a tick of its gear,
+	-- the addons that have pins now (MapAddonPins' Owners)
+	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
+	  icon = "svc_addons", owners = true },
+	{ key = "names", label = "Zone names", layers = { "names" }, group = 5, icon = "page_screentext" },
+	-- (2.1.107; the user: "the map needs to have certain area names that are required for exploration achievement,
+	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
+	{ key = "areas", label = "Area names", layers = { "areas" }, group = 5, icon = "obj_explore" },
 	-- (2.1.55) the zones' level line goes with their names (MapLayers' names ask Levels.Line): no pins' layer of its own
 	{ key = "zonelevels", label = "Zone levels", layers = {}, group = 3, icon = "page_map", questie = true, off = true },
 	{ key = "creatures", label = "Creature levels", layers = { "creatures" }, group = 3, icon = "kill", questie = true,
 	  off = true },
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
-	{ key = "group", label = "Your party and raid", layers = { "group" }, group = 4, icon = "chan_party" },
-	{ key = "names", label = "Zone names", layers = { "names" }, group = 4, icon = "page_screentext" },
-	-- (2.1.107; the user: "the map needs to have certain area names that are required for exploration achievement,
-	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
-	{ key = "areas", label = "Area names", layers = { "areas" }, group = 4, icon = "obj_explore" },
-	{ key = "addons", label = "Other addons' pins", layers = { "addons", "addons_continent", "addons_world" }, group = 4,
-	  icon = "svc_addons" },
-	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 4,
+	{ key = "caves", label = "Caves (zoomed in close)", layers = { "cavemouths" }, canvas = true, group = 5,
 	  icon = "obj_explore" },   -- (2.1.98: their mouths' marks too)
 	-- (2.1.98; docs/plans/painted-map.md; the user, 2026-11-28: "now bring it into the MelloUI map") the continents
 	-- painted from the game's own data in place of the game's map art: on until switched
-	{ key = "painted", label = "Painted map", layers = {}, canvas = true, group = 4, icon = "page_map" },
+	{ key = "painted", label = "Painted map", layers = {}, canvas = true, group = 5, icon = "page_map" },
 }
 for _, k in ipairs(Town.KINDS) do
-	SWITCHES[#SWITCHES + 1] = { key = k.layer, label = k.label, layers = {}, group = 5, town = k }
+	-- (2.1.117; the user: "add a global on/off toggle for the handynotes vendors and group the subcategories under
+	-- that toggle") the vendors' kinds under one row, Vendors, before the first of them: each a tick of its gear
+	local vendor = k.key:find("^v_") ~= nil
+	if vendor and PARENT[T.VENDORS] == nil then
+		PARENT[T.VENDORS] = false   -- (the row laid once; PARENT below holds only children)
+		SWITCHES[#SWITCHES + 1] = { key = T.VENDORS, label = "Vendors", layers = {}, group = 6, icon = "svc_vendor",
+			townGroup = true }
+	end
+	SWITCHES[#SWITCHES + 1] = { key = k.layer, label = k.label, layers = {}, group = 6, town = k,
+		parent = vendor and T.VENDORS or nil }
 end
 -- (2.1.92; the user, 2026-11-27: "while using HandyNotes, we dont have a checkbox to enable or disable Rares on the
 -- Map in the Map Layers") the HandyNotes plugins' rares (HandyNotes: WoW Forever's creatures to find, MapAddonPins'
 -- RareNode) on the map and the minimap; on as before until switched. RareScanner's own rares are its own (its switch
 -- on the Addons page): while it shows them a plugin's give way anyway
-SWITCHES[#SWITCHES + 1] = { key = "rares", label = "Rares", layers = {}, group = 5, icon = "kill_rare" }
+SWITCHES[#SWITCHES + 1] = { key = "rares", label = "Rares", layers = {}, group = 6, icon = "kill_rare" }
 -- (2.1.55) the switches that start off: the town kinds that do (Town.Starts) and the rows marked `off`
 local START_OFF = {}
 for _, s in ipairs(SWITCHES) do
 	if s.off then
 		START_OFF[s.key] = true
+	end
+end
+-- (2.1.117) a child's parent, a parent's children (LayerOn, SetLayer; the layers page's gear)
+PARENT[T.VENDORS] = nil
+for _, s in ipairs(SWITCHES) do
+	if s.parent then
+		PARENT[s.key] = s.parent
+		CHILDREN[s.parent] = CHILDREN[s.parent] or {}
+		table.insert(CHILDREN[s.parent], s.key)
 	end
 end
 local function Starts(key)
@@ -184,12 +222,16 @@ M = MelloUI:RegisterModule("Map", {
 	-- (2.1.107: fogMotion, the fog's drift and its blowing away)
 	-- (2.1.108: clouds, the clouds near the world's zoom; cloudMotion, their drift)
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
-		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true },
+		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true,
+		-- (2.1.117: the guild members -- MapGuild.lua)
+		guildDotScale = 1, guildZoomScale = true, guildShare = true, guildOffline = true, guildOfflineDays = 7 },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
 	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
-	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops" },
+	-- (2.1.117) guildSeen: the guild members' last known places; guildMapStealthKept: GuildMap's Stealth as you had it
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops", "guildSeen",
+		"guildMapStealthKept" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",
@@ -230,6 +272,23 @@ M = MelloUI:RegisterModule("Map", {
 		  desc = "The boat and zeppelin times you learn by riding go to your party and guild, and theirs come to you, so the map can show boats you haven't ridden yet." },
 		{ type = "toggle", key = "boatsChannel", name = "Boat Times From Every MelloUI Player",
 		  desc = "MelloUI joins a chat channel named MelloUI in the background to swap boat and zeppelin times with every MelloUI player. It shows in your channel list. Off: MelloUI leaves it." },
+		-- (2.1.117; the user, 2026-12-07: "can we have an option to show class icons? also is it possible to show offline
+		-- players last known location, and share that between a private addon channel for each guild as well?", "the
+		-- option to turn off your own tracking information being shared with others") MapGuild.lua
+		-- (the user: "the class icons dont look great on the map, lets remove them, lets also add an option for dot scale,
+		-- as well as a checkbox to scale larger when zoomed out")
+		{ type = "slider", key = "guildDotScale", name = "Dot Size", min = 0.5, max = 2.5, step = 0.05, new = "2.1.122",
+		  format = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end,
+		  desc = "The size of your guild members' dots on the map." },
+		{ type = "toggle", key = "guildZoomScale", name = "Bigger When Zoomed Out", new = "2.1.122",
+		  desc = "Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom." },
+		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild", new = "2.1.122",
+		  desc = "Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on." },
+		{ type = "toggle", key = "guildOffline", name = "Show Offline Members", new = "2.1.122",
+		  desc = "Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other." },
+		{ type = "slider", key = "guildOfflineDays", name = "Keep Offline Places", min = 1, max = 30, step = 1, new = "2.1.122",
+		  format = function(v) return MelloUI.Lang.F("%d days", v) end,
+		  desc = "How long an offline member's last known place is kept." },
 	},
 })
 
@@ -642,12 +701,22 @@ end
 
 -- (2.1.53) a layer never switched is as it starts: on, but for the town kinds that start off (Town.Starts) and
 -- (2.1.55) the level labels' (Starts)
-local function LayerOn(key)
+local function OwnOn(key)
 	local l = M.db and M.db.layers
 	if type(l) == "table" and (l[key] == true or l[key] == false) then
 		return l[key]
 	end
 	return Starts(key)
+end
+-- (2.1.117; the user: "add a global on/off toggle for the handynotes vendors and group the subcategories under that
+-- toggle", "move the boat times to a menu") a switch with a `parent` is on only while its parent is too: no row of its
+-- own, a tick in its parent's gear (MapQuestLog's LayersPage); its own state kept as it was
+local function LayerOn(key)
+	local parent = PARENT[key]
+	if parent ~= nil and not OwnOn(parent) then
+		return false
+	end
+	return OwnOn(key)
 end
 Levels.on = function(key)
 	return LayerOn(key)
@@ -689,6 +758,7 @@ end
 
 -- a layer on or off: shown or hidden at once; the objectives laid (or let go), other addons' icons borrowed (or
 -- handed back to the game's map)
+local Applied   -- (2.1.117: below)
 local function SetLayer(key, on)
 	local db = M.db
 	db.layers = type(db.layers) == "table" and db.layers or {}
@@ -707,14 +777,27 @@ local function SetLayer(key, on)
 		ApplyLayers()
 	end
 	local shown = built and win.frame and win.frame:IsShown()
+	-- (2.1.117) the switch's own effects, then its children's (a parent switched: each child on or off with it)
+	Applied(key, LayerOn(key), shown)
+	for _, child in ipairs(CHILDREN[key] or {}) do
+		Applied(child, LayerOn(child), shown)
+	end
+	if built then
+		win.pins:Lay()
+	end
+	Log.LayersChanged()
+end
+
+-- (2.1.117: SetLayer's, a switch's effects -- its own, or a child's as its parent turns)
+function Applied(key, on, shown)
 	if key == "objectives" then
 		HoldPlaces()   -- (2.1.80: the game's quest places switch, on while this layer reads them)
 	end
 	if key == "objectives" and shown then
 		Objectives.Lay()
 	end
-	local town = Town.Starts(key) ~= nil
-	if (key == "addons" or key == "quests" or key == "objectives") and shown then
+	local town = Town.Starts(key) ~= nil or key == T.VENDORS
+	if (key == "addons" or key == "guild" or key == "quests" or key == "objectives") and shown then
 		-- (2.1.51) borrowing while any is wanted: other addons' icons, or Questie's givers, the givers then, (2.1.52) or
 		-- its objectives in its own look (MapAddonPins' Wanted); each on its own layer, which its switch shows or hides
 		if AddonPins.Wanted() then
@@ -754,10 +837,6 @@ local function SetLayer(key, on)
 	end
 	-- (2.1.55) the level labels' switches: their pills, badges and lines laid again, the minimap's too
 	Levels.Changed(key)
-	if built then
-		win.pins:Lay()
-	end
-	Log.LayersChanged()
 end
 M.SetLayer, M.LayerOn = function(_, key, on) SetLayer(key, on) end, function(_, key) return LayerOn(key) end
 
@@ -1390,7 +1469,17 @@ local function Build()
 	-- (M4) the search in the title row (2.1.39: left of the icons' slider)
 	Search.Init(win)
 	-- (2.1.0) the layers' page, the rail's gear; the layers as they were left
-	Log.Layers({ switches = SWITCHES, groups = GROUPS, on = LayerOn, set = SetLayer })
+	Log.Layers({ switches = SWITCHES, groups = GROUPS, on = LayerOn, set = SetLayer, own = OwnOn, children = CHILDREN,
+		-- (2.1.117) a row's gear's settings: read from the module's db, written through the setting path (the
+		-- configurator's toggle follows, OnSettingChanged lays the change)
+		opt = function(key)
+			return M.db ~= nil and M.db[key] ~= false
+		end,
+		setOpt = function(key, on)
+			MelloUI:NotifySettingChanged("Map", key, on and true or false)
+		end,
+		-- (2.1.117) the other addons' pins, an addon at a time: those with pins now, and each one's tick
+		owners = AddonPins.Owners, ownerOn = AddonPins.OwnerOn, setOwner = AddonPins.SetOwner })
 	ApplyLayers()
 	-- (2.1.41) the coordinates at the line's right, clear of the size grip; the name (or the hint) up to them
 	local coords = W.Text(body, "GameFontHighlight", nil, "text")
@@ -2115,6 +2204,7 @@ function M:OnEnable(db)
 	Layers.MiniFlights(LayerOn("flights"))   -- (2.1.50: the flight masters on the minimap)
 	Layers.MiniSpirits(LayerOn("spirits"))   -- (2.1.92: the spirit healers there, by the same switch)
 	Boats.Start(self.db)   -- (2.1.98: the boats' times learned: your rides, the shouts, the others')
+	ns.Guild.Start(self.db)   -- (2.1.117: the guild members' places, yours to them)
 	Boats.Mini(LayerOn("boats"))   -- (2.1.98: the estimated boats there, by the same switch)
 	Town.Mini(true)   -- (2.1.53: the town marks there, by the same switches)
 	AddonPins.MiniRares(true)   -- (2.1.57: another addon's rares off the minimap while RareScanner's stand there)
@@ -2125,6 +2215,7 @@ end
 
 function M:OnSettingChanged(key, _, db)
 	self.db = db or self.db
+	ns.Guild.Db(self.db)   -- (2.1.117: a profile's table, the guild members' too)
 	if key == "fog" then
 		Fog()
 	elseif key == "fogMotion" then
@@ -2137,6 +2228,10 @@ function M:OnSettingChanged(key, _, db)
 		ns.Clouds.Motion(self.db.cloudMotion ~= false)
 	elseif key == "boatsChannel" then
 		Boats.Channel(self.db.boatsChannel ~= false)   -- (2.1.98: the channel joined or left)
+	elseif key == "guildShare" then
+		ns.Guild.ShareChanged()   -- (2.1.117)
+	elseif key == "guildDotScale" or key == "guildZoomScale" or key == "guildOffline" or key == "guildOfflineDays" then
+		ns.Guild.Lay()
 	end
 end
 
@@ -2162,6 +2257,7 @@ function M:OnDisable()
 	Layers.MiniFlights(false)   -- (2.1.50)
 	Layers.MiniSpirits(false)   -- (2.1.92)
 	Boats.Stop()   -- (2.1.98)
+	ns.Guild.Stop()   -- (2.1.117)
 	Boats.Mini(false)
 	Town.Mini(false)   -- (2.1.53)
 	AddonPins.MiniRares(false)   -- (2.1.57)

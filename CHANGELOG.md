@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.122
+
+- New: GuildMap and OneForAll work with MelloUI (Addons > Compatibility). Your guild members show on MelloUI's map as dots in their class colour, each member once even with both addons. Pointing at one says which addon told us where they are; a right click whispers or invites. Map Layers > People and more > Guild members shows or hides them all. You don't need either addon yourself: without it, MelloUI hears the positions its users send to the guild directly.
+- New: Map > Guild Members. Your guild's MelloUI players share their places with each other too, no other addon needed (Share My Position With My Guild; off, nothing of yours goes out and GuildMap's Stealth is switched on for you). Offline members stay on the map, faded, where they were last seen, for 7 days or as long as you set, and the guild's MelloUI players pass these places on to each other. Dot Size sets how big the dots are, and Bigger When Zoomed Out grows them as you zoom the map out.
+- New: a Guild button on the map's sidebar, under the dungeon door. It lists your whole guild, online members first, then by when each was last on; click a name and the map goes to that player. Guild members standing close together on the map gather into one dot with a count: point at it to see who is there, click it to zoom in until they part, right-click to whisper or invite any of them.
+- Map Layers: a gear next to Guild members' switch opens a small menu to show or hide offline members, share your position and grow the dots as you zoom out.
+- Map Layers tidied: the HandyNotes vendors have one Vendors switch, with each kind ticked in its gear. The estimated boats and the boat-time sharing are in the gear of Boats, zeppelins and portals. Zone and area names, caves and the painted map have a Map group of their own. Other addons' pins has a gear with a tick for each addon that puts pins on the map and has no rows of its own (GatherMate2, RareScanner, TomTom and the like; HandyNotes, Questie, GuildMap and OneForAll keep their own).
+
 ## 2.1.121
 
 - Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was wider than the tracker, with a see-through strip on the left. It lines up with the minimap again.

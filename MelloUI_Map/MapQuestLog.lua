@@ -54,6 +54,9 @@
 --   Log.Mode(mode)         (1.2.0) what the column holds: "log" (the quests: the tabs above), "layers"
 --                          (2.1.0) or "dungeonInfo" (Dungeon Info's own page, MelloUI_DungeonInfo:
 --                          J.Panel:Mount into it, as the Quest List's is)
+--                          (2.1.117) or "guild" (your guild's members, MapGuild.lua's Guild.Page: the user,
+--                          2026-12-08: "add a 'Guild' icon in the map sidebar", "guild display opens to the right and
+--                          lists all players by last-online with currently online at the top")
 --   Log.IsOn(mode)         the column out on that mode
 --   Log.IsDungeonInfo()        the column out on Dungeon Info
 --   Log.Share()            (2.1.0) the column's share out now, 0..1 (Map.lua's window width follows it)
@@ -154,6 +157,10 @@ local TEXT = {
 	-- (2.1.53) the layers' page's HandyNotes group without its plugin, and with MelloUI's look of it off
 	needsTown = "These places come from the addon HandyNotes: NPCs (Forever).",
 	townOff = "HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off.",
+	needsGuild = "Guild members come from the addon GuildMap or OneForAll.",   -- (2.1.117)
+	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
+	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
+	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
 	addons = "Addons",
 }
 
@@ -1211,6 +1218,10 @@ local GearClick = Perf.Shared("OnClick on the map's layers button", function()
 	ModeClick("layers")
 end, "script")
 
+local GuildClick = Perf.Shared("OnClick on the map's Guild button", function()
+	ModeClick("guild")
+end, "script")
+
 local BackClick = Perf.Shared("OnClick on the map's quest page back", function()
 	MelloUI:PlayUISound("click")
 	Log.Back()
@@ -1300,16 +1311,25 @@ function Log.Init(win)
 	layersTab:SetSelected(true)
 	layersTab:Hide()
 	S.layersTab = layersTab
+	-- (2.1.117) the Guild page's title the same way
+	local guildTab = Tab(TEXT.guild, "guild")
+	guildTab:EnableMouse(false)
+	guildTab:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD - 4, -7)
+	guildTab:SetSelected(true)
+	guildTab:Hide()
+	S.guildTab = guildTab
 	-- the panes under the title row: the log's pages, the Quest List's page, (2.1.0) the layers' page
 	S.paneQ = CreateFrame("Frame", nil, col)
 	S.paneL = CreateFrame("Frame", nil, col)
 	S.paneY = CreateFrame("Frame", nil, col)
-	for _, pane in ipairs({ S.paneQ, S.paneL, S.paneY }) do
+	S.paneG = CreateFrame("Frame", nil, col)   -- (2.1.117: the Guild page)
+	for _, pane in ipairs({ S.paneQ, S.paneL, S.paneY, S.paneG }) do
 		pane:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD, -(T.HEAD + 6))
 		pane:SetPoint("BOTTOMRIGHT", col, "BOTTOMRIGHT", -T.PAD, T.PAD)
 	end
 	S.paneL:Hide()
 	S.paneY:Hide()
+	S.paneG:Hide()
 	-- (1.2.0) Dungeon Info's pane: the whole column under the fold button (its own tabs in the title row)
 	S.paneJ = CreateFrame("Frame", nil, col)
 	S.paneJ:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
@@ -1432,6 +1452,8 @@ function Log.Init(win)
 	S.filter = RailButton("chat_settings", TEXT.filter, TEXT.filterTip, GearClick)
 	S.door = RailButton("btn_dungeon", TEXT.dungeonInfo, TEXT.dungeonInfoTip, DoorClick)
 	S.door:Hide()
+	S.guild = RailButton("svc_guild", TEXT.guild, TEXT.guildTip, GuildClick)   -- (2.1.117, under the door)
+	S.guild:Hide()
 	Perf.SetScript(col, "OnEvent", Column_OnEvent)
 	S.built = true
 	pager:Show(S.list, 0, true)
@@ -1444,7 +1466,7 @@ function Log.Init(win)
 	if db and db.logTab == "list" then
 		Log.Tab("list", true)
 	end
-	if db and (db.logMode == "dungeonInfo" or db.logMode == "layers") then
+	if db and (db.logMode == "dungeonInfo" or db.logMode == "layers" or db.logMode == "guild") then
 		Log.Mode(db.logMode, true)
 	end
 	Light()
@@ -1490,11 +1512,66 @@ local function DungeonInfo()
 	return (P and P.Mount and J.M and J.M.isEnabled) and J or nil
 end
 
--- its page shown here or not: the column out on it and the map shown
+-- (2.1.117) your guild's members on the map, when you are in a guild (MapGuild.lua)
+local function GuildThere()
+	local G = ns.Guild
+	return G ~= nil and G.InGuild() or false
+end
+
+-- (2.1.117) the Guild page laid again: its rows (MapGuild's Guild.Page) on its own pager's page, the thin bar beside
+local function GuildBar()
+	BarSync(S.guildBar, S.guildPager)
+end
+
+local function LayGuild()
+	local pager, pane = S.guildPager, S.guildPane
+	if not (pager and pane and ns.Guild) then
+		return
+	end
+	local width = T.W - 2 * T.PAD - 2 * T.BAR
+	pane:SetWidth(width)
+	local h = ns.Guild.Page(pane, width, HeadLook)
+	pager:SetPageHeight(pane, h)
+	GuildBar()
+end
+
+local function GuildPage()
+	if S.guildPager then
+		return
+	end
+	local pager = W.Pager(S.paneG, { step = 80 })
+	S.guildPager = pager
+	local scroll = pager.scroll
+	scroll:SetPoint("TOPLEFT", S.paneG, "TOPLEFT", 0, 0)
+	scroll:SetPoint("BOTTOMRIGHT", S.paneG, "BOTTOMRIGHT", -2 * T.BAR, 0)
+	local pane = pager:NewPage()
+	S.guildPane = pane
+	local bar = W.ThinScrollBar(S.paneG, T.BAR)
+	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", T.BAR, 0)
+	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", T.BAR, 0)
+	bar:Hide()
+	bar.pager = pager
+	Perf.SetScript(bar, "OnValueChanged", BarChanged)
+	S.guildBar = bar
+	Perf.hooksecurefunc(scroll, "SetVerticalScroll", GuildBar)
+	Perf.SetScript(scroll, "OnSizeChanged", GuildBar)
+	ns.Guild.onChange = LayGuild
+	LayGuild()
+	pager:Show(pane, 0, true)
+end
+
+-- its page shown here or not: the column out on it and the map shown; (2.1.117) the Guild page's too
 local function DungeonInfoShown()
 	local J = DungeonInfo()
 	if J and S.jmounted then
 		J.Panel:HostShow(S.mode == "dungeonInfo" and S.out and S.shown)
+	end
+	if ns.Guild and S.built then
+		local on = S.mode == "guild" and S.out and S.shown and true or false
+		ns.Guild.PageShown(on)
+		if on then
+			LayGuild()
+		end
 	end
 end
 
@@ -1533,11 +1610,16 @@ function Tabs()
 	S.tabs.quests:SetShown(log)
 	S.tabs.list:SetShown(here and log)
 	S.layersTab:SetShown(S.mode == "layers" and not S.look)   -- (2.1.116: the scroll's heading is its own)
+	S.guildTab:SetShown(S.mode == "guild")
 	if not here and S.tab == "list" then
 		Log.Tab("quests", true)
 	end
 	S.door:SetShown(DungeonInfo() ~= nil)
 	if S.mode == "dungeonInfo" and not DungeonInfo() then
+		Log.Mode("log", true)
+	end
+	S.guild:SetShown(GuildThere())   -- (2.1.117: while you are in a guild)
+	if S.mode == "guild" and not GuildThere() then
 		Log.Mode("log", true)
 	end
 end
@@ -1562,6 +1644,87 @@ local GetAddonClick = Perf.Shared("OnClick on the map's layers page's Get button
 	MelloUI.Integrations.Open(self.addon)
 end, "script")
 
+-- (2.1.117; the user: "add a Gear icon to the left of the "Guild Members" checkbox with an additional options
+-- dropdown to allow toggling offline users") a row's gear (its switch's `options`): the game's menu, a tick a setting
+local function LayerGearLook(cog, lit)
+	W.Paint(cog.glyph, lit and "selectedTrim" or "text", "vertex", 1)
+end
+
+local LayerGearClick = Perf.Shared("OnClick on the map's layers row's gear", function(cog)
+	local MU, spec = rawget(_G, "MenuUtil"), S.layers
+	if not (MU and MU.CreateContextMenu and spec and spec.opt) then
+		return
+	end
+	MelloUI:PlayUISound("menu_button")
+	local sw = cog.switch
+	MU.CreateContextMenu(cog, function(_, root)
+		-- (2.1.117) the row's children first (a switch's own state each, on only while the row is), then its
+		-- settings, then -- the other addons' pins -- an addon at a time
+		local any = false
+		for _, key in ipairs(spec.children and spec.children[sw.key] or {}) do
+			root:CreateCheckbox(W.Tr(S.layerLabels[key] or key), function()
+				return spec.own(key)
+			end, function()
+				spec.set(key, not spec.own(key))
+			end)
+			any = true
+		end
+		if sw.options then
+			if any then
+				root:CreateDivider()
+			end
+			for _, o in ipairs(sw.options) do
+				local key = o.setting
+				root:CreateCheckbox(W.Tr(o.label), function()
+					return spec.opt(key)
+				end, function()
+					spec.setOpt(key, not spec.opt(key))
+				end)
+			end
+		end
+		if sw.owners and spec.owners then
+			local list = spec.owners()
+			if #list == 0 then
+				root:CreateTitle(W.Tr(TEXT.noOwners))
+			end
+			for _, o in ipairs(list) do
+				local id = o.id
+				root:CreateCheckbox(o.label, function()
+					return spec.ownerOn(id)
+				end, function()
+					spec.setOwner(id, not spec.ownerOn(id))
+				end)
+			end
+		end
+	end)
+end, "script")
+
+local LayerGearEnter = Perf.Shared("OnEnter on the map's layers row's gear", function(cog)
+	LayerGearLook(cog, true)
+	W.ShowTooltip(cog, W.Tr(cog.row.mapLabelKey or ""), W.Tr("Settings"))
+end, "script")
+
+local LayerGearLeave = Perf.Shared("OnLeave on the map's layers row's gear", function(cog)
+	LayerGearLook(cog, false)
+	W.TipLeave(cog)
+end, "script")
+
+local function LayerGear(r, sw)
+	local cog = CreateFrame("Button", nil, r)
+	cog:SetSize(18, 18)
+	cog:RegisterForClicks("LeftButtonUp")
+	cog.glyph = cog:CreateTexture(nil, "ARTWORK")
+	cog.glyph:SetAllPoints(cog)
+	W.Glyph(cog.glyph, "cog")
+	cog.row, cog.switch = r, sw
+	LayerGearLook(cog, false)
+	Perf.SetScript(cog, "OnClick", LayerGearClick)
+	Perf.SetScript(cog, "OnEnter", LayerGearEnter)
+	Perf.SetScript(cog, "OnLeave", LayerGearLeave)
+	cog:SetPoint("RIGHT", r.switch, "LEFT", -6, 0)
+	return cog
+end
+
 -- the button's words for an addon that is not there: Get <its name> (a world without the Addons page: its name)
 local function GetLabel(key)
 	local I = rawget(MelloUI, "Integrations")
@@ -1577,7 +1740,12 @@ local function Missing(s)
 		if QS ~= nil and not QS.Questie() then
 			return TEXT.needsQuestie, GetLabel("Questie"), "Questie"
 		end
-	elseif s.town then
+	elseif s.guild then
+		-- (2.1.117) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
+		if not ns.AddonPins.GuildThere() then
+			return TEXT.needsGuild, GetLabel("GuildMap"), "GuildMap"
+		end
+	elseif s.town or s.townGroup then   -- (2.1.117: the vendors' row with the kinds)
 		local Town = ns.TownMarks
 		if not Town.There() then
 			return TEXT.needsTown, GetLabel(Town.T.USE), Town.T.USE
@@ -1677,6 +1845,10 @@ local function LayersPage()
 		return
 	end
 	S.layerRows, S.layerItems, S.layerHints = {}, {}, {}
+	S.layerLabels = {}   -- (2.1.117: a switch's label by its key, for its parent's gear)
+	for _, s in ipairs(spec.switches) do
+		S.layerLabels[s.key] = s.label
+	end
 	local items = S.layerItems
 	local Icons = MelloUI.Icons
 	local pager = W.Pager(S.paneY, { step = 80 })
@@ -1699,7 +1871,7 @@ local function LayersPage()
 		items[#items + 1] = { head = h }
 		local hint, hintButton, hintAddon = nil, nil, nil
 		for _, s in ipairs(spec.switches) do
-			if s.group == g then
+			if s.group == g and not s.parent then   -- (2.1.117: a child a tick of its parent's gear)
 				local key = s.key
 				local why, words, addon = Missing(s)
 				local off = why ~= nil
@@ -1723,7 +1895,12 @@ local function LayersPage()
 					spec.set(key, on)
 				end)
 				r.switch:SetPoint("RIGHT", r, "RIGHT", -4, 0)
-				r.label:SetPoint("RIGHT", r.switch, "LEFT", -8, 0)
+				-- (2.1.117: a row with settings of its own, while it works, its gear left of the switch)
+				if (s.options or s.owners or spec.children and spec.children[key]) and not off
+					and rawget(_G, "MenuUtil") then
+					r.cog = LayerGear(r, s)
+				end
+				r.label:SetPoint("RIGHT", r.cog or r.switch, "LEFT", -8, 0)
 				r.label:SetWordWrap(false)
 				if off then
 					-- (nothing to switch: the row no button, its switch off and out of reach, the whole dimmed)
@@ -1737,6 +1914,7 @@ local function LayersPage()
 					Perf.SetScript(r, "OnClick", LayerRowClick)
 					r.plate = W.RowPlate(r)   -- (2.1.116: kept, the Oldschool scroll's row light stands in for it)
 					W.RowPlateChild(r, r.switch)
+					W.RowPlateChild(r, r.cog)
 				end
 				S.layerRows[#S.layerRows + 1] = r
 				items[#items + 1] = { row = r }
@@ -1830,10 +2008,12 @@ function Log.SetLook(on, lg, G, pad)
 end
 
 -- the panes by mode, in the rail's order (a page further down the rail slides in from the right)
-local ORDER = { log = 1, layers = 2, dungeonInfo = 3 }
+local ORDER = { log = 1, layers = 2, dungeonInfo = 3, guild = 4 }
 local function PaneOf(mode)
 	if mode == "dungeonInfo" then
 		return S.paneJ
+	elseif mode == "guild" then
+		return S.paneG
 	elseif mode == "layers" then
 		return S.paneY
 	end
@@ -1847,7 +2027,7 @@ function Log.Mode(mode, instant)
 	local J = DungeonInfo()
 	if S.look then
 		mode = "layers"   -- (2.1.116: the Oldschool scroll's column holds the Layers only)
-	elseif not ORDER[mode] or (mode == "dungeonInfo" and not J) then
+	elseif not ORDER[mode] or (mode == "dungeonInfo" and not J) or (mode == "guild" and not GuildThere()) then
 		mode = "log"
 	end
 	local db = S.module and S.module.db
@@ -1857,6 +2037,8 @@ function Log.Mode(mode, instant)
 	if mode == "layers" then
 		LayersPage()
 		Log.LayersChanged()
+	elseif mode == "guild" then
+		GuildPage()
 	end
 	if mode == S.mode and not instant then
 		return
@@ -1925,7 +2107,7 @@ end
 -- of what the column shows lit while it is out
 function Light()
 	local y = T.RAIL_TOP
-	for _, b in ipairs({ S.opener, S.filter, S.door }) do
+	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild }) do
 		if b:IsShown() then
 			b:ClearAllPoints()
 			b:SetPoint("TOP", S.rail, "TOP", 0, -y)
@@ -1935,6 +2117,7 @@ function Light()
 	S.opener.lit:SetShown(S.out and S.mode == "log")
 	S.filter.lit:SetShown(S.out and S.mode == "layers")
 	S.door.lit:SetShown(S.out and S.mode == "dungeonInfo")
+	S.guild.lit:SetShown(S.out and S.mode == "guild")
 end
 
 -- (2.1.0) the column `e` out (0..1): the holder that wide, the column trailing in it (a share of its width behind
@@ -2127,7 +2310,7 @@ function Log.PadRailFirst(from)
 		return S.lookPad.first   -- (2.1.116: the Oldschool scroll's cog)
 	end
 	local first, lit
-	for _, b in ipairs({ S.opener, S.filter, S.door }) do
+	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild }) do
 		if b and b:IsShown() then
 			if b == from then
 				return b
@@ -2142,7 +2325,7 @@ end
 -- (the pad in the column, as the game's quest view: B steps back, Y "More") a page over the quest list showing: a
 -- quest's, or the layers' (the map's options, Y on the map)
 function Log.PadOnPage()
-	return S.built and S.pager and (S.mode == "layers" or S.pager:Current() ~= S.list) or false
+	return S.built and S.pager and (S.mode == "layers" or S.mode == "guild" or S.pager:Current() ~= S.list) or false
 end
 
 -- B there: the layers' page back to the quests, the map's again ("map"); a quest's page back to the list ("list", its
@@ -2153,7 +2336,7 @@ function Log.PadBack()
 	elseif S.look then
 		Log.SetOut(false)   -- (2.1.116: the Oldschool scroll's Layers folded, back on the map)
 		return "map"
-	elseif S.mode == "layers" then
+	elseif S.mode == "layers" or S.mode == "guild" then
 		Log.Mode("log")
 		return "map"
 	elseif S.pager:Current() ~= S.list then
@@ -2176,6 +2359,8 @@ function Log.PadFirst()
 	elseif S.mode == "layers" then
 		local r = S.layerRows and S.layerRows[1]
 		return r and r:IsShown() and r or nil
+	elseif S.mode == "guild" then
+		return ns.Guild and ns.Guild.FirstRow() or nil   -- (2.1.117: the Guild page's first name)
 	elseif S.pager:Current() ~= S.list then
 		return Log.PadMore(nil)
 	end

@@ -32,7 +32,8 @@
 --       owner      your addon's name (or any value: the pins are kept under it)
 --       x, y       0..1 on uiMapID (the game's map positions)
 --       spec       icon (a file path or file ID) or atlas, size (px, 16), rgb { r, g, b }, alpha,
---                  tip (a text, or fn(key) -> title, body), click (fn(key, button)),
+--                  tip (a text, or fn(key) -> title, body), click (fn(key, button)), right (true: a right click is
+--                  the pin's too, not the map's step out),
 --                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom)
 --   MelloUI.Map:ClearPin(owner, key)       MelloUI.Map:ClearPins(owner)
 --   MelloUI.Map:OnViewChanged(owner, fn)   fn(uiMapID): the map under the view's middle changed (the zone, or the
@@ -65,6 +66,7 @@ ns.AddonPins = AddonPins
 local T = {
 	-- the layers: under the quest givers (20), over the docks and flights (14)
 	ORDER = { zone = 16, continent = 17, world = 18 },
+	GUILD_MERGE = 14,        -- (2.1.117) the guild members' dots held as one within this (px; MapGuild: their size)
 	ZONE_FROM = 2.5,         -- a zone's pins from a zone's zoom on (a zone's zoom)
 	CONTINENT_FROM = 1.15,   -- a continent's from a continent's zoom on (the docks' and flights': PLACES_FROM)
 	NODE = 14,               -- HandyNotes' and GatherMate2's 12 px icon at the game's map's top pin scale (1.2)
@@ -76,6 +78,8 @@ local T = {
 	HBD = {
 		{ pins = "HereBeDragons-Pins-2.0", hbd = "HereBeDragons-2.0" },
 		{ pins = "HereBeDragonsQuestie-Pins-2.0", hbd = "HereBeDragonsQuestie-2.0", questie = true },
+		-- (GuildMap's renamed copy, "HereBeDragons-Pins-2.0-gm", is not borrowed: its members are read and drawn as
+		-- OneForAll's, one dot each -- MapGuild.lua)
 	},
 	SHOW_CONTINENT = 2,      -- HBD_PINS_WORLDMAP_SHOW_CONTINENT
 	SHOW_WORLD = 3,          -- HBD_PINS_WORLDMAP_SHOW_WORLD
@@ -98,6 +102,9 @@ LAYER.questObjectives = "objectives_questie"
 -- (2.1.53) the town marks (MapTownMarks: the plugin's places in MelloUI's icons): a layer of their own, each kind
 -- under its own switch of the layers' page -- never the other addons' pins' one
 LAYER.town = "addons_town"
+-- (2.1.117) the guild members of GuildMap and OneForAll: a layer of their own under the layers page's Guild members
+-- switch, at every zoom (GuildMap's own flag; OneForAll's dots on its continent's map as on its zone's)
+LAYER.guild = "addons_guild"
 AddonPins.LAYER = LAYER
 
 local S = {
@@ -358,6 +365,46 @@ function AddonPins.Stale()
 	S.stale = true
 end
 
+-- (2.1.117; the user: "break out "Other Addon's Pins" to per-addon toggles like we have with Handynotes and
+-- OneForall") an addon's pins on the map, each by its own tick in the Other addons' pins row's gear (Map.lua's
+-- SWITCHES `owners`): an id an addon -- "gm" GatherMate2, "rs" RareScanner, "hbd:<name>" an addon laying its icons
+-- through HereBeDragons, "api:<owner>" one of MelloUI.Map:AddPin's owners. Kept in the Map module's
+-- db.addonPinsOff[id] = true (none: every one on). (the user: "handynotes has its own category - it and anything else
+-- that has a manual breakout does not need to be in the "Other Addons" filter") HandyNotes' plugins, Questie, GuildMap
+-- and OneForAll have rows of their own: never an id here (BROKEN_OUT)
+local BROKEN_OUT = { "^handynotes", "^questie", "^guildmap", "^oneforall" }
+
+local function OwnerOn(id)
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	local off = type(Map) == "table" and type(Map.db) == "table" and Map.db.addonPinsOff
+	return not (id ~= nil and type(off) == "table" and off[id])
+end
+AddonPins.OwnerOn = OwnerOn
+
+-- (2.1.117) an icon's addon by the library's registry of who laid it (worldmapPinRegistry[ref][icon]): the id and the
+-- name it goes by; nil for one the registry does not tell
+local function HbdOwner(entry, icon)
+	local reg = entry.pins.worldmapPinRegistry
+	if type(reg) ~= "table" then
+		return nil
+	end
+	for ref, icons in pairs(reg) do
+		if type(icons) == "table" and icons[icon] then
+			local name = type(ref) == "table" and rawget(ref, "name") or ref
+			if type(name) ~= "string" or name == "" then
+				return nil
+			end
+			for _, pattern in ipairs(BROKEN_OUT) do
+				if name:lower():find(pattern) then
+					return nil
+				end
+			end
+			return "hbd:" .. name, name
+		end
+	end
+	return nil
+end
+
 --------------------------------------------------------------------------------
 -- HereBeDragons: the icons borrowed
 --------------------------------------------------------------------------------
@@ -532,6 +579,8 @@ local function Place(entry, icon, t, cover)
 	end
 	if questie then
 		MelloUI.QuestieLook.Unlist(icon, covered)   -- (2.1.39: left out of Questie's tooltip too)
+	elseif not covered and not OwnerOn((HbdOwner(entry, icon))) then
+		covered = true   -- (2.1.117: its addon's tick off in the Other addons' pins' gear)
 	end
 	if covered then
 		if S.owner[icon] then
@@ -640,10 +689,13 @@ local function FindLibs()
 	if type(LibStub) ~= "table" and type(LibStub) ~= "function" then
 		return
 	end
+	local I = rawget(MelloUI, "Integrations")
 	for _, names in ipairs(T.HBD) do
 		local lib, hbd
 		local QLook = MelloUI.QuestieLook
-		if names.questie and QLook and QLook.PinsLib then
+		if names.key and I and not I.Use(names.key) then
+			lib = nil   -- (its switch off on the Addons page: its pins stay on the game's map alone)
+		elseif names.questie and QLook and QLook.PinsLib then
 			-- (2.1.52) Questie's own copy: a LibStub library until Questie 12.9, a module of its loader since
 			lib, hbd = QLook.PinsLib()
 		else
@@ -1140,7 +1192,7 @@ Gather.Mini = GatherMini
 -- GatherMate2: the zone's nodes of each kind it shows (its own filters), in MelloUI's icon for the resource or the
 -- kind (Gather)
 Sources[2] = function(id, add)
-	local gm = Used("GatherMate2") and Ace("GatherMate2")
+	local gm = Used("GatherMate2") and OwnerOn("gm") and Ace("GatherMate2")
 	if not (gm and gm.db and gm.db.profile and type(gm.db_types) == "table" and type(gm.GetNodesForZone) == "function") then
 		return
 	end
@@ -1207,7 +1259,7 @@ local function RareClick(pin)
 end
 Sources[3] = function(id, add)
 	local RL = MelloUI.RareScannerLook
-	if not (RL and RL.On()) then
+	if not (RL and RL.On() and OwnerOn("rs")) then
 		return
 	end
 	for i, POI in ipairs(RL.POIs(id) or {}) do
@@ -1609,11 +1661,30 @@ end
 -- The API: other addons' own pins (MelloUI.Map)
 --------------------------------------------------------------------------------
 
-local SHOW = { zone = "zone", continent = "continent", world = "world" }
+local SHOW = { zone = "zone", continent = "continent", world = "world", guild = "guild" }   -- (guild: 2.1.117, ours)
+
+-- (2.1.117) the keys of the pins a merged pin holds (MapPins' merge: pin.members, the first its own)
+local function MemberKeys(pin)
+	local keys = {}
+	for _, m in ipairs(pin.members) do
+		local md = m.spec and m.spec.data
+		if md and md.key ~= nil then
+			keys[#keys + 1] = md.key
+		end
+	end
+	return keys
+end
 
 local function ApiTip(pin)
 	local d = pin.spec.data
 	local tip = d.tip
+	-- (2.1.117: a pin holding others -- the guild members merged -- one tooltip of them all, when its owner gives one)
+	if pin.members and type(d.tipMany) == "function" then
+		local ok, title, body = pcall(d.tipMany, MemberKeys(pin))
+		if ok then
+			return Text(title), Text(body)
+		end
+	end
 	if type(tip) == "function" then
 		local ok, title, body = pcall(tip, d.key)
 		if ok then
@@ -1626,11 +1697,28 @@ end
 
 local function ApiClick(pin, button)
 	local d = pin.spec.data
+	if pin.members and type(d.clickMany) == "function" then
+		pcall(d.clickMany, MemberKeys(pin), button)   -- (2.1.117: a merged pin's right click: all of them)
+		return
+	end
 	pcall(d.click, d.key, button)
+end
+
+-- (2.1.117) MelloUI's own owners (its guild members) are not another addon's: never switched off here
+local function ApiOwnerId(owner)
+	if type(owner) == "string" and owner:find("^MelloUI:") then
+		return nil
+	end
+	return "api:" .. tostring(owner)
 end
 
 local function ApiLay(e)
 	if not (S.pins and S.apiLaid) then
+		return
+	end
+	if not OwnerOn(e.ownerId) then
+		S.pins:Remove(e.layer, e.pinKey)   -- (2.1.117: its addon's tick off)
+		S.pins.dirty = true
 		return
 	end
 	S.pins:SetAt(e.layer, e.pinKey, e.mapID, e.x, e.y, e.spec)
@@ -1660,10 +1748,13 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	end
 	local e = old or { pinKey = {} }   -- (its pin's key a table of its own: never the same as another owner's)
 	e.layer, e.mapID, e.x, e.y = layer, uiMapID, x, y
+	e.ownerId = ApiOwnerId(owner)   -- (2.1.117)
 	e.spec = {
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
-		data = { key = key, tip = spec.tip, click = spec.click },
+		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
+		data = { key = key, tip = spec.tip, click = spec.click,
+			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.117: for a merged pin)
 	}
 	if not old then
 		S.apiCount = S.apiCount + 1
@@ -1671,6 +1762,61 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	list[key] = e
 	ApiLay(e)
 	return true
+end
+
+-- (2.1.117) the addons with pins on the map now, for the Other addons' pins row's gear: { id, label } each, by name
+function AddonPins.Owners()
+	local list, seen = {}, {}
+	local function Add(id, label)
+		if id and not seen[id] then
+			seen[id] = true
+			list[#list + 1] = { id = id, label = label or id }
+		end
+	end
+	if Used("GatherMate2") and Ace("GatherMate2") then
+		Add("gm", "GatherMate2")
+	end
+	local RL = MelloUI.RareScannerLook
+	if RL and RL.On and RL.On() then
+		Add("rs", "RareScanner")
+	end
+	for _, entry in ipairs(S.libs) do
+		local reg = not entry.questie and entry.pins.worldmapPinRegistry
+		if type(reg) == "table" then
+			for _, icons in pairs(reg) do
+				local icon = type(icons) == "table" and next(icons)
+				if icon then
+					Add(HbdOwner(entry, icon))
+				end
+			end
+		end
+	end
+	for owner in pairs(S.api) do
+		Add(ApiOwnerId(owner), tostring(owner))
+	end
+	table.sort(list, function(a, b)
+		return a.label:lower() < b.label:lower()
+	end)
+	return list
+end
+
+-- (2.1.117) an addon's tick: kept, and its pins laid again or let go at once (the borrowed icons on the next beat)
+function AddonPins.SetOwner(id, on)
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	local db = type(Map) == "table" and Map.db
+	if type(db) ~= "table" or id == nil then
+		return
+	end
+	db.addonPinsOff = type(db.addonPinsOff) == "table" and db.addonPinsOff or {}
+	db.addonPinsOff[id] = (not on) or nil
+	AddonPins.Recheck(true)
+	for _, list in pairs(S.api) do
+		for _, e in pairs(list) do
+			if e.ownerId == id then
+				ApiLay(e)
+			end
+		end
+	end
 end
 
 function API:ClearPin(owner, key)
@@ -1699,6 +1845,63 @@ function API:ClearPins(owner)
 	end
 end
 
+-- (2.1.117; the user, 2026-12-08: "clicking a name jumps the map view to that player on the map") the map glides to
+-- one of the owner's pins, in to its zone's zoom (at least), and rings it once there -- or the pin holding it at that
+-- zoom. False when the pin is not on the map
+local GOTO = { RING_AFTER = 0.7 }
+local function RingLater()
+	local g = GOTO.want
+	GOTO.want = nil
+	local list = g and S.api[g.owner]
+	local e = list and list[g.key]
+	local layer = e and S.pins and S.pins.layers[e.layer]
+	local pin = layer and layer.pins[e.pinKey]
+	if pin and type(pin.under) == "table" then
+		pin = pin.under
+	end
+	if pin then
+		S.pins:Ring(pin)
+	end
+end
+
+function API:GoTo(owner, key)
+	local list = S.api[owner]
+	local e = list and list[key]
+	local c = S.canvas
+	if not (e and c and S.shown) then
+		return false
+	end
+	local D = ns.Dungeon
+	if D and D.Shown() then
+		D.Hide()
+	end
+	local wx, wy = c:ToWorld(e.mapID, e.x, e.y)
+	if not wx then
+		return false
+	end
+	local p = c.byID and c.byID[e.mapID]
+	local z = c.z
+	if p and p.kind ~= "world" and p.kind ~= "continent" then
+		local _, _, fz = c:FitOf(p)
+		z = math.max(z, fz)
+	else
+		z = math.max(z, T.ZONE_FROM * 4)
+	end
+	c:Glide(wx, wy, math.min(z, c.zMax or z))
+	GOTO.want = { owner = owner, key = key }
+	C_Timer.After(GOTO.RING_AFTER, RingLater)
+	return true
+end
+
+-- (2.1.117) the guild members' layer: its pins within px of one another on the screen held as one (with a count)
+function AddonPins.GuildMerge(px)
+	local layer = S.pins and S.pins.layers[LAYER.guild]
+	if layer and layer.merge ~= px then
+		layer.merge = px
+		S.pins.apart.dirty = true
+	end
+end
+
 function API:OnViewChanged(owner, fn)
 	if owner == nil then
 		return
@@ -1712,6 +1915,16 @@ end
 
 function API:Show(uiMapID)
 	return S.shownFn ~= nil and S.shownFn(Finite(uiMapID)) or false
+end
+
+--------------------------------------------------------------------------------
+-- Guild members (2.1.117): GuildMap's, OneForAll's and MelloUI's own, one list -- MapGuild.lua (ns.Guild)
+--------------------------------------------------------------------------------
+
+-- (2.1.117) the layers page's Guild members row has something to switch
+function AddonPins.GuildThere()
+	local G = ns.Guild
+	return G ~= nil and G.There()
 end
 
 --------------------------------------------------------------------------------
@@ -1731,6 +1944,11 @@ function AddonPins.Init(canvas, pins)
 	local objectives = pins:Layer(LAYER.questObjectives, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.52: too)
 	S.ours[zone.frame], S.ours[cont.frame], S.ours[world.frame], S.ours[givers.frame] = true, true, true, true
 	S.ours[objectives.frame] = true
+	-- (2.1.117: the guild members, at every zoom; the user, 2026-12-08: "When multiple players are on top of each other,
+	-- its hard to see who is there ... Ideally we can group players close enough together (based on zoom)": the dots
+	-- that touch on the screen held as one with a count, its tooltip every one of them -- MapGuild sets the reach by the
+	-- dots' size, AddonPins.GuildMerge)
+	S.ours[pins:Layer(LAYER.guild, T.ORDER.world, { merge = T.GUILD_MERGE }).frame] = true
 	-- (2.1.53: the town marks, as the zone's; 2.1.98, pick 4 of worldmap_sketch/density: close in only, giving way to
 	-- a more important mark and to a zone's name, a town's gathered into one hub until zoomed right in)
 	local Town = ns.TownMarks
@@ -1760,6 +1978,11 @@ function AddonPins.Wanted()
 		return false
 	end
 	if S.pins.layers[LAYER.zone].on then
+		return true
+	end
+	-- (2.1.117) the guild members: their own layer, whatever the other addons' pins' switch says
+	local guild = S.pins.layers[LAYER.guild]
+	if guild and guild.on and AddonPins.GuildThere() then
 		return true
 	end
 	-- (2.1.53) the town marks: their own layer, whatever the other addons' pins' switch says
@@ -1794,6 +2017,9 @@ function AddonPins.Open()
 		entry.full = true
 	end
 	Queue()
+	if ns.Guild then
+		ns.Guild.Open()   -- (2.1.117: the guild members)
+	end
 	S.cut, S.stale, S.viewID = nil, false, false
 	S.pins:Lay()
 	AddonPins.View()
@@ -1804,6 +2030,9 @@ function AddonPins.Close()
 		return
 	end
 	S.shown = false
+	if ns.Guild then
+		ns.Guild.Lay()   -- (2.1.117: the guild members let go)
+	end
 	-- (the borrowed icons back to their libraries; the nodes let go: built again for the zones in view at the next open)
 	for icon in pairs(S.owner) do
 		Drop(icon)
@@ -1835,6 +2064,9 @@ function AddonPins.Tick()
 	end
 	if S.cut ~= S.canvas.cuts then
 		Zones()
+	end
+	if ns.Guild and ns.Guild.Tick(GetTime()) then
+		lay = true   -- (2.1.117: the guild members, as they move)
 	end
 	if lay then
 		S.pins:Lay()
