@@ -120,19 +120,19 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "At a flight master, shows where your route flies to and how long the flight takes." },
 		-- (2.1.119; the user, 2026-12-09: "the hud marker doesn't direct you to the actual spot you need to go next --
 		-- the flypoint ... add a x/n fraction") StandIn.Update's hops (NextHop)
-		{ type = "toggle", key = "pathfinding2", name = "Pathfinding 2.0 Beta", new = "2.1.119",
+		{ type = "toggle", key = "pathfinding2", name = "Pathfinding 2.0 Beta", new = "2.1.122",
 		  search = "beta pathfinding hop flight master boat step",
 		  desc = "Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean." },
 		-- (2.1.119; the user, 2026-12-09: "If a boat takes 4 minutes to arrive ... should we route including the
 		-- 'waiting for boat' boat times with a window for 'do we think you can make the boat'", "What about attempting to
 		-- avoid monsters at or above your level", "The Monster avoidance, boat timing, and the 'Mount Up/etc' warning
 		-- should be toggles/adjustable")
-		{ type = "toggle", key = "boatTimes", parent = "pathfinding2", name = "Time The Boats", new = "2.1.119",
+		{ type = "toggle", key = "boatTimes", parent = "pathfinding2", name = "Time The Boats", new = "2.1.122",
 		  search = "boat zeppelin wait timetable schedule",
 		  desc = "Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not." },
 		{ type = "slider", key = "boatMargin", parent = "boatTimes", name = "Boat Margin (seconds)", min = 5, max = 60, step = 5,
-		  new = "2.1.119", desc = "How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one." },
-		{ type = "dropdown", key = "avoidMobs", parent = "pathfinding2", name = "Avoid Monsters", new = "2.1.119", values = {
+		  new = "2.1.122", desc = "How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one." },
+		{ type = "dropdown", key = "avoidMobs", parent = "pathfinding2", name = "Avoid Monsters", new = "2.1.122", values = {
 			{ value = "off", label = "Off" },
 			{ value = "little", label = "A little" },
 			{ value = "lot", label = "A lot" },
@@ -142,12 +142,12 @@ local M = MelloUI:RegisterModule("Route", {
 		-- configurator's cog gathers a switch's sub-settings by toggles only (CONFIG.Cogs), so a slider under the Avoid
 		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
 		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
-		  new = "2.1.119", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
-		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.119",
+		  new = "2.1.122", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
+		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.122",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
 		{ type = "slider", key = "remindEvery", parent = "speedReminder", name = "Remind At Most Every (minutes)", min = 1, max = 30, step = 1,
-		  new = "2.1.119", desc = "The least time between two reminders." },
+		  new = "2.1.122", desc = "The least time between two reminders." },
 		{ type = "header", name = "Learning" },
 		{ type = "toggle", key = "learn", name = "Learn Paths While Playing",
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
