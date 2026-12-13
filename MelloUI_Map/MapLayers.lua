@@ -1561,6 +1561,7 @@ function Layers.Route()
 	end
 	-- (nothing to draw and nothing drawn before: no work)
 	S.tripBeat = route.tripBeat
+	S.paintBeat = route.paintBeat
 	if not (current or goal or S.routeDrawn) then
 		return
 	end
@@ -1579,7 +1580,8 @@ local function RouteChanged()
 	end
 	local current, goal = route:CurrentRoute()
 	-- (1.2.0) a quest trip's legs found, its stop moved on: Route's tripBeat
-	if current ~= S.route or goal ~= S.goal or route.tripBeat ~= S.tripBeat then
+	-- (2.1.123) Route's paintBeat: the trail in a new colour (Own Trail Colour), drawn again at once
+	if current ~= S.route or goal ~= S.goal or route.tripBeat ~= S.tripBeat or route.paintBeat ~= S.paintBeat then
 		Layers.Route()
 	end
 end

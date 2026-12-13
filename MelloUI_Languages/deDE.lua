@@ -1825,6 +1825,11 @@ Lang:Add("deDE", {
 	["Waymarks"] = "Wegzeichen",
 	["Trail Size"] = "Größe der Spur",
 	["How big the route's trail is."] = "Wie groß die Spur der Route ist.",
+	["Own Trail Colour"] = "Eigene Spurfarbe", -- draft
+	["Trail Colour"] = "Spurfarbe", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "Zeichnet die Spur der Route in einer Farbe deiner Wahl statt im Rot oder Gold des Aussehens. Hilft, wenn die Spur schwer zu sehen ist, auch bei Farbenblindheit.", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "Die Farbe der Spur mit Eigene Spurfarbe: die Mitte der Perlen, die Linie und die Striche.", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "Neu: Route > Eigene Spurfarbe. Zeichne die Spur der Route in einer Farbe deiner Wahl statt in Rot oder Gold, leichter zu sehen bei Farbenblindheit.", -- draft
 	["Route To The Tracked Quest"] = "Route zur verfolgten Quest",
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "Ohne Kartenmarkierung führt die Route zur verfolgten Quest: ihr nächstes Ziel, dann ihre Abgabe.",
 	["Fall Back To The First Tracked Quest"] = "Notfalls der ersten verfolgten Quest folgen",

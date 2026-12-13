@@ -1819,6 +1819,11 @@ Lang:Add("esES", {
 	["Waymarks"] = "Hitos", -- draft
 	["Trail Size"] = "Tamaño del rastro", -- draft
 	["How big the route's trail is."] = "Lo grande que es el rastro de la ruta.", -- draft
+	["Own Trail Colour"] = "Color propio del rastro", -- draft
+	["Trail Colour"] = "Color del rastro", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "Dibuja el rastro de la ruta en un color que elijas en lugar del rojo o el dorado del aspecto. Ayuda cuando el rastro cuesta de ver, también con daltonismo.", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "El color del rastro con Color propio del rastro: el centro de las cuentas, la línea y los trazos.", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "Nuevo: Ruta > Color propio del rastro. Dibuja el rastro de la ruta en un color que elijas en lugar de rojo o dorado, más fácil de ver con daltonismo.", -- draft
 	["Route To The Tracked Quest"] = "Ruta a la misión rastreada", -- draft
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "Sin marcador en el mapa, guía a la misión que sigues: su siguiente objetivo y luego su entrega.", -- draft
 	["Fall Back To The First Tracked Quest"] = "Recurrir a la primera misión rastreada", -- draft

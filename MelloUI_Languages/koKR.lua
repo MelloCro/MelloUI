@@ -1819,6 +1819,11 @@ Lang:Add("koKR", {
 	["Waymarks"] = "이정표", -- draft
 	["Trail Size"] = "자취 크기", -- draft
 	["How big the route's trail is."] = "경로 흔적의 크기.", -- draft
+	["Own Trail Colour"] = "사용자 경로 색상", -- draft
+	["Trail Colour"] = "경로 색상", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "경로의 자취를 모양의 빨강이나 금색 대신 직접 고른 색으로 그립니다. 자취가 잘 보이지 않을 때, 색각 이상이 있을 때도 도움이 됩니다.", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "사용자 경로 색상을 켰을 때의 자취 색상: 구슬의 가운데, 선과 점선.", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "신규: 경로 > 사용자 경로 색상. 경로의 자취를 빨강이나 금색 대신 직접 고른 색으로 그려 색각 이상이 있어도 더 잘 보입니다.", -- draft
 	["Route To The Tracked Quest"] = "추적 퀘스트까지 경로", -- draft
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "지도 핀이 없으면 추적 중인 퀘스트로 안내: 다음 임무, 그다음 제출.", -- draft
 	["Fall Back To The First Tracked Quest"] = "첫 추적 퀘스트로 대체", -- draft

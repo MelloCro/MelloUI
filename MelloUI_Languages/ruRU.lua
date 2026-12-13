@@ -1819,6 +1819,11 @@ Lang:Add("ruRU", {
 	["Waymarks"] = "Вехи", -- draft
 	["Trail Size"] = "Размер следа", -- draft
 	["How big the route's trail is."] = "Размер следа маршрута.", -- draft
+	["Own Trail Colour"] = "Свой цвет следа", -- draft
+	["Trail Colour"] = "Цвет следа", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "Рисует след маршрута выбранным вами цветом вместо красного или золотого. Помогает, когда след плохо видно, в том числе при дальтонизме.", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "Цвет следа при включённом «Свой цвет следа»: середина бусин, линия и штрихи.", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "Новое: Маршрут > Свой цвет следа. След маршрута выбранным вами цветом вместо красного или золотого, его легче увидеть при дальтонизме.", -- draft
 	["Route To The Tracked Quest"] = "Маршрут к отслеживаемому заданию", -- draft
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "Без метки на карте ведёт к отслеживаемому заданию: его следующей цели, затем к сдаче.", -- draft
 	["Fall Back To The First Tracked Quest"] = "Брать первое отслеживаемое задание", -- draft

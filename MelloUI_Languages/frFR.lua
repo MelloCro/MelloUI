@@ -1906,6 +1906,11 @@ Lang:Add("frFR", {
 	["Waymarks"] = "Balises",
 	["Trail Size"] = "Taille de la traînée",
 	["How big the route's trail is."] = "La taille de la traînée de l'itinéraire.",
+	["Own Trail Colour"] = "Couleur de piste personnelle", -- draft
+	["Trail Colour"] = "Couleur de la piste", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "Dessine la piste de l'itinéraire dans une couleur de votre choix au lieu du rouge ou de l'or du style. Utile quand la piste se voit mal, y compris en cas de daltonisme.", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "La couleur de la piste avec Couleur de piste personnelle : le centre des perles, la ligne et les tirets.", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "Nouveau : Itinéraire > Couleur de piste personnelle. Dessinez la piste dans une couleur de votre choix au lieu du rouge ou de l'or, plus visible en cas de daltonisme.", -- draft
 	["Route To The Tracked Quest"] = "Itinéraire vers la quête suivie",
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "Sans épingle sur la carte, l'itinéraire mène vers la quête suivie : son prochain objectif, puis le lieu où la rendre.",
 	["Fall Back To The First Tracked Quest"] = "Se rabattre sur la première quête suivie",
