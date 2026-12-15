@@ -61,6 +61,8 @@ local M = MelloUI:RegisterModule("Route", {
 		markerSound = true,
 		lineWidth = 3,
 		trailLook = "beads",
+		trailOwnColour = false,
+		trailColour = "palette:selectedTrim",   -- (the user: "default to the normal yellow": the trail's own gold)
 		arrive = 25,
 		flightHint = true,
 		chatCoords = true,
@@ -78,6 +80,12 @@ local M = MelloUI:RegisterModule("Route", {
 		  }, desc = "How the route is drawn: red beads, a gold line, or gold dashes." },
 		{ type = "slider", key = "lineWidth", name = "Trail Size", min = 1, max = 8, step = 1,
 		  desc = "How big the route's trail is." },
+		-- (2.1.123; a player via the user: "is there a way to change the route line to a different color? I'm colorblind
+		-- and its really hard to see") M.TrailTint: the beads' middle, the line and the dashes in a colour of your own
+		{ type = "toggle", key = "trailOwnColour", name = "Own Trail Colour", new = "2.1.123",
+		  desc = "Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too." },
+		{ type = "colour", key = "trailColour", parent = "trailOwnColour", name = "Trail Colour", new = "2.1.123",
+		  desc = "The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes." },
 		{ type = "toggle", key = "trackQuests", name = "Route To The Tracked Quest",
 		  desc = "Without a map pin, routes to the quest you track: its next objective, then its turn-in." },
 		{ type = "toggle", key = "trackFirstWatched", parent = "trackQuests", name = "Fall Back To The First Tracked Quest",
@@ -6754,6 +6762,28 @@ function M.TrailLook()
 	return (look ~= nil and M.TRAIL[look] == true) and look or "beads"
 end
 
+-- (2.1.123) every trail painter made (NewPainter), weakly: a new trail colour paints them all again at once
+M.painters = setmetatable({}, { __mode = "k" })
+
+-- (2.1.123; the user: "redraw the line when it changes so that it updates right away (it only updated after picking a
+-- new route)") a new trail colour: every painter's pieces forget the colour they wear, so the redraw that follows the
+-- setting paints each one again, the open maps and the minimap at once
+function M.TrailRepaint()
+	for painter in pairs(M.painters) do
+		painter:Forget()
+	end
+	-- (the seamless map, MelloUI_Map, draws the trail again on a new route, goal or trip only: this beat too)
+	M.paintBeat = (M.paintBeat or 0) + 1
+end
+
+-- (2.1.123) the trail's own colour: r, g, b with Own Trail Colour on, nil for the look's own red and gold
+function M.TrailTint()
+	if not (M.db and M.db.trailOwnColour and MelloUI.Widgets and MelloUI.Widgets.ColourValue) then
+		return nil
+	end
+	return MelloUI.Widgets.ColourValue(M.db.trailColour)
+end
+
 -- A pool of small textures and lines on one frame, laid out along route
 -- segments with an even spacing that carries over from one segment to the
 -- next. A pooled region is painted by its palette key only when the key or
@@ -6777,9 +6807,42 @@ local function NewPainter(frame)
 			W.Paint(region, key, how, alpha)
 		end
 	end
+	-- (2.1.123) the line's core and bends: the palette's gold, or the trail's own colour (M.TrailTint), set here and
+	-- taken off the palette's list so a new palette does not paint it gold again
+	local function Core(region, alpha, how)
+		local r, g, b = M.TrailTint()
+		if not r then
+			Paint(region, "selectedTrim", alpha, how)
+			return
+		end
+		local key = ("own%.3f,%.3f,%.3f"):format(r, g, b)
+		if region.mpKey ~= key or region.mpAlpha ~= alpha then
+			region.mpKey, region.mpAlpha = key, alpha
+			local Kit = MelloUI.Kit
+			if Kit and Kit.Unpaint then
+				Kit:Unpaint(region, how)
+			end
+			if how == "fill" then
+				region:SetColorTexture(r, g, b, alpha)
+			else
+				region:SetVertexColor(r, g, b, alpha)
+			end
+		end
+	end
 	local function Finite(a, b, c)
 		return a > -math.huge and a < math.huge and b > -math.huge and b < math.huge
 			and (c == nil or (c > -math.huge and c < math.huge))
+	end
+	-- (2.1.123) the colours worn forgotten (M.TrailRepaint): the next pass paints every piece again
+	function painter:Forget()
+		for _, list in ipairs({ self.dots, self.rims, self.cases, self.cores, self.jcases, self.jcores }) do
+			for _, region in pairs(list) do
+				region.mpKey, region.mpAlpha, region.tint = nil, nil, nil
+				if region.kind then
+					region.kind, region.atSize = nil, nil
+				end
+			end
+		end
 	end
 	function painter:Begin()
 		self.used, self.lused, self.jused = 0, 0, 0
@@ -6811,15 +6874,35 @@ local function NewPainter(frame)
 		end
 		-- (0.25.0, the user's pick: MelloUI's icon set) a trail's bead is one picture, the set's red bead in its gold
 		-- ring (Route's red dot, tinted, in a gold disc until then); a `lined` one keeps its dot and ring
-		local bead = not style.lined
-		if dot.bead ~= bead then
-			dot.bead, dot.atSize = bead, nil
+		-- (2.1.123) with the trail's own colour (M.TrailTint) a trail's bead is a disc in that colour in its gold ring
+		local tr, tg, tb
+		if not style.lined then
+			tr, tg, tb = M.TrailTint()
+		end
+		local kind = style.lined and "lined" or (tr and "tinted") or "bead"
+		local bead = kind == "bead"
+		if dot.kind ~= kind then
+			dot.kind, dot.atSize, dot.tint = kind, nil, nil
 			if bead then
 				MelloUI.Icons.Set(dot, T.BEAD, size)   -- (the copy for its size: MelloUI.Icons)
 				dot:SetVertexColor(1, 1, 1)
+			elseif kind == "tinted" then
+				dot:SetTexture(T.ROUND)
+				dot:SetTexCoord(0, 1, 0, 1)
 			else
 				dot:SetTexture(TRAIL_DOT)
+				dot:SetTexCoord(0, 1, 0, 1)
 				dot.look = nil
+			end
+		end
+		if kind == "tinted" then
+			local tint = ("%.3f,%.3f,%.3f"):format(tr, tg, tb)
+			if dot.tint ~= tint then
+				dot.tint = tint
+				dot:SetVertexColor(tr, tg, tb, 1)
+			end
+			if rim.mpAlpha ~= style.alpha or rim.mpKey ~= "selectedTrim" then
+				Paint(rim, "selectedTrim", style.alpha, "vertex")
 			end
 		end
 		if style.lined then
@@ -6874,7 +6957,7 @@ local function NewPainter(frame)
 			self.cases[self.lused], self.cores[self.lused] = case, core
 		end
 		Paint(case, "innerPanel", 0.92 * alpha, "fill")
-		Paint(core, "selectedTrim", alpha, "fill")   -- (0.25.0: the gold line; the palette's text until then)
+		Core(core, alpha, "fill")   -- (0.25.0: the gold line; the palette's text until then; 2.1.123: or your own)
 		if case.atSize ~= size then
 			case.atSize = size
 			case:SetThickness(size * T.CASE)
@@ -6908,7 +6991,7 @@ local function NewPainter(frame)
 			self.jcases[self.jused], self.jcores[self.jused] = case, core
 		end
 		Paint(case, "innerPanel", 0.92 * alpha, "vertex")
-		Paint(core, "selectedTrim", alpha, "vertex")
+		Core(core, alpha, "vertex")
 		if case.atX ~= x or case.atY ~= y or case.atSize ~= size or case.atAnchor ~= anchor then
 			case.atX, case.atY, case.atSize, case.atAnchor = x, y, size, anchor
 			case:SetSize(size * T.CASE, size * T.CASE)
@@ -7062,6 +7145,7 @@ local function NewPainter(frame)
 		self.used, self.lused, self.jused, self.lastX = 0, 0, 0, nil
 		self:End()
 	end
+	M.painters[painter] = true
 	return painter
 end
 
@@ -13150,6 +13234,8 @@ function M:OnSettingChanged(key, value, db)
 	if key == "worldMarker" then
 		StandIn.Update()
 		Beacon.HoldNavigation()   -- (2.1.63: the game's in-game navigation held or given back with it)
+	elseif key == "trailOwnColour" or key == "trailColour" then
+		M.TrailRepaint()   -- (2.1.123: the trail in its new colour now, not at the next route; the redraw below)
 	elseif key == "trailLook" then
 		Beacon.Tint()   -- (the World Marker's light and flag in the new look; the maps' at the redraw)
 	elseif key == "chatCoords" then

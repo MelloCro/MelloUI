@@ -1819,6 +1819,11 @@ Lang:Add("zhCN", {
 	["Waymarks"] = "路标", -- draft
 	["Trail Size"] = "路线大小", -- draft
 	["How big the route's trail is."] = "路线轨迹的大小。", -- draft
+	["Own Trail Colour"] = "自定义路径颜色", -- draft
+	["Trail Colour"] = "路径颜色", -- draft
+	["Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too."] = "用你选择的颜色绘制路线的轨迹，而不是外观自带的红色或金色。轨迹难以看清时有帮助，色盲时也是。", -- draft
+	["The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes."] = "开启自定义路径颜色时轨迹的颜色：珠子的中心、线条和虚线。", -- draft
+	["New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness."] = "新增：路线 > 自定义路径颜色。用你选择的颜色绘制路线轨迹，而不是红色或金色，色盲时更容易看清。", -- draft
 	["Route To The Tracked Quest"] = "前往追踪任务的路线", -- draft
 	["Without a map pin, routes to the quest you track: its next objective, then its turn-in."] = "没有地图标记时，引导到你追踪的任务：下一个目标，然后是交付处。", -- draft
 	["Fall Back To The First Tracked Quest"] = "退而使用第一个追踪任务", -- draft

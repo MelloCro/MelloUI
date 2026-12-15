@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.123
+
+- New: Route > Own Trail Colour. Draw the route's trail (the beads' middle, the line or the dashes) in a colour you pick instead of red or gold, for when it is hard to see, with colour blindness too.
+
 ## 2.1.122
 
 - Fixed: Loot Sparkles stopped the game's Self Highlight (the circle and outline around your character) from showing. While Self Highlight is on, Loot Sparkles leaves the game's outline alone, so the quest item sparkle waits.
