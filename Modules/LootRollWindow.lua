@@ -1464,8 +1464,9 @@ function R.ReadSlots()
 		if okK and Num(kind) == 1 and quality and quality >= threshold and link then
 			local id = "slot:" .. slot
 			local row = R.byId[id]
+			local itemIcon = ok and not Secret(icon) and icon or nil
 			if not row or row.link ~= link then
-				row = { id = id, slot = slot, link = link, icon = ok and not Secret(icon) and icon or nil, name = Text(name),
+				row = { id = id, slot = slot, link = link, icon = itemIcon, name = Text(name),
 					count = Num(count), quality = quality, picks = { n = 0 }, born = GetTime(), master = true }
 				R.byId[id] = row
 				-- (the loot master's items first, in the boss's order)
@@ -1476,6 +1477,9 @@ function R.ReadSlots()
 					end
 				end
 				table.insert(R.rows, at, row)
+			elseif not row.icon and itemIcon then
+				-- The first loot read may not have an icon cached; LOOT_READY can supply it later.
+				row.icon = itemIcon
 			end
 		end
 	end
