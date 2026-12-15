@@ -3,6 +3,12 @@
 ## 2.1.123
 
 - New: Route > Own Trail Colour. Draw the route's trail (the beads' middle, the line or the dashes) in a colour you pick instead of red or gold, for when it is hard to see, with colour blindness too.
+- Fixed: with the AddOns Group off, other addons' minimap buttons sat inside MelloUI's minimap, often on top of one another. They stand on its edge again and follow it when you change its Width, Height or shape.
+- Quest XP: the rested part of the experience bar now shows on top of the yellow, so you can see both where they overlap.
+- Painted map: towns and cities such as Stormwind stay drawn for three more zoom levels as you zoom out.
+- Fixed: an item in the Loot Roll Window could show up without its icon.
+- Fixed: MelloUI's tooltips could run off the edge of the screen.
+- French: more of the configurator is translated (Mail, Discard, Combat Text, Widgets, Quality of Life and the bank's categories).
 
 ## 2.1.122
 

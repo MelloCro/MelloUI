@@ -179,6 +179,11 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 local CHANGELOG = {
 	{ version = "2.1.123", lines = {
 		"New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness.",
+		"Minimap: other addons' minimap buttons stand on the minimap's edge again with the AddOns Group off, and follow its size and shape.",
+		"Quest XP: the rested part of the experience bar shows on top of the yellow, so you can see both where they overlap.",
+		"Painted map: towns and cities such as Stormwind stay drawn for three more zoom levels as you zoom out.",
+		"Fixed: an item in the Loot Roll Window could show up without its icon, and MelloUI's tooltips could run off the screen.",
+		"French: more of the configurator is translated.",
 	} },
 	{ version = "2.1.122", lines = {
 		"Fixed: Loot Sparkles kept the game's Self Highlight (the circle and outline around you) from showing.",
@@ -203,7 +208,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.123"] = { "Route.trailOwnColour" },
+	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 	["2.1.120"] = { "BagWindow.bulkMove" },
 }
 local LINKS = {
