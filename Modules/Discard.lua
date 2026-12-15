@@ -426,6 +426,11 @@ local function Money(copper)
 	return ok and s or tostring(copper)
 end
 
+-- Translate the template before formatting; item links and values remain as supplied.
+local function FormatText(fmt, ...)
+	return string.format(MelloUI.Widgets.Tr(fmt), ...)
+end
+
 local function Say(fmt, ...)
 	MelloUI:Print(fmt, ...)
 end
@@ -583,7 +588,7 @@ function M.Click(source)
 	end
 	if c.quality >= 1 and not selling then
 		MelloUI:Confirm({
-			text = string.format("Throw away %s%s (worth %s)?", c.link or "this item", c.count > 1 and (" x" .. c.count) or "",
+			text = FormatText("Throw away %s%s (worth %s)?", c.link or MelloUI.Widgets.Tr("this item"), c.count > 1 and (" x" .. c.count) or "",
 				Money(c.vendor or c.value)),
 			accept = "Discard",
 			onAccept = function()
@@ -636,12 +641,12 @@ local function Tip(self)
 	if c then
 		local count = c.count > 1 and (" x" .. c.count) or ""
 		if not selling and c.auction and c.auction > c.price then
-			GameTooltip:AddLine(string.format("%s%s, %s at auction (vendor %s)", c.link or "?", count, Money(c.value),
+			GameTooltip:AddLine(FormatText("%s%s, %s at auction (vendor %s)", c.link or "?", count, Money(c.value),
 				Money(c.vendor)), 1, 1, 1)
 			credit = c
 		elseif all and c.auction and c.auction > c.price then
 			-- (2.1.89) Shift's pick at a vendor: what the sale pays, and what the auction would
-			GameTooltip:AddLine(string.format("%s%s, %s (%s at auction)", c.link or "?", count, Money(c.vendor),
+			GameTooltip:AddLine(FormatText("%s%s, %s (%s at auction)", c.link or "?", count, Money(c.vendor),
 				Money(c.value)), 1, 1, 1)
 			credit = c
 		else
@@ -651,8 +656,8 @@ local function Tip(self)
 		GameTooltip:AddLine(Tr("Nothing to throw away."), 0.7, 0.7, 0.7)
 	end
 	if held then
-		local more = nheld > 1 and string.format(" and %d more", nheld - 1) or ""
-		GameTooltip:AddLine(string.format("Kept, worth more at auction: %s%s (%s)%s", NameOf(held),
+		local more = nheld > 1 and FormatText(" and %d more", nheld - 1) or ""
+		GameTooltip:AddLine(FormatText("Kept, worth more at auction: %s%s (%s)%s", NameOf(held),
 			held.count > 1 and (" x" .. held.count) or "", Money(held.auction * held.count), more), tr, tg, tb, true)
 		credit = credit or held
 	end
