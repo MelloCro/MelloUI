@@ -461,7 +461,7 @@ L.pages = {
 			{ key = "graphics", label = "Graphics", parts = {
 				-- (the user: "Graphics is the tab, World is the header inside the tab")
 				{ key = "screenfx", label = "World", tab = "Screen Effects",
-					line = "The game's own graphics settings, some past what its menus allow." } } } } },
+					line = "The game's own graphics settings, some past what its menus allow. A change shows after a /reload." } } } } },
 	VoiceOver = { title = "Voice Over", icon = "module:VoiceOver", set = "page_voice", module = "VoiceOver",
 		tabs = { "Reading", "Voices", "Sound Packs", "Widget" } },
 	CustomSounds = { title = "Custom Sounds", icon = "module:CustomSounds", set = "page_sounds", module = "CustomSounds",

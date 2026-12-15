@@ -218,6 +218,8 @@ local CHANGELOG = {
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
+	["2.1.125"] = { "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects", "Tweaks.noDrunkHaze", "Tweaks.hideTalentAlert",
+		"Chat.historyLines" },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {

@@ -647,7 +647,6 @@ Lang:Add("deDE", {
 	["Challenges from your guild still come through."] = "Anfragen aus deiner Gilde kommen weiterhin durch.", -- draft
 	["Allow From Communities"] = "Von Communitys erlauben", -- draft
 	["Challenges from members of your communities still come through."] = "Anfragen von Mitgliedern deiner Communitys kommen weiterhin durch.", -- draft
-	["Loot"] = "Beute",
 	["Faster Auto Loot"] = "Schnelleres automatisches Plündern", -- draft
 	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "Mit automatischem Plündern wird alles sofort genommen, sobald die Beute offen ist, ohne auf das Beutefenster zu warten.", -- draft
 	["Screen Effects"] = "Bildschirmeffekte", -- draft
@@ -2390,7 +2389,8 @@ Lang:Add("deDE", {
 	["Auto loot without waiting for the loot window."] = "Automatisch plündern, ohne auf das Beutefenster zu warten.", -- draft
 	["Automation"] = "Automatik", -- draft
 	["Hides some of the game's yellow help popups."] = "Blendet einige der gelben Hilfehinweise des Spiels aus.", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "Die eigenen Grafikeinstellungen des Spiels, manche über das hinaus, was seine Menüs erlauben.", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "Die eigenen Grafikeinstellungen des Spiels, manche über das hinaus, was seine Menüs erlauben. Eine Änderung zeigt sich nach einem /reload.", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "Bildschirmeffekte ändern sich beim nächsten /reload: Tippe /reload, um sie zu sehen.", -- draft
 	["World"] = "Welt", -- draft
 	["Graphics"] = "Grafik", -- draft
 	["Quality of Life"] = "Komfort",

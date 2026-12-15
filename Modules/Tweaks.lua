@@ -247,61 +247,61 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		  desc = "The part of the reputation bar you just gained lights up; a new standing is announced." },
 		-- (2.1.117; the user, 2026-12-06: the Leatrix Plus helpers -- duels, loot, the game's settings, its popups)
 		{ type = "header", name = "Duels" },
-		{ type = "toggle", key = "blockDuels", name = "Block Duels", new = "2.1.117",
+		{ type = "toggle", key = "blockDuels", name = "Block Duels", new = "2.1.125",
 		  search = "duel challenge decline refuse leatrix",
 		  desc = "Duel challenges are declined at once, and chat says who sent them." },
-		{ type = "toggle", key = "duelGuild", parent = "blockDuels", name = "Allow From Guild", new = "2.1.117",
+		{ type = "toggle", key = "duelGuild", parent = "blockDuels", name = "Allow From Guild", new = "2.1.125",
 		  desc = "Challenges from your guild still come through." },
-		{ type = "toggle", key = "duelCommunities", parent = "blockDuels", name = "Allow From Communities", new = "2.1.117",
+		{ type = "toggle", key = "duelCommunities", parent = "blockDuels", name = "Allow From Communities", new = "2.1.125",
 		  desc = "Challenges from members of your communities still come through." },
 		{ type = "header", name = "Loot" },
-		{ type = "toggle", key = "fastLoot", name = "Faster Auto Loot", new = "2.1.117",
+		{ type = "toggle", key = "fastLoot", name = "Faster Auto Loot", new = "2.1.125",
 		  search = "auto loot fast quick instant leatrix",
 		  desc = "With auto loot, everything is taken the moment the loot opens, without waiting for the loot window." },
 		{ type = "header", name = "Screen Effects" },
-		{ type = "toggle", key = "weatherOn", name = "Set Weather Density", new = "2.1.117",
+		{ type = "toggle", key = "weatherOn", name = "Set Weather Density", new = "2.1.125",
 		  search = "weather rain snow density leatrix",
 		  desc = "Sets how much rain, snow and dust falls. Off: your own setting comes back." },
 		{ type = "slider", key = "weather", parent = "weatherOn", name = "Weather Density", min = 0, max = 3, step = 1,
-		  new = "2.1.117", desc = "0 is no weather, 3 the most." },
-		{ type = "toggle", key = "cameraZoomOn", name = "Set Camera Distance", new = "2.1.117",
+		  new = "2.1.125", desc = "0 is no weather, 3 the most." },
+		{ type = "toggle", key = "cameraZoomOn", name = "Set Camera Distance", new = "2.1.125",
 		  search = "camera zoom distance max far",
 		  desc = "Lets the camera zoom out further than the game's own setting allows. Off: your own setting comes back." },
 		{ type = "slider", key = "cameraZoom", parent = "cameraZoomOn", name = "Camera Distance", min = 1, max = 2.6,
-		  step = 0.1, new = "2.1.117", desc = "How far the camera can zoom out, as a multiple of the game's normal distance." },
-		{ type = "toggle", key = "viewDistanceOn", name = "Set View Distance", new = "2.1.117",
+		  step = 0.1, new = "2.1.125", desc = "How far the camera can zoom out, as a multiple of the game's normal distance." },
+		{ type = "toggle", key = "viewDistanceOn", name = "Set View Distance", new = "2.1.125",
 		  search = "view draw distance farclip render",
 		  desc = "How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back." },
 		{ type = "slider", key = "viewDistance", parent = "viewDistanceOn", name = "View Distance", min = 200, max = 2000,
-		  step = 50, new = "2.1.117", desc = "In yards." },
-		{ type = "toggle", key = "terrainDistanceOn", name = "Set Terrain Distance", new = "2.1.117",
+		  step = 50, new = "2.1.125", desc = "In yards." },
+		{ type = "toggle", key = "terrainDistanceOn", name = "Set Terrain Distance", new = "2.1.125",
 		  search = "terrain horizon distance render",
 		  desc = "How far away distant terrain is drawn in detail. Off: your own setting comes back." },
 		{ type = "slider", key = "terrainDistance", parent = "terrainDistanceOn", name = "Terrain Distance", min = 400,
-		  max = 6000, step = 100, new = "2.1.117", desc = "In yards." },
-		{ type = "toggle", key = "grassDistanceOn", name = "Set Grass Distance", new = "2.1.117",
+		  max = 6000, step = 100, new = "2.1.125", desc = "In yards." },
+		{ type = "toggle", key = "grassDistanceOn", name = "Set Grass Distance", new = "2.1.125",
 		  search = "grass ground clutter distance",
 		  desc = "How far away grass and ground clutter are drawn. Off: your own setting comes back." },
 		{ type = "slider", key = "grassDistance", parent = "grassDistanceOn", name = "Grass Distance", min = 40, max = 500,
-		  step = 10, new = "2.1.117", desc = "In yards." },
-		{ type = "toggle", key = "grassDensityOn", name = "Set Grass Density", new = "2.1.117",
+		  step = 10, new = "2.1.125", desc = "In yards." },
+		{ type = "toggle", key = "grassDensityOn", name = "Set Grass Density", new = "2.1.125",
 		  search = "grass ground clutter density thick",
 		  desc = "How thick grass and ground clutter grow. Off: your own setting comes back." },
 		{ type = "slider", key = "grassDensity", parent = "grassDensityOn", name = "Grass Density", min = 16, max = 256,
-		  step = 8, new = "2.1.117", desc = "Higher is thicker." },
-		{ type = "toggle", key = "particlesOn", name = "Set Spell Particles", new = "2.1.117",
+		  step = 8, new = "2.1.125", desc = "Higher is thicker." },
+		{ type = "toggle", key = "particlesOn", name = "Set Spell Particles", new = "2.1.125",
 		  search = "particle spell effects density detail",
 		  desc = "How many particles spells and effects show. Off: your own setting comes back." },
 		{ type = "slider", key = "particles", parent = "particlesOn", name = "Spell Particles", min = 10, max = 100,
-		  step = 10, new = "2.1.117", desc = "In percent of the most." },
-		{ type = "toggle", key = "noDrunkHaze", name = "No Drunken Haze", new = "2.1.117",
+		  step = 10, new = "2.1.125", desc = "In percent of the most." },
+		{ type = "toggle", key = "noDrunkHaze", name = "No Drunken Haze", new = "2.1.125",
 		  search = "drunk haze blur glow screen effect leatrix",
 		  desc = "Turns off the haze when your character is drunk. The game uses the same setting for its screen glow, so that goes too." },
 		{ type = "header", name = "Game Popups" },
-		{ type = "toggle", key = "hideTalentAlert", name = "Hide Unspent Talents Popup", new = "2.1.117",
+		{ type = "toggle", key = "hideTalentAlert", name = "Hide Unspent Talents Popup", new = "2.1.125",
 		  search = "talent points unspent popup alert help tip",
 		  desc = "The game's yellow popup about unspent talent points no longer shows." },
-		{ type = "toggle", key = "hideBagAlert", name = "Hide Unopened Items Popup", new = "2.1.117",
+		{ type = "toggle", key = "hideBagAlert", name = "Hide Unopened Items Popup", new = "2.1.125",
 		  search = "unopened items bags popup alert help tip open",
 		  desc = "The game's yellow popup about items in your bags you can open no longer shows." },
 	},
@@ -2482,6 +2482,10 @@ M.Loot = Loot
 -- keptCVars: a personal key, never in a profile), and written back as the switch goes off or the module does. A
 -- setting this client does not have is left alone (its rows not laid: Core/ConfigLayout.lua asks Screen.Has).
 -- The ranges are the user's to try in the game: the client keeps what it accepts.
+-- Never written in a session: on Forever CVAR_UPDATE is a synchronous event, so the game's own handlers run inside
+-- MelloUI's SetCVar and keep its taint (blocked actions, as Combined Bags did in 2.1.115: Modules/BagWindow.lua's
+-- SetCombined). They are written only at MelloUI's own ADDON_LOADED and at the logout or /reload (PLAYER_LOGOUT); a
+-- change in a session asks for a /reload.
 local Screen = {
 	LIST = {
 		{ key = "weather", cvar = "weatherDensity", fmt = "%d" },
@@ -2517,8 +2521,9 @@ function Screen.Switch(e)
 	return e.switch or (e.key .. "On")
 end
 
-function Screen.Wanted(e)
-	return M.isEnabled and M.db ~= nil and M.db[Screen.Switch(e)] == true
+-- `on`: the module is (or will be, at the load) on
+function Screen.Wanted(e, on)
+	return on and M.db ~= nil and M.db[Screen.Switch(e)] == true
 end
 
 function Screen.Kept()
@@ -2549,13 +2554,28 @@ function Screen.Value(e, current)
 	return string.format(e.fmt or "%s", v)
 end
 
-function Screen.Apply(e)
+-- the value a setting should have, when it differs from what it has now (else nil)
+function Screen.Change(e, on)
+	local current = Screen.Read(e.cvar)
+	if current == nil then
+		return nil
+	end
+	if Screen.Wanted(e, on) then
+		local v = Screen.Value(e, current)
+		return v ~= current and v or nil
+	end
+	local kept = Screen.Kept()[e.cvar]
+	return kept ~= nil and kept ~= current and kept or nil
+end
+
+-- (only from Screen.ApplyAll: at the load and the logout)
+function Screen.Apply(e, on)
 	local current = Screen.Read(e.cvar)
 	if current == nil or not (C_CVar and C_CVar.SetCVar) then
 		return
 	end
 	local kept = Screen.Kept()
-	if Screen.Wanted(e) then
+	if Screen.Wanted(e, on) then
 		if kept[e.cvar] == nil then
 			kept[e.cvar] = current   -- the player's own, before the first write
 		end
@@ -2569,14 +2589,34 @@ function Screen.Apply(e)
 	end
 end
 
-function Screen.ApplyAll()
+function Screen.ApplyAll(on)
 	if not M.db then
 		return
 	end
 	for _, e in ipairs(Screen.LIST) do
-		Screen.Apply(e)
+		Screen.Apply(e, on)
 	end
 end
+
+-- a change in the session: the game's settings follow at the next /reload
+function Screen.AskReload(on)
+	if not M.db then
+		return
+	end
+	for _, e in ipairs(Screen.LIST) do
+		if Screen.Change(e, on) then
+			MelloUI:AskReload("Screen Effects change at the next /reload: type /reload to see them.")
+			return
+		end
+	end
+end
+
+-- the logout or /reload: the game's settings as the next load wants them
+Screen.frame = CreateFrame("Frame")
+Screen.frame:RegisterEvent("PLAYER_LOGOUT")
+Screen.frame:SetScript("OnEvent", function()
+	Screen.ApplyAll(M.isEnabled)
+end)
 
 -- a setting's entry by one of its option keys
 function Screen.ByKey(key)
@@ -2590,16 +2630,17 @@ end
 M.Screen = Screen
 
 -- Game Popups: the game's yellow help popups (HelpTip, the micro menu's alerts) for unspent talent points and for
--- unopened items in your bags closed as they show -- told by what they point at, in any language: the talent button,
--- or a bag button or a bag window and what is in it. Nothing of the game's acknowledged or written: the option off,
--- they show again. Hooked the first time either option is on. The last few seen, for /run
+-- unopened items in your bags made invisible as they show -- told by what they point at, in any language: the talent
+-- button, or a bag button or a bag window and what is in it. Only their look is changed (SetAlpha): the game's own
+-- HelpTip and alert functions are never called from these hooks, since the game's windows and tutorials run the same
+-- code and a call from here leaves MelloUI's taint in it (blocked actions). The option off, they show again. Hooked the first time either option is on. The last few seen, for /run
 -- MelloUI:GetModule("Tweaks").Popups.Dump(print).
 local Popups = { seen = {}, SEEN = 10,
 	TALENT = { "TalentMicroButton", "PlayerSpellsMicroButton" },
 	BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
 		"CharacterBag3Slot", "CharacterReagentBag0Slot", "KeyRingButton", "BagsBar", "MicroButtonAndBagsBar",
 		"ContainerFrameCombinedBags", "MelloUIBagWindow", "MelloUIBagBar" },
-	PREFIX = { "ContainerFrame" } }
+	PREFIX = { "ContainerFrame" }, faded = setmetatable({}, { __mode = "k" }) }
 
 function Popups.Any()
 	local db = M.db
@@ -2665,6 +2706,21 @@ function Popups.Note(text, target, kind, closed)
 	Popups.seen[Popups.SEEN + 1] = nil
 end
 
+-- a popup's frame made invisible, or shown again when one we faded is used for a popup that is let through (the
+-- game reuses its HelpTip frames)
+function Popups.Fade(frame, closed)
+	if type(frame) ~= "table" or type(frame.SetAlpha) ~= "function" then
+		return
+	end
+	if closed then
+		Popups.faded[frame] = true
+		frame:SetAlpha(0)
+	elseif Popups.faded[frame] then
+		Popups.faded[frame] = nil
+		frame:SetAlpha(1)
+	end
+end
+
 function Popups.Dump(out)
 	out = out or print
 	for _, s in ipairs(Popups.seen) do
@@ -2675,8 +2731,29 @@ function Popups.Dump(out)
 	end
 end
 
+-- the frame HelpTip:Show just made for `info`: a child of `parent` holding that info (read only: no HelpTip function
+-- is called)
+function Popups.TipFrame(parent, info)
+	if type(parent) ~= "table" or type(parent.GetChildren) ~= "function" or type(info) ~= "table" then
+		return nil
+	end
+	local function Find(...)
+		for i = 1, select("#", ...) do
+			local child = select(i, ...)
+			if type(child) == "table" and rawget(child, "info") == info then
+				return child
+			end
+		end
+		return nil
+	end
+	local ok, found = pcall(function()
+		return Find(parent:GetChildren())
+	end)
+	return ok and found or nil
+end
+
 -- HelpTip:Show(parent, info, relativeRegion)
-function Popups.AfterHelpTip(tip, parent, info, region)
+function Popups.AfterHelpTip(_, parent, info, region)
 	if not Popups.Any() then
 		return
 	end
@@ -2685,9 +2762,7 @@ function Popups.AfterHelpTip(tip, parent, info, region)
 	local kind = Popups.Kind(target)
 	local closed = Popups.Blocked(kind)
 	Popups.Note(text, target, kind, closed)
-	if closed and type(tip) == "table" and type(tip.Hide) == "function" then
-		pcall(tip.Hide, tip, parent, text)
-	end
+	Popups.Fade(Popups.TipFrame(parent, info), closed)
 end
 
 -- MainMenuMicroButton_ShowAlert(alert or button, text, ...): an alert frame of its own (an older client) closed
@@ -2707,8 +2782,8 @@ function Popups.AfterMicroAlert(alert, text)
 	-- (only an alert frame: never the button an alert is shown for)
 	local okN, name = pcall(alert.GetName, alert)
 	local isAlert = rawget(alert, "CloseButton") ~= nil or (okN and type(name) == "string" and name:find("Alert", 1, true))
-	if closed and isAlert and type(alert.Hide) == "function" then
-		pcall(alert.Hide, alert)
+	if isAlert then
+		Popups.Fade(alert, closed)
 	end
 end
 
@@ -3454,6 +3529,12 @@ function M:OnInit(db)
 	self.db = db
 end
 
+-- (Screen Effects: the game's settings written at MelloUI's own load, never later in the session)
+function M:OnAddonLoaded(db)
+	self.db = db
+	Screen.ApplyAll(true)
+end
+
 function M:OnEnable(db)
 	self.db = db
 	-- (first: an error further down never leaves the item slots behind)
@@ -3475,7 +3556,7 @@ function M:OnEnable(db)
 	Rep.Listen()
 	Duel.Listen()
 	Loot.Listen()
-	Screen.ApplyAll()
+	Screen.AskReload(true)
 	Popups.Listen()
 	M.Craft.Listen()   -- (2.1.108: Create Several, when the professions window is there)
 	Split.Hook()
@@ -3494,7 +3575,7 @@ function M:OnDisable()
 	Rep.Listen()
 	Duel.Listen()
 	Loot.Listen()
-	Screen.ApplyAll()
+	Screen.AskReload(false)
 	Popups.Listen()
 end
 
@@ -3543,7 +3624,7 @@ function M:OnSettingChanged(key, value, db)
 	elseif key == "hideTalentAlert" or key == "hideBagAlert" then
 		Popups.Listen()
 	elseif Screen.ByKey(key) then
-		Screen.Apply(Screen.ByKey(key))
+		Screen.AskReload(true)
 	elseif key == "repGain" then
 		Rep.Listen()
 	elseif key == "qualityGems" or key == "greyJunk" then

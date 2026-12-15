@@ -661,7 +661,6 @@ Lang:Add("frFR", {
 	["Challenges from your guild still come through."] = "Les demandes de votre guilde passent toujours.", -- draft
 	["Allow From Communities"] = "Autoriser les communautés", -- draft
 	["Challenges from members of your communities still come through."] = "Les demandes des membres de vos communautés passent toujours.", -- draft
-	["Loot"] = "Butin",
 	["Faster Auto Loot"] = "Fouille automatique plus rapide", -- draft
 	["With auto loot, everything is taken the moment the loot opens, without waiting for the loot window."] = "Avec la fouille automatique, tout est pris dès que le butin s'ouvre, sans attendre la fenêtre de butin.", -- draft
 	["Screen Effects"] = "Effets d'écran", -- draft
@@ -2571,7 +2570,8 @@ Lang:Add("frFR", {
 	["Auto loot without waiting for the loot window."] = "Fouille automatique sans attendre la fenêtre de butin.", -- draft
 	["Automation"] = "Automatisation", -- draft
 	["Hides some of the game's yellow help popups."] = "Masque certaines fenêtres d'aide jaunes du jeu.", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "Les réglages graphiques du jeu, certains au-delà de ce que ses menus permettent.", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "Les réglages graphiques du jeu, certains au-delà de ce que ses menus permettent. Un changement s'affiche après un /reload.", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "Les effets d'écran changent au prochain /reload : tapez /reload pour les voir.", -- draft
 	["World"] = "Monde", -- draft
 	["Graphics"] = "Graphismes", -- draft
 	["Quality of Life"] = "Confort",

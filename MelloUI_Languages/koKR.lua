@@ -2383,7 +2383,8 @@ Lang:Add("koKR", {
 	["Auto loot without waiting for the loot window."] = "전리품 창을 기다리지 않는 자동 획득입니다.", -- draft
 	["Automation"] = "자동화", -- draft
 	["Hides some of the game's yellow help popups."] = "게임의 노란 도움말 알림 일부를 숨깁니다.", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "게임의 그래픽 설정으로, 일부는 메뉴가 허용하는 범위를 넘습니다.", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "게임의 그래픽 설정으로, 일부는 메뉴가 허용하는 범위를 넘습니다. 변경은 /reload 후에 보입니다.", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "화면 효과는 다음 /reload 때 바뀝니다: /reload를 입력하면 볼 수 있습니다.", -- draft
 	["World"] = "월드", -- draft
 	["Graphics"] = "그래픽", -- draft
 	["Quality of Life"] = "편의 기능", -- draft

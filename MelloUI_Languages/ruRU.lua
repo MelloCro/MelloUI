@@ -2383,7 +2383,8 @@ Lang:Add("ruRU", {
 	["Auto loot without waiting for the loot window."] = "Автосбор добычи без ожидания окна добычи.", -- draft
 	["Automation"] = "Автоматизация", -- draft
 	["Hides some of the game's yellow help popups."] = "Скрывает некоторые жёлтые подсказки игры.", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "Собственные настройки графики игры, некоторые — дальше, чем позволяют её меню.", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "Собственные настройки графики игры, некоторые — дальше, чем позволяют её меню. Изменение видно после /reload.", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "Эффекты экрана изменятся после следующего /reload: введите /reload, чтобы увидеть их.", -- draft
 	["World"] = "Мир", -- draft
 	["Graphics"] = "Графика", -- draft
 	["Quality of Life"] = "Удобство", -- draft
