@@ -221,7 +221,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
+	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false, "=compatibility", false, false, false },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {

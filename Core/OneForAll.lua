@@ -8,7 +8,7 @@
 -- may change with any version: every read here is guarded, and a table gone or changed shape reads as nothing.
 --
 -- Two of its parts are held off while MelloUI does the same job, each its own setting kept and given back when MelloUI
--- stops (as GuildMap's Stealth is, MapGuild.lua): OneForAllDB.oneForAllKept = { [key] = its value before }.
+-- stops: OneForAllDB.oneForAllKept = { [key] = its value before }.
 --   mmCollect       its minimap button collector, while Services' AddOns group collects them (one collector)
 --   dungeonMapKey   its dungeon map on the M key, while MelloUI's map holds the key (MelloUI's own dungeon map opens)
 -- Both are its own switches (QoL.Set, its own setter: its listeners apply the change at once; ApplyDungeonMapKey).
