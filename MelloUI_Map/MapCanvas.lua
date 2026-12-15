@@ -149,7 +149,10 @@ local T = {
 	DRAWN_ZOOM = 2,           -- a drawn floor's closest zoom: its art's own pixels a yard, twice (as DUNGEON_PX)
 	-- (2.1.98) the painted map: its towns (the client's minimap pictures under our masks) in over this zoom; a level-0
 	-- tile's pixels a terrain tile (1024 px a block of 4 x 4)
-	TOWN_IN = { 5, 8 },
+	-- (2.1.119; the user: "on the map stormwind disappears when zoomed out", "keeping it for a few more zoom levels
+	-- would probably fix it", then "one more notch") three wheel notches sooner (5 / 1.25 ^ 3), whole a notch before the
+	-- zoom they began at before (was 5, 8)
+	TOWN_IN = { 2.56, 4 },
 	PAINT_TILE_PX = 256,
 	-- (2.1.104; the user: "i notice zephras isle flickering when zooming in and out, can we improve the overal map
 	-- loading so that its smooth?") zooming out, a painted map keeps its sharper level until the zoom is this share of
