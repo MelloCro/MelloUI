@@ -2487,6 +2487,75 @@ end
 -- item of a skill's -- potions, elixirs, poisons -- with no level always; `all`, a search's: every one the class can
 -- use), and whatever of it is on the list or in the bags; Other: the list's items no kind knows
 local SKILL_KIND = { p = true, e = true, o = true }
+
+-- (2.1.124; a player: "Minor Arcane Elixir is missing from Restock options") the catalogue is the classic data's, so
+-- Forever's own consumables are not in it. One in the bags or on the list shows under its kind all the same, the kind
+-- read from the game (GetItemInfoInstant's consumables: 1 potion, 2 elixir, 3 flask, 4 scroll, 5 food and drink,
+-- 7 bandage); food or drink by the spell it casts, the one a known drink or food casts (the client's own word, so any
+-- language). One table: Restock's file is near Lua's 200 locals
+local Extra = { SUB = { [1] = "p", [2] = "e", [3] = "e", [4] = "s", [7] = "p" },
+	MEAL = { d = 159, f = 4540 },   -- Refreshing Spring Water, Tough Hunk of Bread
+	seen = {} }
+
+function Extra.Spell(id)
+	local C = C_Item
+	return C and C.GetItemSpell and Text((Ask(C.GetItemSpell, id))) or nil
+end
+
+-- the kind letter of an item the data has not, or nil
+function Extra.Kind(id)
+	local C = C_Item
+	if not (C and C.GetItemInfoInstant) then
+		return nil
+	end
+	local ok, _, _, _, _, _, class, sub = pcall(C.GetItemInfoInstant, id)
+	class, sub = ok and Num(class), ok and Num(sub)
+	if class ~= 0 or not sub then
+		return nil
+	end
+	if sub ~= 5 then
+		return Extra.SUB[sub]
+	end
+	local spell = Extra.Spell(id)
+	if spell then
+		for letter, known in pairs(Extra.MEAL) do
+			if Extra.Spell(known) == spell then
+				return letter
+			end
+		end
+	end
+	return nil
+end
+
+function Extra.Take(id, letters, out)
+	if id and not Families().of[id] and not Extra.seen[id] then
+		Extra.seen[id] = true
+		local letter = Extra.Kind(id)
+		if letter and letters:find(letter, 1, true) then
+			out[#out + 1] = id
+		end
+	end
+end
+
+-- the items of the kind's letters the data has not, from the list and the bags, into out
+function Extra.Add(letters, out)
+	wipe(Extra.seen)
+	for i = 1, list.n do
+		local key = list.key[i]
+		if type(key) == "number" then
+			Extra.Take(key, letters, out)
+		end
+	end
+	if C_Container then
+		local getID, getSlots = C_Container.GetContainerItemID, C_Container.GetContainerNumSlots
+		for bag = 0, LastBag() do
+			for slot = 1, Num((Ask(getSlots, bag))) or 0 do
+				Extra.Take(Num((Ask(getID, bag, slot))), letters, out)
+			end
+		end
+	end
+end
+
 local function KindLines(k, out, all)
 	wipe(out)
 	if k.keep then
@@ -2521,10 +2590,13 @@ local function KindLines(k, out, all)
 			end
 		end
 	end
+	if k.letters then
+		Extra.Add(k.letters, out)   -- (2.1.124: Forever's own, from the bags and the list)
+	end
 	if k.other then
 		for i = 1, list.n do
 			local key = list.key[i]
-			if type(key) == "number" and not F.of[key] then
+			if type(key) == "number" and not F.of[key] and not Extra.Kind(key) then
 				out[#out + 1] = key
 			end
 		end

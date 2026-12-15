@@ -177,6 +177,12 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.124", lines = {
+		"Fixed: the Profession Cooldowns widget could throw a timer error over and over with a Salt Shaker in your bags.",
+		"Restock: Forever's own potions, elixirs, scrolls, food and drink show under their kind when you carry one, so you can add them.",
+		"Dungeon Call with a controller: bind \"Dungeon Call: answer the newest call\" (or type /mellocall) to open the newest call's card.",
+		"Fixed: with a controller, actions could get blocked at vendors when your bag slots sit under the bags.",
+	} },
 	{ version = "2.1.123", lines = {
 		"New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness.",
 		"Minimap: other addons' minimap buttons stand on the minimap's edge again with the AddOns Group off, and follow its size and shape.",
@@ -193,10 +199,6 @@ local CHANGELOG = {
 	} },
 	{ version = "2.1.120", lines = {
 		"Fixed: the bank's Deposit and Take Out buttons were missing if you use the game's own bags. They show up for everyone now.",
-	} },
-	{ version = "2.1.119", lines = {
-		"Fixed: with the Legacy talent Reagent Economy, rogues can make poisons in the Character Book again, with Create Several there too.",
-		"Fixed: Create Several now shows in the game's own professions window for those poisons.",
 	} },
 }
 

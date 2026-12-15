@@ -1,0 +1,10 @@
+<Bindings>
+	<!-- Dungeon Call (MelloUI_DungeonCall/DungeonCallNotice.lua, 2.1.124): the newest call's card opened, as a left
+	     click on its reminder does; for a controller (the game's Key Bindings, or a controller addon's own) -->
+	<Binding name="MELLOUI_DUNGEONCALL_ANSWER" category="ADDONS">
+		local D = MelloUI and MelloUI.DungeonCallAnswer
+		if D then
+			D()
+		end
+	</Binding>
+</Bindings>

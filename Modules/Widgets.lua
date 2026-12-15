@@ -2166,6 +2166,11 @@ end
 
 local CdTimer   -- (below)
 
+-- (2.1.124, a player's report: "C_Timer.After duration is too large", 46 times a session, a hunter with the Salt
+-- Shaker in the bags) the game refuses a long wait, so a cooldown days away is waited for an hour at a time: a wake
+-- before it is due only plans the next one (no refresh, nothing raised)
+local CD_WAKE_MAX = 3600
+
 -- one timer for the next one due (a newer ask makes the older one do nothing)
 local function CdSchedule()
 	local s = CdStore()
@@ -2181,9 +2186,15 @@ local function CdSchedule()
 	if soon then
 		cd.serial = cd.serial + 1
 		local serial = cd.serial
-		C_Timer.After(soon - now + 1, function()
+		local wait = soon - now + 1
+		local early = wait > CD_WAKE_MAX
+		C_Timer.After(early and CD_WAKE_MAX or wait, function()
 			if serial == cd.serial then
-				CdTimer()
+				if early then
+					CdSchedule()
+				else
+					CdTimer()
+				end
 			end
 		end)
 	end
@@ -2256,7 +2267,15 @@ local function CdSalt()
 	if start and duration and duration > 60 then
 		local name = C_Item and Text((Ask(C_Item.GetItemNameByID, SALT_SHAKER)))
 		local icon = C_Item and Ask(C_Item.GetItemIconByID, SALT_SHAKER)
-		CdSet("item" .. SALT_SHAKER, name, (not Secret(icon)) and icon or nil, start + duration - GetTime())
+		-- (2.1.124) a cooldown begun before the computer last started reads as a start in the future (GetTime counts
+		-- from the computer's start, its milliseconds wrap at 2^32): taken back by the wrap, and the time left never
+		-- more than the cooldown itself
+		local now = GetTime()
+		if start > now then
+			start = start - 2 ^ 32 / 1000
+		end
+		local left = math.min(start + duration - now, duration)
+		CdSet("item" .. SALT_SHAKER, name, (not Secret(icon)) and icon or nil, left)
 		CdSchedule()
 	end
 end

@@ -387,17 +387,26 @@ local function FirstBagFrame()
 	if own then
 		return own
 	end
-	if ContainerFrameSettingsManager and ContainerFrameSettingsManager.GetBagsShown then
-		local ok, shown = pcall(ContainerFrameSettingsManager.GetBagsShown, ContainerFrameSettingsManager)
-		if ok and type(shown) == "table" and shown[1] and shown[1]:IsShown() then
-			return shown[1]
+	-- (2.1.124; a controller player's /mellobug reports, 2.1.116 to 2.1.122: "Not the game's: MelloUI:
+	-- ContainerFrameSettingsManager.bagsShown, MerchantFrame.selectedTab", then the vendor's bag click, its footer and
+	-- every pad binding set MelloUI's: "forbidden SetPreferredGamepadInteractTarget()") the game's list of the bags
+	-- shown is only READ here, never asked of its GetBagsShown: on an empty cache (a bag just shown or hidden) that
+	-- builds the list and writes it in MelloUI's run, and the vendor's show (OpenAllBags, then its tab) reads it. Its
+	-- iterator is not called either (it fills a cache of its own). The game's order by hand: Combined Bags, then each bag.
+	local S = rawget(_G, "ContainerFrameSettingsManager")
+	local shown = type(S) == "table" and rawget(S, "bagsShown") or nil
+	if type(shown) == "table" and shown[1] and shown[1]:IsShown() then
+		return shown[1]
+	end
+	local combined = rawget(_G, "ContainerFrameCombinedBags")
+	if combined and combined:IsShown() then
+		return combined
+	end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+		local f = rawget(_G, "ContainerFrame" .. i)
+		if f and f:IsShown() then
+			return f
 		end
-	end
-	if ContainerFrameCombinedBags and ContainerFrameCombinedBags:IsShown() then
-		return ContainerFrameCombinedBags
-	end
-	if ContainerFrame1 and ContainerFrame1:IsShown() then
-		return ContainerFrame1
 	end
 	return nil
 end

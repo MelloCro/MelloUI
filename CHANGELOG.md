@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.124
+
+- Fixed: the Profession Cooldowns widget could throw "C_Timer.After duration is too large" errors over and over with a Salt Shaker in your bags, mostly after a computer restart.
+- Restock: Forever's own potions, elixirs, scrolls, food and drink (Minor Arcane Elixir, for one) now show under their kind in the Restock List when you carry one, so you can add them.
+- Dungeon Call works with a controller: a new key binding, "Dungeon Call: answer the newest call" (Key Bindings > AddOns, or your controller addon), and /mellocall open the newest call's card, where the controller picks your role and joins.
+- Fixed: with a controller, actions could get blocked at vendors for the rest of the session when your bag slots sit under the bags (Hide the Bag Bar). If it still happens, /mellobug now names what caused it.
+
 ## 2.1.123
 
 - New: Route > Own Trail Colour. Draw the route's trail (the beads' middle, the line or the dashes) in a colour you pick instead of red or gold, for when it is hard to see, with colour blindness too.

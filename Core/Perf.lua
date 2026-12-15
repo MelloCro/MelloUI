@@ -1584,6 +1584,12 @@ BUG.WRITE_HOOKS = {
 	-- BUG.SetMade below)
 	{ path = { "GamepadMode" }, slots = {}, plain = true, factory = true,
 		methods = { "ActivateBindingGroup", "DeactivateBindingGroup", "UncacheBindingGroup", "CreateBindingGroup" } },
+	-- (2.1.124; the controller player's reports on 2.1.116-2.1.122, 2026-12-03 to 12-14: every vendor block named the
+	-- bag manager's list of shown bags and the vendor's tab MelloUI's -- the vendor's show opens the bags, reading the
+	-- list, before it writes its tab -- while none of the watched pad calls ran from MelloUI's own) The list's builder
+	-- (it writes the list when it was emptied) and the note of Combined Bags: who wrote them, the call and its way.
+	{ path = { "ContainerFrameSettingsManager" }, slots = { "bagsShown", "isUsingCombinedBags" },
+		methods = { "GetBagsShown", "SetUsingCombinedBags" } },
 }
 
 -- (2.1.90; the controller player's eleven reports on 2.1.89, read against build 71139's own files) Where a window's pad

@@ -82,9 +82,9 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "How big the route's trail is." },
 		-- (2.1.123; a player via the user: "is there a way to change the route line to a different color? I'm colorblind
 		-- and its really hard to see") M.TrailTint: the beads' middle, the line and the dashes in a colour of your own
-		{ type = "toggle", key = "trailOwnColour", name = "Own Trail Colour", new = "2.1.123",
+		{ type = "toggle", key = "trailOwnColour", name = "Own Trail Colour",
 		  desc = "Draws the route's trail in a colour you pick instead of the look's red or gold. Helps when the trail is hard to see, with colour blindness too." },
-		{ type = "colour", key = "trailColour", parent = "trailOwnColour", name = "Trail Colour", new = "2.1.123",
+		{ type = "colour", key = "trailColour", parent = "trailOwnColour", name = "Trail Colour",
 		  desc = "The trail's colour with Own Trail Colour: the middle of the beads, the line and the dashes." },
 		{ type = "toggle", key = "trackQuests", name = "Route To The Tracked Quest",
 		  desc = "Without a map pin, routes to the quest you track: its next objective, then its turn-in." },

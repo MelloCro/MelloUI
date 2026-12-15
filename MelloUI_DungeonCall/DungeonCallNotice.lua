@@ -55,6 +55,7 @@ local TEXT = {
 	answer = "click to answer",
 	both = "%s and %s",
 	mover = "Dungeon Call reminder",
+	none = "No Dungeon Call to answer.",
 }
 
 local N = {
@@ -136,6 +137,20 @@ local function StopHold()
 	end
 end
 
+-- a notice's call answered: its card opens (a left click; the controller's key, D.Answer)
+local function Answer(P)
+	local c = P.call
+	if R.top == P then
+		R.Settle(P, true)   -- (into the stack at once: hidden there while its card shows)
+	end
+	if D.OpenCard then
+		R.card = c
+		D.OpenCard(c)
+		R.HookCard()
+	end
+	R.Lay()
+end
+
 local OnClick = Shared("OnClick on a Dungeon Call notice", function(self, mouse)
 	local P = self.parts
 	local c = P and P.call
@@ -147,15 +162,7 @@ local OnClick = Shared("OnClick on a Dungeon Call notice", function(self, mouse)
 		R.Lay()
 		return
 	end
-	if R.top == P then
-		R.Settle(P, true)   -- (into the stack at once: hidden there while its card shows)
-	end
-	if D.OpenCard then
-		R.card = c
-		D.OpenCard(c)
-		R.HookCard()
-	end
-	R.Lay()
+	Answer(P)
 end, "script")
 
 local OnEnter = Shared("OnEnter on a Dungeon Call notice", function(self)
@@ -835,6 +842,42 @@ function D.RestoreCalls()
 	end
 	R.Lay()
 	return n
+end
+
+-- (2.1.124; a player: "There is no button to interact with the gamepad for the dungeon notification") the newest
+-- call's card opened, as a left click on its notice does; the card is the pad's (its D-pad, A, B) while it shows. A key
+-- binding (Bindings.xml: the game's Key Bindings, or a controller addon's own) and /mellocall. -> true when one opened
+function D.Answer()
+	local P = R.top and R.top.call and Alive(R.top.call) and R.top or nil
+	if not P then
+		for i = #R.stack, 1, -1 do
+			local c = R.stack[i]
+			if Alive(c) and not CardOn(c) then
+				P = FrameFor(c)
+				break
+			end
+		end
+	end
+	if not P then
+		-- (a card already open is the answer: nothing said then)
+		local B = D.CardParts
+		if not (type(B) == "table" and Shown(B.frame)) then
+			MelloUI:Announce(Tr(TEXT.none), "info")
+		end
+		return false
+	end
+	Answer(P)
+	return true
+end
+MelloUI.DungeonCallAnswer = D.Answer   -- (Bindings.xml's)
+
+BINDING_NAME_MELLOUI_DUNGEONCALL_ANSWER = "Dungeon Call: answer the newest call"
+if MelloUI.Lang and MelloUI.Lang.BindingLabel then
+	MelloUI.Lang:BindingLabel("BINDING_NAME_MELLOUI_DUNGEONCALL_ANSWER", BINDING_NAME_MELLOUI_DUNGEONCALL_ANSWER)
+end
+SLASH_MELLODUNGEONCALL1 = "/mellocall"
+SlashCmdList.MELLODUNGEONCALL = function()
+	D.Answer()
 end
 
 -- (the tests')
