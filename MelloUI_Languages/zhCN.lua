@@ -2383,7 +2383,8 @@ Lang:Add("zhCN", {
 	["Auto loot without waiting for the loot window."] = "无需等待拾取窗口的自动拾取。", -- draft
 	["Automation"] = "自动化", -- draft
 	["Hides some of the game's yellow help popups."] = "隐藏游戏的部分黄色帮助提示。", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "游戏自身的图形设置，有些超出其菜单允许的范围。", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "游戏自身的图形设置，有些超出其菜单允许的范围。更改在 /reload 后生效。", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "屏幕效果将在下次 /reload 时改变：输入 /reload 即可看到。", -- draft
 	["World"] = "世界", -- draft
 	["Graphics"] = "图形", -- draft
 	["Quality of Life"] = "便捷功能", -- draft

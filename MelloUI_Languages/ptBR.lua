@@ -2383,7 +2383,8 @@ Lang:Add("ptBR", {
 	["Auto loot without waiting for the loot window."] = "Saque automático sem esperar a janela de saque.", -- draft
 	["Automation"] = "Automação", -- draft
 	["Hides some of the game's yellow help popups."] = "Oculta alguns dos avisos de ajuda amarelos do jogo.", -- draft
-	["The game's own graphics settings, some past what its menus allow."] = "As configurações gráficas do próprio jogo, algumas além do que seus menus permitem.", -- draft
+	["The game's own graphics settings, some past what its menus allow. A change shows after a /reload."] = "As configurações gráficas do próprio jogo, algumas além do que seus menus permitem. Uma mudança aparece após um /reload.", -- draft
+	["Screen Effects change at the next /reload: type /reload to see them."] = "Os efeitos de tela mudam no próximo /reload: digite /reload para vê-los.", -- draft
 	["World"] = "Mundo", -- draft
 	["Graphics"] = "Gráficos", -- draft
 	["Quality of Life"] = "Conveniência", -- draft
