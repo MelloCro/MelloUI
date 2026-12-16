@@ -177,6 +177,13 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.126", lines = {
+		"New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon.",
+		"New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen.",
+		"New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count.",
+		"Map Layers: a gear next to Guild members shows or hides offline members, shares your position and grows the dots.",
+		"Map Layers tidied: one Vendors switch, the estimated boats in the boats' gear, a Map group, and a tick for each addon's pins.",
+	} },
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
 	} },
@@ -197,9 +204,6 @@ local CHANGELOG = {
 	{ version = "2.1.122", lines = {
 		"Fixed: Loot Sparkles kept the game's Self Highlight (the circle and outline around you) from showing.",
 	} },
-	{ version = "2.1.121", lines = {
-		"Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was too wide, with a see-through strip on the left.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -210,7 +214,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.125"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
+	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {
