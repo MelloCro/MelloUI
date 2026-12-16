@@ -2,8 +2,8 @@
 -- translations are in MelloUI, the most merged first, shown on the configurator's Supporters page
 -- (Core/SupportersHall.lua). Do not edit by hand: a name to leave out goes in Tools/contributors-exclude.txt.
 MelloUI_Contributors = {
-	updated = "2026-12-15",
-	{ name = "woofix", what = "code and translations", merged = 23 },
+	updated = "2026-12-16",
+	{ name = "woofix", what = "code and translations", merged = 26 },
 	{ name = "Glockta-code", what = "code", merged = 22 },
 	{ name = "pmyszczynski", what = "code", merged = 6 },
 	{ name = "ChaosieKinder", what = "code", merged = 5 },

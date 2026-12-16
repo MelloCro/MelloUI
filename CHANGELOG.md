@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.125
+
+- French: the bank's Deposit and Take Out buttons read better, and Discard's messages, its question and its tooltip and the /sfx sound messages are translated (thanks to woofix).
+
 ## 2.1.124
 
 - Fixed: the Profession Cooldowns widget could throw "C_Timer.After duration is too large" errors over and over with a Salt Shaker in your bags, mostly after a computer restart.
