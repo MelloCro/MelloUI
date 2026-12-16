@@ -421,8 +421,33 @@ end
 -- The painters
 --------------------------------------------------------------------------------
 
--- the colours that do not follow the health: background, health (but By
--- Health), missing health (but By Health), alphas
+-- the health bar's colour: grey while offline or gone, else the one Health Colour (one look Q7: Bar Textures'; Class &
+-- Reaction is the class's here -- every member a player -- and My Colour its colour)
+local function HealthColour(f)
+	f.grey = (f.offline or f.dead) and true or false
+	local r, g, b
+	if f.grey then
+		r, g, b = GREY[1], GREY[2], GREY[3]
+	else
+		local health = RD.Health()
+		local mode = health.healthColor
+		if mode == "health" then
+			r, g, b = HealthRGB(f)
+		elseif mode == "reaction" then
+			r, g, b = ClassRGB(f)
+		elseif mode == "custom" then
+			r, g, b = W.ColourValue(health.healthCustom)
+		else
+			r, g, b = ModeRGB(f, mode)
+		end
+	end
+	if r then
+		f.healthBar:SetStatusBarColor(r, g, b)
+	end
+end
+
+-- the frame's colours: background, health, missing health (but By Health),
+-- alphas
 function Button.Paint(f)
 	local db = DB()
 	-- (0.20.1) Background: one of the kit's shared backgrounds in its own colours (tiled at the UI's one background
@@ -487,24 +512,8 @@ function Button.Paint(f)
 	if fill then
 		fill:SetAlpha(db.healthAlpha or 1)
 	end
-	-- (one look Q7: the one Health Colour, Bar Textures'; Class & Reaction is
-	-- the class's here -- every member a player -- and My Colour its colour)
-	local health = RD.Health()
-	local mode = health.healthColor
-	if mode ~= "health" then
-		local r, g, b
-		if mode == "reaction" then
-			r, g, b = ClassRGB(f)
-		elseif mode == "custom" then
-			r, g, b = W.ColourValue(health.healthCustom)
-		else
-			r, g, b = ModeRGB(f, mode)
-		end
-		if r then
-			f.healthBar:SetStatusBarColor(r, g, b)
-		end
-	end
-	mode = db.missing or "off"
+	HealthColour(f)
+	local mode = db.missing or "off"
 	f.missingBar:SetShown(mode ~= "off")
 	if mode ~= "off" and mode ~= "health" then
 		local r, g, b = ModeRGB(f, mode, "missingCustom")
@@ -652,14 +661,10 @@ function Button.Health(f)
 		end
 		MelloUI.Shields.Sample(hb, share, share and share > 1 - (s.health or 1))
 	end
-	-- the colours that follow the health
-	if f.offline or f.dead then
-		hb:SetStatusBarColor(GREY[1], GREY[2], GREY[3])
-	elseif RD.Health().healthColor == "health" then
-		local r, g, b = HealthRGB(f)
-		if r then
-			hb:SetStatusBarColor(r, g, b)
-		end
+	-- the colours that follow the health; any other only as the member goes or comes back
+	local grey = (f.offline or f.dead) and true or false
+	if grey ~= f.grey or RD.Health().healthColor == "health" then
+		HealthColour(f)
 	end
 	if db.missing == "health" then
 		local r, g, b = HealthRGB(f)
