@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.126
+
+- Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back. It gets its colour back at once now.
+
 ## 2.1.125
 
 - French: the bank's Deposit and Take Out buttons read better, and Discard's messages, its question and its tooltip and the /sfx sound messages are translated (thanks to woofix).
