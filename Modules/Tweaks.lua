@@ -2788,7 +2788,14 @@ function Popups.AfterMicroAlert(alert, text)
 end
 
 function Popups.Listen()
-	if not Popups.Any() or Popups.hooked then
+	if not Popups.Any() then
+		-- (switched off: the hooks do nothing from here on, and the game uses its frames again for other tips)
+		for frame in pairs(Popups.faded) do
+			Popups.Fade(frame, false)
+		end
+		return
+	end
+	if Popups.hooked then
 		return
 	end
 	Popups.hooked = true
