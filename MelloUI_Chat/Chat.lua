@@ -179,7 +179,7 @@ local M = MelloUI:RegisterModule("Chat", {
 		  search = "tab key cycle channel chat type party guild say switch typing",
 		  desc = "While you type, Tab moves to the next chat you can speak in: Say, Party, Raid, Instance, Guild, then your channels. Shift-Tab goes back, and your words stay. Name suggestions, whisper targets and slash commands keep their own Tab." },
 		-- (2.1.117; the user, 2026-12-06: "lets add an option for restoring mroe messages - up to maybe 1000")
-		{ type = "slider", key = "historyLines", name = "Chat History", min = 50, max = 1000, step = 50, new = "2.1.125",
+		{ type = "slider", key = "historyLines", name = "Chat History", min = 50, max = 1000, step = 50, new = "2.1.127",
 		  search = "history restore reload logout keep lines messages saved",
 		  desc = "How many lines of each chat tab come back after a /reload or logging in again (Minimal Chat View)." },
 		{ type = "header", name = "Whispers" },
