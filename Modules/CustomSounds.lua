@@ -657,6 +657,25 @@ end
 -- An event as the line it always was: its values into its format, the time
 -- in front.
 local lineValues = {}
+local PLAYED, SKIPPED, FAILED = "%s played ", "%s skipped (%.2fs after the last) ", "%s FAILED to play (%s) "
+local GIVEN, SILENT = "%s left to the game (its pick) ", "%s silent (None picked) "
+
+-- Translate the log template and its reason before formatting the original values.
+local LOG_PREFIXES = { PLAYED, SKIPPED, FAILED, GIVEN, SILENT }
+local LOG_STATUS = { declined = true, cancelled = true, timedout = true, failed = true,
+	declined_full = true, declined_delisted = true }
+local function Text(s)
+	return MelloUI.Widgets.Tr(s)
+end
+local function LogFormat(fmt)
+	for _, head in ipairs(LOG_PREFIXES) do
+		if fmt:sub(1, #head) == head then
+			return Text(head) .. Text(fmt:sub(#head + 1))
+		end
+	end
+	return Text(fmt)
+end
+
 local function NoteLine(slot)
 	local n = math.min(slot[3], 5)
 	for i = 1, n do
@@ -666,11 +685,16 @@ local function NoteLine(slot)
 		elseif type(v) ~= "string" and type(v) ~= "number" then
 			v = tostring(v)
 		end
+		if type(v) == "string" and (v == "file missing?" or v == "a button"
+			or (LOG_STATUS[v] and slot[2]:find("application %s", 1, true))) then
+			v = Text(v)
+		end
 		lineValues[i] = v
 	end
-	local ok, line = pcall(string.format, slot[2], unpack(lineValues, 1, n))
+	local fmt = LogFormat(slot[2])
+	local ok, line = pcall(string.format, fmt, unpack(lineValues, 1, n))
 	if not ok then
-		line = slot[2]
+		line = fmt
 	end
 	return string.format("%.1f %s", slot[1] % 1000, line)
 end
@@ -842,8 +866,6 @@ local function PlayFile(name, channel)
 	return ok, willPlay, handle
 end
 
-local PLAYED, SKIPPED, FAILED = "%s played ", "%s skipped (%.2fs after the last) ", "%s FAILED to play (%s) "
-local GIVEN, SILENT = "%s left to the game (its pick) ", "%s silent (None picked) "
 
 -- The named file, once per its gap; returns whether it started. `why` says
 -- what set it off: a format for `a` and `b`, filled in only when the log is
@@ -1987,12 +2009,12 @@ local function Status()
 		count = count + 1
 	end
 	MelloUI:Print("Custom Sounds: module %s, set %s, MuteSoundFile %s, %d files muted, channel %s, hook %s, %d wheel hooks, live log %s",
-		M.isEnabled and "on" or "off", CurrentSet(), CanMute() and "present" or "MISSING", count, (M.db and M.db.channel) or "SFX",
-		hooked and "installed" or "not installed", wheelHooks, live and "on" or "off")
+		M.isEnabled and Text("on") or Text("off"), CurrentSet(), CanMute() and Text("present") or Text("MISSING"), count, (M.db and M.db.channel) or "SFX",
+		hooked and Text("installed") or Text("not installed"), wheelHooks, live and Text("on") or Text("off"))
 	local groups = {}
 	for _, opt in ipairs(options) do
 		if opt.type == "toggle" then
-			groups[#groups + 1] = string.format("%s=%s", opt.key, GroupOn(opt.key) and "on" or "off")
+			groups[#groups + 1] = string.format("%s=%s", opt.key, GroupOn(opt.key) and Text("on") or Text("off"))
 		end
 	end
 	MelloUI:Print("Groups: %s", table.concat(groups, " "))
@@ -2007,9 +2029,9 @@ local function Status()
 	local parts = {}
 	for i = 1, math.min(#played, 6) do
 		local name = played[i]
-		parts[i] = string.format("%s %.1f ms (first %.1f ms, %d x)", name, slowestMs[name], firstMs[name], calls[name])
+		parts[i] = string.format(Text("%s %.1f ms (first %.1f ms, %d x)"), name, slowestMs[name], firstMs[name], calls[name])
 	end
-	MelloUI:Print("PlaySoundFile, slowest: %s", #parts > 0 and table.concat(parts, ", ") or "nothing played yet")
+	MelloUI:Print("PlaySoundFile, slowest: %s", #parts > 0 and table.concat(parts, ", ") or Text("nothing played yet"))
 end
 
 SLASH_MELLOSFX1 = "/sfx"
@@ -2028,7 +2050,7 @@ SlashCmdList.MELLOSFX = function(msg)
 		if SOUNDS[name] then
 			lastPlayed[name] = false
 			local ok, willPlay = PlayFile(name, (M.db and M.db.channel) or "SFX")
-			MelloUI:Print("%s: %s", name, (ok and willPlay) and "playing" or "did not play (a new file needs a full client restart)")
+			MelloUI:Print("%s: %s", name, (ok and willPlay) and Text("playing") or Text("did not play (a new file needs a full client restart)"))
 		else
 			MelloUI:Print("No sound '%s'. /sfx list names them.", rest)
 		end
@@ -2041,7 +2063,7 @@ SlashCmdList.MELLOSFX = function(msg)
 		MelloUI:Print("Sounds: %s", table.concat(names, ", "))
 	elseif word == "log" then
 		live = not live
-		MelloUI:Print("Custom Sounds live log %s%s", live and "on" or "off", live and ": every kit the game plays is printed with what was done" or "")
+		MelloUI:Print("Custom Sounds live log %s%s", live and Text("on") or Text("off"), live and Text(": every kit the game plays is printed with what was done") or "")
 	elseif word == "kit" and tonumber(rest) then
 		local kit = tonumber(rest)
 		local entry = KITS[kit] or (KIT_FILE[kit] and FILES[KIT_FILE[kit]])
