@@ -224,14 +224,13 @@ M = MelloUI:RegisterModule("Map", {
 	defaults = { dungeonMaps = true, mapShare = false, iconScale = 1, coords = false, fog = false, waves = true,
 		boatsShare = true, boatsChannel = true, fogMotion = true, clouds = true, cloudMotion = true,
 		-- (2.1.117: the guild members -- MapGuild.lua)
-		guildDotScale = 1, guildZoomScale = true, guildShare = true, guildOffline = true, guildOfflineDays = 7 },
+		guildDotScale = 1, guildZoomScale = true, guildShare = false, guildOffline = true, guildOfflineDays = 7 },
 	-- (1.0) the window's own state, the player's: where it looked, its quest log open and on which tab -- never in a
 	-- profile or the installer's Full (its layers and Tracked Only travel)
 	-- (2.1.80) savedQuestPOI: the game's quest places switch as the player had it (HoldPlaces)
 	-- (2.1.98) boatTimes: the boats' times learned (MapBoats), the player's
-	-- (2.1.117) guildSeen: the guild members' last known places; guildMapStealthKept: GuildMap's Stealth as you had it
-	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops", "guildSeen",
-		"guildMapStealthKept" },
+	-- (2.1.117) guildSeen: the guild members' last known places
+	keep = { "view", "log", "logTab", "logMode", "mapShare", "savedQuestPOI", "boatTimes", "boatLoops", "guildSeen" },
 	options = {
 		{ type = "button", name = TEXT.open, text = "Open",
 		  desc = "Opens MelloUI's map. Your map key (M) and /mellomap open it too.",
@@ -283,7 +282,7 @@ M = MelloUI:RegisterModule("Map", {
 		{ type = "toggle", key = "guildZoomScale", name = "Bigger When Zoomed Out", new = "2.1.125",
 		  desc = "Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom." },
 		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild", new = "2.1.125",
-		  desc = "Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on." },
+		  desc = "Off until you switch it on. Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out and your dot leaves their maps. GuildMap and OneForAll send your position by their own settings." },
 		{ type = "toggle", key = "guildOffline", name = "Show Offline Members", new = "2.1.125",
 		  desc = "Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other." },
 		{ type = "slider", key = "guildOfflineDays", name = "Keep Offline Places", min = 1, max = 30, step = 1, new = "2.1.125",

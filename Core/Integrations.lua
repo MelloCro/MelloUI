@@ -281,7 +281,7 @@ I.LIST = {
 	-- guild_map_pins), read by MelloUI_Map/MapGuild.lua and drawn as OneForAll's members are, each member once
 	{ key = "GuildMap", name = "GuildMap", folders = { "GuildMap" }, group = "map",
 	  url = "https://www.curseforge.com/wow/addons/guildmapof",   -- (the link its own window gives)
-	  does = { "Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you." },
+	  does = { "Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once." },
 	  short = "Your guild members on MelloUI's map",
 	  links = { { "Map layers", map = true } },
 	  parts = { { "its guild members' places", function()

@@ -31,11 +31,17 @@
 -- y, cls, lvl, at }: the server's time, so it compares between players), forgotten after guildOfflineDays. A member
 -- the guild roster says is offline is drawn faded at their last known place. The places go round the guild on the
 -- same messages: a member who just went offline is told once (by one player: the others hold back), and a player
--- logging in asks; one answers, the newest places first.
+-- logging in asks; one answers, the newest places first. One who logged out in another zone than their last place (a
+-- hearthstone out of a dungeon) stands in the middle of that zone instead, the tooltip saying only the zone is known.
 --
--- Your own place (guildShare): sent to your guild only, never from a dungeon or raid; off, nothing of yours goes out,
--- the others are told to drop your dot, and GuildMap's own Stealth is held on (the value you had given back after).
--- OneForAll's one switch both sends and shows: it is left as you set it.
+-- Your own place (guildShare, off until you switch it on): sent to your guild only, never from a dungeon or raid; off,
+-- nothing of yours goes out and the others are told to drop your dot. GuildMap's and OneForAll's own settings are
+-- left as you set them (GuildMap sends your place while it is installed, by its own Stealth).
+--
+-- The beat (T.BEAT): runs only while it has work -- you share your place, or the guild members show on the open map --
+-- and stops itself otherwise (Wake, Needed). Nothing polls for a player who uses neither.
+-- Without it, a member the game says went offline is written down from what the sources have of them then, and every
+-- member at your logout (KeepPlaces), so their last place is kept all the same.
 --
 -- The guild's addon messages (prefix MelloUIGuild, kind GUILD; Core/Channel.lua), fields by ",":
 --   P,1,map,x,y,CLASS,level            my place (x, y in ten-thousandths)
@@ -116,12 +122,14 @@ local S = {
 	wired = {},              -- [prefix] = true: listened to now (that addon not installed)
 	online = nil,            -- [short name] = true: online by the roster; anyone not in it is offline (the roster lists
 	                         -- offline members only while the guild window's Show Offline Members is ticked)
-	next = 0, ticker = nil,
+	next = 0, beating = false,
 	mine = { map = nil, x = 0, y = 0, t = -1000 }, told = false,   -- my last place sent; told: the guild has one
 	remembered = 0, rostered = -1000, asked = -1000, askAt = nil,
 	out = {}, sending = false,
 	roster = {},             -- (the Guild page) every member the roster lists: { key, name, lvl, cls, zone, rank, online,
 	                         -- hours (since last online; nil online) }
+	zones = nil,             -- [short name] = the zone an offline member logged out in (LoggedOutIn)
+	zoneMaps = nil,          -- [zone's name] = its map (ZoneMap)
 	page = false, heldOffline = nil,   -- the page shows; the guild window's Show Offline Members as it was
 	tellAt = {},             -- [short name] = at: an offline place to tell, waiting
 	answerAt = nil, heard = {},   -- an answer waiting; [short name] = at others told meanwhile
@@ -187,7 +195,7 @@ local function InGroup(name)
 end
 
 local function Sharing()
-	return S.db ~= nil and S.db.guildShare ~= false
+	return S.db ~= nil and S.db.guildShare == true
 end
 Guild.Sharing = Sharing
 
@@ -751,13 +759,14 @@ local function Forget(list)
 	end
 end
 
-local function Remember(found)
+-- (`any`: the roster not asked -- a member the game just said went offline)
+local function Remember(found, any)
 	local list = Seen(true)
 	if not list then
 		return
 	end
 	local now = Now()
-	local online = S.online
+	local online = not any and S.online
 	for key, m in pairs(found) do
 		local map, x, y, cls = Place(m.map, m.x, m.y, m.cls)
 		if map and PlainName(key) and not IsMe(key) and not (online and not online[key]) then
@@ -766,29 +775,6 @@ local function Remember(found)
 	end
 	Forget(list)
 end
-
---------------------------------------------------------------------------------
--- GuildMap's Stealth held on while you share nothing
---------------------------------------------------------------------------------
-
-local function Stealth()
-	local db = S.db
-	local gm = rawget(_G, "GuildMapDB")
-	if not db or type(gm) ~= "table" then
-		return
-	end
-	local hold = S.on and not Sharing() and Used("GuildMap")
-	if hold then
-		if db.guildMapStealthKept == nil then
-			db.guildMapStealthKept = gm.stealth == true
-		end
-		gm.stealth = true
-	elseif db.guildMapStealthKept ~= nil then
-		gm.stealth = db.guildMapStealthKept
-		db.guildMapStealthKept = nil
-	end
-end
-Guild.Stealth = Stealth
 
 --------------------------------------------------------------------------------
 -- On the map
@@ -822,7 +808,8 @@ function Guild.Tip(key)
 	end
 	local line
 	if m.offline then
-		body = body .. "\n|cff999999" .. Lang.F("Offline, last seen %s ago", Age(Now() - (m.at or Now()))) .. "|r"
+		body = body .. "\n|cff999999" .. (m.about and Lang.T("Offline, logged out somewhere in this zone")
+			or Lang.F("Offline, last seen %s ago", Age(Now() - (m.at or Now())))) .. "|r"
 		line = Lang.T("Last known place (MelloUI)")
 	else
 		local from = {}
@@ -987,6 +974,96 @@ local function Shown()
 	return A and A:IsShown() or false
 end
 
+-- The zone an offline member logged out in, as the guild itself keeps it (the user, 2026-12-16: "One player logged out
+-- immediately after finishing a dungeon and using their hearthstone ... their position is still at the dungeon
+-- entrance"): no one sends a place from a dungeon, so the last one heard can be an old one. The roster's zone, else the
+-- guild club's (C_Club: its offline members too, whatever the guild window shows); read once a roster update.
+local function LoggedOutIn()
+	if S.zones then
+		return S.zones
+	end
+	local zones = {}
+	S.zones = zones
+	local club = rawget(_G, "C_Club")
+	if type(club) == "table" and club.GetGuildClubId and club.GetClubMembers and club.GetMemberInfo then
+		local E = rawget(_G, "Enum")
+		local offline = type(E) == "table" and type(E.ClubMemberPresence) == "table" and E.ClubMemberPresence.Offline or 3
+		local okC, id = pcall(club.GetGuildClubId)
+		local okM, ids = false, nil
+		if okC and id then
+			okM, ids = pcall(club.GetClubMembers, id)
+		end
+		for _, member in ipairs(okM and type(ids) == "table" and ids or {}) do
+			local ok, info = pcall(club.GetMemberInfo, id, member)
+			if ok and type(info) == "table" and Finite(info.presence) == offline then
+				local key, zone = Short(Text(info.name)), Text(info.zone)
+				if key and zone and zone ~= "" then
+					zones[key] = zone
+				end
+			end
+		end
+	end
+	for _, r in ipairs(S.roster) do
+		if not r.online and r.zone and r.zone ~= "" then
+			zones[r.key] = r.zone
+		end
+	end
+	return zones
+end
+
+-- the client's zone maps by their names (its own language, as the roster's), read once
+local function ZoneMap(name)
+	if not S.zoneMaps then
+		local root, kind = 947, 3
+		local E = rawget(_G, "Enum")
+		if type(E) == "table" and type(E.UIMapType) == "table" then
+			kind = E.UIMapType.Zone or kind
+		end
+		if C_Map.GetFallbackWorldMapID then
+			local ok, id = pcall(C_Map.GetFallbackWorldMapID)
+			root = ok and Finite(id) or root
+		end
+		local ok, list = pcall(C_Map.GetMapChildrenInfo, root, kind, true)
+		if not ok or type(list) ~= "table" or #list == 0 then
+			return nil
+		end
+		S.zoneMaps = {}
+		for _, info in ipairs(list) do
+			local n, id = Text(info.name), Finite(info.mapID)
+			if n and id and not S.zoneMaps[n] then
+				S.zoneMaps[n] = id
+			end
+		end
+	end
+	return S.zoneMaps[name]
+end
+
+-- the zone map a member's remembered place is out of date for: they logged out in another zone. nil: the place stands
+-- (the same zone, or one that is no zone on the map -- a dungeon, whose entrance the place is)
+local function MovedTo(map, zone)
+	local to = zone and ZoneMap(zone)
+	if not to then
+		return nil
+	end
+	for _ = 1, 6 do
+		if map == to then
+			return nil
+		end
+		local ok, info = pcall(C_Map.GetMapInfo, map)
+		if not ok or type(info) ~= "table" then
+			break
+		end
+		if Text(info.name) == zone then
+			return nil
+		end
+		map = Finite(info.parentMapID)
+		if not map or map <= 0 then
+			break
+		end
+	end
+	return to
+end
+
 -- every member laid again; the ones gone let go
 function Guild.Lay()
 	local found = {}
@@ -1008,8 +1085,12 @@ function Guild.Lay()
 					if not found[key] and not online[key] and type(r) == "table" and now - (Finite(r.at) or 0) <= keep then
 						local map, x, y, cls = Place(r.map, r.x, r.y, r.cls)
 						if map then
+							local to = MovedTo(map, LoggedOutIn()[key])
+							if to then
+								map, x, y = to, 0.5, 0.5   -- (only the zone is known: its middle, the tooltip says so)
+							end
 							found[key] = { name = key, map = map, x = x, y = y, cls = cls, lvl = r.lvl, at = r.at,
-								offline = true }
+								offline = true, about = to and true or nil }
 						end
 					end
 				end
@@ -1293,6 +1374,9 @@ function Guild.PageShown(on)
 end
 
 function Guild.Tick(t)
+	if not S.beating then
+		Guild.Wake()   -- (the guild layer switched on while the map shows)
+	end
 	-- (zoomed: the dots' size followed at once, not at the next second)
 	if t >= S.next or (S.db and S.db.guildZoomScale ~= false and next(S.keys) and DotScale() ~= S.scale) then
 		S.next = t + T.EVERY
@@ -1306,14 +1390,38 @@ function Guild.Open()
 	AskRoster(true)
 	Guild.Lay()
 	S.next = GetTime() + T.EVERY
+	Guild.Wake()
 end
 
 --------------------------------------------------------------------------------
 -- The beat, the events
 --------------------------------------------------------------------------------
 
-local function Beat()
-	if not S.on then
+-- the guild members on the open map, their layer on
+local function Showing()
+	local Map = MelloUI.modules and MelloUI.modules.Map
+	return Shown() and not (type(Map) == "table" and type(Map.LayerOn) == "function" and Map:LayerOn("guild") == false)
+end
+
+-- the beat has work: your place shared, or the guild members shown
+local function Needed()
+	return S.on and (Sharing() or Showing()) and InGuild()
+end
+
+local Beat
+
+-- the beat started when it has work (one chain of timers; each beat looks again and stops when there is none)
+local function Wake()
+	if not S.beating and Needed() then
+		S.beating = true
+		C_Timer.After(T.BEAT, Beat)
+	end
+end
+Guild.Wake = Wake
+
+Beat = function()
+	if not Needed() then
+		S.beating = false
 		return
 	end
 	local t = GetTime()
@@ -1329,17 +1437,66 @@ local function Beat()
 		S.askAt = nil
 		Ask()
 	end
+	C_Timer.After(T.BEAT, Beat)
+end
+
+-- The places written down without the beat (it runs only while you share or the map shows): a member the game says
+-- went offline (its line "Name has gone offline.", ERR_FRIEND_OFFLINE_S; the name perhaps a player link) from what
+-- the sources have of them now, and every member at your logout
+local OFFLINE
+
+local function OfflineName(msg)
+	msg = Text(msg)
+	if not msg or #msg > 300 then
+		return nil
+	end
+	if OFFLINE == nil then
+		local f = Text(rawget(_G, "ERR_FRIEND_OFFLINE_S"))
+		OFFLINE = f and ("^" .. f:gsub("%%s", "\1"):gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("\1", "(.+)") .. "$")
+			or false
+	end
+	if not OFFLINE then
+		return nil
+	end
+	msg = msg:gsub("|Hplayer:[^|]*|h%[?([^%]|]*)%]?|h", "%1")
+	return Short(msg:match(OFFLINE))
+end
+
+local function KeepPlaces(only)
+	if not (S.on and InGuild()) then
+		return
+	end
+	local found = {}
+	Live(found)
+	if only then
+		local m = found[only]
+		if not m then
+			return
+		end
+		found = { [only] = m }
+	end
+	Remember(found, only ~= nil)
 end
 
 local frame
 local function OnEvent(_, event, arg)
-	if event == "GUILD_ROSTER_UPDATE" then
+	if event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" then
+		S.zones = nil
+	end
+	if event == "CHAT_MSG_SYSTEM" then
+		local key = OfflineName(arg)
+		if key then
+			KeepPlaces(key)
+		end
+	elseif event == "PLAYER_LOGOUT" then
+		KeepPlaces(nil)
+	elseif event == "GUILD_ROSTER_UPDATE" then
 		ReadRoster()
 	elseif event == "PLAYER_GUILD_UPDATE" then
 		S.online = nil
 		AskRoster(true)
+		Wake()
 	elseif event == "ADDON_LOADED" and (arg == "GuildMap" or arg == "OneForAll") then
-		Stealth()
 		Wire(S.on)   -- (loaded after all: its own list read, its messages let go)
 	end
 end
@@ -1351,7 +1508,6 @@ end
 function Guild.Start(db)
 	S.db = db
 	if S.on then
-		Stealth()
 		return
 	end
 	S.on = true
@@ -1364,16 +1520,15 @@ function Guild.Start(db)
 	frame:RegisterEvent("GUILD_ROSTER_UPDATE")
 	frame:RegisterEvent("PLAYER_GUILD_UPDATE")
 	frame:RegisterEvent("ADDON_LOADED")
-	if not S.ticker then
-		S.ticker = C_Timer.NewTicker(T.BEAT, Beat)
-	end
+	frame:RegisterEvent("CHAT_MSG_SYSTEM")
+	frame:RegisterEvent("PLAYER_LOGOUT")
 	S.askAt = GetTime() + T.ASK_AFTER
 	local list = Seen(false)
 	if list then
 		Forget(list)
 	end
 	AskRoster(true)
-	Stealth()
+	Wake()
 end
 
 function Guild.Stop()
@@ -1384,16 +1539,11 @@ function Guild.Stop()
 		Channel().Send(T.PREFIX, "X," .. T.VERSION, "GUILD")
 	end
 	S.told = false
-	S.on = false
-	Stealth()   -- (given back: MelloUI no longer holds it)
+	S.on = false   -- (the beat stops itself at its next look)
 	Channel().Listen(T.PREFIX, nil)
 	Wire(false)
 	if frame then
 		frame:UnregisterAllEvents()
-	end
-	if S.ticker then
-		S.ticker:Cancel()
-		S.ticker = nil
 	end
 	wipe(S.live)
 	Guild.Lay()
@@ -1411,5 +1561,5 @@ function Guild.ShareChanged()
 		S.mine.t = -1000
 		S.askAt = S.askAt or GetTime()
 	end
-	Stealth()
+	Wake()
 end

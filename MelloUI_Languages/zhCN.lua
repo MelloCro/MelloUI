@@ -1580,7 +1580,7 @@ Lang:Add("zhCN", {
 	["Bigger When Zoomed Out"] = "缩小时更大", -- draft
 	["Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom."] = "缩小地图时公会成员的圆点会变大，便于在大陆或整个世界地图上找到他们。关闭：任何缩放下大小都相同。", -- draft
 	["Share My Position With My Guild"] = "与公会分享我的位置", -- draft
-	["Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out, your dot leaves their maps, and GuildMap's own Stealth is switched on for you (your setting given back when you switch this on). OneForAll sends your position while its own Guild Members On The Map option is on."] = "你在地图上的位置会发送给公会中的 MelloUI 玩家，在地下城或团队副本中从不发送，并且你会帮忙转告离线成员最后出现的位置。关闭：不会发出你的任何信息，你的圆点会从他们的地图上消失，并为你开启 GuildMap 自带的潜行（重新开启此项时恢复你的设置）。只要 OneForAll 自己的“地图上的公会成员”选项开启，它就会发送你的位置。", -- draft
+	["Off until you switch it on. Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out and your dot leaves their maps. GuildMap and OneForAll send your position by their own settings."] = "默认关闭，需你自行开启。你在地图上的位置会发送给公会中的 MelloUI 玩家，在地下城或团队副本中从不发送，并且你会帮忙转告离线成员最后出现的位置。关闭：不会发出你的任何信息，你的圆点会从他们的地图上消失。GuildMap 和 OneForAll 按各自的设置发送你的位置。", -- draft
 	["Show Offline Members"] = "显示离线成员", -- draft
 	["Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other."] = "离线的公会成员会以淡化样式留在地图上最后出现的位置。公会中的 MelloUI 玩家会互相分享这些位置。", -- draft
 	["Keep Offline Places"] = "保留离线位置", -- draft
@@ -2530,7 +2530,7 @@ Lang:Add("zhCN", {
 	["Addons"] = "插件", -- draft
 	["The addons MelloUI works with: what it does with each one, and where their settings are."] = "与 MelloUI 配合的插件：它对每个插件做什么，以及它们的设置在哪里。", -- draft
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "新功能：GuildMap 和 OneForAll 可与 MelloUI 配合使用。即使只有公会成员安装了插件，他们也会显示在 MelloUI 地图上。", -- draft
-	["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and the dots can grow as you zoom out."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，缩小地图时圆点可以变大。", -- draft
+	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员可以互相分享位置（默认关闭，需自行开启），离线成员停留在最后出现的位置。", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "新功能：地图旁的公会按钮按最后上线时间列出你的公会；点击名字即可找到他们。靠得很近的成员会合成一个带数字的点。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
@@ -2969,7 +2969,7 @@ Lang:Add("zhCN", {
 	["Its gathering nodes on MelloUI's map and on its own minimap pins in MelloUI's icons: each ore and each herb its own (copper, iron, peacebloom ...), and one each for fishing pools and treasures."] = "它在MelloUI地图上的采集点和它自己的小地图标记使用MelloUI的图标：每种矿石和每种草药各有其图标（铜、铁、宁神花……），鱼群和宝藏各一个。", -- draft
 	["Its gathering nodes in MelloUI's icons"] = "它的采集点使用 MelloUI 的图标", -- draft
 	["its nodes"] = "它的采集点", -- draft
-	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once. With Share My Position off (Map > Guild Members), MelloUI switches on GuildMap's own Stealth for you."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。关闭“分享我的位置”（地图 > 公会成员）时，MelloUI 会为你开启 GuildMap 自带的潜行。", -- draft
+	["Your guild members who use GuildMap on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With OneForAll too, each member shows once."] = "使用 GuildMap 的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 OneForAll 时，每位成员也只显示一次。", -- draft
 	["Your guild members on MelloUI's map"] = "在 MelloUI 地图上显示公会成员", -- draft
 	["its guild members' places"] = "公会成员的位置", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "使用 OneForAll（或 OpenMap）的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 GuildMap 时，每位成员也只显示一次。需开启其自身的公会地图选项。", -- draft
@@ -3226,6 +3226,7 @@ Lang:Add("zhCN", {
 	-- MelloUI_Map/MapGuild.lua
 	["%d days"] = "%d 天", -- draft
 	["Offline, last seen %s ago"] = "离线，%s前出现过", -- draft
+	["Offline, logged out somewhere in this zone"] = "离线，在此区域某处下线", -- draft
 	["Last known place (MelloUI)"] = "最后已知位置（MelloUI）", -- draft
 	["Guild member (%s)"] = "公会成员（%s）", -- draft
 	["Invite"] = "邀请", -- draft
@@ -4104,7 +4105,7 @@ Lang:Add("zhCN", {
 -- stale: ["New power lights ahead of the bar, which grows into it; a big gain sparks at its edge (energy's steady ticks do not)."] = "新获得的能量在条的前方亮起，条再长到那里；大量获得时在边缘迸出火花（能量的稳定恢复不会）。", -- draft
 -- stale: ["New: Detach From Portrait on the Reminders page gives the reminder button its own place, moved in Edit Layout."] = "新增：提醒页面的“从头像分离”让提醒按钮拥有自己的位置，可在“编辑布局”中移动。", -- draft
 -- stale: ["New: Look > Colours has a colour wheel for every class, each power and NPC standings."] = "新增：外观 > 颜色 提供色轮，可设置每个职业、每种能量和NPC声望的颜色。", -- draft
--- stale: ["New: Map > Guild Members. Guild members using MelloUI share their places, offline members stay where they were last seen, and class icons if you like."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员会互相分享位置，离线成员停留在最后出现的位置，并可选择显示职业图标。", -- draft
+-- stale: ["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), offline members stay where they were last seen, and class icons if you like."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员可以互相分享位置（默认关闭，需自行开启），离线成员停留在最后出现的位置，并可选择显示职业图标。", -- draft
 -- stale: ["New: Separate Debuffs on the Buffs page: your debuffs get their own place and rows."] = "新增：增益页面的“分离减益效果”：你的减益效果拥有自己的位置和行。", -- draft
 -- stale: ["New: an Action Bars switch on the Bars page."] = "新增：动作条页面上的动作条开关。", -- draft
 -- stale: ["No Edit Mode change"] = "编辑模式不变", -- draft
