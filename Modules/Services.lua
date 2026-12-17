@@ -512,7 +512,8 @@ local needleOf = {}   -- class name -> "<class> trainer", made once
 local function PreparePass(kind)
 	passNeedle = nil
 	if kind.trainer == "class" then
-		local class = UnitClass("player")
+		local localizedClass, englishClass = UnitClass("player")
+		local class = englishClass or localizedClass
 		if type(class) == "string" and not IsSecret(class) then
 			passNeedle = needleOf[class]
 			if not passNeedle then
