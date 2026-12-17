@@ -2535,6 +2535,7 @@ Lang:Add("koKR", {
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "새 기능: MelloUI 지도에 OneForAll의 더 많은 정보: 도서관 책, 던전의 희귀 몹과 퀘스트 제공자, 정확한 배 시간, 그리고 가방과 전리품 주사위에 표시되는 업그레이드 화살표.", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "새 기능: 던전 정보가 퀘스트의 전체 연계를 단계별로 보여 줍니다. 단계를 클릭하면 그곳으로 경로를 안내합니다. OneForAll 버튼은 OneForAll에서 던전을 엽니다.", -- draft
 	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "새 기능: 던전 정보가 모든 전리품에 OneForAll 업그레이드를 표시하고, 던전마다 그 수를 세며, OneForAll 위시리스트에 별을 달고, 최고 장비를 표시합니다.", -- draft
+	["New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too."] = "새 기능: Questie가 없으면 OneForAll의 퀘스트 제공자와 완료 장소가 MelloUI의 지도에 표시됩니다. OneForAll의 지도 버튼도 MelloUI의 지도를 엽니다.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft
@@ -2977,6 +2978,8 @@ Lang:Add("koKR", {
 	["its guild members' places"] = "길드원 위치", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "OneForAll(또는 OpenMap)을 쓰는 길드원이 MelloUI 지도에 직업 색 점으로 표시되며, 가리키면 레벨, 직업, 지역이 보입니다. 오른쪽 클릭으로 귓속말이나 초대를 합니다. GuildMap과 함께 써도 각 길드원은 한 번만 표시됩니다. 자체 길드 지도 옵션이 켜져 있을 때.", -- draft
 	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "MelloUI의 서비스 바가 버튼을 모으는 동안 미니맵 버튼 수집기가 쉬고, MelloUI의 지도가 키를 쓰는 동안 M의 던전 지도가 쉽니다. MelloUI의 설정을 끄면 원래 설정이 돌아옵니다.", -- draft
+	["Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there."] = "Questie가 없으면 자체 퀘스트 아이콘 설정에 따라 퀘스트 제공자와 완료 장소를 MelloUI의 지도에 표시하고 지역 레벨도 사용합니다. 지도 버튼은 해당 위치에서 MelloUI의 지도를 열고 표시를 남깁니다.", -- draft
+	["OneForAll's quest givers, in MelloUI's look"] = "OneForAll의 퀘스트 제공자, MelloUI 모양", -- draft
 	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "던전 정보에서 OneForAll 버튼은 OneForAll의 던전 페이지를 열고, 퀘스트 연계는 OneForAll 목록을 따릅니다.", -- draft
 	["Its notes on MelloUI's map."] = "메모가 MelloUI 지도에 표시됩니다.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "플러그인의 던전 및 공격대 입구(HandyNotes: WoW Forever)는 MelloUI 표시로 나타나고, 클릭하면 던전 정보가 열립니다. 플러그인이 표시한 입구에서는 MelloUI 자체 표시가 숨겨지고, MelloUI만 표시하는 입구는 그대로 남습니다.", -- draft

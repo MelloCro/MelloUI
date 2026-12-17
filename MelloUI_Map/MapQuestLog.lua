@@ -1739,7 +1739,7 @@ end
 local function Missing(s)
 	if s.questie then
 		local QS = MelloUI.QuestSource
-		if QS ~= nil and not QS.Questie() then
+		if QS ~= nil and not QS.Questie() and not (s.orOfa and ns.OneForAllMap.StandsIn()) then
 			return TEXT.needsQuestie, GetLabel("Questie"), "Questie"
 		end
 	elseif s.guild then

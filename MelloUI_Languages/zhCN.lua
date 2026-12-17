@@ -2535,6 +2535,7 @@ Lang:Add("zhCN", {
 	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "新功能：MelloUI 地图上更多 OneForAll 内容：图书馆书籍、地下城中的稀有怪和任务发布者、精确的船只时刻，以及背包和战利品掷骰上的升级箭头。", -- draft
 	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "新功能：地下城信息会逐步列出任务的完整任务链；点击某一步即可导航过去。OneForAll 按钮会在 OneForAll 中打开该地下城。", -- draft
 	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "新增：地下城信息在每件掉落上标出 OneForAll 的提升，统计每个地下城的提升数量，为你的 OneForAll 愿望单加星，并标记你的最佳装备。", -- draft
+	["New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too."] = "新功能：没有 Questie 时，OneForAll 的任务给予者和交付点会显示在 MelloUI 的地图上。OneForAll 的地图按钮也会打开 MelloUI 的地图。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -2977,6 +2978,8 @@ Lang:Add("zhCN", {
 	["its guild members' places"] = "公会成员的位置", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "使用 OneForAll（或 OpenMap）的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 GuildMap 时，每位成员也只显示一次。需开启其自身的公会地图选项。", -- draft
 	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "当 MelloUI 的服务栏收集按钮时，它的小地图按钮收集器暂停；当 MelloUI 的地图占用该按键时，它在 M 上的副本地图暂停。关闭 MelloUI 的设置后，你自己的设置会恢复。", -- draft
+	["Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there."] = "没有 Questie 时，按它自己的任务图标选项在 MelloUI 的地图上显示它的任务给予者和交付点，并使用它的区域等级。它的地图按钮会在该位置打开 MelloUI 的地图，并放置你的标记。", -- draft
+	["OneForAll's quest givers, in MelloUI's look"] = "OneForAll 的任务给予者，采用 MelloUI 的外观", -- draft
 	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "在地下城信息中，OneForAll 按钮会在 OneForAll 中打开该地下城的页面，任务链采用 OneForAll 的列表。", -- draft
 	["Its notes on MelloUI's map."] = "它的标注显示在 MelloUI 的地图上。", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "插件的地下城和团队副本入口（HandyNotes: WoW Forever 的）使用 MelloUI 的标记，点击打开地下城信息。插件标记了的入口，MelloUI 自己的标记会隐藏；只有 MelloUI 标记的入口保留。", -- draft

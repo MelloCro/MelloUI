@@ -190,6 +190,7 @@ local CHANGELOG = {
 		"New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll.",
 		"New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items.",
 		"Map Layers: one Rares switch for HandyNotes', RareScanner's and OneForAll's rares, and a rare two addons both know shows once.",
+		"New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too.",
 	} },
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
@@ -221,7 +222,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false, "=compatibility", false, false, false },
+	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false, "=compatibility", false, false, false, "=compatibility" },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {

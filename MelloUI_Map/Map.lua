@@ -119,8 +119,9 @@ local SWITCHES = {
 	-- (2.1.51) Questie's givers too while they are the givers (MapAddonPins' LAYER.questGivers)
 	-- (2.1.52, stage 2) `questie`: a row whose marks are Questie's quest data -- without Questie it stands dimmed and
 	-- off on the layers' page, the line saying so under the group (MapQuestLog's LayersPage)
-	{ key = "quests", label = "Quest givers", layers = { "quests_questie" }, group = 1, icon = "quest_mark",
-	  questie = true },
+	-- `orOfa`: OneForAll's stand in without Questie (MapOneForAll.lua)
+	{ key = "quests", label = "Quest givers", layers = { "quests_questie", "ofa_quests" }, group = 1,
+	  icon = "quest_mark", questie = true, orOfa = true },
 	-- (2.1.52) Questie's objective icons too while Questie wears its own look (MapAddonPins' LAYER.questObjectives)
 	{ key = "objectives", label = "Your quests' objectives",
 	  layers = { "objectives", "objective_dots", "objectives_questie" }, group = 1, icon = "track_todo",
@@ -159,7 +160,8 @@ local SWITCHES = {
 	-- people are used to them and they are currently missing") each area's name inside a zone (MapAreas.lua): on
 	{ key = "areas", label = "Area names", layers = { "areas" }, group = 5, icon = "obj_explore" },
 	-- (2.1.55) the zones' level line goes with their names (MapLayers' names ask Levels.Line): no pins' layer of its own
-	{ key = "zonelevels", label = "Zone levels", layers = {}, group = 3, icon = "page_map", questie = true, off = true },
+	{ key = "zonelevels", label = "Zone levels", layers = {}, group = 3, icon = "page_map", questie = true, off = true,
+	  orOfa = true },
 	{ key = "creatures", label = "Creature levels", layers = { "creatures" }, group = 3, icon = "kill", questie = true,
 	  off = true },
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
@@ -829,6 +831,9 @@ function Applied(key, on, shown)
 	if key == "ofaDungeonQuests" or key == "rares" then
 		ns.OneForAllMap.PlansChanged()
 	end
+	if (key == "quests" or key == "objectives") and shown then
+		ns.OneForAllMap.QuestsSoon()
+	end
 	-- (2.1.92) the plugins' rares on the minimap follow their switch
 	if key == "rares" and AddonPins.MiniRaresChanged then
 		AddonPins.MiniRaresChanged()
@@ -1350,6 +1355,7 @@ local function Frame_OnUpdate(_, elapsed)
 	AddonPins.Tick()
 	Levels.Tick()
 	Objectives.Tick(elapsed)
+	ns.OneForAllMap.Tick(elapsed)
 	Log.Tick()
 	-- (2.1.41) your coordinates as you walk (T.HOVER apart; the mouse's with the name, Hover)
 	win.coordsIn = (win.coordsIn or 0) - elapsed
@@ -1375,6 +1381,7 @@ local function Frame_OnEvent(_, event, key)
 		Layers.Event()   -- (a flight point learned, or a flight master's map: the flights again)
 	elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_LIST_CHANGED" then
 		Objectives.Soon()   -- (the objectives again after the burst)
+		ns.OneForAllMap.QuestsSoon()
 	elseif event == "SUPER_TRACKING_CHANGED" then
 		Objectives.FocusChanged()   -- (2.1.68: Focused Quest Only's quest again; nothing while it is off)
 	elseif event == "DYNAMIC_GOSSIP_POI_UPDATED" then
@@ -1834,6 +1841,37 @@ function M:ShowPoint(mapID, x, y)
 	Dungeon.Hide()   -- (a place on the world, not in a dungeon's plan)
 	c:Glide(wx, wy, max(c.z or 1, T.PIN_ZOOM))
 	return true
+end
+
+-- ShowPoint with your pin set there; false, the map as it was, when the point is not on it
+function M:ShowPlace(mapID, x, y, label)
+	local was = win.frame and win.frame:IsShown()
+	if self:ShowPoint(mapID, x, y) then
+		PinTo(mapID, x, y, label)
+		return true
+	end
+	if win.frame and not was then
+		win.frame:Hide()
+	end
+	return false
+end
+
+-- the map shown and framed on a zone; false, the map as it was, when the zone is not on it
+function M:ShowZone(mapID)
+	if not self.isEnabled then
+		return false
+	end
+	local was = win.frame and win.frame:IsShown()
+	self:Toggle(true)
+	if win.canvas and win.canvas.byID[mapID] then
+		Dungeon.Hide()
+		win.canvas:Fit(mapID)
+		return true
+	end
+	if win.frame and not was then
+		win.frame:Hide()
+	end
+	return false
 end
 
 -- a quest's page in the map's quest log (the Quest Tracker's click: the game's map and quest log are this map
