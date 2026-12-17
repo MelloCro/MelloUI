@@ -2922,6 +2922,20 @@ end
 -- given another since) gets the hook on its own copy, once; a picture never seen through the hook read off the frame
 local adopted = setmetatable({}, { __mode = "k" })   -- [Questie's icon] = true: the hooks on its own functions
 local hookedFn, hookedUnload   -- QuestieFrame.private's UpdateTexture and Unload with MelloUI's hooks (a new frame's)
+-- a pins library's world map icons, [icon] = its registration (read only), or nil: its worldmapPins; from Questie 12.21
+-- on, through EnumerateRegisteredWorldMapIcons
+function QL.Registry(pins)
+	local reg = rawget(pins, "worldmapPins")
+	if type(reg) == "table" then
+		return reg
+	end
+	local each = rawget(pins, "EnumerateRegisteredWorldMapIcons")
+	if type(each) == "function" then
+		local ok, _, state = pcall(each)
+		return ok and type(state) == "table" and state or nil
+	end
+	return nil
+end
 QL.PINS = "HereBeDragonsQuestie-Pins-2.0"
 QL.HBD = "HereBeDragonsQuestie-2.0"
 -- (2.1.52; the user, 2026-11-14, on Questie 12.9: "now i dont see a single quest giver on the map") Questie's own copy
@@ -2939,7 +2953,7 @@ function QL.PinsLib()
 		end
 	end
 	local pins = Questie("HBDPins")
-	if pins and type(rawget(pins, "worldmapPins")) == "table" then
+	if pins and QL.Registry(pins) then
 		return pins, Questie("HBD")
 	end
 	return nil
@@ -3351,7 +3365,8 @@ end
 -- pins library's worldmapProvider:GetMap():EnumeratePinsByTemplate), which stays on your zone while MelloUI's map is
 -- open: a giver of another zone found nothing there and showed no tooltip. While the hovered icon is one MelloUI's map
 -- holds (MapAddonPins tells them: QL.MapIcons), the library's provider -- a field of Questie's own library table, never
--- Blizzard's -- is for that call a stand-in whose map lists the icons MelloUI's map holds; put back right after
+-- Blizzard's -- is for that call a stand-in whose map lists the icons MelloUI's map holds; put back right after.
+-- Questie 12.21 on asks its library's EnumerateWorldMapIcons instead: that one is the stand-in there
 local mapIcons   -- fn() -> [Questie's icon] = true: the ones MelloUI's map holds now
 function QL.MapIcons(fn)
 	mapIcons = fn
@@ -3419,7 +3434,17 @@ local function WrapTooltip()
 			return nil
 		end
 		local lib = QL.PinsLib()
-		if not (lib and rawget(lib, "worldmapProvider")) then
+		if not lib then
+			return nil
+		end
+		local each = rawget(lib, "EnumerateWorldMapIcons")
+		if type(each) == "function" then
+			lib.EnumerateWorldMapIcons = function()
+				return pairs(held)
+			end
+			return lib, "EnumerateWorldMapIcons", each
+		end
+		if not rawget(lib, "worldmapProvider") then
 			return nil
 		end
 		for icon in pairs(held) do
@@ -3432,7 +3457,7 @@ local function WrapTooltip()
 		end
 		local real = lib.worldmapProvider
 		lib.worldmapProvider = standProvider
-		return lib, real
+		return lib, "worldmapProvider", real
 	end
 	T.ShowOnTooltip = function(...)
 		local n = 0
@@ -3446,10 +3471,10 @@ local function WrapTooltip()
 		end
 		local hovered, tip, owner = ...
 		local held = Held(hovered)
-		local lib, real = Lend(held)
+		local lib, field, real = Lend(held)
 		local ok, err = pcall(show, ...)
 		if lib then
-			lib.worldmapProvider = real
+			lib[field] = real
 			for pin in pairs(set) do
 				set[pin] = nil
 			end

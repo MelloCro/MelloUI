@@ -128,6 +128,7 @@ AddonPins.S = S
 
 -- (2.1.39) the pictures are the core's (Core/QuestieLook.lua): one table for this map, the minimap and the game's map
 local QUESTIE_LOOK = MelloUI.QuestieLook.ICONS
+local Registry = MelloUI.QuestieLook.Registry
 AddonPins.QUESTIE_LOOK = QUESTIE_LOOK
 local QUESTIE_PARTS = { "texture", "glowTexture", "overlayTexture" }   -- (QuestieFrame.lua's own pictures)
 local ICONS = MelloUI.QuestieLook.ICON_DIR
@@ -372,6 +373,18 @@ local function Release(frame)
 	end
 end
 
+-- From Questie 12.21 on an icon on the game's map has a scale of its own: a borrowed one is let go there first (scale 1
+-- again), and Close has Questie lay them again (forceUpdate). Not an older Questie's: its RemovePinByIcon goes through
+-- the game's map
+local function LetGo(entry, icon)
+	local lib = entry.pins
+	local provider = entry.questie and rawget(lib, "EnumerateWorldMapIcons") and rawget(lib, "worldmapProvider")
+	if type(provider) == "table" and type(provider.RemovePinByIcon) == "function" then
+		pcall(provider.RemovePinByIcon, provider, icon)
+		entry.letGo = provider
+	end
+end
+
 -- the map of this canvas a pin is placed on: its own map, else the nearest parent the canvas has; a pin set by world
 -- yards: the continent of its instance (each answer kept)
 local function Target(entry, t)
@@ -577,6 +590,7 @@ local function Place(entry, icon, t, cover)
 	local giver = (look and GIVER_MARK[look.cover]) and true or nil
 	spec.quest = giver
 	spec.padEnter, spec.padLeave, spec.padClick = giver and GiverPadEnter, giver and GiverPadLeave, giver and GiverPadClick
+	LetGo(entry, icon)
 	S.pins:Set(layer, icon, wx, wy, spec)
 	S.owner[icon], S.layerOf[icon] = entry, layer
 	if look and GIVER_MARK[look.cover] and not clickHooked[icon] and icon.HookScript then
@@ -595,8 +609,8 @@ end
 
 -- every icon of a library again (the map's open, or the library's remove-all)
 local function Sync(entry)
-	local reg = entry.pins.worldmapPins
-	if type(reg) ~= "table" then
+	local reg = Registry(entry.pins)
+	if not reg then
 		return
 	end
 	local cover = entry.questie and Cover() or nil
@@ -653,7 +667,7 @@ local function FindLibs()
 			lib, hbd = okP and lib or nil, okH and hbd or nil
 		end
 		if type(lib) == "table" and type(hbd) == "table" and not S.byLib[lib]
-			and type(lib.worldmapPins) == "table" and type(hbd.GetZoneCoordinatesFromWorldInstance) == "function" then
+			and Registry(lib) and type(hbd.GetZoneCoordinatesFromWorldInstance) == "function" then
 			local entry = { pins = lib, hbd = hbd, maps = {}, conts = {}, full = true, hooked = {},
 				questie = names.questie == true }
 			entry.onOne = function(_, _, icon)
@@ -681,7 +695,8 @@ local function Queue()
 	end
 	local cover
 	for icon, entry in pairs(S.queue) do
-		local t = entry.pins.worldmapPins[icon]
+		local reg = Registry(entry.pins)
+		local t = reg and reg[icon]
 		if t then
 			if entry.questie and not cover then
 				cover = Cover() or false
@@ -1807,6 +1822,12 @@ function AddonPins.Close()
 	-- (the borrowed icons back to their libraries; the nodes let go: built again for the zones in view at the next open)
 	for icon in pairs(S.owner) do
 		Drop(icon)
+	end
+	for _, entry in ipairs(S.libs) do
+		if entry.letGo then
+			entry.letGo.forceUpdate = true
+			entry.letGo = nil
+		end
 	end
 	wipe(S.queue)
 	DropZones()

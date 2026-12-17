@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.126
+
+- Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map. They show again, with their tooltips. Older versions of Questie work as before.
+
 ## 2.1.125
 
 - French: the bank's Deposit and Take Out buttons read better, and Discard's messages, its question and its tooltip and the /sfx sound messages are translated (thanks to woofix).

@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.126", lines = {
+		"Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map.",
+	} },
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
 	} },
@@ -196,9 +199,6 @@ local CHANGELOG = {
 	} },
 	{ version = "2.1.122", lines = {
 		"Fixed: Loot Sparkles kept the game's Self Highlight (the circle and outline around you) from showing.",
-	} },
-	{ version = "2.1.121", lines = {
-		"Fixed (Oldschool): with Parchment off, the frame around Questie's tracker was too wide, with a see-through strip on the left.",
 	} },
 }
 
