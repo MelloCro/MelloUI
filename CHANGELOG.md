@@ -8,6 +8,8 @@
 - Map Layers: a gear next to Guild members' switch opens a small menu to show or hide offline members, share your position and grow the dots as you zoom out.
 - Map Layers tidied: the HandyNotes vendors have one Vendors switch, with each kind ticked in its gear. The estimated boats and the boat-time sharing are in the gear of Boats, zeppelins and portals. Zone and area names, caves and the painted map have a Map group of their own. Other addons' pins has a gear with a tick for each addon that puts pins on the map and has no rows of its own (GatherMate2, RareScanner, TomTom and the like; HandyNotes, Questie, GuildMap and OneForAll keep their own).
 - Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map. They show again, with their tooltips. Older versions of Questie work as before.
+- Fixed: the resting "zzz" on your player frame could show as a grid of tiny dots, with Reduce Motion on or after the frame was hidden. Under Reduce Motion it now shows one still "zzz".
+- Fixed: on non-English game clients, Services could not find your class trainer (thanks to woofix).
 
 ## 2.1.125
 

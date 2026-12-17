@@ -184,6 +184,8 @@ local CHANGELOG = {
 		"Map Layers: a gear next to Guild members shows or hides offline members, shares your position and grows the dots.",
 		"Map Layers tidied: one Vendors switch, the estimated boats in the boats' gear, a Map group, and a tick for each addon's pins.",
 		"Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map.",
+		"Fixed: the resting \"zzz\" on your player frame could show as a grid of tiny dots.",
+		"Fixed: on non-English game clients, Services could not find your class trainer.",
 	} },
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",

@@ -949,6 +949,48 @@ local function TextsOn(bar, parent, at)
 	return t
 end
 
+-- (2.1.126; a player on Discord, 2026-12-17: "the "zzz" effect when resting has turned into this weird tiremark
+-- texture") the rest loop's picture is a sheet of its flipbook's frames, REST_ROWS x REST_COLS: while the flipbook does
+-- not play (Reduce Motion; stopped when the frame was hidden) the whole sheet showed, each frame tiny. One frame of it
+-- stands in then, a still of its own (the atlas's rect in its file, cut to one frame: false when the game does not give
+-- it as plain numbers -- then nothing shows rather than the sheet). REST_STILL is that frame's row and column (from 0):
+-- the full bright "zzZ" (the sheet's first frames are one faint "z" fading in, unseen on the bar; seen in wowsim)
+local REST_ROWS, REST_COLS = 7, 6
+local REST_STILL = { row = 5, col = 0 }
+local function StillFrame(t, atlas, rows, cols, row, col)
+	local get = C_Texture and C_Texture.GetAtlasInfo
+	local ok, info = false, nil
+	if get then
+		ok, info = pcall(get, atlas)
+	end
+	if not (ok and type(info) == "table") then
+		return false
+	end
+	local file = info.file
+	local l, r = Num(info.leftTexCoord), Num(info.rightTexCoord)
+	local top, bottom = Num(info.topTexCoord), Num(info.bottomTexCoord)
+	if Secret(file) or not file or not (l and r and top and bottom) then
+		return false
+	end
+	local okT = pcall(t.SetTexture, t, file)
+	if not okT then
+		return false
+	end
+	local w, h = (r - l) / cols, (bottom - top) / rows
+	t:SetTexCoord(l + col * w, l + (col + 1) * w, top + row * h, top + (row + 1) * h)
+	return true
+end
+
+-- the flipbook while it plays, else the still
+local function RestFace(loop)
+	local group, still = loop.PlayerRestLoopAnim, loop.RestStill
+	local playing = loop.RestFlips and group and group:IsPlaying() or false
+	loop.RestTexture:SetShown(playing)
+	if still then
+		still:SetShown(not playing)
+	end
+end
+
 function P.Build()
 	local game = _G.PlayerFrame
 	if P.frame or type(game) ~= "table" or InCombatLockdown() then
@@ -1181,14 +1223,38 @@ function P.Build()
 		flip:SetTarget(zzz)
 		flip:SetDuration(1.5)
 		flip:SetOrder(1)
-		pcall(flip.SetFlipBookRows, flip, 7)
-		pcall(flip.SetFlipBookColumns, flip, 6)
-		pcall(flip.SetFlipBookFrames, flip, 42)
+		pcall(flip.SetFlipBookRows, flip, REST_ROWS)
+		pcall(flip.SetFlipBookColumns, flip, REST_COLS)
+		pcall(flip.SetFlipBookFrames, flip, REST_ROWS * REST_COLS)
 		pcall(flip.SetFlipBookFrameWidth, flip, 0)
 		pcall(flip.SetFlipBookFrameHeight, flip, 0)
 		pcall(flip.SetSmoothing, flip, "NONE")
 	end
 	loop.PlayerRestLoopAnim = group
+	-- (2.1.126) the still, and the face kept to whether the flipbook plays; shown again (its frame hidden and shown: the
+	-- flipbook stopped), it plays again -- under Reduce Motion the still stays
+	local still = Tex(loop, "ARTWORK", 0)
+	still:SetSize(30, 30)
+	still:SetPoint("CENTER", loop, "CENTER", 0, 0)
+	still:Hide()
+	loop.RestStill = StillFrame(still, ART.rest, REST_ROWS, REST_COLS, REST_STILL.row, REST_STILL.col) and still or nil
+	loop.RestFlips = (okF and flip) and true or nil
+	if group then
+		local function Face()
+			RestFace(loop)
+		end
+		group:HookScript("OnPlay", Face)
+		group:HookScript("OnStop", Face)
+		group:HookScript("OnFinished", Face)
+		-- (a frame whose showing is secret takes no OnShow script: the face then kept by RestLoop alone)
+		pcall(loop.SetScript, loop, "OnShow", function(self)
+			if A and not group:IsPlaying() then
+				A:PlayGroup(group)
+			end
+			RestFace(self)
+		end)
+	end
+	RestFace(loop)
 	ctx.PlayerRestLoop = loop
 	local gi = CreateFrame("Frame", nil, ctx)
 	gi:SetSize(10, 16)
@@ -1692,6 +1758,7 @@ local function RestLoop(f, on)
 	else
 		A:StopGroup(group)
 	end
+	RestFace(loop)
 end
 
 -- a glow's pulse (the game's OnUpdate's: the player's status glow, the pet's attack glow -- from full to 55/255 and
