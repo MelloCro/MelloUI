@@ -178,6 +178,11 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.126", lines = {
+		"New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon.",
+		"New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen.",
+		"New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count.",
+		"Map Layers: a gear next to Guild members shows or hides offline members, shares your position and grows the dots.",
+		"Map Layers tidied: one Vendors switch, the estimated boats in the boats' gear, a Map group, and a tick for each addon's pins.",
 		"Fixed: with Questie 12.21, its quest givers, turn-ins and other icons were missing from MelloUI's map.",
 	} },
 	{ version = "2.1.125", lines = {
@@ -210,6 +215,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {

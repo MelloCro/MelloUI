@@ -39,7 +39,7 @@ local T = {
 AP.T = T
 local ICONS = "Interface\\AddOns\\MelloUI\\Media\\Textures\\Icons\\"
 local ICON_OF = { Questie = "quest_mark", RestedXP = "track_todo", Zygor = "track_todo", Polestar = "track_todo",
-	TomTom = "arrow_player", RareScanner = "kill_rare", GatherMate2 = "pin_collect", HandyNotes = "page_map",
+	TomTom = "arrow_player", RareScanner = "kill_rare", GatherMate2 = "pin_collect", HandyNotes = "page_map", GuildMap = "svc_guild", OneForAll = "svc_guild",
 	NodeSight = "page_minimap", Lueur = "page_minimap", Clique = "page_frames",
 	FollowTheArrow = "track_todo", APR = "track_todo", Guidelime = "track_todo", FlowUp = "track_todo",   -- (2.1.51: the guides as the others)
 	Offhand = "page_windows" }   -- (2.1.51: the screens' layout)
