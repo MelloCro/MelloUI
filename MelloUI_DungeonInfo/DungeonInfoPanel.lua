@@ -8,6 +8,9 @@
 -- a dungeon's page (its picture and emblem; Show, Route, Pick Up Quests; its bosses in order with their best drops,
 -- your starred ones marked; its quests), a boss's page (his drops, their kind and chance, a star each; the drops seen
 -- in front of you the data does not list), My Items (your stars by dungeon) and the quest trip's (DungeonInfoTrip.lua).
+-- (2.1.119) A quest with quests before it says the step to do next; a click lays its whole chain out under it (J.Chain:
+-- OneForAll's list, else Questie's), each step a row that routes to its giver. OneForAll beside Show / Route / Pick Up
+-- Quests while it has a page of the dungeon (Core/OneForAll.lua's DungeonName, OpenDungeon).
 -- A row of the list or a boss slides its page in from the right; Back slides back. The rows are pooled, made the
 -- first time they are needed; nothing is laid while the page does not show.
 --   P:Mount(pane, T) -> true   P:HostShow(on)   P:Unmount()   P:Show([inst[, encounterID]])   P:Lay()
@@ -116,6 +119,20 @@ local TEXT = {
 	rowTip = "Click: its page",
 	rowTipMap = "Click: its page, and its floor plan on the map",   -- (2.1.0: one with a plan, MelloUI_Map)
 	questTip = "Click: Route to its giver",
+	-- (2.1.119; the user, 2026-12-08: "link to the OneForAll Dungeon record next to the Show/Route/Pick up Quests",
+	-- "the big one is the full quest chains")
+	oneForAll = "OneForAll", oneForAllTip = "Opens this dungeon's page in OneForAll.",
+	chainStep = "Step %d of %d: %s",
+	chainTip = "Click: its whole chain, %d quests", chainOpenTip = "Click: fold its chain",
+	chainOfa = "The chain as OneForAll lists it.", chainQuestie = "The chain as Questie has it.",
+	optional = "Optional", stepNext = "Do this one next", stepThis = "This quest",
+	stepStarts = "Starts: %s", stepNoPlace = "Its giver's place is not known.",
+	-- (2.1.119; the user, 2026-12-09: "Anything we can do with gear upgrades? ... which items in a dungeon we've starred?
+	-- Or are upgrades?", "All 4") OneForAll's gear: its arrows, its wishlist, its BiS lists
+	upNow = "OneForAll: an upgrade for you", upSpec = "OneForAll: an upgrade for another spec of your gear sets",
+	upLater = "OneForAll: an upgrade once you reach level %d", upLaterAny = "OneForAll: an upgrade once you reach its level",
+	wished = "On your OneForAll wishlist", bisTip = "Pre-raid best in slot, %s: #%d", bisTag = "BiS", bisTagN = "BiS #%d",
+	upgradesHere = "Upgrades for you here: %d", starredHere = "Your starred items here: %d",
 }
 P.TEXT = TEXT
 
@@ -123,6 +140,8 @@ local S = {
 	built = false, shown = false, tab = "dungeons", inst = nil, boss = nil, page = nil,
 	heads = {}, drows = {}, brows = {}, irows = {}, qrows = {}, lists = {}, quests = {},
 	pending = nil,
+	chainOpen = {},   -- (2.1.119) [quest id] = true: its chain laid out under it
+	srows = {},       -- (2.1.119) a chain's step rows
 }
 P.S = S
 local T
@@ -185,6 +204,68 @@ local function Star(tex, on)
 end
 P.Star = Star
 
+-- (2.1.119) OneForAll's upgrade arrow on `tex` for a mark (J.GearMark): green, an upgrade now; blue, for another spec
+-- of your gear sets; green and faint, once you reach its level; hidden else (its own pictures: nothing without it)
+local OFA_ART = "Interface\\AddOns\\OneForAll\\Assets\\"
+function P.Arrow(tex, mark)
+	if mark == "up" or mark == "later" or mark == "spec" then
+		tex:SetTexture(OFA_ART .. (mark == "spec" and "icon_arrow_up_blue" or "icon_arrow_up"))
+		tex:SetAlpha(mark == "later" and 0.45 or 1)
+		tex:Show()
+	else
+		tex:Hide()
+	end
+end
+
+-- a star's look for an item: filled while yours or on OneForAll's wishlist (only there: fainter)
+function P.StarOf(tex, item)
+	local mine = J.IsTracked(item)
+	Star(tex, mine or J.Wished(item))
+	tex:SetAlpha((mine or not J.Wished(item)) and 1 or 0.6)
+end
+
+-- the level an item needs (its drop's, else the game's)
+local function NeedsLevel(item, d)
+	if d and d.req and d.req > 0 then
+		return d.req
+	end
+	local getInfo = (C_Item and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+	local ok, _, _, _, _, minLevel = pcall(getInfo, item)
+	return ok and Safe.Number(minLevel) or nil
+end
+
+-- the gear lines of an item's tooltip: its arrow's, OneForAll's wishlist, its BiS places for your class (the book's too)
+function P.GearTip(item, d)
+	local c = MelloUI.Look.TipPalette()
+	local text, gold = c.text, c.selectedTrim
+	local m = J.GearMark(item)
+	if m == "up" then
+		GameTooltip:AddLine(W.Tr(TEXT.upNow), 0.25, 1, 0.25, true)
+	elseif m == "spec" then
+		GameTooltip:AddLine(W.Tr(TEXT.upSpec), 0.45, 0.72, 1, true)
+	elseif m == "later" then
+		local lv = NeedsLevel(item, d)
+		GameTooltip:AddLine(lv and W.Tr(TEXT.upLater):format(lv) or W.Tr(TEXT.upLaterAny), 0.25, 1, 0.25, true)
+	end
+	if J.Wished(item) then
+		GameTooltip:AddLine(W.Tr(TEXT.wished), gold[1], gold[2], gold[3], true)
+	end
+	for _, b in ipairs(J.Bis(item)) do
+		local col = b.mine and gold or text
+		GameTooltip:AddLine(W.Tr(TEXT.bisTip):format(b.spec, b.rank), col[1], col[2], col[3], true)
+	end
+end
+
+-- your spec's place in OneForAll's BiS lists after an item's line ("BiS", "BiS #2"); "" for none
+function P.BisTag(item)
+	for _, b in ipairs(J.Bis(item)) do
+		if b.mine then
+			return b.rank == 1 and W.Tr(TEXT.bisTag) or W.Tr(TEXT.bisTagN):format(b.rank)
+		end
+	end
+	return ""
+end
+
 -- an item's square picture in its quality's colour round it (the game's own item colours)
 local function ItemPicture(parent, size)
 	local frame = parent:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -223,6 +304,16 @@ local RowEnter = Perf.Shared("OnEnter on Dungeon Info's list rows", function(sel
 		local map = MelloUI:GetModule("Map")
 		local plan = map and map.HasDungeonMap and map:HasDungeonMap(self.inst.map)
 		W.ShowTooltip(self, J.Shown(self.inst), plan and TEXT.rowTipMap or TEXT.rowTip)
+		-- (2.1.119) OneForAll's upgrades and your starred items here
+		local up, st = J.GearIn(self.inst), J.TrackedIn(self.inst)
+		local c = MelloUI.Look.TipPalette().text
+		if up and up > 0 then
+			GameTooltip:AddLine(W.Tr(TEXT.upgradesHere):format(up), 0.25, 1, 0.25)
+		end
+		if st > 0 then
+			GameTooltip:AddLine(W.Tr(TEXT.starredHere):format(st), c[1], c[2], c[3])
+		end
+		GameTooltip:Show()
 	end
 end, "script")
 
@@ -266,6 +357,12 @@ local function DungeonRow(i)
 	r.star:SetPoint("RIGHT", r.sn, "LEFT", -3, 0)
 	Star(r.star, true)
 	W.Paint(r.star, "selectedTrim", "vertex")
+	-- (2.1.119) OneForAll's upgrades for you here, on the quests' line, left of them
+	r.un = W.Text(r, "GameFontHighlight", nil, "text")
+	r.un:SetTextColor(0.25, 1, 0.25)
+	r.upmark = r:CreateTexture(nil, "ARTWORK")
+	r.upmark:SetSize(14, 14)
+	r.upmark:SetPoint("RIGHT", r.un, "LEFT", -2, 0)
 	-- (the counts on a soft dark band, over the picture)
 	r.band = MelloUI.Shade:Band(r, { alpha = 0.7, feather = 10, layer = "BORDER" })
 	if r.band then
@@ -322,12 +419,22 @@ local function FillDungeonRow(r, inst, width, near)
 	r.title:SetText(J.Shown(inst))
 	r.line:SetText(Where(inst))
 	local q, s = Takeable(inst), J.TrackedIn(inst)
+	local u = J.GearIn(inst) or 0
 	r.qn:SetText(q > 0 and q or "")
 	r.qmark:SetShown(q > 0)
 	r.sn:SetText(s > 0 and s or "")
 	r.star:SetShown(s > 0)
+	r.un:ClearAllPoints()
+	if q > 0 then
+		r.un:SetPoint("RIGHT", r.qmark, "LEFT", -6, 0)
+	else
+		r.un:SetPoint("RIGHT", r.qn, "RIGHT", 0, 0)
+	end
+	r.un:SetText(u > 0 and u or "")
+	P.Arrow(r.upmark, u > 0 and "up" or nil)
 	if r.band then
-		r.band:SetShown(q > 0 or s > 0)
+		r.band:Anchor(u > 0 and r.upmark or r.qmark, r.sn, 3, 2)
+		r.band:SetShown(q > 0 or s > 0 or u > 0)
 	end
 end
 
@@ -399,16 +506,17 @@ local StarClick = Perf.Shared("OnClick on Dungeon Info's stars", function(self)
 		local on = not J.IsTracked(r.item)
 		J.SetTracked(r.item, on)
 		MelloUI:PlayUISound(on and "check_on" or "check_off")
-		Star(self.tex, on)
+		P.StarOf(self.tex, r.item)
 		if GameTooltip:IsOwned(self) then
-			W.ShowTooltip(self, on and TEXT.starOn or TEXT.starOff, TEXT.starTip)
+			W.ShowTooltip(self, on and TEXT.starOn or TEXT.starOff, TEXT.starTip, J.Wished(r.item) and TEXT.wished or nil)
 		end
 	end
 end, "script")
 
 local StarEnter = Perf.Shared("OnEnter on Dungeon Info's stars", function(self)
 	local r = self:GetParent()
-	W.ShowTooltip(self, J.IsTracked(r.item) and TEXT.starOn or TEXT.starOff, TEXT.starTip)
+	W.ShowTooltip(self, J.IsTracked(r.item) and TEXT.starOn or TEXT.starOff, TEXT.starTip,
+		J.Wished(r.item) and TEXT.wished or nil)
 end, "script")
 
 -- an item's tooltip: the game's, then who drops it (the trash's) and where it is known from when not the data (the
@@ -433,6 +541,7 @@ function P.ItemTip(owner, item, d, anchor)
 	elseif d and d.src == "seen" then
 		GameTooltip:AddLine(W.Tr(TEXT.seenTip), c[1], c[2], c[3], true)
 	end
+	P.GearTip(item, d)
 	GameTooltip:Show()
 end
 
@@ -510,8 +619,13 @@ local function ItemRow(page, i)
 	Perf.SetScript(r.starB, "OnLeave", W.TipLeave)
 	r.chance = W.Text(r, "GameFontHighlight", nil, "text")
 	r.chance:SetPoint("RIGHT", r.starB, "LEFT", -8, 0)
-	r.name:SetPoint("RIGHT", r.chance, "LEFT", -6, 0)
-	r.kind:SetPoint("RIGHT", r.chance, "LEFT", -6, 0)
+	-- (2.1.119) OneForAll's arrow, left of the chance
+	r.up = r:CreateTexture(nil, "ARTWORK")
+	r.up:SetSize(14, 14)
+	r.up:SetPoint("RIGHT", r.chance, "LEFT", -4, 0)
+	r.up:Hide()
+	r.name:SetPoint("RIGHT", r.up, "LEFT", -4, 0)
+	r.kind:SetPoint("RIGHT", r.up, "LEFT", -4, 0)
 	Perf.SetScript(r, "OnEnter", ItemEnter)
 	Perf.SetScript(r, "OnLeave", W.TipLeave)
 	Perf.SetScript(r, "OnClick", ItemClick)
@@ -532,6 +646,10 @@ function P.ItemLine(item, d, line)
 		kind = W.Tr(TEXT.startsQuest)
 	elseif d and d.req and d.req > 0 then
 		kind = (kind ~= "" and (kind .. ", ") or "") .. W.Tr(TEXT.level):format(d.req)
+	end
+	local bis = P.BisTag(item)   -- (2.1.119: your spec's place in OneForAll's BiS lists)
+	if bis ~= "" then
+		kind = (kind ~= "" and (kind .. " \194\183 ") or "") .. bis
 	end
 	return kind
 end
@@ -556,7 +674,8 @@ local function FillItemRow(r, item, d, line)
 	r.name:SetTextColor(J.QualityColour(quality))
 	r.kind:SetText(P.ItemLine(item, d, line))
 	r.chance:SetText(P.Chance(d))
-	Star(r.starB.tex, J.IsTracked(item))
+	P.StarOf(r.starB.tex, item)
+	P.Arrow(r.up, J.GearMark(item))
 end
 
 --------------------------------------------------------------------------------
@@ -614,6 +733,11 @@ local function BossRow(i)
 		star:SetPoint("CENTER", frame, "TOPRIGHT", -2, -2)
 		Star(star, true)
 		W.Paint(star, "selectedTrim", "vertex")
+		-- (2.1.119) OneForAll's arrow on the other corner
+		local up = r:CreateTexture(nil, "OVERLAY")
+		up:SetSize(11, 11)
+		up:SetPoint("CENTER", frame, "TOPLEFT", 2, -2)
+		up:Hide()
 		-- (2.1.60; the German player: "the tooltip should show the item, as OneForAll's does") the picture's own
 		-- button: the game's item tooltip on hover, Shift- / Ctrl-click as an item row's, a plain click the boss's page
 		local hit = CreateFrame("Button", nil, r)
@@ -622,7 +746,7 @@ local function BossRow(i)
 		Perf.SetScript(hit, "OnEnter", ItemEnter)
 		Perf.SetScript(hit, "OnLeave", W.TipLeave)
 		Perf.SetScript(hit, "OnClick", DropClick)
-		r.drops[k] = { frame = frame, icon = icon, star = star, hit = hit }
+		r.drops[k] = { frame = frame, icon = icon, star = star, up = up, hit = hit }
 	end
 	r.name:SetPoint("RIGHT", r.drops[1].frame, "LEFT", -6, 0)
 	Perf.SetScript(r, "OnClick", BossClick)
@@ -631,22 +755,31 @@ local function BossRow(i)
 	return r
 end
 
--- a boss's three best drops, your starred ones first (into `out`, reused; the book's Dungeon Info's too)
+-- a boss's three best drops, your starred ones first, then OneForAll's upgrades for you (2.1.119), then the best
+-- (into `out`, reused; the book's Dungeon Info's too)
 function P.BestDrops(boss, out)
 	local shown, drops = out or {}, J.Drops(boss)
 	for k = #shown, 1, -1 do
 		shown[k] = nil
 	end
-	for _, d in ipairs(drops) do
-		if J.IsTracked(d.item) and #shown < 3 then
-			shown[#shown + 1] = d
+	local taken = {}
+	local function Take(want)
+		for _, d in ipairs(drops) do
+			if #shown < 3 and not taken[d] and want(d) then
+				taken[d] = true
+				shown[#shown + 1] = d
+			end
 		end
 	end
-	for _, d in ipairs(drops) do
-		if #shown < 3 and not J.IsTracked(d.item) and J.Quality(d) >= 2 and (d.starts or 0) == 0 then
-			shown[#shown + 1] = d
-		end
-	end
+	Take(function(d)
+		return J.Starred(d.item)
+	end)
+	Take(function(d)
+		return J.GearMark(d.item) == "up"
+	end)
+	Take(function(d)
+		return J.Quality(d) >= 2 and (d.starts or 0) == 0
+	end)
 	return shown
 end
 
@@ -666,7 +799,8 @@ local function FillBossRow(r, boss, i, n)
 		local d = shown[k]
 		slot.frame:SetShown(d ~= nil)
 		slot.icon:SetShown(d ~= nil)
-		slot.star:SetShown(d ~= nil and J.IsTracked(d.item))
+		slot.star:SetShown(d ~= nil and J.Starred(d.item))
+		P.Arrow(slot.up, d and J.GearMark(d.item) or nil)
 		slot.hit:SetShown(d ~= nil)
 		slot.hit.item, slot.hit.d = d and d.item or nil, d
 		if d then
@@ -700,12 +834,30 @@ function P.RouteToGiver(row)
 	return false
 end
 
+-- (2.1.119) a quest with a chain: a click lays its whole chain out under it (each step its own row, Route to its
+-- giver a click away); one standing alone: Route to its giver
 local QuestClick = Perf.Shared("OnClick on Dungeon Info's quest rows", function(self)
+	local F = J.F
+	if self.chain and self.row then
+		local id = self.row[F.ID]
+		MelloUI:PlayUISound("click")
+		S.chainOpen[id] = not S.chainOpen[id] or nil
+		P.LayInst()
+		return
+	end
 	P.RouteToGiver(self.row)
 end, "script")
 
 local QuestEnter = Perf.Shared("OnEnter on Dungeon Info's quest rows", function(self)
-	if self.row then
+	if not self.row then
+		return
+	end
+	local c = self.chain
+	if c then
+		local open = S.chainOpen[self.row[J.F.ID]]
+		W.ShowTooltip(self, self.title:GetText() or "", c.from == "ofa" and TEXT.chainOfa or TEXT.chainQuestie,
+			open and W.Tr(TEXT.chainOpenTip) or W.Tr(TEXT.chainTip):format(#c.steps))
+	else
 		W.ShowTooltip(self, self.title:GetText() or "", TEXT.questTip)
 	end
 end, "script")
@@ -728,15 +880,20 @@ local function QuestRow(page, i)
 	r.mark = r:CreateTexture(nil, "ARTWORK")
 	r.mark:SetSize(T.MARK, T.MARK)
 	r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 4, -(T.ROW_TOP - 2))
+	-- (2.1.119) a quest with a chain: its fold's mark at its right (as the Guild page's, MapGuild.lua)
+	r.fold = r:CreateTexture(nil, "ARTWORK")
+	r.fold:SetSize(14, 14)
+	r.fold:SetPoint("RIGHT", r, "RIGHT", -6, 0)
+	r.fold:Hide()
 	r.title = W.Text(r, "GameFontHighlight", nil, "text")
 	r.title:SetWordWrap(false)
 	r.title:SetPoint("TOPLEFT", r, "TOPLEFT", T.TITLE_X, -T.ROW_TOP)
-	r.title:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+	r.title:SetPoint("RIGHT", r, "RIGHT", -24, 0)
 	r.line = W.Text(r, "GameFontHighlight", nil, "text")
 	W.Paint(r.line, "text", "text", T.LINE_ALPHA)
 	r.line:SetWordWrap(false)
 	r.line:SetPoint("TOPLEFT", r.title, "BOTTOMLEFT", 0, -T.ROW_GAP)
-	r.line:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+	r.line:SetPoint("RIGHT", r, "RIGHT", -24, 0)
 	Perf.SetScript(r, "OnClick", QuestClick)
 	Perf.SetScript(r, "OnEnter", QuestEnter)
 	Perf.SetScript(r, "OnLeave", W.TipLeave)
@@ -745,8 +902,28 @@ local function QuestRow(page, i)
 	return r
 end
 
+-- a quest's giver and the zone they stand in (the zone in the client's language), or ""
+local function GiverLine(row)
+	local data = rawget(_G, "MelloUI_QuestListData")
+	local zone = J.ZoneShown(row[8], data and data.zones and data.zones[row[8]])   -- (2.1.60: in the client's language)
+	return zone and (row[J.F.GIVER] .. ", " .. zone) or row[J.F.GIVER] or ""
+end
+
+-- (2.1.119) its chain, once a layout (q.chain: the chain, or false for none)
+local function ChainOf(q)
+	if q.chain == nil then
+		q.chain = J.Chain(q.row[J.F.ID], q.row) or false
+	end
+	return q.chain or nil
+end
+
 local function QuestLine(q)
 	local F, row = J.F, q.row
+	-- (2.1.119) a quest with a step before it still to do: that step ("Step 2 of 5: ...")
+	local c = q.state ~= "done" and q.state ~= "log" and ChainOf(q)
+	if c and c.at then
+		return W.Tr(TEXT.chainStep):format(c.at, #c.steps, c.steps[c.at].title)
+	end
 	if q.state == "log" then
 		return W.Tr(TEXT.inLog)
 	elseif q.state == "done" then
@@ -758,19 +935,89 @@ local function QuestLine(q)
 		end
 		return W.Tr(TEXT.after)
 	end
-	local data = rawget(_G, "MelloUI_QuestListData")
-	local zone = J.ZoneShown(row[8], data and data.zones and data.zones[row[8]])   -- (2.1.60: in the client's language)
-	return zone and (row[F.GIVER] .. ", " .. zone) or row[F.GIVER] or ""
+	return GiverLine(row)
 end
 P.QuestLine = QuestLine
 
 function P.FillQuestRow(r, q)
 	local F, row = J.F, q.row
 	r.row = row
+	r.chain = ChainOf(q)
+	if r.fold then
+		r.fold:SetShown(r.chain ~= nil)
+		if r.chain then
+			W.Icon(r.fold, S.chainOpen[row[F.ID]] and "btn_collapse" or "btn_expand")
+		end
+	end
 	W.Icon(r.mark, MARK[q.state] or "quest_mark")
 	r.title:SetText("[" .. row[F.LEVEL] .. "] " .. row[F.TITLE])
 	r.line:SetText(QuestLine(q))
 	local fade = (q.state == "done" or q.state == "later") and 0.6 or 1
+	r.title:SetAlpha(fade)
+	r.mark:SetAlpha(fade)
+end
+
+-- (2.1.119) a chain's steps under its quest: each its mark, level and title (optional ones marked), Route to its
+-- giver on a click; its giver and zone (or where OneForAll says it starts) in its tooltip
+local STEP_MARK = { done = "ql_completed", log = "track_todo", next = "quest_mark", later = "ql_notyet" }
+local STEP_H = 24
+
+local function StepWhere(step)
+	if step.row then
+		return GiverLine(step.row)
+	end
+	return step.start and W.Tr(TEXT.stepStarts):format(step.start) or W.Tr(TEXT.stepNoPlace)
+end
+
+local StepClick = Perf.Shared("OnClick on Dungeon Info's chain steps", function(self)
+	local step = self.step
+	if step and not P.RouteToGiver(step.row) then
+		MelloUI:Print(W.Tr(TEXT.stepNoPlace))
+	end
+end, "script")
+
+local StepEnter = Perf.Shared("OnEnter on Dungeon Info's chain steps", function(self)
+	local step = self.step
+	if not step then
+		return
+	end
+	local state = step.own and TEXT.stepThis or (step.state == "next" and TEXT.stepNext)
+		or (step.state == "done" and TEXT.done) or (step.state == "log" and TEXT.inLog) or nil
+	W.ShowTooltip(self, self.title:GetText() or "", step.row and TEXT.questTip or nil,
+		StepWhere(step) .. (state and ("\n" .. W.Tr(state)) or ""))
+end, "script")
+
+local function StepRow(i)
+	local r = S.srows[i]
+	if r then
+		return r
+	end
+	r = CreateFrame("Button", nil, S.instPage)
+	r:RegisterForClicks("LeftButtonUp")
+	r.mark = r:CreateTexture(nil, "ARTWORK")
+	r.mark:SetSize(14, 14)
+	r.mark:SetPoint("LEFT", r, "LEFT", T.TITLE_X, 0)
+	r.title = W.Text(r, "GameFontHighlight", nil, "text")
+	r.title:SetWordWrap(false)
+	r.title:SetPoint("LEFT", r.mark, "RIGHT", 6, 0)
+	r.title:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+	Perf.SetScript(r, "OnClick", StepClick)
+	Perf.SetScript(r, "OnEnter", StepEnter)
+	Perf.SetScript(r, "OnLeave", W.TipLeave)
+	W.RowPlate(r)
+	S.srows[i] = r
+	return r
+end
+
+local function FillStepRow(r, step)
+	r.step = step
+	W.Icon(r.mark, STEP_MARK[step.state] or "ql_notyet")
+	local text = (step.level and ("[" .. step.level .. "] ") or "") .. step.title
+	if step.optional then
+		text = text .. " (" .. W.Tr(TEXT.optional) .. ")"
+	end
+	r.title:SetText(text)
+	local fade = (step.state == "done" or (step.optional and step.state == "later")) and 0.55 or 1
 	r.title:SetAlpha(fade)
 	r.mark:SetAlpha(fade)
 end
@@ -854,6 +1101,12 @@ local ButtonClick = Perf.Shared("OnClick on Dungeon Info's page buttons", functi
 		MelloUI:PlayUISound("click")
 		if J.Trip and J.Trip.Start then
 			J.Trip.Start(inst)
+		end
+	elseif self == B.ofa then
+		local OFA = rawget(MelloUI, "OneForAll")
+		if OFA and self.name then
+			MelloUI:PlayUISound("click")
+			OFA.OpenDungeon(self.name)
 		end
 	end
 end, "script")
@@ -943,15 +1196,34 @@ function P.LayInst()
 	local story = SP and SP.Story("instance", inst.map) or false
 	B.story:SetShown(story)
 	B.story.label:SetShown(story)
-	local step = width / (story and 4 or 3)
-	B.show:ClearAllPoints()
-	B.show:SetPoint("TOP", B.row, "TOPLEFT", step * 0.5, 0)
-	B.route:ClearAllPoints()
-	B.route:SetPoint("TOP", B.row, "TOPLEFT", step * 1.5, 0)
-	B.quests:ClearAllPoints()
-	B.quests:SetPoint("TOP", B.row, "TOPLEFT", step * 2.5, 0)
-	B.story:ClearAllPoints()
-	B.story:SetPoint("TOP", B.row, "TOPLEFT", step * 3.5, 0)
+	-- (2.1.119) OneForAll beside them while it has a page of this dungeon (its name found by the bosses' fights)
+	local OFA = rawget(MelloUI, "OneForAll")
+	local fights = {}
+	for _, boss in ipairs(inst.bosses) do
+		fights[#fights + 1] = boss.id
+	end
+	B.ofa.name = OFA and OFA.DungeonName and OFA.DungeonName(inst.map, fights) or nil
+	B.ofa:SetShown(B.ofa.name ~= nil)
+	B.ofa.label:SetShown(B.ofa.name ~= nil)
+	if B.ofa.name and not B.ofa.iconSet then
+		local icon = OFA.Icon and OFA.Icon()
+		if icon then
+			B.ofa:SetIcon(icon)
+		end
+		B.ofa.iconSet = true
+	end
+	local shown = { B.show, B.route, B.quests }
+	if story then
+		shown[#shown + 1] = B.story
+	end
+	if B.ofa.name then
+		shown[#shown + 1] = B.ofa
+	end
+	local step = width / #shown
+	for i, b in ipairs(shown) do
+		b:ClearAllPoints()
+		b:SetPoint("TOP", B.row, "TOPLEFT", step * (i - 0.5), 0)
+	end
 	P.StoryLabels()
 	y = y + T.BUTTON_ROW + 6
 	-- its bosses
@@ -989,6 +1261,7 @@ function P.LayInst()
 	local quests = J.Quests(inst, S.quests)
 	nh = nh + 1
 	y = PutHeading(page, nh, y + 8, width, TEXT.quests, #quests > 0 and #quests or nil)
+	local nSteps = 0
 	for i, q in ipairs(quests) do
 		local r = QuestRow(page, i)
 		P.FillQuestRow(r, q)
@@ -997,7 +1270,22 @@ function P.LayInst()
 		r:SetSize(width, 38)
 		r:Show()
 		y = y + 38
+		-- (2.1.119) its chain laid out under it
+		if r.chain and S.chainOpen[q.row[J.F.ID]] then
+			for _, s in ipairs(r.chain.steps) do
+				nSteps = nSteps + 1
+				local sr = StepRow(nSteps)
+				FillStepRow(sr, s)
+				sr:ClearAllPoints()
+				sr:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
+				sr:SetSize(width, STEP_H)
+				sr:Show()
+				y = y + STEP_H
+			end
+			y = y + 4
+		end
 	end
+	HideFrom(S.srows, nSteps)
 	HideFrom(S.qrows[page] or {}, #quests)
 	S.noQuests:SetShown(#quests == 0)
 	if #quests == 0 then
@@ -1102,7 +1390,7 @@ local mineIDs, mineBy, mineOrder = {}, {}, {}
 -- your stars by the instance they drop in (false: found nowhere, last), the instances by level then name; -> the order
 -- of the keys, the items by key ({ id, inst, boss, d }); reused tables (the book's Dungeon Info's too)
 function P.MineGroups()
-	J.Tracked(mineIDs)
+	mineIDs = J.Mine()   -- (2.1.119: OneForAll's wishlist's items too)
 	for k in pairs(mineBy) do
 		mineBy[k] = nil
 	end
@@ -1437,6 +1725,9 @@ local function Build(pane)
 	B.story = PageButton(row, "voice_page", TEXT.story, TEXT.storyTip)   -- (2.1.96: Spoken's, shown where it has one)
 	B.story:Hide()
 	B.story.label:Hide()
+	B.ofa = PageButton(row, "page_questlist", TEXT.oneForAll, TEXT.oneForAllTip)   -- (2.1.119: shown with OneForAll)
+	B.ofa:Hide()
+	B.ofa.label:Hide()
 	S.buttons = B
 	S.noBosses = W.Text(page, "GameFontHighlight", TEXT.noBosses, "text")
 	S.noQuests = W.Text(page, "GameFontHighlight", TEXT.noQuests, "text")
@@ -1477,6 +1768,8 @@ local function Build(pane)
 	MelloUI:On("dungeonInfo:tracked", Queue, "Dungeon Info panel")
 	MelloUI:On("questsource", Queue, "Dungeon Info panel")   -- (2.1.52: the quests' rows are there, J.Quests)
 	MelloUI:On("dungeonInfo:names", Queue, "Dungeon Info panel")   -- (2.1.60: the bosses' names in the client's language, once known)
+	MelloUI:On("dungeonInfo:gear", Queue, "Dungeon Info panel")   -- (2.1.119: the upgrades' counts go on)
+	MelloUI:On("oneForAll:gear", Queue, "Dungeon Info panel")     -- (2.1.119: its wishlist or its Gear Value switch)
 	for k, tab in pairs(S.tabs) do
 		tab:SetSelected(k == S.tab)
 	end

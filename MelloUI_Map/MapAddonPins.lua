@@ -66,7 +66,7 @@ ns.AddonPins = AddonPins
 local T = {
 	-- the layers: under the quest givers (20), over the docks and flights (14)
 	ORDER = { zone = 16, continent = 17, world = 18 },
-	GUILD_MERGE = 14,        -- (2.1.117) the guild members' dots held as one within this (px; MapGuild: their size)
+	GUILD_MERGE = 14,        -- (2.1.119) the guild members' dots held as one within this (px; MapGuild: their size)
 	ZONE_FROM = 2.5,         -- a zone's pins from a zone's zoom on (a zone's zoom)
 	CONTINENT_FROM = 1.15,   -- a continent's from a continent's zoom on (the docks' and flights': PLACES_FROM)
 	NODE = 14,               -- HandyNotes' and GatherMate2's 12 px icon at the game's map's top pin scale (1.2)
@@ -102,7 +102,7 @@ LAYER.questObjectives = "objectives_questie"
 -- (2.1.53) the town marks (MapTownMarks: the plugin's places in MelloUI's icons): a layer of their own, each kind
 -- under its own switch of the layers' page -- never the other addons' pins' one
 LAYER.town = "addons_town"
--- (2.1.117) the guild members of GuildMap and OneForAll: a layer of their own under the layers page's Guild members
+-- (2.1.119) the guild members of GuildMap and OneForAll: a layer of their own under the layers page's Guild members
 -- switch, at every zoom (GuildMap's own flag; OneForAll's dots on its continent's map as on its zone's)
 LAYER.guild = "addons_guild"
 AddonPins.LAYER = LAYER
@@ -491,6 +491,23 @@ end
 local clickHooked = setmetatable({}, { __mode = "k" })   -- [Questie's frame] = true: GiverClick hooked on it
 local GIVER_MARK = { giver = "quest_mark", ender = "turnin_mark" }
 local GIVER_WHAT = { giver = "quest giver", ender = "turn-in" }
+-- Route's way to a giver or turn-in (x, y 0..1 on mapID); false without the Quest List, and the pin's label
+function AddonPins.GiverWay(kind, title, who, mapID, x, y)
+	local W = MelloUI.Widgets
+	local mark = W.IconMarkup(GIVER_MARK[kind], 16) .. " "
+	local label = mark .. title .. (who ~= "" and (" - " .. who) or "")
+	local QL = rawget(MelloUI, "QuestList")
+	if not (type(QL) == "table" and QL.RouteToPoint and mapID and x and y) then
+		return false, label
+	end
+	local notice = mark .. string.format(W.Tr("Tracking %s %s for %s, {dist} away"), W.Tr(GIVER_WHAT[kind]), who, title)
+	local set, chimed = QL.RouteToPoint(mapID, x, y, label, notice)
+	if set and not chimed then
+		MelloUI:PlayUISound("waypoint_set")
+	end
+	return true, label
+end
+
 local GiverClick = Perf.Shared("OnClick on Questie's givers on MelloUI's map", function(icon, button)
 	if button ~= "LeftButton" or _G.IsModifierKeyDown() or not S.owner[icon] then
 		return
@@ -509,18 +526,9 @@ local GiverClick = Perf.Shared("OnClick on Questie's givers on MelloUI's map", f
 	local quest = d and type(d.QuestData) == "table" and d.QuestData or nil
 	local title = quest and Text(quest.name) or ""
 	local who = d and Text(d.Name) or ""
-	local W = MelloUI.Widgets
-	local mark = W.IconMarkup(GIVER_MARK[cover], 16) .. " "
-	local label = mark .. title .. (who ~= "" and (" - " .. who) or "")
-	local QL = rawget(MelloUI, "QuestList")
 	local mapID, x, y = Finite(rawget(icon, "UiMapID")), Finite(rawget(icon, "x")), Finite(rawget(icon, "y"))
-	if type(QL) == "table" and QL.RouteToPoint and mapID and x and y then
-		local notice = mark .. string.format(W.Tr("Tracking %s %s for %s, {dist} away"), W.Tr(GIVER_WHAT[cover]), who,
-			title)
-		local set, chimed = QL.RouteToPoint(mapID, x / 100, y / 100, label, notice)
-		if set and not chimed then
-			MelloUI:PlayUISound("waypoint_set")
-		end
+	local routed, label = AddonPins.GiverWay(cover, title, who, mapID, x and x / 100, y and y / 100)
+	if routed then
 		return
 	end
 	local Map = MelloUI.modules and MelloUI.modules.Map
@@ -840,23 +848,27 @@ local RARE_FIELDS = { "npc" }
 local function Field(t, key)
 	return t[key]
 end
-local function RareNode(state, coord)
+-- (2.1.119) the creature's id a rare node names (nil: no rare), so one mob from two addons is drawn once (RsRares)
+local function RareNpc(state, coord)
 	if type(state) ~= "table" or coord == nil then
-		return false
+		return nil
 	end
 	local ok, node = pcall(Field, state, coord)
 	if not (ok and type(node) == "table") then
-		return false
+		return nil
 	end
 	for _, field in ipairs(RARE_FIELDS) do
 		local okF, v = pcall(Field, node, field)
 		if okF and type(v) == "number" then
-			return true
+			return v
 		end
 	end
-	return false
+	return nil
 end
-AddonPins.RareNode = RareNode
+local function RareNode(state, coord)
+	return RareNpc(state, coord) ~= nil
+end
+AddonPins.RareNode, AddonPins.RareNpc = RareNode, RareNpc
 
 -- (2.1.92; the user, 2026-11-27, a picture of Blackrock Mountain: "chests are not being reskinned in all themes") a
 -- plugin's treasure: a node of the same table that names no creature and keeps what it holds (`loot`, HandyNotes: WoW
@@ -897,18 +909,46 @@ local function DoorKind(state, coord)
 	return atlas and T.DOOR_ATLAS[atlas:lower()] or nil
 end
 
--- (2.1.92) the map's Rares switch (Map.lua's SWITCHES, the HandyNotes group): the plugins' rares shown at all
+-- (2.1.92) the map's Rares switch (Map.lua's SWITCHES; 2.1.119: People and more's, every source's rares): shown at all
 local function RaresOn()
 	local Map = MelloUI.modules and MelloUI.modules.Map
 	return not (type(Map) == "table" and type(Map.LayerOn) == "function") or Map:LayerOn("rares") ~= false
 end
 AddonPins.RaresOn = RaresOn
 
+-- (2.1.119; the user: "We should probably remove duplicates if multiple addons try to put the same mob on the map")
+-- the creatures RareScanner draws in a zone (its rares' entityID: the creature's id, as a plugin's node names it) --
+-- nil while it draws none there (`mini`: on the minimap, RL.MiniRares; else on the map, RL.Rares). A plugin's rare of
+-- one of these is left out: RareScanner's mark stands for it, its other rares are drawn in MelloUI's rare seal
+function AddonPins.RsRares(mapID, mini)
+	local RL = MelloUI.RareScannerLook
+	local shows = RL and (mini and RL.MiniRares or RL.Rares)
+	if not (shows and shows() and RL.POIs and RL.Kind) then
+		return nil
+	end
+	local ids = {}
+	for _, POI in ipairs(RL.POIs(mapID) or {}) do
+		local id = Finite(POI.entityID)
+		if id and RL.Kind(POI) == "rare" then
+			ids[id] = true
+		end
+	end
+	return ids
+end
+
 -- HandyNotes: every enabled plugin's nodes of the zone (GetNodes2: their own map, 0..1 there)
 -- (2.1.44) an addon's nodes only while its switch on the Addons page, Use with MelloUI, is on (Core/Integrations.lua)
 local function Used(key)
 	local I = rawget(MelloUI, "Integrations")
 	return not (I and not I.Use(key))
+end
+
+-- (2.1.119) any source of rares there (the Rares row on the layers page: dimmed without): a HandyNotes plugin's (its
+-- nodes name their creature), RareScanner's, OneForAll's (the dungeons' plans)
+function AddonPins.RareSourcesThere()
+	local RL = MelloUI.RareScannerLook
+	return (Used("HandyNotes") and Ace("HandyNotes") ~= nil) or (RL and RL.On() and true)
+		or (ns.OneForAllMap and ns.OneForAllMap.There()) or false
 end
 
 Sources[1] = function(id, add)
@@ -931,9 +971,13 @@ Sources[1] = function(id, add)
 	-- does not, a plugin's rare wears MelloUI's rare seal, RareScanner's look (RL.PlainSeal) -- the plugin's own
 	-- tooltip, clicks and fade kept, its picture and size not: one kind, one look
 	-- (2.1.92) and none while the map's Rares switch is off
+	-- (2.1.119) one mark a mob: a plugin's rare left out only where RareScanner draws that creature (RsRares), or an
+	-- earlier plugin drew it in this zone (`seen`); the rest in the rare seal, RareScanner there or not
 	local RL = MelloUI.RareScannerLook
-	local rares = (RL and RL.Rares and RL.Rares()) or not RaresOn()
-	local seal = RL and not rares and RL.PlainSeal or nil
+	local raresOn = RaresOn()
+	local rsHas = raresOn and OwnerOn("rs") and AddonPins.RsRares(id) or nil   -- (RareScanner ticked off: none of its)
+	local seen = {}
+	local seal = RL and RL.PlainSeal or nil
 	local chestSeal = RL and RL.PlainSeal or nil   -- (2.1.92: a plugin's treasures in MelloUI's treasure seal)
 	for name, handler in pairs(hn.plugins) do
 		if name ~= mine and enabled[name] and type(handler) == "table" and type(handler.GetNodes2) == "function" then
@@ -948,9 +992,14 @@ Sources[1] = function(id, add)
 					value, guard = coord, guard + 1
 					-- (2.1.116) a door: the map's entrances' layer lays it (AddonPins.Doors), never here too
 					coord = not DoorKind(state, value) and Finite(coord) or nil
-					local rare = coord and RareNode(state, value)
+					local npc = coord and RareNpc(state, value)
+					local rare = npc ~= nil
 					local chest = coord and not rare and chestSeal and TreasureNode(state, value)
-					if coord and not (rare and rares) then
+					local skip = rare and (not raresOn or (rsHas and rsHas[npc]) or (seen[npc] and seen[npc] ~= name))
+					if rare and not skip then
+						seen[npc] = name   -- (its other spawn points from the same plugin drawn too)
+					end
+					if coord and not skip then
 						local x, y = floor(coord / 10000) / 10000, (coord % 10000) / 10000
 						local fade = min(max(alpha * (Finite(a) or 1), 0), 1)
 						local spec
@@ -1277,9 +1326,10 @@ Sources[3] = function(id, add)
 	if not (RL and RL.On() and OwnerOn("rs")) then
 		return
 	end
+	local raresOn = RaresOn()   -- (2.1.119: its rares by the map's Rares row; its treasures and events stay)
 	for i, POI in ipairs(RL.POIs(id) or {}) do
 		local x, y = Finite(POI.x), Finite(POI.y)
-		if x and y then
+		if x and y and (raresOn or RL.Kind(POI) ~= "rare") then
 			local spec = RL.Seal(POI)
 			spec.fillTip, spec.click, spec.data = RareTip, RareClick, POI
 			add("rs:" .. id .. ":" .. tostring(POI.entityID or i) .. ":" .. x .. ":" .. y, Finite(POI.mapID) or id, x, y, spec)
@@ -1460,10 +1510,14 @@ do
 		if not (mini.want and RL and Used("HandyNotes")) then
 			return nil
 		end
-		if (RL.MiniRares and RL.MiniRares()) or not RaresOn() then
-			return "owned"   -- (2.1.92: or the map's Rares switch off -- the plugin's off the minimap, nothing for them)
+		if not RaresOn() then
+			return "owned"   -- (2.1.92: the map's Rares switch off -- the plugin's off the minimap, nothing for them)
 		end
-		return RL.MiniSeal and RouteLayer() and "dressed" or nil
+		-- (2.1.119) RareScanner's own there too: ours only for the creatures it has none of (Take, RsRares)
+		if RL.MiniSeal and RouteLayer() then
+			return "dressed"
+		end
+		return (RL.MiniRares and RL.MiniRares()) and "owned" or nil
 	end
 
 	-- a mark's tooltip: its plugin's own, as on the map
@@ -1523,9 +1577,14 @@ do
 		if cont and frame then
 			local Offset, size = Route.MinimapOffset, MelloUI.RareScannerLook.T.MINI
 			local m = size / 2
-			for _, list in pairs(mini.by) do
+			local seen = {}   -- (2.1.119: a creature two plugins name drawn from the first only)
+			for plugin, list in pairs(mini.by) do
 				for _, p in ipairs(list) do
-					if p.cont == cont then
+					local dup = p.npc and seen[p.npc] and seen[p.npc] ~= plugin
+					if p.npc and not dup then
+						seen[p.npc] = plugin
+					end
+					if p.cont == cont and not dup then
 						local gx, gy = Offset(p.x, p.y)
 						local on
 						if round then
@@ -1596,20 +1655,23 @@ do
 		end
 		-- the rares (off, ours in their seal only while "dressed") and (2.1.92) the treasures (ours in their seal
 		-- wherever Route's layer is there: no owner before the plugin -- else HandyNotes' own stay)
+		-- (2.1.119) a rare RareScanner shows on the minimap itself: off, none of ours for it (one mark a mob)
+		local rsHas = mode == "dressed" and AddonPins.RsRares(zone, true) or nil
 		local gone
 		for icon in pairs(laid) do
 			if type(icon) == "table" then
-				local kind = RareNode(state, icon.coord) and "rare" or TreasureNode(state, icon.coord) and "treasure" or nil
+				local npc = RareNpc(state, icon.coord)
+				local kind = npc and "rare" or TreasureNode(state, icon.coord) and "treasure" or nil
 				if kind then
 					gone = gone or {}
-					gone[#gone + 1] = { icon = icon, kind = kind }
+					gone[#gone + 1] = { icon = icon, kind = kind, npc = npc, theirs = npc and rsHas and rsHas[npc] }
 				end
 			end
 		end
 		local layer = RouteLayer()
 		local list
 		for _, g in ipairs(gone or {}) do
-			local R = (g.kind == "treasure" or mode == "dressed") and layer or nil
+			local R = (g.kind == "treasure" or (mode == "dressed" and not g.theirs)) and layer or nil
 			if R or g.kind == "rare" then
 				pcall(pins.RemoveMinimapIcon, pins, ref, g.icon)
 			end
@@ -1618,7 +1680,8 @@ do
 				local okY, cont, x, y = pcall(R.ToYards, zone, floor(c / 10000) / 10000, (c % 10000) / 10000)
 				if okY and cont and x and y then
 					list = list or {}
-					list[#list + 1] = { cont = cont, x = x, y = y, mapID = zone, coord = c, plugin = name, kind = g.kind }
+					list[#list + 1] = { cont = cont, x = x, y = y, mapID = zone, coord = c, plugin = name, kind = g.kind,
+						npc = g.npc }
 				end
 			end
 		end
@@ -1676,9 +1739,9 @@ end
 -- The API: other addons' own pins (MelloUI.Map)
 --------------------------------------------------------------------------------
 
-local SHOW = { zone = "zone", continent = "continent", world = "world", guild = "guild" }   -- (guild: 2.1.117, ours)
+local SHOW = { zone = "zone", continent = "continent", world = "world", guild = "guild" }   -- (guild: 2.1.119, ours)
 
--- (2.1.117) the keys of the pins a merged pin holds (MapPins' merge: pin.members, the first its own)
+-- (2.1.119) the keys of the pins a merged pin holds (MapPins' merge: pin.members, the first its own)
 local function MemberKeys(pin)
 	local keys = {}
 	for _, m in ipairs(pin.members) do
@@ -1693,7 +1756,7 @@ end
 local function ApiTip(pin)
 	local d = pin.spec.data
 	local tip = d.tip
-	-- (2.1.117: a pin holding others -- the guild members merged -- one tooltip of them all, when its owner gives one)
+	-- (2.1.119: a pin holding others -- the guild members merged -- one tooltip of them all, when its owner gives one)
 	if pin.members and type(d.tipMany) == "function" then
 		local ok, title, body = pcall(d.tipMany, MemberKeys(pin))
 		if ok then
@@ -1713,7 +1776,7 @@ end
 local function ApiClick(pin, button)
 	local d = pin.spec.data
 	if pin.members and type(d.clickMany) == "function" then
-		pcall(d.clickMany, MemberKeys(pin), button)   -- (2.1.117: a merged pin's right click: all of them)
+		pcall(d.clickMany, MemberKeys(pin), button)   -- (2.1.119: a merged pin's right click: all of them)
 		return
 	end
 	pcall(d.click, d.key, button)
@@ -1767,9 +1830,9 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 	e.spec = {
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
-		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
+		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.119: a right click its own)
 		data = { key = key, tip = spec.tip, click = spec.click,
-			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.117: for a merged pin)
+			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.119: for a merged pin)
 	}
 	if not old then
 		S.apiCount = S.apiCount + 1
@@ -1860,7 +1923,7 @@ function API:ClearPins(owner)
 	end
 end
 
--- (2.1.117; the user, 2026-12-08: "clicking a name jumps the map view to that player on the map") the map glides to
+-- (2.1.119; the user, 2026-12-08: "clicking a name jumps the map view to that player on the map") the map glides to
 -- one of the owner's pins, in to its zone's zoom (at least), and rings it once there -- or the pin holding it at that
 -- zoom. False when the pin is not on the map
 local GOTO = { RING_AFTER = 0.7 }
@@ -1908,7 +1971,7 @@ function API:GoTo(owner, key)
 	return true
 end
 
--- (2.1.117) the guild members' layer: its pins within px of one another on the screen held as one (with a count)
+-- (2.1.119) the guild members' layer: its pins within px of one another on the screen held as one (with a count)
 function AddonPins.GuildMerge(px)
 	local layer = S.pins and S.pins.layers[LAYER.guild]
 	if layer and layer.merge ~= px then
@@ -1933,10 +1996,10 @@ function API:Show(uiMapID)
 end
 
 --------------------------------------------------------------------------------
--- Guild members (2.1.117): GuildMap's, OneForAll's and MelloUI's own, one list -- MapGuild.lua (ns.Guild)
+-- Guild members (2.1.119): GuildMap's, OneForAll's and MelloUI's own, one list -- MapGuild.lua (ns.Guild)
 --------------------------------------------------------------------------------
 
--- (2.1.117) the layers page's Guild members row has something to switch
+-- (2.1.119) the layers page's Guild members row has something to switch
 function AddonPins.GuildThere()
 	local G = ns.Guild
 	return G ~= nil and G.There()
@@ -1959,7 +2022,7 @@ function AddonPins.Init(canvas, pins)
 	local objectives = pins:Layer(LAYER.questObjectives, T.ORDER.zone, { minZ = T.ZONE_FROM })   -- (2.1.52: too)
 	S.ours[zone.frame], S.ours[cont.frame], S.ours[world.frame], S.ours[givers.frame] = true, true, true, true
 	S.ours[objectives.frame] = true
-	-- (2.1.117: the guild members, at every zoom; the user, 2026-12-08: "When multiple players are on top of each other,
+	-- (2.1.119: the guild members, at every zoom; the user, 2026-12-08: "When multiple players are on top of each other,
 	-- its hard to see who is there ... Ideally we can group players close enough together (based on zoom)": the dots
 	-- that touch on the screen held as one with a count, its tooltip every one of them -- MapGuild sets the reach by the
 	-- dots' size, AddonPins.GuildMerge)
@@ -1995,7 +2058,7 @@ function AddonPins.Wanted()
 	if S.pins.layers[LAYER.zone].on then
 		return true
 	end
-	-- (2.1.117) the guild members: their own layer, whatever the other addons' pins' switch says
+	-- (2.1.119) the guild members: their own layer, whatever the other addons' pins' switch says
 	local guild = S.pins.layers[LAYER.guild]
 	if guild and guild.on and AddonPins.GuildThere() then
 		return true
@@ -2033,7 +2096,7 @@ function AddonPins.Open()
 	end
 	Queue()
 	if ns.Guild then
-		ns.Guild.Open()   -- (2.1.117: the guild members)
+		ns.Guild.Open()   -- (2.1.119: the guild members)
 	end
 	S.cut, S.stale, S.viewID = nil, false, false
 	S.pins:Lay()
@@ -2046,7 +2109,7 @@ function AddonPins.Close()
 	end
 	S.shown = false
 	if ns.Guild then
-		ns.Guild.Lay()   -- (2.1.117: the guild members let go)
+		ns.Guild.Lay()   -- (2.1.119: the guild members let go)
 	end
 	-- (the borrowed icons back to their libraries; the nodes let go: built again for the zones in view at the next open)
 	for icon in pairs(S.owner) do
@@ -2087,7 +2150,7 @@ function AddonPins.Tick()
 		Zones()
 	end
 	if ns.Guild and ns.Guild.Tick(GetTime()) then
-		lay = true   -- (2.1.117: the guild members, as they move)
+		lay = true   -- (2.1.119: the guild members, as they move)
 	end
 	if lay then
 		S.pins:Lay()

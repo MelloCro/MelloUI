@@ -58,7 +58,7 @@ local ROUND = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
 local TEXT = {
 	title = "Loot Rolls", items = "%d items", item = "1 item", waiting = "+%d more waiting",
-	picked = "%d of %d picked", mine = "On your list", wins = "%s wins", youWin = "You win", passedAll = "Everyone passed",
+	picked = "%d of %d picked", mine = "On your list", ofaWish = "On your OneForAll wishlist", wins = "%s wins", youWin = "You win", passedAll = "Everyone passed",
 	passed = "%d passed", deciding = "%d deciding", decidingOne = "deciding", names = "point for names", you = "You",
 	need = "Need", greed = "Greed", pass = "Pass", needDesc = "Roll for it as Need.", greedDesc = "Roll for it as Greed.",
 	passDesc = "Pass on it.", noNeed = "You cannot roll Need on this.", noGreed = "You cannot roll Greed on this.",
@@ -90,6 +90,7 @@ local R = {
 	NO_WINNER = 4,       -- a roll over with no winner in the history: folded this long after
 	FOLD_A = 0.25, FOLD_H = 0.35,
 	RAYS_K = 2.2, RAYS_T = 1.2,   -- the favourite's rays: how far they grow, how long
+	OFA_ART = "Interface\\AddOns\\OneForAll\\Assets\\",   -- (2.1.119) OneForAll's upgrade arrows
 	KEY = "MelloUILootRolls",
 	rows = {},           -- the rolls shown or waiting, in the order they came
 	byId = {},           -- [roll ID] = row
@@ -228,6 +229,15 @@ local function NewRow(id, entry)
 	local row = { id = id, icon = icon, name = name, count = count, quality = quality or 1, canNeed = canNeed,
 		canGreed = canGreed, link = link, startAt = entry.startAt, total = entry.total, picks = { n = 0 },
 		fav = rolls.Mine(id) == true, born = GetTime() }
+	-- (2.1.119; the user, 2026-12-08: OneForAll's loot roll marks) an item on OneForAll's wishlist is a favourite too,
+	-- and an upgrade by its Gear Value wears its arrow on the ring (Core/OneForAll.lua; nothing without it)
+	local OFA = rawget(MelloUI, "OneForAll")
+	local item = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+	if OFA and item then
+		row.ofaWish = not row.fav and OFA.OnWishlist(item) or nil
+		row.fav = row.fav or row.ofaWish == true
+		row.ofaUp = OFA.Upgrade(item, link)
+	end
 	R.rows[#R.rows + 1] = row
 	R.byId[id] = row
 	return row
@@ -531,6 +541,11 @@ local function MakeRow()
 	f.star:SetTexture(FX.Art("star_gold.tga"))
 	f.star:SetSize(14, 14)
 	f.star:SetPoint("CENTER", m, "CENTER", R.HR * 0.82, R.HR * 0.82)
+	-- (2.1.119) OneForAll's upgrade arrow, on the ring's other shoulder (its own picture, while it is loaded)
+	f.up = over:CreateTexture(nil, "OVERLAY", nil, 6)
+	f.up:SetSize(15, 15)
+	f.up:SetPoint("CENTER", m, "CENTER", -R.HR * 0.82, R.HR * 0.82)
+	f.up:Hide()
 	m.count = over:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
 	m.count:SetPoint("BOTTOMRIGHT", m, "BOTTOMRIGHT", 3, -2)
 	f.name = W.Text(f, "GameFontHighlight")
@@ -841,7 +856,7 @@ local function SubLine(row)
 	end
 	local rolled = c.need + c.greed + c.pass
 	if row.fav and rolled == 0 then
-		return MelloUI:PaletteCode("selectedTrim") .. Tr(TEXT.mine) .. "|r"
+		return MelloUI:PaletteCode("selectedTrim") .. Tr(row.ofaWish and TEXT.ofaWish or TEXT.mine) .. "|r"
 	end
 	local s = ""
 	if top then
@@ -894,6 +909,11 @@ local function LayRow(f, row, open)
 	end
 	f.ground:SetShown(fav or open)
 	f.star:SetShown(fav)
+	local up = row.ofaUp
+	if up then
+		f.up:SetTexture(R.OFA_ART .. (up == "spec" and "icon_arrow_up_blue" or "icon_arrow_up"))
+	end
+	f.up:SetShown(up ~= nil)
 	f.lit:SetShown(fav)
 	f.lit:SetAlpha(fav and 0.6 or 0)
 	if fav and not row.burst then

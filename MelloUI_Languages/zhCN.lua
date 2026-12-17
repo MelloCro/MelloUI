@@ -2532,6 +2532,10 @@ Lang:Add("zhCN", {
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "新功能：GuildMap 和 OneForAll 可与 MelloUI 配合使用。即使只有公会成员安装了插件，他们也会显示在 MelloUI 地图上。", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "新增：地图 > 公会成员。使用 MelloUI 的公会成员可以互相分享位置（默认关闭，需自行开启），离线成员停留在最后出现的位置。", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "新功能：地图旁的公会按钮按最后上线时间列出你的公会；点击名字即可找到他们。靠得很近的成员会合成一个带数字的点。", -- draft
+	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "新功能：MelloUI 地图上更多 OneForAll 内容：图书馆书籍、地下城中的稀有怪和任务发布者、精确的船只时刻，以及背包和战利品掷骰上的升级箭头。", -- draft
+	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "新功能：地下城信息会逐步列出任务的完整任务链；点击某一步即可导航过去。OneForAll 按钮会在 OneForAll 中打开该地下城。", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "新增：地下城信息在每件掉落上标出 OneForAll 的提升，统计每个地下城的提升数量，为你的 OneForAll 愿望单加星，并标记你的最佳装备。", -- draft
+	["New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too."] = "新功能：没有 Questie 时，OneForAll 的任务给予者和交付点会显示在 MelloUI 的地图上。OneForAll 的地图按钮也会打开 MelloUI 的地图。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft
@@ -2973,6 +2977,10 @@ Lang:Add("zhCN", {
 	["Your guild members on MelloUI's map"] = "在 MelloUI 地图上显示公会成员", -- draft
 	["its guild members' places"] = "公会成员的位置", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "使用 OneForAll（或 OpenMap）的公会成员显示在 MelloUI 地图上，以职业颜色的圆点表示，指向时显示等级、职业和区域。右键点击可密语或邀请。同时使用 GuildMap 时，每位成员也只显示一次。需开启其自身的公会地图选项。", -- draft
+	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "当 MelloUI 的服务栏收集按钮时，它的小地图按钮收集器暂停；当 MelloUI 的地图占用该按键时，它在 M 上的副本地图暂停。关闭 MelloUI 的设置后，你自己的设置会恢复。", -- draft
+	["Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there."] = "没有 Questie 时，按它自己的任务图标选项在 MelloUI 的地图上显示它的任务给予者和交付点，并使用它的区域等级。它的地图按钮会在该位置打开 MelloUI 的地图，并放置你的标记。", -- draft
+	["OneForAll's quest givers, in MelloUI's look"] = "OneForAll 的任务给予者，采用 MelloUI 的外观", -- draft
+	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "在地下城信息中，OneForAll 按钮会在 OneForAll 中打开该地下城的页面，任务链采用 OneForAll 的列表。", -- draft
 	["Its notes on MelloUI's map."] = "它的标注显示在 MelloUI 的地图上。", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "插件的地下城和团队副本入口（HandyNotes: WoW Forever 的）使用 MelloUI 的标记，点击打开地下城信息。插件标记了的入口，MelloUI 自己的标记会隐藏；只有 MelloUI 标记的入口保留。", -- draft
 	["Its notes on MelloUI's map"] = "它的标注显示在 MelloUI 地图上", -- draft
@@ -3036,6 +3044,12 @@ Lang:Add("zhCN", {
 	["Not shown (RareScanner adds them)"] = "不显示（由 RareScanner 添加）", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "Polestar 开关打开时 MelloUI 自己的功能让位", -- draft
 	["Polestar's switch for it is off"] = "Polestar 的相应开关已关闭", -- draft
+	["Addon buttons from the minimap"] = "小地图上的插件按钮", -- draft
+	["MelloUI's Services bar"] = "MelloUI 的服务栏", -- draft
+	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "OneForAll 的按钮收集器已暂停（没有 MelloUI 的收集器时恢复你的设置）", -- draft
+	["The map key inside a dungeon"] = "副本内的地图按键", -- draft
+	["MelloUI's map, on the dungeon's plan"] = "MelloUI 的地图，显示副本平面图", -- draft
+	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "OneForAll 在 M 上的副本地图已暂停（没有 MelloUI 的地图时恢复你的设置）", -- draft
 	-- Core/Core.lua
 	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "点击文本，然后按 Ctrl+C 复制  -  Esc 关闭", -- draft
 	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "点击输入框，然后按 Ctrl+V 粘贴  -  Esc 关闭", -- draft
@@ -3146,6 +3160,8 @@ Lang:Add("zhCN", {
 	["Applied: %s"] = "已附魔：%s", -- draft
 	["Click: pick this slot's enchant."] = "点击：选择该部位的附魔。", -- draft
 	["Right-click: the reminder settings."] = "右键点击：提醒设置。", -- draft
+	-- Modules/LootRollWindow.lua
+	["On your OneForAll wishlist"] = "在你的 OneForAll 愿望单上", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "当前每秒伤害", -- draft
 	["Current HPS"] = "当前每秒治疗", -- draft
@@ -3219,6 +3235,7 @@ Lang:Add("zhCN", {
 	["Estimated from your ride %s ago."] = "根据你 %s前的乘坐估算。", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "根据飞艇管理员 %s前的广播估算。", -- draft
 	["Estimated from %s's time, %s ago."] = "根据 %s 的时间估算，%s前。", -- draft
+	["From OneForAll's timetable."] = "来自 OneForAll 的时刻表。", -- draft
 	["It may be off by up to %s."] = "可能偏差最多 %s。", -- draft
 	["a moment"] = "片刻", -- draft
 	["%d min"] = "%d 分钟", -- draft
@@ -3245,11 +3262,21 @@ Lang:Add("zhCN", {
 	["Online: %d"] = "在线：%d", -- draft
 	["Offline: %d"] = "离线：%d", -- draft
 	["No location known: %d"] = "位置未知：%d", -- draft
+	-- MelloUI_Map/MapOneForAll.lua
+	["Library Book"] = "图书馆书籍", -- draft
+	["Click: OneForAll's Library Books"] = "点击：OneForAll 的图书馆书籍", -- draft
+	["Quest givers in dungeons"] = "地下城任务给予者", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "稀有怪物来自 HandyNotes、RareScanner 或 OneForAll。", -- draft
+	["Ley Line"] = "魔网线", -- draft
+	["Elemental Convergence"] = "元素汇聚点", -- draft
+	["Skyborne spot (OneForAll)"] = "天生者地点（OneForAll）", -- draft
+	["Starts or ends a quest"] = "开始或完成一个任务", -- draft
+	["Level %d"] = "等级 %d", -- draft
+	["From OneForAll"] = "来自 OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "城镇服务", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "所有任务", -- draft
-	["Level %d"] = "等级 %d", -- draft
 	["Play Spoken's recording of this quest. Again: stop."] = "播放 Spoken 对这个任务的录音。再点一次：停止。", -- draft
 	["This quest has no place on the map."] = "此任务在地图上没有位置。", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "将此区域的所有任务显示在任务追踪器中：点击可全部显示，或全部移除", -- draft
@@ -3271,6 +3298,11 @@ Lang:Add("zhCN", {
 	["No other addon has pins on the map now."] = "目前没有其他插件在地图上放置标记。", -- draft
 	["Guild"] = "公会", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "你的公会成员：在线的在前，然后按最后上线时间排列。点击名字：地图会移到他们那里。", -- draft
+	["These places come from the addon OneForAll."] = "这些地点来自插件 OneForAll。", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "地图上的任务给予者来自 Questie 或 OneForAll。", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "生物等级来自 Questie。区域等级来自 Questie 或 OneForAll。", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "未显示（由 Questie 或 OneForAll 添加）", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "任务列表、前往任务的路线和小地图上的任务给予者来自 Questie。地图上的任务给予者来自 Questie 或 OneForAll。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
 	["Inside %s"] = "位于 %s", -- draft
@@ -3322,6 +3354,25 @@ Lang:Add("zhCN", {
 	["Story"] = "故事", -- draft
 	["Spoken tells this dungeon's story. Again: stop."] = "Spoken 讲述这个地下城的故事。再点一次：停止。", -- draft
 	["Spoken tells this boss's story. Again: stop."] = "Spoken 讲述这个首领的故事。再点一次：停止。", -- draft
+	["Opens this dungeon's page in OneForAll."] = "在 OneForAll 中打开此地下城的页面。", -- draft
+	["Step %d of %d: %s"] = "第 %d 步，共 %d 步：%s", -- draft
+	["Click: its whole chain, %d quests"] = "点击：整条任务链，%d 个任务", -- draft
+	["Click: fold its chain"] = "点击：收起任务链", -- draft
+	["The chain as OneForAll lists it."] = "任务链来自 OneForAll 的列表。", -- draft
+	["The chain as Questie has it."] = "任务链来自 Questie。", -- draft
+	["Optional"] = "可选", -- draft
+	["Do this one next"] = "下一步做这个", -- draft
+	["This quest"] = "本任务", -- draft
+	["Starts: %s"] = "起点：%s", -- draft
+	["Its giver's place is not known."] = "任务发布者的位置未知。", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll：对你是提升", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll：对你装备方案中的另一专精是提升", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll：到 %d 级时是提升", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll：达到其等级时是提升", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "团本前最佳，%s：第 %d", -- draft
+	["BiS #%d"] = "BiS 第 %d", -- draft
+	["Upgrades for you here: %d"] = "此处对你的提升：%d", -- draft
+	["Your starred items here: %d"] = "此处你收藏的物品：%d", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "哪些", -- draft

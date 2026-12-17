@@ -23,6 +23,7 @@ MapTrails.lua
 MapBoats.lua
 MapAddonPins.lua
 MapGuild.lua
+MapOneForAll.lua
 MapTownMarks.lua
 MapWaters.lua
 MapLevels.lua
