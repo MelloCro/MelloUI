@@ -121,11 +121,11 @@ local SWITCHES = {
 	-- off on the layers' page, the line saying so under the group (MapQuestLog's LayersPage)
 	-- `orOfa`: OneForAll's stand in without Questie (MapOneForAll.lua)
 	{ key = "quests", label = "Quest givers", layers = { "quests_questie", "ofa_quests" }, group = 1,
-	  icon = "quest_mark", questie = true, orOfa = true },
+	  icon = "quest_mark", questie = true, orOfa = true, needs = "needsGivers" },
 	-- (2.1.52) Questie's objective icons too while Questie wears its own look (MapAddonPins' LAYER.questObjectives)
 	{ key = "objectives", label = "Your quests' objectives",
 	  layers = { "objectives", "objective_dots", "objectives_questie" }, group = 1, icon = "track_todo",
-	  questie = true },
+	  questie = true, orGame = true },
 	{ key = "flights", label = "Flight masters", layers = { "flights" }, group = 2, icon = "svc_flight" },
 	-- (2.1.92; the user: "Spirit Healer Locations are not shown on the MelloUI Map") the client's own graveyards, as the
 	-- game's map shows them (MapLayers' Spirits): on as there
@@ -161,9 +161,9 @@ local SWITCHES = {
 	{ key = "areas", label = "Area names", layers = { "areas" }, group = 5, icon = "obj_explore" },
 	-- (2.1.55) the zones' level line goes with their names (MapLayers' names ask Levels.Line): no pins' layer of its own
 	{ key = "zonelevels", label = "Zone levels", layers = {}, group = 3, icon = "page_map", questie = true, off = true,
-	  orOfa = true },
+	  orOfa = true, needs = "needsLevels" },
 	{ key = "creatures", label = "Creature levels", layers = { "creatures" }, group = 3, icon = "kill", questie = true,
-	  off = true },
+	  off = true, needs = "needsLevels" },
 	{ key = "fishing", label = "Fishing levels", layers = { "fishing" }, group = 3, icon = Levels.T.HOOK_ART, off = true },
 	-- (2.1.92; the user, 2026-11-27: "while using HandyNotes, we dont have a checkbox to enable or disable Rares on the
 	-- Map in the Map Layers") the rares on the map and the minimap; on as before until switched. (2.1.119; the user:

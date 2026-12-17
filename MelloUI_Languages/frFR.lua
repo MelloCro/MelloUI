@@ -3148,7 +3148,6 @@ Lang:Add("frFR", {
 	["Its bags in place of MelloUI's bag window"] = "Ses sacs à la place de la fenêtre de sacs de MelloUI",
 	["Back and Skip arrows in its heading on the Quest Tracker run the guide's own step back and skip."] = "Dans l’en-tête du suivi des quêtes, les flèches permettent de revenir à l’étape précédente du guide ou de passer à la suivante.",
 	["Questie"] = "Questie",
-	["Quests on the map and minimap, the Quest List and Route to a quest come from Questie."] = "Questie fournit les quêtes affichées sur la carte et la minicarte, la liste des quêtes et le calcul d’itinéraire vers une quête.",
 	["MelloUI's look"] = "Style de MelloUI",
 	["Questie's look"] = "Style de Questie",
 	["Questie shows its own icons and its own tracker, on MelloUI's map too. MelloUI's Quest List and Route to a quest still use its quest data."] = "Questie affiche ses propres icônes et son propre suivi, y compris sur la carte de MelloUI. La liste des quêtes et les itinéraires de MelloUI continuent d’utiliser ses données.",
@@ -3290,7 +3289,6 @@ Lang:Add("frFR", {
 	["Quest givers and objective marks on the maps"] = "Donneurs de quêtes et marques d'objectif sur les cartes",
 	["Questie's quest data, in MelloUI's look"] = "Données de quête de Questie, au style de MelloUI",
 	["Questie, in its own look"] = "Questie, avec son propre style",
-	["Not shown (Questie adds them)"] = "Masqués (affichés par Questie)",
 	["Flight masters on MelloUI's map"] = "Maîtres de vol sur la carte de MelloUI",
 	["Questie's hidden while the Flight masters layer is on"] = "Ceux de Questie masqués tant que le calque Maîtres de vol est activé",
 	["Auction houses, banks, trainers, inns and mailboxes on the maps"] = "Hôtels des ventes, banques, maîtres, auberges et boîtes aux lettres sur les cartes",
@@ -4470,6 +4468,10 @@ Lang:Add("frFR", {
 	["Guild"] = "Guilde",
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Les membres de votre guilde : d'abord ceux en ligne, puis selon leur dernière connexion. Clic sur un nom : la carte va vers lui.", -- draft
 	["These places come from the addon OneForAll."] = "Ces lieux viennent de l'addon OneForAll.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "Les donneurs de quêtes sur la carte proviennent de Questie ou de OneForAll.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "Les niveaux des créatures proviennent de Questie. Les niveaux de zone proviennent de Questie ou de OneForAll.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "Non affichés (Questie ou OneForAll les ajoute)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "Questie fournit la liste des quêtes, le calcul d’itinéraire vers une quête et les donneurs de quêtes de la minicarte. Les donneurs de quêtes de la carte proviennent de Questie ou de OneForAll.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quête : %s",
 	["Search the map"] = "Rechercher sur la carte",
