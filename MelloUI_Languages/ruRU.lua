@@ -3299,6 +3299,10 @@ Lang:Add("ruRU", {
 	["Guild"] = "Гильдия", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Члены вашей гильдии: сначала те, кто в сети, затем по времени последнего входа. Щелчок по имени: карта переходит к ним.", -- draft
 	["These places come from the addon OneForAll."] = "Эти места взяты из аддона OneForAll.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "Квестодатели на карте берутся из Questie или OneForAll.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "Уровни существ берутся из Questie. Уровни зон берутся из Questie или OneForAll.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "Не показаны (их добавляет Questie или OneForAll)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "Список заданий, маршрут к заданию и квестодатели на миникарте берутся из Questie. Квестодатели на карте берутся из Questie или OneForAll.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Удерживайте Shift для подробностей.", -- draft
 	["Inside %s"] = "В подземелье %s", -- draft

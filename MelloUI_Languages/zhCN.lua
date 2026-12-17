@@ -3299,6 +3299,10 @@ Lang:Add("zhCN", {
 	["Guild"] = "公会", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "你的公会成员：在线的在前，然后按最后上线时间排列。点击名字：地图会移到他们那里。", -- draft
 	["These places come from the addon OneForAll."] = "这些地点来自插件 OneForAll。", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "地图上的任务给予者来自 Questie 或 OneForAll。", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "生物等级来自 Questie。区域等级来自 Questie 或 OneForAll。", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "未显示（由 Questie 或 OneForAll 添加）", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "任务列表、前往任务的路线和小地图上的任务给予者来自 Questie。地图上的任务给予者来自 Questie 或 OneForAll。", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "按住 Shift 查看详情。", -- draft
 	["Inside %s"] = "位于 %s", -- draft

@@ -3299,6 +3299,10 @@ Lang:Add("koKR", {
 	["Guild"] = "길드", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "길드원 목록: 접속 중인 길드원이 먼저, 그다음 마지막 접속 순. 이름을 클릭하면 지도가 그 위치로 이동합니다.", -- draft
 	["These places come from the addon OneForAll."] = "이 장소들은 애드온 OneForAll에서 가져옵니다.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "지도의 퀘스트 제공자는 Questie 또는 OneForAll에서 가져옵니다.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "생물 레벨은 Questie에서 가져옵니다. 지역 레벨은 Questie 또는 OneForAll에서 가져옵니다.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "표시 안 됨 (Questie 또는 OneForAll이 추가)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "퀘스트 목록, 퀘스트까지의 경로, 미니맵의 퀘스트 제공자는 Questie에서 가져옵니다. 지도의 퀘스트 제공자는 Questie 또는 OneForAll에서 가져옵니다.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Shift를 누르면 자세히 봅니다.", -- draft
 	["Inside %s"] = "%s 안", -- draft

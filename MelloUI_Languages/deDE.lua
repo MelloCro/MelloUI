@@ -3776,6 +3776,10 @@ Lang:Add("deDE", {
 	["Guild"] = "Gilde",
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Die Mitglieder deiner Gilde, zuerst wer online ist, dann nach dem letzten Login. Klick auf einen Namen: Die Karte geht zu ihnen.", -- draft
 	["These places come from the addon OneForAll."] = "Diese Orte stammen aus dem Addon OneForAll.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "Questgeber auf der Karte kommen von Questie oder OneForAll.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "Kreaturenstufen kommen von Questie. Zonenstufen kommen von Questie oder OneForAll.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "Nicht angezeigt (Questie oder OneForAll fügt sie hinzu)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "Die Questliste, die Route zu einer Quest und die Questgeber auf der Minikarte kommen von Questie. Questgeber auf der Karte kommen von Questie oder OneForAll.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quest: %s",
 	["Search the map"] = "Karte durchsuchen",

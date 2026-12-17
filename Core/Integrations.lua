@@ -103,7 +103,7 @@ I.LIST = {
 	-- and off is a state of its own, Questie's look (`offPill`, `offLine`), never "MelloUI leaves it alone"
 	{ key = "Questie", name = "Questie", folders = { "Questie" }, group = "quests",
 	  url = "https://www.curseforge.com/wow/addons/questie",
-	  needed = "Quests on the map and minimap, the Quest List and Route to a quest come from Questie.",
+	  needed = "The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll.",
 	  use = "MelloUI's look",
 	  offPill = "Questie's look",
 	  offLine = "Questie shows its own icons and its own tracker, on MelloUI's map too. MelloUI's Quest List and Route to a quest still use its quest data.",
@@ -791,7 +791,7 @@ function I.Jobs()
 		quests == "look" and "Questie's quest data, in MelloUI's look"
 			or (quests == "questie" and "Questie, in its own look")
 			or (Used("OneForAll") and QS and QS.GameOnly() and "OneForAll's quest givers, in MelloUI's look")
-			or "Not shown (Questie adds them)" }
+			or "Not shown (Questie or OneForAll adds them)" }
 	rows[#rows + 1] = { "Flight masters on MelloUI's map", "MelloUI",
 		questie and "Questie's hidden while the Flight masters layer is on" or nil }
 	-- (2.1.53) the town NPCs' places: one owner a kind (MelloUI_Map/MapTownMarks.lua)

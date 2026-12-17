@@ -154,6 +154,8 @@ local TEXT = {
 	trackZone = "All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off",
 	trackAll = "All your quests in the Quest Tracker: click to show them all there, or to take them all off",
 	needsQuestie = "Quests on the map come from Questie.",   -- (2.1.52, stage 2: the layers' page without Questie)
+	needsGivers = "Quest givers on the map come from Questie or OneForAll.",
+	needsLevels = "Creature levels come from Questie. Zone levels come from Questie or OneForAll.",
 	-- (2.1.53) the layers' page's HandyNotes group without its plugin, and with MelloUI's look of it off
 	needsTown = "These places come from the addon HandyNotes: NPCs (Forever).",
 	townOff = "HandyNotes: NPCs (Forever) shows its own icons: MelloUI's look of it is off.",
@@ -1734,13 +1736,15 @@ local function GetLabel(key)
 end
 
 -- (2.1.53) what a row's marks need that is not there now: the line to say so, the button's words and the addon's key
--- on the Addons page; nil while the row works. `questie`: Questie's quest data; `town`: the town marks' plugin
+-- on the Addons page; nil while the row works. `questie`: Questie's quest data (`orOfa` OneForAll's, `orGame` the
+-- game's own marks will do without it; `needs` the line's TEXT key); `town`: the town marks' plugin
 -- (MapTownMarks), missing or with MelloUI's look of it off
 local function Missing(s)
 	if s.questie then
 		local QS = MelloUI.QuestSource
-		if QS ~= nil and not QS.Questie() and not (s.orOfa and ns.OneForAllMap.StandsIn()) then
-			return TEXT.needsQuestie, GetLabel("Questie"), "Questie"
+		if QS ~= nil and not QS.Questie() and not (s.orOfa and ns.OneForAllMap.StandsIn())
+			and not (s.orGame and QS.GameOnly()) then
+			return TEXT[s.needs or "needsQuestie"], GetLabel("Questie"), "Questie"
 		end
 	elseif s.guild then
 		-- (2.1.119) GuildMap's or OneForAll's guild members: neither loaded, the row dimmed and Get GuildMap
