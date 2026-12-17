@@ -2407,10 +2407,6 @@ Duel.OnEvent = Perf.Shared("Block Duels: a challenge", function(_, _, name)
 	if type(cancel) == "function" then
 		pcall(cancel)
 	end
-	local hide = rawget(_G, "StaticPopup_Hide")
-	if type(hide) == "function" then
-		pcall(hide, "DUEL_REQUESTED")
-	end
 	MelloUI:Notice("Declined a duel from %s.", name)
 end, "event")
 

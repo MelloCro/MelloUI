@@ -662,7 +662,7 @@ Lang:Add("esES", {
 	["Set View Distance"] = "Fijar distancia de visión", -- draft
 	["How far away the world is drawn, past the graphics menu's highest step. Off: your own setting comes back."] = "Hasta dónde se dibuja el mundo, más allá del paso más alto del menú de gráficos. Desactivado: vuelve tu propio ajuste.", -- draft
 	["View Distance"] = "Distancia de visión", -- draft
-	["In yards."] = "En metros.", -- draft
+	["In yards."] = "En yardas.", -- draft
 	["Set Terrain Distance"] = "Fijar distancia del terreno", -- draft
 	["How far away distant terrain is drawn in detail. Off: your own setting comes back."] = "Hasta dónde se dibuja con detalle el terreno lejano. Desactivado: vuelve tu propio ajuste.", -- draft
 	["Terrain Distance"] = "Distancia del terreno", -- draft
