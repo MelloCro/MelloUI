@@ -295,6 +295,7 @@ I.LIST = {
 	  does = { "Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on.",
 		-- (2.1.119; the user, 2026-12-08: Core/OneForAll.lua)
 		"Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off.",
+		"Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there.",
 		-- (2.1.119; the user, 2026-12-08: "link to the OneForAll Dungeon record", "the full quest chains")
 		"On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists." },
 	  short = "Your guild members on MelloUI's map",
@@ -788,7 +789,9 @@ function I.Jobs()
 	local quests = QS and QS.State and QS.State() or "none"
 	rows[#rows + 1] = { "Quest givers and objective marks on the maps",
 		quests == "look" and "Questie's quest data, in MelloUI's look"
-			or (quests == "questie" and "Questie, in its own look" or "Not shown (Questie adds them)") }
+			or (quests == "questie" and "Questie, in its own look")
+			or (Used("OneForAll") and QS and QS.GameOnly() and "OneForAll's quest givers, in MelloUI's look")
+			or "Not shown (Questie adds them)" }
 	rows[#rows + 1] = { "Flight masters on MelloUI's map", "MelloUI",
 		questie and "Questie's hidden while the Flight masters layer is on" or nil }
 	-- (2.1.53) the town NPCs' places: one owner a kind (MelloUI_Map/MapTownMarks.lua)

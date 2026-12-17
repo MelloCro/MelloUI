@@ -478,10 +478,49 @@ function OFA.QuestStep(questID)
 	return { pickup = pickup, level = type(d.level) == "number" and d.level or nil }
 end
 
+-- its Map buttons (books, vendors, quest starts ...) on MelloUI's map while it is on, your pin set there; its own
+-- function -- the game's map -- in the Gamepad UI, for a place MelloUI's map has not, and for an area, whose outline
+-- it draws on the game's map
+local function WrapMap()
+	local F = rawget(_G, "OneForAll")
+	if type(F) ~= "table" then
+		return
+	end
+	local function Ours()
+		local M = OFA.Addon() and not MelloUI.Safe.GamepadUI() and Module("Map")
+		return M and M.isEnabled and M.ShowPlace and M or nil
+	end
+	local show, showZone = rawget(F, "ShowOnMap"), rawget(F, "ShowZoneMap")
+	if type(show) == "function" then
+		F.ShowOnMap = function(self, place, ...)
+			local M = type(place) == "table" and not place.area and Ours()
+			local x, y = tonumber(M and place.x), tonumber(M and place.y)
+			if x and y then
+				local map = place.mapID or Call(rawget(F, "FindMapID"), F, place.zone)
+				if map and Call(M.ShowPlace, M, map, x / 100, y / 100, MelloUI.Safe.Text(place.label or place.name)) then
+					return
+				end
+			end
+			return show(self, place, ...)
+		end
+	end
+	if type(showZone) == "function" then
+		F.ShowZoneMap = function(self, zone, ...)
+			local M = Ours()
+			local map = M and Call(rawget(F, "FindMapID"), F, zone)
+			if map and Call(M.ShowZone, M, map) then
+				return
+			end
+			return showZone(self, zone, ...)
+		end
+	end
+end
+
 -- at login every addon is loaded and the modules are on: the holds set once
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(self)
 	self:UnregisterAllEvents()
 	OFA.Hold()
+	WrapMap()
 end)

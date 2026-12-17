@@ -491,6 +491,23 @@ end
 local clickHooked = setmetatable({}, { __mode = "k" })   -- [Questie's frame] = true: GiverClick hooked on it
 local GIVER_MARK = { giver = "quest_mark", ender = "turnin_mark" }
 local GIVER_WHAT = { giver = "quest giver", ender = "turn-in" }
+-- Route's way to a giver or turn-in (x, y 0..1 on mapID); false without the Quest List, and the pin's label
+function AddonPins.GiverWay(kind, title, who, mapID, x, y)
+	local W = MelloUI.Widgets
+	local mark = W.IconMarkup(GIVER_MARK[kind], 16) .. " "
+	local label = mark .. title .. (who ~= "" and (" - " .. who) or "")
+	local QL = rawget(MelloUI, "QuestList")
+	if not (type(QL) == "table" and QL.RouteToPoint and mapID and x and y) then
+		return false, label
+	end
+	local notice = mark .. string.format(W.Tr("Tracking %s %s for %s, {dist} away"), W.Tr(GIVER_WHAT[kind]), who, title)
+	local set, chimed = QL.RouteToPoint(mapID, x, y, label, notice)
+	if set and not chimed then
+		MelloUI:PlayUISound("waypoint_set")
+	end
+	return true, label
+end
+
 local GiverClick = Perf.Shared("OnClick on Questie's givers on MelloUI's map", function(icon, button)
 	if button ~= "LeftButton" or _G.IsModifierKeyDown() or not S.owner[icon] then
 		return
@@ -509,18 +526,9 @@ local GiverClick = Perf.Shared("OnClick on Questie's givers on MelloUI's map", f
 	local quest = d and type(d.QuestData) == "table" and d.QuestData or nil
 	local title = quest and Text(quest.name) or ""
 	local who = d and Text(d.Name) or ""
-	local W = MelloUI.Widgets
-	local mark = W.IconMarkup(GIVER_MARK[cover], 16) .. " "
-	local label = mark .. title .. (who ~= "" and (" - " .. who) or "")
-	local QL = rawget(MelloUI, "QuestList")
 	local mapID, x, y = Finite(rawget(icon, "UiMapID")), Finite(rawget(icon, "x")), Finite(rawget(icon, "y"))
-	if type(QL) == "table" and QL.RouteToPoint and mapID and x and y then
-		local notice = mark .. string.format(W.Tr("Tracking %s %s for %s, {dist} away"), W.Tr(GIVER_WHAT[cover]), who,
-			title)
-		local set, chimed = QL.RouteToPoint(mapID, x / 100, y / 100, label, notice)
-		if set and not chimed then
-			MelloUI:PlayUISound("waypoint_set")
-		end
+	local routed, label = AddonPins.GiverWay(cover, title, who, mapID, x and x / 100, y and y / 100)
+	if routed then
 		return
 	end
 	local Map = MelloUI.modules and MelloUI.modules.Map
