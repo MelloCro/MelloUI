@@ -1276,6 +1276,10 @@ local function Shown()
 	Objectives.Open()
 	Log.Shown()
 	c.stats.openMs = debugprofilestop() - t0
+	local route = rawget(MelloUI, "Route")
+	if route and route.MapOpened then
+		route:MapOpened()
+	end
 	local f = win.frame
 	f:RegisterEvent("TAXIMAP_OPENED")
 	f:RegisterEvent("TAXI_NODE_STATUS_CHANGED")

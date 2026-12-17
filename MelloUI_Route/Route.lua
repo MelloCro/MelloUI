@@ -599,7 +599,7 @@ end
 -- (done: the build's slices so far, expected: all of them, for the loading
 -- line's bar: Build.Expect)
 local Build = { ready = false, pending = {}, deadline = 0, count = 0, MAX_PENDING = 5000, done = 0, expected = 0,
-	kinds = {}, fns = {}, touched = {} }
+	kinds = {}, fns = {}, touched = {}, cells = {} }
 
 -- A breadcrumb or a flight: may land on a road's cell, so the roads must be
 -- in first
@@ -897,6 +897,7 @@ end
 -- (route-ground) `under`: a node of an underground capital's streets (Ironforge, the Undercity), keyed apart ("u"
 -- before its cell: the ground over them lies in the same cells), joined by distance only to its own kind and with no
 -- walk grid asked (the grid is the ground above); M.Ground.under[cont] set
+-- Build.cells[cont]: the roads' cells, kept until the build's merges are done
 -- (1.2.3) `slots`: a node made compact at once with that many slots for its links, `false` each until filled
 -- (MergeRoads)
 local function AddNode(cont, x, y, cells, alone, under, slots)
@@ -918,6 +919,8 @@ local function AddNode(cont, x, y, cells, alone, under, slots)
 		if under then
 			M.Ground.under[cont] = true
 			cells = nil   -- (the cells' index is the ground's above)
+		else
+			cells = cells or Build.cells[cont]
 		end
 		for i = -2, 2 do
 			local row = cells and cells[cx + i]
@@ -983,6 +986,50 @@ local function MergePins(other)
 	end
 end
 
+-- A graph's nodes by place, not in the table's order: AddNode then finds the walk grid's pieces already decoded
+local function Merging(g, Slice)
+	local STRIP, BAND = 2000, 60
+	local strips, order = {}, {}
+	for key, node in pairs(g) do
+		local x, y = type(node) == "table" and node[1], type(node) == "table" and node[2]
+		if type(x) == "number" and type(y) == "number" and x - x == 0 and y - y == 0 then   -- (no NaN, none endless)
+			local a, b = math.floor(x / STRIP), math.floor(y / BAND)
+			local strip = strips[a]
+			if not strip then
+				strip = { keys = {}, bands = {} }
+				strips[a] = strip
+				order[#order + 1] = strip
+			end
+			local band = strip.keys[b]
+			if not band then
+				band = {}
+				strip.keys[b] = band
+				strip.bands[#strip.bands + 1] = b
+			end
+			band[#band + 1] = key
+		end
+		Slice()
+	end
+	for _, strip in ipairs(order) do
+		table.sort(strip.bands)
+	end
+	local s, b, i = 1, 1, 0
+	return function()
+		while order[s] do
+			local strip = order[s]
+			local band = strip.keys[strip.bands[b]]
+			i = i + 1
+			if band and band[i] then
+				return band[i], g[band[i]]
+			end
+			b, i = b + 1, 0
+			if not strip.bands[b] then
+				s, b = s + 1, 1
+			end
+		end
+	end
+end
+
 -- Fold another graph table (baked data or the saved variable) into live; its
 -- pins go in through MergePins.
 local function Merge(other)
@@ -999,16 +1046,14 @@ local function Merge(other)
 			-- next cell: it goes under the key its coordinates give now, and
 			-- the links follow (audit, 2026-09-22)
 			local keyMap = {}
-			for key, node in pairs(g) do
-				if type(node) == "table" and type(node[1]) == "number" and type(node[2]) == "number" then
-					-- (route-ground: a node learned on an underground capital's streets kept on them)
-					local under = type(key) == "string" and key:byte(1) == 117
-					local k = under and "u" .. KeyOf(node[1], node[2]) or KeyOf(node[1], node[2])
-					keyMap[key] = k
-					if not mine[k] then
-						AddNode(cont, node[1], node[2], nil, nil, under)   -- links to the nodes near it
-						added = added + 1
-					end
+			for key, node in Merging(g, Slice) do
+				-- (route-ground: a node learned on an underground capital's streets kept on them)
+				local under = type(key) == "string" and key:byte(1) == 117
+				local k = under and "u" .. KeyOf(node[1], node[2]) or KeyOf(node[1], node[2])
+				keyMap[key] = k
+				if not mine[k] then
+					AddNode(cont, node[1], node[2], nil, nil, under)   -- links to the nodes near it
+					added = added + 1
 				end
 				Slice()
 			end
@@ -1078,6 +1123,7 @@ local function MergeRoads(data)
 					cells[a][b] = key
 				end
 			end
+			Build.cells[cont] = cells
 			if navmesh and type(g.nodes) == "table" and type(g.links) == "table" and g.packed then
 				-- (route-ground) packed (Tools/nav_bake.py): strings of fixed-width numbers in base 92 ("!" to "~"
 				-- without '"' and '\'), which the client reads at once -- a node's east and south in tenths of a yard
@@ -1136,18 +1182,15 @@ local function MergeRoads(data)
 					-- (1.2.3: a link's eight characters read in one call and worked out here -- the build reads every link
 					-- twice now, and one call a character and a function a number was most of that time)
 					local byte = string.byte
+					local d0, d1, d2 = {}, {}, {}
+					for c = 33, 126 do
+						local v = c - 33 - (c > 34 and 1 or 0) - (c > 92 and 1 or 0)
+						d0[c], d1[c], d2[c] = v, v * 92, v * 8464
+					end
 					for _, str in ipairs(g.packedLinks) do
 						for p = 1, #str - 7, 8 do
 							local c1, c2, c3, c4, c5, c6, c7, c8 = byte(str, p, p + 7)
-							c1 = c1 - 33 - (c1 > 34 and 1 or 0) - (c1 > 92 and 1 or 0)
-							c2 = c2 - 33 - (c2 > 34 and 1 or 0) - (c2 > 92 and 1 or 0)
-							c3 = c3 - 33 - (c3 > 34 and 1 or 0) - (c3 > 92 and 1 or 0)
-							c4 = c4 - 33 - (c4 > 34 and 1 or 0) - (c4 > 92 and 1 or 0)
-							c5 = c5 - 33 - (c5 > 34 and 1 or 0) - (c5 > 92 and 1 or 0)
-							c6 = c6 - 33 - (c6 > 34 and 1 or 0) - (c6 > 92 and 1 or 0)
-							c7 = c7 - 33 - (c7 > 34 and 1 or 0) - (c7 > 92 and 1 or 0)
-							c8 = c8 - 33 - (c8 > 34 and 1 or 0) - (c8 > 92 and 1 or 0)
-							fn((c1 * 92 + c2) * 92 + c3, (c4 * 92 + c5) * 92 + c6, (c7 * 92 + c8) / 10)
+							fn(d2[c1] + d1[c2] + d0[c3], d2[c4] + d1[c5] + d0[c6], (d1[c7] + d0[c8]) / 10)
 							Slice()
 						end
 					end
@@ -9160,7 +9203,10 @@ local function CreateProvider()
 		end
 	end
 	WorldMapFrame:AddDataProvider(Provider)
-	Perf.HookScript(WorldMapFrame, "OnShow", function() C_Timer.After(0, DrawWorldMap) end)
+	Perf.HookScript(WorldMapFrame, "OnShow", function()
+		C_Timer.After(0, DrawWorldMap)
+		M:MapOpened()
+	end)
 end
 
 --------------------------------------------------------------------------------
@@ -13332,6 +13378,7 @@ do
 		-- only writes the learned part (LearnedOnly reads both)
 		if at.stage == 2 then
 			at.stage = 3
+			Build.cells = {}
 			if not Build.closing then
 				Links.Compact()
 				Build.FindIslands()
@@ -13427,6 +13474,29 @@ do
 		-- that the roads really go in (Build.Show)
 		if Build.told and not Build.loading then
 			C_Timer.After(Build.LOADING_AFTER, Build.Show)
+		end
+	end
+
+	-- A world map opened (MelloUI's or the game's): the build started ahead of the first route, at its quiet share of
+	-- a frame and with no loading line. Not in a fight or an instance, nor without the companion (its refusal is said
+	-- when a route is asked for)
+	function Build.Early()
+		if Build.ready or Build.job or at.waiting or not M.isEnabled or (InCombatLockdown and InCombatLockdown()) then
+			return
+		end
+		local ok, inInstance = pcall(IsInInstance)
+		if ok and Plain(inInstance) then
+			return
+		end
+		local state = MelloUI.CompanionState and MelloUI:CompanionState()
+		if state == "loaded" or (type(state) == "string" and state:find("^ready")) then
+			Build.Want()
+		end
+	end
+
+	function M:MapOpened()
+		if not Build.ready and not Build.job and M.isEnabled then
+			C_Timer.After(0, Build.Early)   -- (the map drawn first)
 		end
 	end
 
