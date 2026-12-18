@@ -5481,6 +5481,22 @@ Lang:Add("frFR", {
 	["Undo"] = "Annuler",
 	["Export"] = "Exporter",
 	["Clear city"] = "Effacer la ville",
+	-- kept: MelloUI_Book/BookQuestLog.lua
+	["%d / %d quests"] = "%d / %d quêtes",
+	["No quests match."] = "Aucune quête ne correspond à la recherche.",
+	["The task"] = "Objectifs",
+	["The payment"] = "Récompenses",
+	["The payment - choose one"] = "Choisissez une récompense",
+	["You will also receive:"] = "Vous recevrez aussi :",
+	["%s experience"] = "%s points d’expérience",
+	["Untrack"] = "Ne plus suivre",
+	["Read the quest aloud (Voice Over). Again: stop."] = "Lire la quête à voix haute (Voice Over). Cliquez de nouveau pour arrêter.",
+	["Show Objectives"] = "Afficher les objectifs",
+	["Each quest's open objectives under its name in the list."] = "Afficher les objectifs dépliés de chaque quête sous son nom dans la liste.",
+	["Follow"] = "Suivre l’itinéraire",
+	["Stop Following"] = "Arrêter l’itinéraire",
+	["The quests you can still pick up: who gives them, where, and how many you have done."] = "Quêtes encore disponibles : leurs donneurs, leur emplacement et votre progression.",
+	["Every dungeon and raid: its bosses and what they drop, its quests, your list of items."] = "Donjons et raids : leurs boss, leur butin, leurs quêtes et votre liste d’objets.",
 	-- kept: MelloUI_Book/BookStats.lua
 	["%.1f%%"] = "%.1f%%",
 	-- kept: MelloUI_Book/BookQuestList.lua
