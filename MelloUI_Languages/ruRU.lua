@@ -1883,7 +1883,7 @@ Lang:Add("ruRU", {
 	["Remind At Most Every (minutes)"] = "Напоминать не чаще раза в (минут)", -- draft
 	["The least time between two reminders."] = "Наименьшее время между двумя напоминаниями.", -- draft
 	["Pre-load Routing"] = "Предзагрузка маршрутов", -- draft
-	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "При открытии карты дороги готовятся в фоне, и первый маршрут после входа или /reload готов сразу. Занимает примерно на 30 МБ больше памяти за сеанс, даже если вы не прокладываете маршрут.", -- draft
+	["Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route."] = "При открытии карты дороги готовятся в фоне: на 30 МБ больше памяти сразу, зато первый маршрут после входа или /reload загружается на 6-10 секунд быстрее. Память занимается, даже если вы не прокладываете маршрут.", -- draft
 	["Learning"] = "Обучение", -- draft
 	["Learn Paths While Playing"] = "Запоминать пути во время игры", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "Запоминает, где вы ходите и летаете, чтобы маршруты шли по настоящим дорогам.", -- draft

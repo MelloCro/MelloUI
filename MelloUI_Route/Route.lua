@@ -162,7 +162,7 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
 		{ type = "toggle", key = "preload", name = "Pre-load Routing", new = "2.1.127",
 		  search = "preload pre-load memory loading navigation first route faster",
-		  desc = "Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route." },
+		  desc = "Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route." },
 	},
 })
 

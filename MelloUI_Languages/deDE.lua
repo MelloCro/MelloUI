@@ -1889,7 +1889,7 @@ Lang:Add("deDE", {
 	["Remind At Most Every (minutes)"] = "Höchstens alle (Minuten) erinnern", -- draft
 	["The least time between two reminders."] = "Die kürzeste Zeit zwischen zwei Erinnerungen.", -- draft
 	["Pre-load Routing"] = "Routen vorladen", -- draft
-	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "Beim Öffnen der Karte werden die Straßen im Hintergrund vorbereitet, sodass deine erste Route nach dem Einloggen oder /reload sofort da ist. Braucht für die Sitzung etwa 30 MB mehr Speicher, auch wenn du nie eine Route setzt.", -- draft
+	["Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route."] = "Beim Öffnen der Karte werden die Straßen im Hintergrund vorbereitet: 30 MB mehr Speicher von Anfang an, dafür lädt die erste Route nach dem Einloggen oder /reload 6-10 Sekunden schneller. Der Speicher wird auch genutzt, wenn du nie eine Route setzt.", -- draft
 	["Learning"] = "Lernen",
 	["Learn Paths While Playing"] = "Wege beim Spielen lernen",
 	["Remembers where you walk and fly, so routes follow real roads."] = "Merkt sich, wo du läufst und fliegst, damit Routen echten Straßen folgen.",
