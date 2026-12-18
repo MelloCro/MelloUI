@@ -1882,6 +1882,8 @@ Lang:Add("zhCN", {
 	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "在非战斗状态下，未使用坐骑或旅行形态长距离步行时，在聊天中轻声提醒。", -- draft
 	["Remind At Most Every (minutes)"] = "提醒最短间隔（分钟）", -- draft
 	["The least time between two reminders."] = "两次提醒之间的最短时间。", -- draft
+	["Pre-load Routing"] = "预加载路线", -- draft
+	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "打开地图时在后台准备道路，登录或 /reload 后的第一条路线可立即就绪。本次会话多占用约 30 MB 内存，即使你从不设置路线。", -- draft
 	["Learning"] = "学习", -- draft
 	["Learn Paths While Playing"] = "游戏中学习路径", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "记住你走过和飞过的地方，让路线沿真实道路。", -- draft

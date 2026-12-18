@@ -67,6 +67,7 @@ local M = MelloUI:RegisterModule("Route", {
 		flightHint = true,
 		chatCoords = true,
 		pathfinding2 = false,
+		preload = false,
 		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5,
 	},
 	options = {
@@ -159,6 +160,9 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "header", name = "Learning" },
 		{ type = "toggle", key = "learn", name = "Learn Paths While Playing",
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
+		{ type = "toggle", key = "preload", name = "Pre-load Routing", new = "2.1.127",
+		  search = "preload pre-load memory loading navigation first route faster",
+		  desc = "Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route." },
 	},
 })
 
@@ -13477,11 +13481,12 @@ do
 		end
 	end
 
-	-- A world map opened (MelloUI's or the game's): the build started ahead of the first route, at its quiet share of
-	-- a frame and with no loading line. Not in a fight or an instance, nor without the companion (its refusal is said
-	-- when a route is asked for)
+	-- A world map opened (MelloUI's or the game's) with Pre-load Routing on: the build started ahead of the first route,
+	-- at its quiet share of a frame and with no loading line. Not in a fight or an instance, nor without the companion
+	-- (its refusal is said when a route is asked for)
 	function Build.Early()
-		if Build.ready or Build.job or at.waiting or not M.isEnabled or (InCombatLockdown and InCombatLockdown()) then
+		if Build.ready or Build.job or at.waiting or not (M.isEnabled and M.db and M.db.preload)
+			or (InCombatLockdown and InCombatLockdown()) then
 			return
 		end
 		local ok, inInstance = pcall(IsInInstance)
@@ -13495,7 +13500,7 @@ do
 	end
 
 	function M:MapOpened()
-		if not Build.ready and not Build.job and M.isEnabled then
+		if not Build.ready and not Build.job and M.isEnabled and M.db and M.db.preload then
 			C_Timer.After(0, Build.Early)   -- (the map drawn first)
 		end
 	end

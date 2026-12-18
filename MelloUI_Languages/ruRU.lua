@@ -1882,6 +1882,8 @@ Lang:Add("ruRU", {
 	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "Тихая строка в чате, если вы долго идёте по маршруту без транспорта или облика для путешествий, вне боя.", -- draft
 	["Remind At Most Every (minutes)"] = "Напоминать не чаще раза в (минут)", -- draft
 	["The least time between two reminders."] = "Наименьшее время между двумя напоминаниями.", -- draft
+	["Pre-load Routing"] = "Предзагрузка маршрутов", -- draft
+	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "При открытии карты дороги готовятся в фоне, и первый маршрут после входа или /reload готов сразу. Занимает примерно на 30 МБ больше памяти за сеанс, даже если вы не прокладываете маршрут.", -- draft
 	["Learning"] = "Обучение", -- draft
 	["Learn Paths While Playing"] = "Запоминать пути во время игры", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "Запоминает, где вы ходите и летаете, чтобы маршруты шли по настоящим дорогам.", -- draft

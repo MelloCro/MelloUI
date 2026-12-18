@@ -1882,6 +1882,8 @@ Lang:Add("ptBR", {
 	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "Uma linha discreta no chat quando você anda muito pela rota sem montaria ou forma de viagem, fora de combate.", -- draft
 	["Remind At Most Every (minutes)"] = "Lembrar no máximo a cada (minutos)", -- draft
 	["The least time between two reminders."] = "O tempo mínimo entre dois lembretes.", -- draft
+	["Pre-load Routing"] = "Pré-carregar rotas", -- draft
+	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "Abrir o mapa prepara as estradas em segundo plano, assim sua primeira rota após entrar ou um /reload fica pronta na hora. Usa cerca de 30 MB a mais de memória na sessão, mesmo que você nunca defina uma rota.", -- draft
 	["Learning"] = "Aprendizado", -- draft
 	["Learn Paths While Playing"] = "Aprender caminhos jogando", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "Lembra por onde você anda e voa, para as rotas seguirem estradas reais.", -- draft

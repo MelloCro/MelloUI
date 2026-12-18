@@ -1882,6 +1882,8 @@ Lang:Add("koKR", {
 	["A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight."] = "전투 중이 아닐 때 탈것이나 이동 형상 없이 경로를 오래 걸으면 대화창에 조용히 알려줍니다.", -- draft
 	["Remind At Most Every (minutes)"] = "알림 최소 간격 (분)", -- draft
 	["The least time between two reminders."] = "두 알림 사이의 최소 시간.", -- draft
+	["Pre-load Routing"] = "경로 미리 불러오기", -- draft
+	["Opening the map gets the roads ready in the background, so your first route after a login or /reload is there at once. Uses about 30 MB more memory for the session, even if you never set a route."] = "지도를 열면 길을 백그라운드에서 준비하여 접속하거나 /reload 후 첫 경로가 바로 준비됩니다. 경로를 설정하지 않더라도 세션 동안 메모리를 약 30MB 더 사용합니다.", -- draft
 	["Learning"] = "학습", -- draft
 	["Learn Paths While Playing"] = "플레이하며 길 배우기", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "걷고 날아다닌 곳을 기억해 경로가 실제 길을 따릅니다.", -- draft
