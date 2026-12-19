@@ -510,6 +510,9 @@ local function StartRing(rec)
 	BuildRing()
 	local BMk = Kit.BookMoments
 	local kind = rec.kind
+	-- French labels need a little more vertical breathing room between the objective name and its count.
+	local lang = MelloUI.Lang
+	D.frRowGap = kind == "objective" and lang and lang:Want() == "frFR" and 3 or 0
 	local d = B.data or rec
 	D.ringOn = kind
 	local across = D.RING[kind]
@@ -729,9 +732,10 @@ local function StepRing(t, done)
 		local slide = 10 * (1 - OutCubic(Seg(t, 0.22, 0.5)))
 		local wordsA = Seg(t, 0.26, 0.48) * A0
 		B.name:SetText(D.name or "")
-		PutText(B.name, "CENTER", wx - slide, top - (ct + cb) / 2, wordsA)
+		local rowGap = D.frRowGap or 0
+		PutText(B.name, "CENTER", wx - slide, top - (ct + cb) / 2 + rowGap, wordsA)
 		local swap = Seg(t, 0.98, 1.26)
-		local py = top - (pt + pb) / 2
+		local py = top - (pt + pb) / 2 - rowGap
 		B.clip:SetAlpha(wordsA * (1 - swap))
 		H.Roll(cp, wx - slide - D.countW / 2, py, d.from .. " / " .. d.of, d.to .. " / " .. d.of)
 		H.PutLetters(wx, py - 4 * (1 - OutCubic(swap)), 0, swap * A0)
