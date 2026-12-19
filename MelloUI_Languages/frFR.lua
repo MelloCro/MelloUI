@@ -5647,6 +5647,11 @@ Lang:Add("frFR", {
 	["Clears every roll that is over or that you have answered. A roll still waiting for you stays."] = "Supprime tous les jets de dés terminés ou auxquels vous avez répondu. Un jet en attente de votre réponse reste affiché.",
 	["Complete"] = "Terminé",
 
+	-- Quest Tracker: Nearest First tooltip
+	["On: the nearest quest on top, the one you follow above it. Click for the watch order."] = "Activé : la quête la plus proche apparaît d’abord, puis celle que vous suivez. Cliquez pour revenir à l’ordre de suivi.",
+	["Off: the quests in the order you watch them. Click to put the nearest on top."] = "Désactivé : les quêtes suivent l’ordre de votre liste de suivi. Cliquez pour mettre la plus proche en premier.",
+	["Needs Route, which is off."] = "Nécessite Itinéraire, qui est désactivé.",
+
 })
 
 -- No longer in the addon (kept for a line that comes back; never loaded):
