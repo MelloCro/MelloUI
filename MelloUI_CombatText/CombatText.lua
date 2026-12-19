@@ -3029,8 +3029,10 @@ local function SampleEntry(s)
 	local e = Clear(E)
 	local k = s[1]
 	e.kind, e.value, e.sign, e.crit, e.glyph = k, s[2], SIGN[k], s.crit, GLYPH[k]
-	e.label = k == "avoid" and Word(s.label) or s.label
-	e.who, e.tail = s.name, s.tail
+	local tr = MelloUI.Widgets.Tr
+	e.label = k == "avoid" and Word(s.label) or (s.label and tr(s.label) or nil)
+	e.who = s.name and tr(s.name) or nil
+	e.tail = s.tail and tr(s.tail) or nil
 	e.colour = COLOUR[k] and MelloUI.Meaning[COLOUR[k]] or nil
 	return e
 end
