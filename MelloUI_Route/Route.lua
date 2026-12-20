@@ -7882,7 +7882,16 @@ local OUTDOOR = { 466.67, 400, 333.33, 266.67, 200, 133.33 }
 local INDOOR = { 300, 240, 180, 120, 80, 50 }
 local indoors = false
 
+-- The yards across the minimap; the zoom tables only where the game has no answer
 local function MinimapDiameter()
+	local CM = rawget(_G, "C_Minimap")
+	if CM and CM.GetViewRadius then
+		local ok, radius = pcall(CM.GetViewRadius)
+		radius = ok and Plain(radius) or nil
+		if type(radius) == "number" and radius > 0 then
+			return radius * 2
+		end
+	end
 	local zoom = Minimap:GetZoom()
 	local a = tonumber(GetCVar("minimapZoom")) or 0
 	local b = tonumber(GetCVar("minimapInsideZoom")) or 0

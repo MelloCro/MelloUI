@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.128
+
+- Fixed: on the minimap, the route and MelloUI's marks could be drawn at the wrong scale in some places and at some zoom levels, so they slid off their places as you moved or zoomed. They now use the game's own minimap range.
+- Fixed: on the map, town service marks and guild member dots that gather into one jumped from place to place as you zoomed, worst in Stormwind. Zooming in now only adds marks, and the ones already there stay where they are.
+- Fixed: with Questie 12.21, its icons could slide across MelloUI's map as you zoomed if Questie refreshed them while the map was open.
+
 ## 2.1.127
 
 - Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).

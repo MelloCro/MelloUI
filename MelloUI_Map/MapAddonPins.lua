@@ -640,6 +640,10 @@ local function Place(entry, icon, t, cover)
 	spec.quest = giver
 	spec.padEnter, spec.padLeave, spec.padClick = giver and GiverPadEnter, giver and GiverPadLeave, giver and GiverPadClick
 	LetGo(entry, icon)
+	-- (Questie may have given it a scale again: it would slide as the map zooms)
+	spec.take = entry.questie and function(frame)
+		LetGo(entry, frame)
+	end or nil
 	S.pins:Set(layer, icon, wx, wy, spec)
 	S.owner[icon], S.layerOf[icon] = entry, layer
 	if look and GIVER_MARK[look.cover] and not clickHooked[icon] and icon.HookScript then
