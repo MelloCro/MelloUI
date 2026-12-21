@@ -683,6 +683,24 @@ local function SetPin(x, y)
 	return PinTo(p.id, (wx - p.left) / p.w, (wy - p.top) / p.h, TEXT.pinLabel)
 end
 
+-- (2.1.127, Ctrl-Shift-click) one more of your stops there (Route's M:AddStop, Pathfinding 2.0 Beta)
+local function AddStop(x, y)
+	local R = MelloUI:GetModule("Route")
+	if not (R and R.AddStop and R.CanChase and R:CanChase()) then
+		return false
+	end
+	local c = win.canvas
+	local path = c:Path(x, y, win.path)
+	local p = path[#path]
+	if not p or p.kind == "world" then
+		MelloUI:Print(W.Tr(TEXT.pinNone))
+		return true
+	end
+	local wx, wy = c:Point(x, y)
+	R:AddStop(p.id, (wx - p.left) / p.w, (wy - p.top) / p.h)
+	return true
+end
+
 -- (after M4) a waypoint at a laid pin (the objectives' marks without the Quest List): the map under it, as your pin
 function M:PinOn(pin, label)
 	local c = win.canvas
@@ -971,7 +989,9 @@ local function Canvas_OnMouseUp(_, button)
 	else
 		-- (Ctrl: your pin; a click on a pin is the pin's; elsewhere a glide in)
 		local pin = win.pins:At(d.x, d.y)
-		if IsControlKeyDown() and not Dungeon.Shown() then
+		if IsControlKeyDown() and IsShiftKeyDown() and not Dungeon.Shown() and AddStop(d.x, d.y) then
+			return
+		elseif IsControlKeyDown() and not Dungeon.Shown() then
 			SetPin(d.x, d.y)
 		elseif pin and pin.members then
 			Spread(pin)   -- (2.1.0: a pin that holds others: in until they part)

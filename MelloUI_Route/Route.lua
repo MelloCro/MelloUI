@@ -68,7 +68,7 @@ local M = MelloUI:RegisterModule("Route", {
 		chatCoords = true,
 		pathfinding2 = false,
 		preload = false,
-		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5,
+		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5, usePorts = true, avoidTowns = true, shareRoute = true, shareFriends = false,
 	},
 	options = {
 		{ type = "header", name = "Drawing" },
@@ -152,6 +152,18 @@ local M = MelloUI:RegisterModule("Route", {
 		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
 		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
 		  new = "2.1.127", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
+		{ type = "toggle", key = "shareRoute", parent = "pathfinding2", name = "Share My Route With My Group", new = "2.1.127",
+		  search = "party group raid leader destination share follow meet halfway",
+		  desc = "Group members who use MelloUI see where you are heading, and you see theirs: the group leader's new destination is offered in chat, and a member's menu (their portrait, their name) gets Navigate, Meet Halfway and Go Where They Are Going." },
+		{ type = "toggle", key = "shareFriends", parent = "pathfinding2", name = "Share My Position With Friends", new = "2.1.127",
+		  search = "friends position share navigate find",
+		  desc = "Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can." },
+		{ type = "toggle", key = "avoidTowns", parent = "pathfinding2", name = "Avoid Enemy Towns", new = "2.1.127",
+		  search = "enemy town guards horde alliance pvp contested avoid",
+		  desc = "Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer." },
+		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone And Teleports", new = "2.1.127",
+		  search = "hearthstone hearth astral recall teleport mage portal moonglade inn",
+		  desc = "A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone." },
 		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.127",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
@@ -2631,9 +2643,77 @@ function Danger.Live()
 	return nil
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta: Avoid Enemy Towns, avoidTowns) The other faction's towns and their guards: every
+-- flight master of the other side (MelloUI_QuestListData's taxi nodes: none of a neutral town's) stands for a town,
+-- R yards round it, a capital's CITY_R; stamped on Danger's grid once per side, each cell at full weight. A ground
+-- link through one costs up to ALPHA times more (M.Towns.Risk: the worst of its two ends and its middle), so a
+-- route goes round unless the way round is far dearer -- or the town is where you are going. Questie not needed.
+--------------------------------------------------------------------------------
+M.Towns = { R = 220, CITY_R = 520, ALPHA = 4 }
+
+function M.Towns.Live()
+	local T = M.Towns
+	if not (M.db and M.db.pathfinding2 and M.db.avoidTowns ~= false) then
+		return nil
+	end
+	local mine = M.PlayerSide()
+	if mine == 0 then
+		return nil
+	end
+	if T.side == mine then
+		return T.cells
+	end
+	local data = rawget(_G, "MelloUI_QuestListData")
+	local nodes = type(data) == "table" and data.taxiNodes
+	if type(nodes) ~= "table" then
+		return nil
+	end
+	local cells, C = {}, Danger.CELL
+	for _, n in pairs(nodes) do
+		if type(n) == "table" and n[5] ~= 0 and n[5] ~= mine then
+			local cont, x, y = YardsOfWorld(n[2], n[3], n[4])
+			if cont then
+				local city = M.Towns.InCity and M.Towns.InCity(cont, x, y)
+				local r = city and T.CITY_R or T.R
+				local cc = cells[cont]
+				if not cc then
+					cc = {}
+					cells[cont] = cc
+				end
+				local steps = math.ceil(r / C)
+				for i = -steps, steps do
+					for j = -steps, steps do
+						local dx, dy = i * C, j * C
+						if dx * dx + dy * dy <= r * r then
+							cc[Danger.Key(x + dx, y + dy)] = 2
+						end
+					end
+				end
+			end
+		end
+	end
+	T.side, T.cells = mine, cells
+	return cells
+end
+
+-- a ground link's share of the price added for an enemy town: ALPHA times the worst of its ends and its middle
+function M.Towns.Risk(tc, a, b)
+	local r = DangerOf(tc, a[1], a[2])
+	if r < 1 then
+		local rb = DangerOf(tc, b[1], b[2])
+		r = rb > r and rb or r
+		if r < 1 then
+			local rm = DangerOf(tc, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+			r = rm > r and rm or r
+		end
+	end
+	return r * M.Towns.ALPHA
+end
+
 local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_SHUT = 150, LEG_WIDE = 64, ISLAND_LEGS = 3, BUDGET = 2, EVERY = 8, SAME_PIN = 5, PRICE_KEEP = 5, PRICE_NEAR = 30,
 	PRICE_CAP = 2, PRICE_EXTRA = 120, REPICK_MOVED = 40, queue = {}, running = nil, slice = 0, after = {}, plan = nil,
-	pricing = {}, priced = {}, runs = 0, jumps = 0, frame = nil,
+	pricing = {}, priced = {}, runs = 0, jumps = 0, frame = nil, ports = {},   -- (ports: this search's jumps, M.Ports)
 	-- (1.2.3) the estimate off the goals' continents (Search.Away): away[cont] = { n, x = {}, y = {}, k = {}, v }, its
 	-- departures and their least price on to a goal, and the continent's speed; nodes opened again (Relax)
 	away = {}, awaySpeed = {}, reopened = 0,
@@ -4232,6 +4312,21 @@ do
 			end
 			Search.Yield()
 		end
+		-- (2.1.127, Pathfinding 2.0 Beta) the Hearthstone and the teleports: one way out of the start (M.Ports)
+		wipe(Search.ports)
+		local others = Search.running and Search.running.noPorts   -- (2.1.127: priced from another player's place)
+		for _, j in ipairs(others and {} or M.Ports.List()) do
+			SetPos(j.id, j.cont, j.x, j.y)
+			LinkPoint(j.id, j.cont, j.x, j.y, true)
+			if next(extra[j.id] or {}) then
+				extra.S = extra.S or {}
+				local cost = (j.secs + M.Ports.SAVE) * sK   -- (taken only where it saves SAVE seconds or more)
+				if extra.S[j.id] == nil or extra.S[j.id] > cost then
+					extra.S[j.id] = cost
+				end
+				Search.ports[j.id] = { secs = j.secs, label = j.label }
+			end
+		end
 		-- (0.17.0: the direct line only where the ground allows it, or is not known; 0.25.0: where the ground
 		-- shows it walkable it is priced as walked -- it is the shortcut -- and only where the ground is not known
 		-- at STRAIGHT_COST, so that roads win there unless they are a real detour)
@@ -4280,6 +4375,7 @@ do
 		if type(id) == "table" then
 			local g, links = live.graphs[cont], id[3]
 			local dc = dAlpha and dCells and dCells[cont]
+			local tc = Search.tCells and Search.tCells[cont]   -- (2.1.127: enemy towns, M.Towns)
 			local degree = 0
 			if type(links) == "table" then
 				-- (a node as built, which the build's compaction did not reach: Links)
@@ -4289,7 +4385,8 @@ do
 					local flown = o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)
 					if not flown or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
 						Relax(o or (cont .. "|" .. k), cont,
-							flown and cost * sK or (dc and o and cost * (1 + dAlpha * Risk(dc, id, o))) or cost)
+							flown and cost * sK or ((dc or tc) and o and cost * (1 + (dc and dAlpha * Risk(dc, id, o) or 0)
+								+ (tc and M.Towns.Risk(tc, id, o) or 0))) or cost)
 					end
 					degree = degree + 1
 				end
@@ -4301,7 +4398,8 @@ do
 					local flown = o and IsFlight(Dist(id[1], id[2], o[1], o[2]), cost)
 					if not flown or (FlightEnd(cont, id) and FlightEnd(cont, o)) then
 						Relax(o or (cont .. "|" .. k), cont,
-							flown and cost * sK or (dc and o and cost * (1 + dAlpha * Risk(dc, id, o))) or cost)
+							flown and cost * sK or ((dc or tc) and o and cost * (1 + (dc and dAlpha * Risk(dc, id, o) or 0)
+								+ (tc and M.Towns.Risk(tc, id, o) or 0))) or cost)
 					end
 					degree = degree + 1
 				end
@@ -4402,7 +4500,8 @@ do
 				end
 				local kind = "road"
 				local hubNow, hubPrev = nid:sub(1, 1), prev and prev:sub(1, 1)
-				local isHubNow, isHubPrev = hubNow == "D" or hubNow == "T", hubPrev == "D" or hubPrev == "T"
+				local isHubNow = hubNow == "D" or hubNow == "T" or hubNow == "J"
+				local isHubPrev = hubPrev == "D" or hubPrev == "T" or hubPrev == "J"
 				if not prev or nid == "G" or prev == "S" or isHubNow or isHubPrev then
 					kind = "guess"
 				elseif prev then
@@ -4425,7 +4524,11 @@ do
 				if laid then
 					kind = "ground"   -- (the grid's own way: walkable)
 				end
-				points[#points + 1] = { cont, x, y, kind, nid, gs[i] }   -- (0.25.0: [6] the price so far: Search.Smooth)
+				local port = prev == "S" and hubNow == "J" and Search.ports[nid] or nil
+				if port then
+					kind = "port"   -- (2.1.127: a Hearthstone or a teleport, M.Ports)
+				end
+				points[#points + 1] = { cont, x, y, kind, nid, gs[i], port }   -- (0.25.0: [6] the price so far: Search.Smooth)
 			end
 		end
 		return points, gScore.G
@@ -4478,7 +4581,10 @@ do
 				closed[id] = true
 				if not single and goals.of[id] then
 					settled = settled + 1
-					cap = cap or gScore[id] * Search.PRICE_CAP + Search.PRICE_EXTRA
+					-- (2.1.127: a meeting place's pricing wants every place's price, M.Meet: no cap)
+					if not cap and not (Search.running and Search.running.noCap) then
+						cap = gScore[id] * Search.PRICE_CAP + Search.PRICE_EXTRA
+					end
 					if settled >= goals.n then
 						ended = "found"
 						break
@@ -4699,6 +4805,7 @@ do
 		end
 		return false
 	end
+	M.Towns.InCity = Search.InCity   -- (a capital's wider ring: M.Towns)
 	Search.CITY_MAPS = { 1453, 1455, 1457, 1454, 1456, 1458 }   -- (RouteRecorder's: the cities whose streets were walked)
 	Search.UNDER = { [1455] = true, [1458] = true }   -- (route-ground) Ironforge, the Undercity: under the ground
 	-- (route-ground) the layer of each end of the search running (LinkPoint): [id] = true, false or nil; and the one
@@ -4784,7 +4891,7 @@ do
 	-- a dock's or a flight point's place on the way: never cut past
 	local function Hub(p)
 		local c = type(p[5]) == "string" and p[5]:sub(1, 1)
-		return c == "D" or c == "T"
+		return c == "D" or c == "T" or c == "J"
 	end
 
 	-- the cut from point i straight to point j: its price and, for a shortcut off the way, "ground"; or nil (a
@@ -4882,7 +4989,7 @@ do
 				local last = i + 1
 				for j = i + 2, math.min(n, i + Search.SMOOTH_SPAN) do
 					local b = points[j]
-					if b[1] ~= cont or b[4] == "boat" or b[4] == "flight" or Hub(points[j - 1])
+					if b[1] ~= cont or b[4] == "boat" or b[4] == "flight" or b[4] == "port" or Hub(points[j - 1])
 						or Dist(a[2], a[3], b[2], b[3]) > Search.SMOOTH_MAX then
 						break
 					end
@@ -5451,7 +5558,7 @@ local function RouteLength(points)
 	local total = 0
 	for i = 2, #points do
 		local a, b = points[i - 1], points[i]
-		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" then
+		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" and b[4] ~= "port" then
 			total = total + Dist(a[2], a[3], b[2], b[3])
 		end
 	end
@@ -5661,7 +5768,7 @@ end
 Travel.AQUATIC = { 1066, 1.5 }
 function Search.Scale()
 	if not (M.db and M.db.pathfinding2) then
-		M.Ground.swimK, Search.dAlpha, Search.dCells, Search.dv = 1, nil, nil, nil
+		M.Ground.swimK, Search.dAlpha, Search.dCells, Search.dv, Search.tCells = 1, nil, nil, nil, nil
 		return 1
 	end
 	local k = math.max(1, math.min(Travel.SCALE_MOST, Travel.Best() / WALK))
@@ -5674,7 +5781,9 @@ function Search.Scale()
 	local cells = M.Danger.Live()
 	Search.dAlpha = cells and M.Danger.Alpha() or nil
 	Search.dCells = cells
+	Search.tCells = M.Towns.Live()
 	Search.dv = (Search.dAlpha or 0) .. ":" .. M.Danger.version .. ":" .. tostring(M.db.boatTimes ~= false)
+		.. ":" .. tostring(Search.tCells ~= nil)
 	return k
 end
 
@@ -5864,7 +5973,9 @@ function Travel.Ahead(r)
 		local ground, fixed = 0, 0
 		if a[1] == b[1] then
 			local d = Dist(a[2], a[3], b[2], b[3])
-			if b[4] == "boat" then
+			if b[4] == "port" then
+				fixed = b[7] and b[7].secs or 0
+			elseif b[4] == "boat" then
 				fixed = M.DockSeconds(a[5])   -- (route-ground: the dock it leaves from: its seconds are to the next one)
 			elseif b[4] == "flight" then
 				fixed = Travel.LinkFlight(a, b, d) or Travel.FlightSeconds(a, b, d)   -- (a learned flight: its link's seconds)
@@ -5874,6 +5985,8 @@ function Travel.Ahead(r)
 					ground = d
 				end
 			end
+		elseif b[4] == "port" then
+			fixed = b[7] and b[7].secs or 0
 		elseif b[4] == "boat" then
 			fixed = M.DockSeconds(a[5])   -- the crossing to another continent (its dock's own seconds)
 		elseif b[4] == "flight" then
@@ -7087,6 +7200,9 @@ do
 		if not (a and b and type(a[5]) == "string") then
 			return false
 		end
+		if b[4] == "port" then
+			return true   -- (2.1.127: the Hearthstone or a teleport, cast where you stand)
+		end
 		if b[4] == "flight" then
 			return a[4] ~= "flight"   -- (a flight the graph learned leaves from a graph node at the flight master)
 		end
@@ -7106,7 +7222,10 @@ do
 	end
 
 	-- a hop's names: the flight master's whole label (its place's name), or the dock's label as ExitDock gives it
-	local function HopLabel(a)
+	local function HopLabel(a, b)
+		if b and b[4] == "port" then
+			return nil, M.IconMark("svc_inn", 16) .. " " .. (b[7] and b[7].label or M.Tr("Hearthstone"))
+		end
 		local kind, id = a[5]:match("^([TD])(%d+)$")
 		id = tonumber(id) or TaxiAt(a)
 		if kind == "D" then
@@ -7155,7 +7274,7 @@ do
 		if not (hop and hop[1] == cont) then
 			return nil, nil, nil, ahead
 		end
-		local label, whole = HopLabel(hop)
+		local label, whole = HopLabel(hop, points[first + 1])
 		return hop, label, whole, ahead
 	end
 
@@ -7840,11 +7959,19 @@ do
 				end
 			end
 		end
+		-- (2.1.127) a friend who told us where they are (M.Group: they share it with friends)
+		local fmap, fx, fy, fname = M.Group.FriendPlace(want)
+		if fmap then
+			local cont, x, y = ToYards(fmap, fx, fy)
+			if cont then
+				return cont, x, y, fmap, fx, fy, fname, "friend"
+			end
+		end
 		return nil
 	end
 
 	function Chase.Label(name, how, lost)
-		local icon = M.IconMark(how == "group" and "chan_party" or "chan_guild", 16)
+		local icon = M.IconMark(how == "group" and "chan_party" or (how == "friend" and "chat_friends" or "chan_guild"), 16)
 		local text = (lost or how == "offline") and M.F("%s (last seen)", name) or name
 		return icon .. " " .. text
 	end
@@ -7920,6 +8047,994 @@ do
 	end
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta: Hearthstone And Teleports, usePorts) A route may begin with a jump: the Hearthstone
+-- or a shaman's Astral Recall to where the character is bound, a mage's Teleport to a capital, a druid's Teleport:
+-- Moonglade. Each is a one-way link from the start (Search's "J" points, Begin) at the cast and the loading screen
+-- (CAST + LOAD seconds), and the cooldown still to wait when it is under WAIT; a mage's Teleport only with a Rune of
+-- Teleportation in the bags. The leg is kind "port": not walked, not drawn, its own hop on the World Marker ("1/2 ·
+-- Hearthstone: Goldshire"). Where the character is bound is learned, as the game names it alone (GetBindLocation): at
+-- the innkeeper (HEARTHSTONE_BOUND) and where a Hearthstone or Astral Recall lands; a bind in a capital is its middle
+-- until then. Kept per character (M.db["hearth_<guid>"] = "cont:x:y:name").
+--   M.Ports.List() -> { { id, cont, x, y, secs, label }, ... }  the jumps this character can take now
+--------------------------------------------------------------------------------
+do
+	-- (SAVE: a jump is taken only where it saves this much -- not a Hearthstone spent on a walk round the corner)
+	local Ports = { CAST = 10, LOAD = 12, WAIT = 45, SAVE = 90, HEARTH = 6948, RUNE = 17031, LAND_WITHIN = 60, LANDED = 300,
+		RECALL = 556, HEARTH_SPELL = 8690, list = {}, info = {} }
+	M.Ports = Ports
+	-- the capitals' maps by side, and where a Teleport lands on each (the map's own share; the route is planned
+	-- again from where you stand once you are there)
+	Ports.MAGE = {
+		Alliance = { { 3561, 1453, 0.5, 0.5 }, { 3562, 1455, 0.5, 0.5 }, { 3565, 1457, 0.5, 0.5 } },
+		Horde = { { 3567, 1454, 0.5, 0.5 }, { 3563, 1458, 0.5, 0.5 }, { 3566, 1456, 0.5, 0.5 } },
+	}
+	Ports.MOONGLADE = { 18960, 1450, 0.45, 0.45 }
+	Ports.CITIES = { 1453, 1454, 1455, 1456, 1457, 1458 }
+
+	local function Known(id)
+		local fn = _G.IsPlayerSpell or _G.IsSpellKnown
+		local ok, v = pcall(fn, id)
+		return ok and Plain(v) and true or false
+	end
+
+	local function Left(start, duration)
+		start, duration = Plain(start), Plain(duration)
+		if type(start) ~= "number" or type(duration) ~= "number" or start <= 0 or duration <= 1.5 then
+			return 0
+		end
+		return math.max(0, start + duration - GetTime())
+	end
+
+	local function SpellLeft(id)
+		local C = rawget(_G, "C_Spell")
+		if C and C.GetSpellCooldown then
+			local ok, info = pcall(C.GetSpellCooldown, id)
+			if ok and type(info) == "table" then
+				return Left(info.startTime, info.duration)
+			end
+		end
+		local fn = rawget(_G, "GetSpellCooldown")
+		if fn then
+			local ok, s, d = pcall(fn, id)
+			if ok then
+				return Left(s, d)
+			end
+		end
+		return 0
+	end
+
+	local function ItemLeft(id)
+		local fn = (C_Container and C_Container.GetItemCooldown) or rawget(_G, "GetItemCooldown")
+		if not fn then
+			return 0
+		end
+		local ok, s, d = pcall(fn, id)
+		return ok and Left(s, d) or 0
+	end
+
+	local function Count(id)
+		local fn = (C_Item and C_Item.GetItemCount) or rawget(_G, "GetItemCount")
+		local ok, n = pcall(fn, id)
+		return ok and tonumber(Plain(n)) or 0
+	end
+
+	local function SpellName(id)
+		local C = rawget(_G, "C_Spell")
+		if C and C.GetSpellName then
+			local ok, n = pcall(C.GetSpellName, id)
+			if ok and Plain(n) then
+				return Plain(n)
+			end
+		end
+		local ok, n = pcall(rawget(_G, "GetSpellInfo"), id)
+		return ok and Plain(n) or nil
+	end
+
+	local function ItemName(id)
+		local fn = (C_Item and C_Item.GetItemNameByID) or rawget(_G, "GetItemInfo")
+		local ok, n = pcall(fn, id)
+		return ok and Plain(n) or nil
+	end
+
+	local function MapName(mapID)
+		local ok, info = pcall(C_Map.GetMapInfo, mapID)
+		return ok and type(info) == "table" and Plain(info.name) or nil
+	end
+
+	local function Key()
+		local ok, guid = pcall(UnitGUID, "player")
+		guid = ok and Plain(guid) or nil
+		return type(guid) == "string" and ("hearth_" .. guid:gsub("[^%w]", "")) or nil
+	end
+
+	local function BindName()
+		local ok, n = pcall(rawget(_G, "GetBindLocation"))
+		n = ok and Plain(n) or nil
+		return type(n) == "string" and n ~= "" and n or nil
+	end
+
+	-- where the character is bound: cont, x, y and its name, or nil
+	function Ports.Bind()
+		local name = BindName()
+		if not name then
+			return nil
+		end
+		local key = Key()
+		local kept = key and M.db and M.db[key]
+		if type(kept) == "string" then
+			local c, x, y, n = kept:match("^(%d+):([%d%.%-]+):([%d%.%-]+):(.*)$")
+			if c and n == name then
+				return tonumber(c), tonumber(x), tonumber(y), name
+			end
+		end
+		for _, mapID in ipairs(Ports.CITIES) do
+			if MapName(mapID) == name then
+				local cont, x, y = ToYards(mapID, 0.5, 0.5)
+				if cont then
+					return cont, x, y, name
+				end
+			end
+		end
+		return nil
+	end
+
+	-- here is where the character is bound (the innkeeper's, or a Hearthstone's landing)
+	function Ports.Learn()
+		local key, name = Key(), BindName()
+		local cont, x, y = PlayerYards()
+		if key and name and cont and M.db then
+			M.db[key] = string.format("%d:%.0f:%.0f:%s", cont, x, y, name)
+		end
+	end
+
+	local function Add(n, cont, x, y, secs, label)
+		local p = Ports.list[n]
+		if not p then
+			p = {}
+			Ports.list[n] = p
+		end
+		p.id, p.cont, p.x, p.y, p.secs, p.label = "J" .. n, cont, x, y, secs, label
+		return n
+	end
+
+	function Ports.List()
+		local list, n = Ports.list, 0
+		if M.db and M.db.pathfinding2 and M.db.usePorts ~= false then
+			local base = Ports.CAST + Ports.LOAD
+			local bc, bx, by, bname = Ports.Bind()
+			if bc then
+				local place = bname
+				local left = Count(Ports.HEARTH) > 0 and ItemLeft(Ports.HEARTH) or nil
+				if left and left <= Ports.WAIT then
+					n = Add(n + 1, bc, bx, by, base + left,
+						M.F("%s: %s", ItemName(Ports.HEARTH) or M.Tr("Hearthstone"), place))
+				end
+				left = Known(Ports.RECALL) and SpellLeft(Ports.RECALL) or nil
+				if left and left <= Ports.WAIT then
+					n = Add(n + 1, bc, bx, by, base + left, M.F("%s: %s", SpellName(Ports.RECALL) or "", place))
+				end
+			end
+			local side = M.PlayerSide and M.PlayerSide()
+			local mage = Ports.MAGE[side]
+			if mage and Count(Ports.RUNE) > 0 then
+				for _, t in ipairs(mage) do
+					if Known(t[1]) then
+						local cont, x, y = ToYards(t[2], t[3], t[4])
+						if cont then
+							n = Add(n + 1, cont, x, y, base, SpellName(t[1]) or MapName(t[2]) or "")
+						end
+					end
+				end
+			end
+			local mg = Ports.MOONGLADE
+			if Known(mg[1]) and SpellLeft(mg[1]) <= Ports.WAIT then
+				local cont, x, y = ToYards(mg[2], mg[3], mg[4])
+				if cont then
+					n = Add(n + 1, cont, x, y, base + SpellLeft(mg[1]), SpellName(mg[1]) or MapName(mg[2]) or "")
+				end
+			end
+		end
+		for i = #list, n + 1, -1 do
+			list[i] = nil
+		end
+		return list
+	end
+
+	-- a Hearthstone or Astral Recall cast: where it lands is where the character is bound (the next tick that finds
+	-- the player far from where they cast, within LAND_WITHIN seconds)
+	function Ports.Tick()
+		local w = Ports.watch
+		if not w then
+			return
+		end
+		if GetTime() - w.at > Ports.LAND_WITHIN then
+			Ports.watch = nil
+			return
+		end
+		local cont, x, y = PlayerYards()
+		if cont and (cont ~= w.cont or Dist(x, y, w.x, w.y) > Ports.LANDED) then
+			Ports.watch = nil
+			Ports.Learn()
+		end
+	end
+
+	local f = CreateFrame("Frame")
+	pcall(f.RegisterEvent, f, "HEARTHSTONE_BOUND")
+	if f.RegisterUnitEvent then
+		pcall(f.RegisterUnitEvent, f, "UNIT_SPELLCAST_SUCCEEDED", "player")
+	else
+		pcall(f.RegisterEvent, f, "UNIT_SPELLCAST_SUCCEEDED")
+	end
+	Perf.SetScript(f, "OnEvent", function(_, event, unit, _, spell)
+		if event == "HEARTHSTONE_BOUND" then
+			Ports.Learn()
+		elseif unit == "player" then
+			spell = Plain(spell)
+			if spell == Ports.HEARTH_SPELL or spell == Ports.RECALL then
+				local cont, x, y = PlayerYards()
+				Ports.watch = cont and { at = GetTime(), cont = cont, x = x, y = y } or nil
+			end
+		end
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta) Going places together. On the group's addon messages (prefix MelloUIRoute, fields
+-- by ","; the label last, so it may hold commas):
+--   D,1,map,x,y,label     where I am heading now (x, y in ten-thousandths of the map), sent as it changes
+--   X,1                   I am heading nowhere now
+--   M,1,map,x,y,label     let us meet here (M:MeetHalfway)
+--   Q,1                   (a whisper, to a friend) where are you? -- answered while Share My Position With Friends is on
+--   P,1,map,x,y           (a whisper) here I am, sent every BEAT seconds for ANSWER_FOR seconds after the last Q
+-- Share My Route With My Group (shareRoute): mine sent; everyone's heard (M.Group.shared). A new destination of the
+-- group leader's is offered to the others in chat (a link: "Go there too"). The game's own menu on a group member,
+-- their portrait or their name in chat (Menu.ModifyMenu: entries added, nothing of the game's changed): Navigate,
+-- Meet Halfway, Go Where They Are Going. Meet halfway: every flight master on the two players' continents (and the
+-- spot between them, on one continent) priced from each player's place; the one where the later of the two arrives
+-- soonest wins (their price from their place: this character's flight masters and mount, the best guess there is).
+--------------------------------------------------------------------------------
+do
+	local G = { PREFIX = "MelloUIRoute", V = "1", GAP = 2, shared = {}, offers = {}, offerN = 0, sent = nil,
+		sentAt = -100, BEAT = 3, ANSWER_FOR = 20, ASK_EVERY = 8, FRESH = 20, WAIT = 5, askers = {}, friends = {},
+		beatAt = 0, askedAt = 0 }
+	M.Group = G
+
+	local function Channel()
+		return MelloUI.Channel
+	end
+
+	local function Me()
+		local ok, first, last = pcall(UnitName, "player", true)
+		first, last = ok and Plain(first) or nil, ok and Plain(last) or nil
+		return first and ((last and last ~= "") and (first .. " " .. last) or first) or nil
+	end
+
+	local function Short(name)
+		name = Plain(name)
+		if type(name) ~= "string" or name == "" then
+			return nil
+		end
+		if not Ambiguate then
+			return name
+		end
+		local ok, n = pcall(Ambiguate, name, "none")
+		return (ok and type(n) == "string" and n ~= "") and n or name
+	end
+
+	local function IsMe(name)
+		local me, s = Me(), Short(name)
+		return me ~= nil and s ~= nil and (s:lower() == me:lower() or s:lower() == (me:match("^(%S+)") or ""):lower())
+	end
+
+	-- a label as it can go in a message: no escape codes, no pictures, no line breaks, not too long
+	local function Bare(text)
+		text = type(text) == "string" and text or ""
+		text = text:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+		text = text:gsub("|", ""):gsub("[\r\n\t]", " "):gsub("^%s+", ""):gsub("%s+$", "")
+		return text:sub(1, 60)
+	end
+
+	local function Point(cont, x, y, mapID, mx, my)
+		if not (mapID and mx and my) then
+			mapID, mx, my = MapPointOfYards(cont, x, y)
+		end
+		return mapID, mx, my
+	end
+
+	-- a chat link that leads to an offer (M.Way.OnLink's "go:")
+	local function Offer(mapID, mx, my, label)
+		G.offerN = G.offerN + 1
+		G.offers[G.offerN] = { mapID = mapID, mx = mx, my = my, label = label }
+		G.offers[G.offerN - 20] = nil
+		local gold = MelloUI:PaletteCode("selectedTrim")
+		return string.format("%s|Haddon:MelloUI:go:%d|h[%%s]|h|r", gold, G.offerN)
+	end
+
+	function G.Go(id)
+		local o = G.offers[tonumber(id)]
+		if o and M.isEnabled then
+			M:SetDestinationTo({ mapID = o.mapID, x = o.mx, y = o.my }, o.label, true)
+		end
+	end
+
+	function G.Sharing()
+		return M.isEnabled and M.db and M.db.pathfinding2 and M.db.shareRoute ~= false
+	end
+
+	-- mine sent when it changed (at most every GAP seconds; again to a group just joined)
+	function G.Tick()
+		local kind = Channel() and Channel().Group()
+		if not (G.Sharing() and kind) then
+			if not kind then
+				G.sent = nil
+			end
+			return
+		end
+		local d = destination
+		local msg
+		if d and not d.chase then
+			local mapID, mx, my = Point(d.cont, d.x, d.y, d.mapID, d.mx, d.my)
+			if mapID then
+				msg = string.format("D,%s,%d,%d,%d,%s", G.V, mapID, math.floor(mx * 10000 + 0.5),
+					math.floor(my * 10000 + 0.5), Bare(DestinationLabel(d)))
+			end
+		end
+		msg = msg or ("X," .. G.V)
+		if msg ~= G.sent and GetTime() - G.sentAt >= G.GAP then
+			if msg:sub(1, 1) == "X" and not G.sent then
+				G.sent = msg   -- (nothing was told: nothing to take back)
+				return
+			end
+			G.sent, G.sentAt = msg, GetTime()
+			Channel().Send(G.PREFIX, msg, kind)
+		end
+	end
+
+	local function Leader(name)
+		local ok, v = pcall(UnitIsGroupLeader, Short(name) or "")
+		return ok and Plain(v) and true or false
+	end
+
+	local function Place(map, xs, ys)
+		local mapID, x, y = tonumber(map), tonumber(xs), tonumber(ys)
+		if not (mapID and x and y) or x < 0 or x > 10000 or y < 0 or y > 10000 then
+			return nil
+		end
+		return mapID, x / 10000, y / 10000
+	end
+
+	-- a friend by name, online: their whole name as the friend list has it
+	function G.Friend(want)
+		local CF = rawget(_G, "C_FriendList")
+		if not (CF and CF.GetNumFriends and CF.GetFriendInfoByIndex) then
+			return nil
+		end
+		local okN, n = pcall(CF.GetNumFriends)
+		for i = 1, (okN and tonumber(Plain(n)) or 0) do
+			local ok, info = pcall(CF.GetFriendInfoByIndex, i)
+			local name = ok and type(info) == "table" and Plain(info.name)
+			if type(name) == "string" and Plain(info.connected) then
+				local low = name:lower()
+				if low == want or (Short(name) or ""):lower() == want or (low:match("^(%S+)") == want) then
+					return name
+				end
+			end
+		end
+		return nil
+	end
+
+	local function Heard(_, msg, kind, sender)
+		msg, sender = Plain(msg), Plain(sender)
+		if type(msg) ~= "string" or type(sender) ~= "string" or IsMe(sender) or not M.isEnabled then
+			return
+		end
+		local who = Short(sender)
+		local key = who:lower()
+		local op = msg:match("^(%u),")
+		if op == "D" or op == "M" then
+			local map, xs, ys, label = msg:match("^%u,%d+,(%d+),(%d+),(%d+),(.*)$")
+			local mapID, mx, my = Place(map, xs, ys)
+			if not mapID then
+				return
+			end
+			label = Bare(label)
+			if label == "" then
+				label = M.Tr("destination")
+			end
+			if op == "D" then
+				local old = G.shared[key]
+				G.shared[key] = { name = who, mapID = mapID, mx = mx, my = my, label = label, at = GetTime() }
+				-- (offered when it is a new place: not a quest's next spawn a few steps on)
+				if G.Sharing() and Leader(who) and not (old and old.label == label and old.mapID == mapID
+					and math.abs(old.mx - mx) < 0.05 and math.abs(old.my - my) < 0.05) then
+					local link = Offer(mapID, mx, my, label)
+					MelloUI:Print(M.F("%s (group leader) is heading to %s.", who, label) .. " "
+						.. link:format(M.Tr("Go there too")))
+				end
+			elseif M:CanChase() then
+				local link = Offer(mapID, mx, my, M.F("Meet %s: %s", who, label))
+				MelloUI:Print(M.F("%s suggests meeting at %s.", who, label) .. " " .. link:format(M.Tr("Go there")))
+			end
+		elseif op == "X" then
+			G.shared[key] = nil
+		elseif op == "Q" and kind == "WHISPER" then
+			-- a friend asks where I am: told while they come, if I share it with friends
+			if M.db and M.db.shareFriends and G.Friend(key) then
+				G.askers[sender] = GetTime() + G.ANSWER_FOR
+				G.Answer(sender)
+			end
+		elseif op == "P" and kind == "WHISPER" then
+			local map, xs, ys = msg:match("^P,%d+,(%d+),(%d+),(%d+)")
+			local mapID, mx, my = Place(map, xs, ys)
+			if mapID then
+				G.friends[key] = { name = who, mapID = mapID, mx = mx, my = my, at = GetTime() }
+				local w = G.waiting
+				if w and (w.want == key or (key:match("^(%S+)") == w.want)) then
+					G.waiting = nil
+					M:NavigateToPlayer(w.name)
+				end
+			end
+		end
+	end
+
+	-- my place to a friend who asked (never from an instance)
+	function G.Answer(target)
+		local okI, inside = pcall(IsInInstance)
+		if okI and Plain(inside) then
+			return
+		end
+		local okM, map = pcall(C_Map.GetBestMapForUnit, "player")
+		map = okM and Plain(map) or nil
+		local okP, pos = pcall(C_Map.GetPlayerMapPosition, map or 0, "player")
+		local mx, my = VectorXY(map and okP and pos or nil)
+		if map and mx and (mx ~= 0 or my ~= 0) then
+			Channel().Send(G.PREFIX, string.format("P,%s,%d,%d,%d", G.V, map, math.floor(mx * 10000 + 0.5),
+				math.floor(my * 10000 + 0.5)), "WHISPER", target)
+		end
+	end
+
+	-- (every second) the friends who asked told again; the friend followed asked again
+	function G.Beat()
+		local now = GetTime()
+		if now - G.beatAt >= G.BEAT then
+			G.beatAt = now
+			for who, untilAt in pairs(G.askers) do
+				if now > untilAt or not (M.db and M.db.shareFriends) then
+					G.askers[who] = nil
+				else
+					G.Answer(who)
+				end
+			end
+		end
+		local c = destination and destination.chase
+		if c and c.how == "friend" and now - G.askedAt >= G.ASK_EVERY then
+			G.askedAt = now
+			Channel().Send(G.PREFIX, "Q," .. G.V, "WHISPER", c.name)
+		end
+		local w = G.waiting
+		if w and now > w.till then
+			G.waiting = nil
+			MelloUI:Print(M.F("Route: %s did not answer. They need MelloUI, with Share My Position With Friends on.", w.name))
+		end
+	end
+
+	-- a friend's place heard lately: map, x, y, their name
+	function G.FriendPlace(want)
+		local f = G.friends[want]
+		if not f then
+			for key, v in pairs(G.friends) do
+				if key:match("^(%S+)") == want then
+					f = v
+				end
+			end
+		end
+		if f and GetTime() - f.at <= G.FRESH then
+			return f.mapID, f.mx, f.my, f.name
+		end
+		return nil
+	end
+
+	-- a friend asked where they are; the way to them once they answer
+	function G.AskFriend(name)
+		local want = M.Chase.Key(name)
+		local whole = want and G.Friend(want)
+		if not whole then
+			return false
+		end
+		G.waiting = { want = want, name = whole, till = GetTime() + G.WAIT }
+		G.askedAt = GetTime()
+		Channel().Send(G.PREFIX, "Q," .. G.V, "WHISPER", whole)
+		MelloUI:Print(M.F("Route: asking %s where they are...", whole))
+		return true
+	end
+
+	-- where a group member is heading (their shared destination), or nil
+	function G.Heading(name)
+		local want = M.Chase.Key(name)
+		local h = want and G.shared[want]
+		if not h and want then
+			for key, v in pairs(G.shared) do
+				if key:match("^(%S+)") == want then
+					h = v
+				end
+			end
+		end
+		return h
+	end
+
+	function G.GoWith(name)
+		local h = G.Heading(name)
+		if h then
+			M:SetDestinationTo({ mapID = h.mapID, x = h.mx, y = h.my }, h.label, true)
+		end
+	end
+
+	-- meeting halfway: the flight masters on both continents, and the spot between, priced from both places
+	function M:MeetHalfway(name)
+		local want = M.Chase.Key(name)
+		if not (want and M:CanChase()) then
+			return false
+		end
+		local tc, tx, ty, _, _, _, whole = M.Chase.Find(want)
+		local pc, px, py = PlayerYards()
+		if not (tc and pc) then
+			return false
+		end
+		whole = whole or name
+		if not Build.Ready() then
+			M:WhenReady(function()
+				M:MeetHalfway(name)
+			end)
+			return true
+		end
+		local places, labels = {}, {}
+		for id, t in pairs(taxis or {}) do
+			if (t.cont == pc or t.cont == tc) and TaxiUsable(id) then
+				places[#places + 1] = { t.cont, t.x, t.y }
+				local short = M.flight.Short
+				labels[#places] = (short and short(t.name)) or t.name
+			end
+		end
+		if pc == tc then
+			places[#places + 1] = { pc, (px + tx) / 2, (py + ty) / 2 }
+			labels[#places] = M.Tr("halfway")
+		end
+		if #places == 0 then
+			return false
+		end
+		MelloUI:Print(M.F("Route: working out where to meet %s...", whole))
+		local mine, theirs
+		local function Both()
+			if not (mine and theirs) then
+				return
+			end
+			local best, bestScore
+			for i = 1, #places do
+				local a, b = mine[i], theirs[i]
+				if a and b then
+					local score = math.max(a, b) + (a + b) * 0.1
+					if not bestScore or score < bestScore then
+						best, bestScore = i, score
+					end
+				end
+			end
+			if not best then
+				MelloUI:Print(M.Tr("Route: no meeting place found."))
+				return
+			end
+			local p = places[best]
+			local mapID, mx, my = MapPointOfYards(p[1], p[2], p[3])
+			local label = M.F("Meet %s: %s", whole, labels[best] or "?")
+			if M:SetDestinationTo({ mapID = mapID, x = mx, y = my }, label, true) then
+				local kind = Channel() and Channel().Group()
+				local msg = string.format("M,%s,%d,%d,%d,%s", G.V, mapID, math.floor(mx * 10000 + 0.5),
+					math.floor(my * 10000 + 0.5), Bare(labels[best] or ""))
+				if kind and M.Chase.Unit(want) then
+					Channel().Send(G.PREFIX, msg, kind)
+				else
+					Channel().Send(G.PREFIX, msg, "WHISPER", whole)
+				end
+			end
+		end
+		local function Price(sc, sx, sy, others, keep)
+			local job = { kind = "price", scont = sc, sx = sx, sy = sy, places = places, costs = {}, noCap = true,
+				noPorts = others }
+			job.done = function(j)
+				j.ended = true
+				keep(j.costs)
+				Both()
+			end
+			if Search.Run(job) then
+				job.done(job)
+			end
+		end
+		Price(pc, px, py, false, function(c) mine = c end)
+		Price(tc, tx, ty, true, function(c) theirs = c end)
+		return true
+	end
+
+	-- the game's own menu on a player (a group member's portrait, a name in chat, your target): Route's entries
+	function G.Menu(_, root, data)
+		if not (M:CanChase() and type(data) == "table") then
+			return
+		end
+		local name = Plain(data.name)
+		if data.unit then
+			local ok, first, second = pcall(UnitName, data.unit, true)
+			first, second = ok and Plain(first) or nil, ok and Plain(second) or nil
+			if first then
+				name = (second and second ~= "") and (first .. " " .. second) or first
+			end
+		end
+		if type(name) ~= "string" or name == "" or IsMe(name) then
+			return
+		end
+		root:CreateDivider()
+		root:CreateTitle(M.Tr("Route"))
+		root:CreateButton(M.Tr("Navigate"), function()
+			if not M:NavigateToPlayer(name) and not G.AskFriend(name) then
+				MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", name))
+			end
+		end)
+		root:CreateButton(M.Tr("Meet Halfway"), function()
+			if not M:MeetHalfway(name) then
+				MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", name))
+			end
+		end)
+		if G.Heading(name) then
+			root:CreateButton(M.Tr("Go Where They Are Going"), function()
+				G.GoWith(name)
+			end)
+		end
+	end
+
+	function G.Start()
+		if G.on then
+			return
+		end
+		G.on = true
+		if Channel() then
+			Channel().Listen(G.PREFIX, Heard)
+		end
+		local Menu = rawget(_G, "Menu")
+		if not G.menus and Menu and Menu.ModifyMenu then
+			G.menus = true
+			for _, tag in ipairs({ "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER", "MENU_UNIT_RAID", "MENU_UNIT_PLAYER",
+				"MENU_UNIT_FRIEND", "MENU_UNIT_GUILD", "MENU_UNIT_TARGET" }) do
+				pcall(Menu.ModifyMenu, tag, G.Menu)
+			end
+		end
+	end
+
+	function G.Stop()
+		G.on = false
+		if Channel() then
+			Channel().Listen(G.PREFIX, nil)
+		end
+		wipe(G.shared)
+		wipe(G.askers)
+		G.sent, G.waiting = nil, nil
+	end
+
+	function G.Second()
+		if not G.on then
+			return
+		end
+		G.Tick()
+		G.Beat()
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta) Several stops in one trip, through the trip (M:Trip): each stop moves on by itself
+-- once reached (`auto`).
+--   Quest run (/route quests): every tracked quest not yet complete, at its objective's place (the companion's
+--   data, else the game's own point), in the order quickest to walk through (each place priced from the start and
+--   from every other: exactly for up to EXACT stops, the nearest next and swaps of two beyond). A stop whose quest is
+--   done meanwhile is passed (M.Stops.Tick).
+--   Your own stops (Ctrl-Shift-click on MelloUI's map, /route add [zone] x y): kept in the order added, led by
+--   /route go, or quickest-first by /route go best; /route stops lists them, /route stops clear forgets them.
+--------------------------------------------------------------------------------
+do
+	local St = { EXACT = 9, MAX = 25, list = {} }
+	M.Stops = St
+
+	local function Here()
+		local cont, x, y = PlayerYards()
+		return cont and { cont, x, y } or nil
+	end
+
+	-- the order quickest to walk through `stops` ({ cont, x, y } each) from `from`: a list of their indexes
+	local function Best(from, cost)
+		local n = #cost - 1   -- (cost[1] is from the start: row and column 1)
+		local idx = {}
+		if n <= St.EXACT then
+			-- Held-Karp over the subsets: the open path from the start through every stop
+			local full = 2 ^ n - 1
+			local dp, par = {}, {}
+			for j = 1, n do
+				local m = 2 ^ (j - 1)
+				dp[m * 16 + j] = cost[1][j + 1]
+			end
+			for mask = 1, full do
+				for j = 1, n do
+					local bit = 2 ^ (j - 1)
+					local v = dp[mask * 16 + j]
+					if v and mask % (bit * 2) >= bit then
+						for k = 1, n do
+							local kb = 2 ^ (k - 1)
+							if mask % (kb * 2) < kb then
+								local c = cost[j + 1][k + 1]
+								if c then
+									local key, nv = (mask + kb) * 16 + k, v + c
+									if not dp[key] or nv < dp[key] then
+										dp[key], par[key] = nv, j
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			local best, bj
+			for j = 1, n do
+				local v = dp[full * 16 + j]
+				if v and (not best or v < best) then
+					best, bj = v, j
+				end
+			end
+			if not bj then
+				for j = 1, n do
+					idx[j] = j
+				end
+				return idx
+			end
+			local mask, j = full, bj
+			while j do
+				table.insert(idx, 1, j)
+				local pj = par[mask * 16 + j]
+				mask = mask - 2 ^ (j - 1)
+				j = pj
+			end
+			return idx
+		end
+		-- the nearest next, then swaps of two while the walk gets shorter
+		local left, at = {}, 1
+		for j = 1, n do
+			left[j] = true
+		end
+		for _ = 1, n do
+			local pick, pc
+			for j in pairs(left) do
+				local c = cost[at][j + 1] or math.huge
+				if not pc or c < pc then
+					pick, pc = j, c
+				end
+			end
+			idx[#idx + 1] = pick
+			left[pick] = nil
+			at = pick + 1
+		end
+		local function Len(o)
+			local sum, prev = 0, 1
+			for _, j in ipairs(o) do
+				sum = sum + (cost[prev][j + 1] or 1e6)
+				prev = j + 1
+			end
+			return sum
+		end
+		local better = true
+		while better do
+			better = false
+			for i = 1, n - 1 do
+				for k = i + 1, n do
+					local o = {}
+					for m = 1, n do
+						o[m] = idx[m]
+					end
+					for m = 0, math.floor((k - i) / 2) do
+						o[i + m], o[k - m] = idx[k - m], idx[i + m]
+					end
+					if Len(o) < Len(idx) - 0.5 then
+						idx, better = o, true
+					end
+				end
+			end
+		end
+		return idx
+	end
+
+	-- stops ({ cont, x, y, label, mapID, mx, my, quest } each) priced from the start and each other, then led in the
+	-- quickest order
+	function St.Lead(stops, kind, done)
+		local from = Here()
+		if not from or #stops == 0 then
+			return false
+		end
+		if not Build.Ready() then
+			M:WhenReady(function()
+				St.Lead(stops, kind, done)
+			end)
+			return true
+		end
+		local places = {}
+		for i, s in ipairs(stops) do
+			places[i] = { s.cont, s.x, s.y }
+		end
+		local cost, pending = {}, #stops + 1
+		local function Row(i, p)
+			cost[i] = {}
+			local job = { kind = "price", scont = p[1], sx = p[2], sy = p[3], places = places, costs = {}, noCap = true,
+				noPorts = i > 1 }
+			job.done = function(j)
+				j.ended = true
+				for k = 1, #places do
+					cost[i][k + 1] = (i == k + 1) and 0 or j.costs[k]
+				end
+				pending = pending - 1
+				if pending == 0 then
+					local order = Best(from, cost)
+					local list = { kind = kind }
+					for _, k in ipairs(order) do
+						local s = stops[k]
+						list[#list + 1] = { mapID = s.mapID, mx = s.mx, my = s.my, label = s.label, auto = true,
+							quest = s.quest }
+					end
+					local ok = M:Trip(list)
+					if done then
+						done(ok, #list)
+					end
+				end
+			end
+			if Search.Run(job) then
+				job.done(job)
+			end
+		end
+		Row(1, from)
+		for i, s in ipairs(stops) do
+			Row(i + 1, { s.cont, s.x, s.y })
+		end
+		return true
+	end
+
+	local function Done(questID)
+		if C_QuestLog and C_QuestLog.IsComplete then
+			local ok, v = pcall(C_QuestLog.IsComplete, questID)
+			if ok and Plain(v) then
+				return true
+			end
+		end
+		if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+			local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+			return ok and not index
+		end
+		return false
+	end
+
+	-- the tracked quests not yet complete, at their objectives' places
+	function St.QuestStops()
+		local out = {}
+		local CQ = C_QuestLog
+		if not (CQ and CQ.GetNumQuestWatches and CQ.GetQuestIDForQuestWatchIndex) then
+			return out
+		end
+		local okN, n = pcall(CQ.GetNumQuestWatches)
+		for i = 1, (okN and tonumber(Plain(n)) or 0) do
+			local ok, id = pcall(CQ.GetQuestIDForQuestWatchIndex, i)
+			id = ok and Plain(id) or nil
+			if id and id ~= 0 and not Done(id) then
+				local cont, x, y, oname = ObjectiveSpot(id)
+				local mapID, mx, my
+				if cont then
+					mapID, mx, my = MapPointOfYards(cont, x, y)
+				else
+					mapID, mx, my = QuestObjectivePoint(id)
+					if mapID then
+						cont, x, y = ToYards(mapID, mx, my)
+					end
+				end
+				if cont then
+					local title
+					if CQ.GetTitleForQuestID then
+						local okT, t = pcall(CQ.GetTitleForQuestID, id)
+						title = okT and Plain(t) or nil
+					end
+					out[#out + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, quest = id,
+						label = M.IconMark("quest_mark", 16) .. " " .. (oname or title or M.Tr("quest")) }
+				end
+			end
+		end
+		return out
+	end
+
+	function St.Quests()
+		local stops = St.QuestStops()
+		if #stops == 0 then
+			MelloUI:Print(M.Tr("Route: no tracked quest with a place to go to. Track the quests you want to do first."))
+			return
+		end
+		MelloUI:Print(M.F("Route: working out the quickest order for %d quests...", #stops))
+		St.Lead(stops, "quests", function(ok, n)
+			if ok then
+				MelloUI:Print(M.F("Route: %d stops, quickest first. Each moves on to the next once you get there.", n))
+			end
+		end)
+	end
+
+	-- (every second or two) on a quest run: the stop led passed once its quest is done
+	function St.Tick()
+		local trip = M.trip
+		if not (trip and trip.kind == "quests") then
+			return
+		end
+		local s = trip.stops[trip.at]
+		if s and s.quest and Done(s.quest) then
+			if trip.at < #trip.stops then
+				M:TripNext()
+			else
+				M:TripEnd()
+			end
+		end
+	end
+
+	function St.Add(mapID, mx, my, label)
+		local cont, x, y = ToYards(mapID, mx, my)
+		if not cont then
+			return false
+		end
+		local list = St.list
+		if #list >= St.MAX then
+			MelloUI:Print(M.F("Route: at most %d stops.", St.MAX))
+			return false
+		end
+		local zone = MelloUI.Safe.Value((C_Map.GetMapInfo(mapID) or {}).name)
+		label = label or string.format("%s%.1f, %.1f", type(zone) == "string" and (zone .. " ") or "", mx * 100, my * 100)
+		list[#list + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my,
+			label = M.IconMark("goal_pin", 16) .. " " .. M.F("Stop %d: %s", #list + 1, label) }
+		MelloUI:Print(M.F("Route: stop %d added: %s. /route go to set off, /route go best for the quickest order.",
+			#list, label))
+		return true
+	end
+
+	function St.Go(best)
+		local list = St.list
+		if #list == 0 then
+			MelloUI:Print(M.Tr("Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."))
+			return
+		end
+		if best then
+			St.Lead(list, "stops")
+			return
+		end
+		local stops = { kind = "stops" }
+		for i, s in ipairs(list) do
+			stops[i] = { mapID = s.mapID, mx = s.mx, my = s.my, label = s.label, auto = true }
+		end
+		M:Trip(stops)
+	end
+
+	function St.Show()
+		if #St.list == 0 then
+			MelloUI:Print(M.Tr("Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."))
+			return
+		end
+		for _, s in ipairs(St.list) do
+			MelloUI:Print("  " .. s.label)
+		end
+	end
+
+	function St.Clear()
+		wipe(St.list)
+		MelloUI:Print(M.Tr("Route: your stops are cleared."))
+	end
+
+	-- (MelloUI's map: Ctrl-Shift-click) a stop at a map's point
+	function M:AddStop(mapID, mx, my)
+		return M:CanChase() and St.Add(mapID, mx, my) or false
+	end
+end
+
 function M:HasDestination()
 	return destination ~= nil, destination and destination.label
 end
@@ -7982,6 +9097,80 @@ end
 -- Recording
 --------------------------------------------------------------------------------
 
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta) Cliff drops. A learned way goes both ways, so one that was a jump off a cliff sent
+-- the next route up it. The recorder's beat (Record, twice a second) counts the beats the player is falling
+-- (IsFalling; a hop of a jump is one at most): FALL of them in a row, out of the water, and the next crumb's link is
+-- a drop -- the way from it back up taken out (Crumb). The game gives no height, so a fall is all that tells. The
+-- drops are kept (M.db.drops: "cont|from|to", the newest MAX) and laid again on every build, where the saved ways
+-- come back both ways (M.Drops.Apply: a way back that costs the same as the way down is that copy).
+--------------------------------------------------------------------------------
+M.Drops = { FALL = 2, MAX = 1000, beats = 0, pending = false }
+
+function M.Drops.Sample()
+	local D = M.Drops
+	local okF, falling = pcall(_G.IsFalling)
+	local okS, swimming = pcall(_G.IsSwimming)
+	if okF and Plain(falling) and not (okS and Plain(swimming)) then
+		D.beats = D.beats + 1
+		if D.beats >= D.FALL and M.db and M.db.pathfinding2 then
+			D.pending = true
+		end
+	else
+		D.beats = 0
+	end
+end
+
+-- a fall seen since the last crumb, for the next one: kept for each crumb until the player lands
+function M.Drops.Take()
+	local D = M.Drops
+	local was = D.pending or nil
+	if D.beats == 0 then
+		D.pending = false
+	end
+	return was
+end
+
+-- the way from `node` (below) back to `top` taken out, and the drop kept
+function M.Drops.Cut(cont, node, key, top, topKey)
+	if Links.IsRoad(node) and Links.IsRoad(top) then
+		RoadEdit(node, topKey)
+	end
+	Links.Set(node, topKey, nil)
+	Edited(cont)
+	local db = M.db
+	if not db then
+		return
+	end
+	local list = type(db.drops) == "table" and db.drops or {}
+	db.drops = list
+	list[#list + 1] = cont .. "|" .. topKey .. "|" .. key
+	while #list > M.Drops.MAX do
+		table.remove(list, 1)
+	end
+end
+
+function M.Drops.Apply()
+	local list = M.db and M.db.drops
+	if type(list) ~= "table" then
+		return
+	end
+	for _, rec in ipairs(list) do
+		local c, from, to = tostring(rec):match("^(%d+)|([^|]+)|([^|]+)$")
+		local g = c and live.graphs[tonumber(c)]
+		local a, b = g and g[from], g and g[to]
+		if a and b then
+			local down, up = Links.Get(a, to), Links.Get(b, from)
+			if up ~= nil and down ~= nil and math.abs(up - down) < 0.01 then
+				if Links.IsRoad(a) and Links.IsRoad(b) then
+					RoadEdit(b, from)
+				end
+				Links.Set(b, from, nil)
+			end
+		end
+	end
+end
+
 local last = nil         -- last breadcrumb { cont, key, x, y }
 local taxiStart = nil    -- where the current flight began
 local recorded = 0       -- breadcrumbs this session, for /route
@@ -8005,15 +9194,24 @@ do
 	-- A breadcrumb: its node, linked to the last one (`lastKey`, `d` yards
 	-- back) when that is near; (route-ground) on an underground capital's
 	-- streets (`under`) a node of theirs
-	local function Crumb(cont, x, y, lastKey, d, under)
-		if not under and M.Thin.Skip(cont, x, y, lastKey, d) then
+	-- (2.1.127, Pathfinding 2.0 Beta) `drop`: the player fell from the last crumb to this one (M.Drops): the way
+	-- learned goes down only, never back up the cliff
+	local function Crumb(cont, x, y, lastKey, d, under, drop)
+		if not drop and not under and M.Thin.Skip(cont, x, y, lastKey, d) then
 			return   -- (2.1.119: the baked graph already goes this way)
 		end
+		local g = live.graphs[cont]
+		local cell = under and "u" .. KeyOf(x, y) or KeyOf(x, y)
+		local was = g and g[cell]
+		local had = drop and was and lastKey and Links.Get(was, lastKey) ~= nil
 		local key, node = AddNode(cont, x, y, nil, nil, under)
 		if lastKey and key ~= lastKey and d <= LINK then
 			local prev = live.graphs[cont][lastKey]
 			if prev then
 				Link(cont, node, key, prev, lastKey, d / WALK)
+				if drop and not had then
+					M.Drops.Cut(cont, node, key, prev, lastKey)
+				end
 			end
 		end
 	end
@@ -8064,13 +9262,14 @@ do
 		-- (route-ground) where the companion keeps an underground capital's streets apart, a crumb on them is theirs
 		local under = M.Ground.under[cont] and Search.UnderMap(here) or nil
 		local key = under and "u" .. KeyOf(x, y) or KeyOf(x, y)
+		M.Drops.Sample()
 		if last and last.cont == cont then
 			local d = Dist(x, y, last.x, last.y)
 			if d < CELL * 0.7 then
 				return
 			end
 			recorded = recorded + 1
-			Build.Learn(Crumb, cont, x, y, last.key, d, under)
+			Build.Learn(Crumb, cont, x, y, last.key, d, under, M.Drops.Take())
 			last = { cont = cont, key = key, x = x, y = y }
 		else
 			Build.Learn(Crumb, cont, x, y, nil, nil, under)
@@ -8911,7 +10110,7 @@ local function DrawWorldMap()
 				break
 			end
 		end
-		if a[1] == b[1] and b[4] ~= "boat" then
+		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "port" then
 			local ax, ay = OnMap(mapID, a[1], a[2], a[3])
 			local bx, by = OnMap(mapID, b[1], bx2, by2)
 			if ax and bx and not (ax < -0.2 and bx < -0.2) and not (ax > 1.2 and bx > 1.2)
@@ -9009,7 +10208,7 @@ function M:DrawOn(frame, project)
 				end
 			end
 			local bx, by = project(b[1], bx2, by2, f == 1 and b or nil)   -- (a cut end is no route point: no key)
-			if ax and bx and not (ax < -mx and bx < -mx) and not (ax > W + mx and bx > W + mx)
+			if ax and bx and b[4] ~= "port" and not (ax < -mx and bx < -mx) and not (ax > W + mx and bx > W + mx)
 				and not (ay < -my and by < -my) and not (ay > H + my and by > H + my) then
 				if budget then
 					DI.Lay(painter, f)
@@ -9104,7 +10303,9 @@ do
 	function TR.Lead(trip)
 		local s = trip.stops[trip.at]
 		trip.leading, trip.arrived = true, false
-		local ok = M:SetDestinationTo({ cont = s.wcont, wx = s.wx, wy = s.wy }, s.label, true, s.notice)
+		-- (2.1.127: a stop given as a map's point, M.Stops)
+		local c = s.mapID and { mapID = s.mapID, x = s.mx, y = s.my } or { cont = s.wcont, wx = s.wx, wy = s.wy }
+		local ok = M:SetDestinationTo(c, s.label, true, s.notice)
 		trip.leading = false
 		trip.lead = ok and destination or nil
 		return ok
@@ -9153,13 +10354,18 @@ do
 		end
 		local list = {}
 		for _, s in ipairs(stops) do
-			local cont, x, y = YardsOfWorld(s.wcont, s.wx, s.wy)
+			local cont, x, y
+			if s.mapID then
+				cont, x, y = ToYards(s.mapID, s.mx, s.my)
+			else
+				cont, x, y = YardsOfWorld(s.wcont, s.wx, s.wy)
+			end
 			if cont then
 				s.cont, s.x, s.y = cont, x, y
 				list[#list + 1] = s
 			end
 		end
-		local trip = { stops = list, at = 1, legs = {}, jobs = {}, version = 0 }
+		local trip = { stops = list, at = 1, legs = {}, jobs = {}, version = 0, kind = stops.kind }
 		M.trip = trip
 		if #list == 0 or not TR.Lead(trip) then
 			M.trip = nil
@@ -9227,6 +10433,19 @@ do
 	function M.TripArrived()
 		local trip = M.trip
 		local s = trip and trip.lead == destination and trip.stops[trip.at]
+		-- (2.1.127) a stop that moves on by itself (M.Stops): the next one led, the last ends as ever
+		if s and s.auto and trip.at < #trip.stops then
+			if not trip.arrived then
+				trip.arrived = true
+				M:Notify(M.Tr("Arrived: %s"):format(s.label or M.Tr("destination")), "arrive")
+				C_Timer.After(0, function()
+					if M.trip == trip then
+						M:TripNext()
+					end
+				end)
+			end
+			return true
+		end
 		if not (s and s.hold) then
 			return false
 		end
@@ -9331,7 +10550,7 @@ do
 				for k = 2, #points do
 					local b = points[k]
 					local bx, by = project(b[1], b[2], b[3], b)
-					if ax and bx and not (ax < -mx and bx < -mx) and not (ax > W + mx and bx > W + mx)
+					if ax and bx and b[4] ~= "port" and not (ax < -mx and bx < -mx) and not (ax > W + mx and bx > W + mx)
 						and not (ay < -my and by < -my) and not (ay > H + my and by > H + my) then
 						local far = b[4] == "flight" or b[4] == "boat"
 						painter:Segment(ax, -ay, bx, -by, far and TR.LATER_FAR or TR.LATER, unit, "TOPLEFT")
@@ -11915,7 +13134,7 @@ local OFF_ROUTE = 45           -- yards beside the path before it counts as left
 local ADVANCE_TOLERANCE = 15   -- yards: a later part of the path this much farther than the nearest still wins
 
 local function Walkable(a, b, cont)
-	return a[1] == cont and b[1] == cont and b[4] ~= "boat" and b[4] ~= "flight"
+	return a[1] == cont and b[1] == cont and b[4] ~= "boat" and b[4] ~= "flight" and b[4] ~= "port"
 end
 
 -- Projection of P onto the segment AB: parameter in [0, 1], distance, point.
@@ -11947,6 +13166,12 @@ local function PlaceOnRoute(cont, px, py)
 			local t, d, qx, qy = Project(px, py, a[2], a[3], b[2], b[3])
 			if d < bestD then
 				best, bestT, bestD, bestX, bestY = i, t, d, qx, qy
+			end
+		elseif b[4] == "port" and a[1] == cont then
+			-- (2.1.127) where the Hearthstone or a teleport is cast: on the route while you stand there (M.Ports)
+			local d = Dist(px, py, a[2], a[3])
+			if d < bestD then
+				best, bestT, bestD, bestX, bestY = i, 0, d, a[2], a[3]
 			end
 		end
 	end
@@ -11996,7 +13221,7 @@ local function RestOf(r)
 	rest[#points + 1] = 0
 	for j = #points, 2, -1 do
 		local a, b = points[j - 1], points[j]
-		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" then
+		if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" and b[4] ~= "port" then
 			sum = sum + Dist(a[2], a[3], b[2], b[3])
 		end
 		rest[j] = sum
@@ -12013,7 +13238,7 @@ local function LeftOnRoute(i, qx, qy)
 	end
 	local a, b = points[i], points[i + 1]
 	local remaining = RestOf(route)[i + 2] or 0
-	if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" then
+	if a[1] == b[1] and b[4] ~= "boat" and b[4] ~= "flight" and b[4] ~= "port" then
 		remaining = remaining + Dist(qx, qy, b[2], b[3])
 	end
 	return remaining
@@ -12471,7 +13696,7 @@ local function MinimapTick(_, elapsed)
 				break
 			end
 		end
-		if a[1] == cont and b[1] == cont and b[4] ~= "boat" and b[4] ~= "flight" then
+		if a[1] == cont and b[1] == cont and b[4] ~= "boat" and b[4] ~= "flight" and b[4] ~= "port" then
 			local ax, ay = Offset(a[2], a[3])
 			local bx, by = Offset(bx2, by2)
 			if round then
@@ -13572,6 +14797,7 @@ do
 			end
 		end
 		Apply()
+		M.Drops.Apply()   -- (2.1.127: the cliffs fallen down, climbed by no way back)
 		Build.pending = {}
 		Build.ready = true
 	end
@@ -14143,7 +15369,10 @@ local function Tick()
 	end
 	if tickCount % 2 == 0 then
 		ReadWaypoint()
+		M.Ports.Tick()
 		M.Chase.Update()
+		M.Group.Second()
+		M.Stops.Tick()
 		if destination then
 			Plan(false)
 			CheckArrival()
@@ -14395,7 +15624,15 @@ end
 
 -- a click on one (EventRegistry's "SetItemRef": the game's handler of addon links)
 function M.Way.OnLink(_, link)
-	if type(link) ~= "string" or link:sub(1, #M.Way.LINK) ~= M.Way.LINK then
+	if type(link) ~= "string" then
+		return
+	end
+	local offer = link:match("^addon:MelloUI:go:(%d+)$")
+	if offer then
+		M.Group.Go(offer)   -- (2.1.127: a group member's destination or meeting place taken)
+		return
+	end
+	if link:sub(1, #M.Way.LINK) ~= M.Way.LINK then
 		return
 	end
 	local map, xs, ys = link:sub(#M.Way.LINK + 1):match("^(%d+):([%d%.]+):([%d%.]+)$")
@@ -14464,6 +15701,35 @@ SlashCmdList.MELLOROUTE = function(msg)
 	if M.Way.Go(msg) then   -- (2.1.97: /route 45.2 63.8, /route <zone> 45.2 63.8)
 		return
 	end
+	-- (2.1.127, Pathfinding 2.0 Beta) several stops (M.Stops), meeting a player halfway (M:MeetHalfway)
+	local add = msg:match("^add%s+(.+)$")
+	local meet = msg:match("^meet%s+(.+)$")
+	if add or meet or msg == "quests" or msg == "go" or msg == "go best" or msg == "stops" or msg == "stops clear" then
+		if not M:CanChase() then
+			MelloUI:Print(M.Tr("Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."))
+		elseif add then
+			local head, x, y = M.Way.Parse(add)
+			local mapID = x and M.Way.Map(head)
+			if mapID then
+				M.Stops.Add(mapID, x / 100, y / 100)
+			else
+				MelloUI:Print(M.Tr("Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."))
+			end
+		elseif meet then
+			if not M:MeetHalfway(meet) then
+				MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", meet))
+			end
+		elseif msg == "quests" then
+			M.Stops.Quests()
+		elseif msg == "stops" then
+			M.Stops.Show()
+		elseif msg == "stops clear" then
+			M.Stops.Clear()
+		else
+			M.Stops.Go(msg == "go best")
+		end
+		return
+	end
 	-- (2.1.127, Pathfinding 2.0 Beta) /route player <name>, /route target: the way to a group or guild member (M.Chase)
 	local who = msg == "target" and "target" or msg:match("^player%s+(.+)$")
 	if who then
@@ -14480,7 +15746,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 			end
 			who = (type(second) == "string" and second ~= "") and (first .. " " .. second) or first
 		end
-		if not M:NavigateToPlayer(who) then
+		if not M:NavigateToPlayer(who) and not M.Group.AskFriend(who) then
 			MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", who))
 		end
 		return
@@ -14656,6 +15922,15 @@ SlashCmdList.MELLOROUTE = function(msg)
 		else
 			print("   no flight master opened yet on this character and the world map lists none: routes walk and sail until one is opened.")
 		end
+		-- (2.1.127) the Hearthstone's place and the jumps a route may take now (M.Ports)
+		local bc, _, _, bname = M.Ports.Bind()
+		local jumps = {}
+		for _, j in ipairs(M.Ports.List()) do
+			jumps[#jumps + 1] = string.format("%s (%d s)", j.label, j.secs)
+		end
+		print(string.format("   bound at: %s%s; jumps a route may take now: %s", tostring(bname or "?"),
+			bc and "" or " (its place not learned yet: use your Hearthstone once, or bind again)",
+			#jumps > 0 and table.concat(jumps, ", ") or "none"))
 		if route then
 			local roads = 0
 			for _, p in ipairs(route.points) do
@@ -14829,6 +16104,9 @@ function M:OnEnable(db)
 	if M.Guide then
 		M.Guide.Hook()   -- (switched on after the login: the guides hooked and read now, not at the next loading screen)
 	end
+	if db.pathfinding2 then
+		M.Group.Start()   -- (2.1.127: the group's and friends' messages heard, Route's entries in the player menus)
+	end
 end
 
 function M:OnDisable()
@@ -14838,6 +16116,7 @@ function M:OnDisable()
 		ticker = nil
 	end
 	M.flight.Stop()
+	M.Group.Stop()
 	route = nil
 	StandIn.Update()
 	Redraw()
@@ -14860,6 +16139,15 @@ function M:OnSettingChanged(key, value, db)
 		Beacon.Tint()   -- (the World Marker's light and flag in the new look; the maps' at the redraw)
 	elseif key == "avoidLevels" or key == "pathfinding2" then
 		M.Danger.Reset()   -- (2.1.119: the monsters' danger built again when next wanted)
+	elseif key == "pathfinding2" or key == "shareRoute" then
+		if db.pathfinding2 then
+			M.Group.Start()
+		else
+			M.Group.Stop()
+		end
+		M.Group.sent = nil   -- (told again, or taken back, at the next tick)
+	elseif key == "usePorts" or key == "avoidTowns" then
+		C_Timer.After(0, M.Replan)   -- (2.1.127: the way worked out again with the jumps or the towns as now set)
 	elseif key == "chatCoords" then
 		M.Way.Chat(M.Way.ChatWanted())   -- (2.1.97: coordinates in chat as links)
 	elseif key == "followGuide" and M.Guide then
