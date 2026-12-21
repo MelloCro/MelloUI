@@ -7,7 +7,14 @@
 --   Now            the destination, the trip's stop (n of m); Clear, Add To Stops, Next Stop
 --   Your stops     the stops you add (Ctrl-Shift-click on the map, /route add): a click shows one on the map, a right
 --                  click its menu (Start From Here, Move Up, Move Down, Take Out); Go, Quickest Order, Clear
---   Quests         your tracked quests with a place, done in the quickest order
+--                  Go Round (the first again after the last); a name and Save As Route
+--   Saved routes   (2.1.127) your stops kept under a name: a click leads them, a right click its menu (Load Into
+--                  Stops, Going Round, Share With Group, Forget)
+--   Quests         your tracked quests with a place and those ready to hand in, done in the quickest order; Pick-Ups
+--                  Nearby adds the quests you could take on the way
+--   Nearest        (2.1.127) MelloUI's Services: a click goes to the nearest repair, mailbox..., a right click adds it
+--                  to your stops
+--   New flight masters  (2.1.127) the ones on your continent you have not found, nearest first
 --   Your group     where each group member with MelloUI is heading: a click goes there too, a right click its menu
 --   Recent places  the last places you were routed to: a click goes there again, a right click adds it to your stops
 -- Laid again when Route says its state changed (the bus's "route:routing" and "route:trip", heard while the page
@@ -26,7 +33,11 @@ local ipairs, type, tostring = ipairs, type, tostring
 local Routing = {}
 ns.Routing = Routing
 
-local T = { ROW = 24, NUM = 22, BUTTON_H = 20, GAP = 4, OWNER = "Map Routing page" }
+local T = { ROW = 24, NUM = 22, BUTTON_H = 20, GAP = 4, OWNER = "Map Routing page", NAME_H = 20, NAME_MAX = 40 }
+-- (2.1.127) Nearest's buttons: a Services kind each (Restock: a vendor with food and drink)
+local SERVICES = { { "Repair", "repair" }, { "Mailbox", "mailbox" }, { "Innkeeper", "innkeeper" },
+	{ "Flight Master", "flight" }, { "Bank", "banker" }, { "Auction House", "auction" }, { "Class Trainer", "classtrainer" },
+	{ "Restock", "vendor" } }
 local P = { heads = {}, rows = {}, texts = {}, buttons = {}, version = nil, nh = 0, nr = 0, nt = 0, nb = 0 }
 
 local function Route()
@@ -83,16 +94,32 @@ local function Text(pane)
 	return t
 end
 
-local function ButtonClick(self)
+-- (a right click: its `alt`, 2.1.127 -- Nearest's: to your stops)
+local function ButtonClick(self, button)
+	if button == "RightButton" then
+		if self.alt then
+			Act(self.alt, self.arg)
+		end
+		return
+	end
+	if self.what == "save" then
+		Act("save", P.name and P.name:GetText() or nil)
+		if P.name then
+			P.name:SetText("")
+			P.name:ClearFocus()
+		end
+		return
+	end
 	Act(self.what, self.arg)
 end
 
-local function Button(pane, text, what, arg)
+local function Button(pane, text, what, arg, alt)
 	local W = MelloUI.Widgets
 	P.nb = P.nb + 1
 	local b = P.buttons[P.nb]
 	if not b then
 		b = W.Button(pane, text, 80, nil, { height = T.BUTTON_H })
+		b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 		b:SetScript("OnClick", ButtonClick)
 		P.buttons[P.nb] = b
 	end
@@ -100,8 +127,27 @@ local function Button(pane, text, what, arg)
 	if W.FitButton then
 		W.FitButton(b)
 	end
-	b.what, b.arg = what, arg
+	b.what, b.arg, b.alt = what, arg, alt
 	return b
+end
+
+-- (2.1.127) the name a route is saved under (Enter saves, as Save As Route)
+local function NameBox(pane)
+	local box = P.name
+	if not box then
+		box = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
+		box:SetAutoFocus(false)
+		box:SetHeight(T.NAME_H)
+		box:SetMaxLetters(T.NAME_MAX)
+		box:SetScript("OnEnterPressed", function(self)
+			Act("save", self:GetText())
+			self:SetText("")
+			self:ClearFocus()
+		end)
+		box:SetScript("OnEscapePressed", box.ClearFocus)
+		P.name = box
+	end
+	return box
 end
 
 -- a row's menu (its right click): { { text, what, arg }, ... }
@@ -137,6 +183,12 @@ local function RowClick(self, button)
 		if e.kind == "stop" then
 			Menu(self.name:GetText() or "", { { "Start From Here", "stop", e.i }, { "Move Up", "up", e.i },
 				{ "Move Down", "down", e.i }, { "Remove Stop", "remove", e.i } })
+		elseif e.kind == "saved" then
+			Menu(e.title, { { "Go", "savedGo", e.i }, { "Load Into Stops", "savedLoad", e.i },
+				{ e.loop and "Going Round: On" or "Going Round: Off", "savedLoop", e.i },
+				{ "Share With Group", "savedShare", e.i }, { "Forget This Route", "savedForget", e.i } })
+		elseif e.kind == "flight" then
+			Menu(e.title, { { "Go There", "flight", e.i }, { "Add To Stops", "flightStop", e.i } })
 		elseif e.kind == "group" then
 			Menu(e.who, { { "Go There Too", "group", e.who }, { "Meet Halfway", "meet", e.who } })
 		elseif e.kind == "recent" then
@@ -152,6 +204,10 @@ local function RowClick(self, button)
 		Act("group", e.who)
 	elseif e.kind == "recent" then
 		Act("recent", e.i)
+	elseif e.kind == "saved" then
+		Act("savedGo", e.i)
+	elseif e.kind == "flight" then
+		Act("flight", e.i)
 	end
 	W.TipLeave(self)
 end
@@ -200,6 +256,9 @@ function Routing.Page(pane, width, Look)
 		end
 	end
 	P.nh, P.nr, P.nt, P.nb = 0, 0, 0, 0
+	if P.name then
+		P.name:Hide()
+	end
 	local R = Route()
 	local st = R and R:RoutingState()
 	P.version = st and st.version or nil
@@ -226,7 +285,7 @@ function Routing.Page(pane, width, Look)
 	local function Buttons(list)
 		local x = 4
 		for _, spec in ipairs(list) do
-			local b = Button(pane, spec[1], spec[2], spec[3])
+			local b = Button(pane, spec[1], spec[2], spec[3], spec[4])
 			local bw = Finite(b:GetWidth()) or 80
 			if x > 4 and x + bw > width then
 				x, y = 4, y + T.BUTTON_H + T.GAP
@@ -256,7 +315,11 @@ function Routing.Page(pane, width, Look)
 	-- now
 	Heading(W.Tr("Now"))
 	if st.dest then
-		Line(st.dest .. (st.trip and ("\n" .. W.Tr("Stop %d of %d"):format(st.trip.at, st.trip.n)) or ""))
+		local where = st.trip and W.Tr("Stop %d of %d"):format(st.trip.at, st.trip.n) or nil
+		if where and st.trip.loop then
+			where = where .. " · " .. W.Tr("going round")
+		end
+		Line(st.dest .. (where and ("\n" .. where) or ""))
 		local list = { { "Clear", "clear" } }
 		if not st.trip then
 			list[#list + 1] = { "Add To Stops", "queue" }
@@ -277,15 +340,67 @@ function Routing.Page(pane, width, Look)
 			Entry(tostring(i), s.name, tip, { kind = "stop", i = i, mapID = s.mapID, mx = s.mx, my = s.my })
 		end
 		y = y + 4
-		Buttons({ { "Go", "go" }, { "Quickest Order", "best" }, { "Clear", "stopsClear" } })
+		Buttons({ { "Go", "go" }, { "Go Round", "goLoop" }, { "Quickest Order", "best" }, { "Clear", "stopsClear" } })
+		-- (2.1.127) kept under a name
+		local box = NameBox(pane)
+		local b = Button(pane, "Save As Route", "save")
+		local bw = Finite(b:GetWidth()) or 100
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", pane, "TOPLEFT", 10, -y)
+		box:SetWidth(math.max(60, width - bw - 22))
+		box:Show()
+		b:ClearAllPoints()
+		b:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -4, -y)
+		b:Show()
+		y = y + T.BUTTON_H + 8
+	end
+	-- (2.1.127) saved routes
+	if #st.saved > 0 then
+		Heading(W.Tr("Saved routes"))
+		local tip = W.Tr("Click: go through it\nRight-click: load it into your stops, go round, share it, forget it")
+		for i, r in ipairs(st.saved) do
+			local text = W.Tr("%s (%d stops)"):format(r.name, r.n) .. (r.loop and (" · " .. W.Tr("going round")) or "")
+			Entry("", text, tip, { kind = "saved", i = i, title = r.name, loop = r.loop })
+		end
+		y = y + 6
 	end
 	-- quests
 	Heading(W.Tr("Quests"))
+	local lines = {}
 	if st.quests > 0 then
-		Line(W.Tr("%d tracked quests with a place to go."):format(st.quests))
-		Buttons({ { "Do Them In The Quickest Order", "quests" } })
+		lines[#lines + 1] = W.Tr("%d tracked quests with a place to go."):format(st.quests)
+	end
+	if st.turnIns > 0 then
+		lines[#lines + 1] = W.Tr("%d quests ready to hand in."):format(st.turnIns)
+	end
+	if #lines > 0 then
+		Line(table.concat(lines, "\n"))
 	else
 		Line(W.Tr("Track some quests, and they can be done here in the quickest order."))
+	end
+	local list = { { st.pickups and "Pick-Ups Nearby: On" or "Pick-Ups Nearby: Off", "pickups" } }
+	if #lines > 0 or st.pickups then
+		table.insert(list, 1, { "Do Them In The Quickest Order", "quests" })
+	end
+	Buttons(list)
+	-- (2.1.127) the nearest of MelloUI's Services
+	if st.services then
+		Heading(W.Tr("Nearest"))
+		Line(W.Tr("Click: go to the nearest one. Right-click: add it to your stops."))
+		local svc = {}
+		for i, k in ipairs(SERVICES) do
+			svc[i] = { k[1], "service", k[2], "serviceStop" }
+		end
+		Buttons(svc)
+	end
+	-- (2.1.127) flight masters not found yet
+	if #st.flights > 0 then
+		Heading(W.Tr("New flight masters"))
+		local tip = W.Tr("Click: go there\nRight-click: add it to your stops")
+		for i, f in ipairs(st.flights) do
+			Entry("", f.name or "?", tip, { kind = "flight", i = i, title = f.name or "" })
+		end
+		y = y + 6
 	end
 	-- your group
 	if #st.group > 0 then

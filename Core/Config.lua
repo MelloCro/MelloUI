@@ -189,6 +189,7 @@ local CHANGELOG = {
 		"Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them.",
 		"Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own.",
 		"Pathfinding 2.0 Beta: a Route Planner beside MelloUI's map for your stops, quests in order, your group and recent places; stops show on the game's map too.",
+		"Pathfinding 2.0 Beta: the way goes past a repair when your gear is worn, and new flight masters; quests to hand in and pick up; saved routes that go round.",
 	} },
 	{ version = "2.1.126", lines = {
 		"New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon.",
@@ -229,7 +230,7 @@ local CHANGELOG = {
 local NEWS_GO = {
 	["2.1.127"] = { "Route.pathfinding2", false, false, "Route.pathfinding2", "Route.boatTimes", "Route.pathfinding2",
 		"Route.pathfinding2", "Route.usePorts", "Route.shareRoute", "Route.pathfinding2",
-		"Route.pathfinding2" },
+		"Route.pathfinding2", "Route.repairStop" },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }

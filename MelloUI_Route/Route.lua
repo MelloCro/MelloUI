@@ -69,6 +69,7 @@ local M = MelloUI:RegisterModule("Route", {
 		pathfinding2 = false,
 		preload = false,
 		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5, usePorts = true, avoidTowns = true, shareRoute = true, shareFriends = false,
+		repairStop = true, repairBelow = 0.25, flightStops = true,
 	},
 	options = {
 		{ type = "header", name = "Drawing" },
@@ -164,6 +165,16 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone And Teleports", new = "2.1.127",
 		  search = "hearthstone hearth astral recall teleport mage portal moonglade inn",
 		  desc = "A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone." },
+		-- (2.1.127; the user, 2026-12-21: "automatically injecting 'repair' into your route if it detects gear is heavily
+		-- damaged", "7 is a good option too" -- the flight masters not found yet) M.Detour
+		{ type = "toggle", key = "repairStop", parent = "pathfinding2", name = "Repair On The Way", new = "2.1.127",
+		  search = "repair durability gear broken detour stop vendor",
+		  desc = "When your gear is worn down, the way goes past the nearest repair first, if that adds little to it (more with broken gear). Once repaired, that stop is passed." },
+		{ type = "slider", key = "repairBelow", parent = "pathfinding2", name = "When Gear Is Below", min = 0.05, max = 0.6,
+		  step = 0.05, percent = true, new = "2.1.127", desc = "Repair On The Way steps in when a piece of your gear is at or below this." },
+		{ type = "toggle", key = "flightStops", parent = "pathfinding2", name = "Find New Flight Masters On The Way", new = "2.1.127",
+		  search = "flight master path discover new taxi detour",
+		  desc = "When a flight master you have not found yet is close to your way, the way goes past it, if that adds little. Known once a flight master's map has shown which ones you have." },
 		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.127",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
@@ -8304,6 +8315,7 @@ end
 --------------------------------------------------------------------------------
 do
 	local G = { PREFIX = "MelloUIRoute", V = "1", GAP = 2, shared = {}, offers = {}, offerN = 0, sent = nil,
+		PART = 200, PARTS = 10, PART_GAP = 0.4, incoming = {}, routes = {}, routeN = 0,
 		sentAt = -100, BEAT = 3, ANSWER_FOR = 20, ASK_EVERY = 8, FRESH = 20, WAIT = 5, askers = {}, friends = {},
 		beatAt = 0, askedAt = 0 }
 	M.Group = G
@@ -8467,6 +8479,8 @@ do
 				local link = Offer(mapID, mx, my, M.F("Meet %s: %s", who, label))
 				MelloUI:Print(M.F("%s suggests meeting at %s.", who, label) .. " " .. link:format(M.Tr("Go there")))
 			end
+		elseif op == "R" then
+			G.RoutePart(who, msg)
 		elseif op == "X" then
 			G.shared[key] = nil
 			MelloUI:Fire("route:routing")
@@ -8701,6 +8715,91 @@ do
 		end
 	end
 
+	-- (2.1.127) a saved route sent to the group: "R,1,id,part,parts,text", the text cut in PART pieces sent PART_GAP
+	-- seconds apart; whole, it is "loop~name" then ";map~x~y~name" for each stop (x, y: 0..10000)
+	function G.ShareRoute(r)
+		local kind = Channel() and Channel().Group()
+		if not kind then
+			MelloUI:Print(M.Tr("Route: you are not in a group."))
+			return
+		end
+		local function Clean(t)
+			return (Bare(t):gsub("[;~]", " "))
+		end
+		local parts = { (r.loop and "1" or "0") .. "~" .. Clean(r.name) }
+		for _, st in ipairs(r.stops) do
+			parts[#parts + 1] = string.format("%d~%d~%d~%s", st.mapID, math.floor(st.mx * 10000 + 0.5),
+				math.floor(st.my * 10000 + 0.5), Clean(st.name):sub(1, 30))
+		end
+		local text = table.concat(parts, ";")
+		local n = math.ceil(#text / G.PART)
+		if n > G.PARTS then
+			MelloUI:Print(M.Tr("Route: that route is too long to share."))
+			return
+		end
+		local id = math.random(1, 99999)
+		for k = 1, n do
+			local piece = string.format("R,%s,%d,%d,%d,%s", G.V, id, k, n, text:sub((k - 1) * G.PART + 1, k * G.PART))
+			C_Timer.After((k - 1) * G.PART_GAP, function()
+				Channel().Send(G.PREFIX, piece, kind)
+			end)
+		end
+		MelloUI:Print(M.F("Route: %s shared with your group.", r.name))
+	end
+
+	-- a piece of a shared route heard; once whole, offered in chat (a link: Save It)
+	function G.RoutePart(who, msg)
+		local id, k, n, piece = msg:match("^R,%d+,(%d+),(%d+),(%d+),(.*)$")
+		k, n = tonumber(k), tonumber(n)
+		if not (id and k and n) or n < 1 or n > G.PARTS or k < 1 or k > n then
+			return
+		end
+		local key = who:lower() .. ":" .. id
+		local got = G.incoming[key]
+		if not got or got.n ~= n then
+			got = { n = n, have = 0, at = GetTime() }
+			G.incoming[key] = got
+		end
+		if not got[k] then
+			got[k], got.have = piece, got.have + 1
+		end
+		if got.have < n then
+			return
+		end
+		G.incoming[key] = nil
+		local text = table.concat(got, "", 1, n)
+		local head, rest = text:match("^([^;]*)(.*)$")
+		local loop, name = (head or ""):match("^([01])~(.*)$")
+		name = Bare(name or "")
+		if name == "" then
+			return
+		end
+		local r = { name = name, loop = loop == "1" or nil, stops = {} }
+		for map, xs, ys, label in rest:gmatch(";(%d+)~(%d+)~(%d+)~([^;]*)") do
+			local mapID, mx, my = Place(map, xs, ys)
+			if mapID and #r.stops < M.Stops.MAX then
+				r.stops[#r.stops + 1] = { mapID = mapID, mx = mx, my = my, name = Bare(label) }
+			end
+		end
+		if #r.stops == 0 then
+			return
+		end
+		G.routeN = G.routeN + 1
+		G.routes[G.routeN] = r
+		G.routes[G.routeN - 10] = nil
+		local gold = MelloUI:PaletteCode("selectedTrim")
+		local link = string.format("%s|Haddon:MelloUI:rt:%d|h[%s]|h|r", gold, G.routeN, M.Tr("Save it"))
+		MelloUI:Print(M.F("%s shares the route %s (%d stops).", who, name, #r.stops) .. " " .. link)
+	end
+
+	function G.KeepRoute(id)
+		local r = G.routes[tonumber(id)]
+		if r and M.isEnabled then
+			G.routes[tonumber(id)] = nil
+			M.Stops.Keep(r)
+		end
+	end
+
 	function G.Start()
 		if G.on then
 			return
@@ -8749,7 +8848,8 @@ end
 --   /route go, or quickest-first by /route go best; /route stops lists them, /route stops clear forgets them.
 --------------------------------------------------------------------------------
 do
-	local St = { EXACT = 9, MAX = 25, RECENT = 10, list = {}, OWNER = "MelloUI:RouteStops" }
+	local St = { EXACT = 9, MAX = 25, RECENT = 10, list = {}, OWNER = "MelloUI:RouteStops", SAME = 10, PICKUP_NEAR = 300,
+		PICKUPS = 6, PICKUP_ABOVE = 2, SAVED = 20 }
 	M.Stops = St
 
 	local function Here()
@@ -8859,14 +8959,14 @@ do
 
 	-- stops ({ cont, x, y, label, mapID, mx, my, quest } each) priced from the start and each other, then led in the
 	-- quickest order
-	function St.Lead(stops, kind, done)
+	function St.Lead(stops, kind, done, loop)
 		local from = Here()
 		if not from or #stops == 0 then
 			return false
 		end
 		if not Build.Ready() then
 			M:WhenReady(function()
-				St.Lead(stops, kind, done)
+				St.Lead(stops, kind, done, loop)
 			end)
 			return true
 		end
@@ -8887,11 +8987,11 @@ do
 				pending = pending - 1
 				if pending == 0 then
 					local order = Best(from, cost)
-					local list = { kind = kind }
+					local list = { kind = kind, loop = loop }
 					for _, k in ipairs(order) do
 						local s = stops[k]
 						list[#list + 1] = { mapID = s.mapID, mx = s.mx, my = s.my, label = s.label, auto = true,
-							quest = s.quest }
+							quest = s.quest, why = s.why, ids = s.ids }
 					end
 					local ok = M:Trip(list)
 					if done then
@@ -8924,44 +9024,209 @@ do
 		return false
 	end
 
-	-- the tracked quests not yet complete, at their objectives' places
-	function St.QuestStops()
-		local out = {}
-		local CQ = C_QuestLog
-		if not (CQ and CQ.GetNumQuestWatches and CQ.GetQuestIDForQuestWatchIndex) then
-			return out
+	local function InLog(questID)
+		if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+			local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, questID)
+			return ok and Plain(index) and true or false
 		end
-		local okN, n = pcall(CQ.GetNumQuestWatches)
-		for i = 1, (okN and tonumber(Plain(n)) or 0) do
-			local ok, id = pcall(CQ.GetQuestIDForQuestWatchIndex, i)
-			id = ok and Plain(id) or nil
-			if id and id ~= 0 and not Done(id) then
-				local cont, x, y, oname = ObjectiveSpot(id)
-				local mapID, mx, my
-				if cont then
-					mapID, mx, my = MapPointOfYards(cont, x, y)
-				else
-					mapID, mx, my = QuestObjectivePoint(id)
+		return true
+	end
+
+	local function Complete(questID)
+		if C_QuestLog and C_QuestLog.IsComplete then
+			local ok, v = pcall(C_QuestLog.IsComplete, questID)
+			return ok and Plain(v) and true or false
+		end
+		return false
+	end
+
+	-- (2.1.127) the Quest List's rows by quest id (its data, Questie's: Core/QuestSource.lua), made again when its rows are
+	local rowOf, rowsSeen = {}, nil
+	local function QuestRows()
+		local QL = rawget(MelloUI, "QuestList")
+		local all = type(QL) == "table" and QL.allRows
+		if type(all) ~= "table" then
+			return nil
+		end
+		if rowsSeen ~= all then
+			rowsSeen = all
+			wipe(rowOf)
+			for _, row in ipairs(all) do
+				local id = row[QL.F_ID]
+				if id and not rowOf[id] then
+					rowOf[id] = row
+				end
+			end
+		end
+		return QL
+	end
+
+	-- a stop of these, or one already there within SAME yards (one NPC's quests: one stop)
+	local function Join(out, cont, x, y, why, id, label)
+		for _, o in ipairs(out) do
+			if o.why == why and o.cont == cont and Dist(o.x, o.y, x, y) <= St.SAME then
+				o.ids[#o.ids + 1] = id
+				return
+			end
+		end
+		local mapID, mx, my = MapPointOfYards(cont, x, y)
+		if mapID then
+			out[#out + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, why = why, ids = { id },
+				label = label }
+		end
+	end
+
+	local function Title(id)
+		if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+			local ok, t = pcall(C_QuestLog.GetTitleForQuestID, id)
+			return ok and Plain(t) or nil
+		end
+		return nil
+	end
+
+	-- (2.1.127) every quest in the log ready to hand in, at its turn-in (the Quest List's row; else the game's own point)
+	local function TurnIns(out, QL)
+		local ids = {}
+		if not (QL and QL.LogQuestIDs) then
+			return
+		end
+		pcall(QL.LogQuestIDs, ids)
+		for _, id in ipairs(ids) do
+			if Complete(id) then
+				local row = rowOf[id]
+				local cont, x, y
+				if row and (row[QL.F_ENDERWX] or 0) ~= 0 then
+					cont, x, y = YardsOfWorld(row[QL.F_ENDERCONT], row[QL.F_ENDERWX], row[QL.F_ENDERWY])
+				end
+				if not cont then
+					local mapID, mx, my = QuestObjectivePoint(id)
 					if mapID then
 						cont, x, y = ToYards(mapID, mx, my)
 					end
 				end
 				if cont then
-					local title
-					if CQ.GetTitleForQuestID then
-						local okT, t = pcall(CQ.GetTitleForQuestID, id)
-						title = okT and Plain(t) or nil
-					end
-					out[#out + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, quest = id,
-						label = M.IconMark("quest_mark", 16) .. " " .. (oname or title or M.Tr("quest")) }
+					local who = row and row[QL.F_ENDER] ~= "" and row[QL.F_ENDER] or nil
+					Join(out, cont, x, y, "turnin", id, M.IconMark("turnin_mark", 16) .. " "
+						.. M.F("Hand in: %s", who or Title(id) or M.Tr("quest")))
 				end
 			end
+		end
+	end
+
+	-- the game would give it now: for you, not taken nor done, nothing missing first, not from an item, not a season's,
+	-- at most PICKUP_ABOVE levels over yours
+	local function Offered(QL, row, level)
+		local id = row[QL.F_ID]
+		if (row[QL.F_EVENT] or 0) ~= 0 or (row[QL.F_WX] or 0) == 0 or (row[QL.F_REQ] or 0) > level
+			or (row[QL.F_LEVEL] or 0) > level + St.PICKUP_ABOVE then
+			return false
+		end
+		if QL.IsItemStart and QL.IsItemStart(row) then
+			return false
+		end
+		return QL.Eligible(row) and not QL.IsCompleted(id) and not QL.IsOnQuest(id) and not QL.Unmet(row)
+	end
+
+	-- (2.1.127) quests to pick up within PICKUP_NEAR yards of you or of another stop, on your continent: at most PICKUPS
+	-- givers, the nearest first
+	local function PickUps(out, QL)
+		local pcont, px, py = PlayerYards()
+		if not (pcont and QL and QL.Eligible and QL.Unmet) then
+			return
+		end
+		local level = Plain(UnitLevel("player")) or 1
+		local near = {}
+		for id, row in pairs(rowOf) do
+			if Offered(QL, row, level) then
+				local cont, x, y = YardsOfWorld(row[QL.F_CONT], row[QL.F_WX], row[QL.F_WY])
+				if cont == pcont then
+					local d = Dist(px, py, x, y)
+					for _, o in ipairs(out) do
+						if o.cont == cont then
+							d = math.min(d, Dist(o.x, o.y, x, y))
+						end
+					end
+					if d <= St.PICKUP_NEAR then
+						near[#near + 1] = { d = d, id = id, cont = cont, x = x, y = y, who = row[QL.F_GIVER] }
+					end
+				end
+			end
+		end
+		table.sort(near, function(a, b) return a.d < b.d end)
+		local givers = 0
+		for _, n in ipairs(near) do
+			local before = #out
+			Join(out, n.cont, n.x, n.y, "pickup", n.id, M.IconMark("quest_mark", 16) .. " "
+				.. M.F("Pick up: %s", (n.who ~= "" and n.who) or M.Tr("quest")))
+			if #out > before then
+				givers = givers + 1
+				if givers >= St.PICKUPS then
+					return
+				end
+			end
+		end
+	end
+
+	-- the tracked quests: those not yet complete at their objectives' places; (2.1.127) every quest ready to hand in at
+	-- its turn-in; with `pickups`, the quests to pick up near you and the others
+	function St.QuestStops(pickups)
+		local out = {}
+		local CQ = C_QuestLog
+		local QL = QuestRows()
+		if CQ and CQ.GetNumQuestWatches and CQ.GetQuestIDForQuestWatchIndex then
+			local okN, n = pcall(CQ.GetNumQuestWatches)
+			for i = 1, (okN and tonumber(Plain(n)) or 0) do
+				local ok, id = pcall(CQ.GetQuestIDForQuestWatchIndex, i)
+				id = ok and Plain(id) or nil
+				if id and id ~= 0 and not Done(id) then
+					local cont, x, y, oname = ObjectiveSpot(id)
+					local mapID, mx, my
+					if cont then
+						mapID, mx, my = MapPointOfYards(cont, x, y)
+					else
+						mapID, mx, my = QuestObjectivePoint(id)
+						if mapID then
+							cont, x, y = ToYards(mapID, mx, my)
+						end
+					end
+					if cont then
+						out[#out + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, quest = id,
+							label = M.IconMark("quest_mark", 16) .. " " .. (oname or Title(id) or M.Tr("quest")) }
+					end
+				end
+			end
+		end
+		TurnIns(out, QL)
+		if pickups and QL then
+			PickUps(out, QL)
+		end
+		while #out > St.MAX do
+			table.remove(out)
 		end
 		return out
 	end
 
+	-- a quest stop's reason gone: its quest done (an objective), handed in (a turn-in), taken (a pick-up)
+	function St.Passed(s)
+		if s.why == "turnin" or s.why == "pickup" then
+			for _, id in ipairs(s.ids or {}) do
+				if s.why == "turnin" and InLog(id) then
+					return false
+				end
+				if s.why == "pickup" and not InLog(id) and not Complete(id) then
+					local QL = rawget(MelloUI, "QuestList")
+					if not (type(QL) == "table" and QL.IsCompleted and QL.IsCompleted(id)) then
+						return false
+					end
+				end
+			end
+			return true
+		end
+		return s.quest ~= nil and Done(s.quest)
+	end
+
 	function St.Quests()
-		local stops = St.QuestStops()
+		local stops = St.QuestStops(M.db and M.db.questPickups)
 		if #stops == 0 then
 			MelloUI:Print(M.Tr("Route: no tracked quest with a place to go to. Track the quests you want to do first."))
 			return
@@ -8977,6 +9242,7 @@ do
 	-- (every second or two) on a quest run: the stop led passed once its quest is done
 	function St.Tick()
 		St.Remember()
+		M.Detour.Tick()
 		local trip = M.trip
 		if #St.list > 0 and St.leading ~= (trip and trip.kind == "stops" or false) then
 			St.Pins()   -- (a trip through them begun or ended: the pins back, or left to the trip)
@@ -8985,7 +9251,7 @@ do
 			return
 		end
 		local s = trip.stops[trip.at]
-		if s and s.quest and Done(s.quest) then
+		if s and (s.quest or s.why) and St.Passed(s) then
 			if trip.at < #trip.stops then
 				M:TripNext()
 			else
@@ -9065,17 +9331,18 @@ do
 		end
 	end
 
-	function St.Go(best)
+	-- (loop, 2.1.127: round and round, the first stop again after the last)
+	function St.Go(best, loop)
 		local list = St.list
 		if #list == 0 then
 			MelloUI:Print(M.Tr("Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."))
 			return
 		end
 		if best then
-			St.Lead(list, "stops")
+			St.Lead(list, "stops", nil, loop)
 			return
 		end
-		local stops = { kind = "stops" }
+		local stops = { kind = "stops", loop = loop }
 		for i, s in ipairs(list) do
 			stops[i] = { mapID = s.mapID, mx = s.mx, my = s.my, label = s.label, auto = true }
 		end
@@ -9112,6 +9379,87 @@ do
 			list[i], list[j] = list[j], list[i]
 			St.Number()
 		end
+	end
+
+	-- (2.1.127) Saved routes (db.saved, at most SAVED): your stops kept under a name, loaded again, led (round and round
+	-- while Going Round is on), or shared with your group (M.Group.ShareRoute)
+	local function Saved()
+		local list = M.db and type(M.db.saved) == "table" and M.db.saved or {}
+		if M.db then
+			M.db.saved = list
+		end
+		return list
+	end
+	St.Saved = Saved
+
+	local function Copy(s)
+		return { mapID = s.mapID, mx = s.mx, my = s.my, name = s.name }
+	end
+
+	function St.Save(name)
+		if #St.list == 0 then
+			MelloUI:Print(M.Tr("Route: no stops to save. Add some stops first."))
+			return
+		end
+		local list = Saved()
+		name = MelloUI.Safe.Text(name)
+		name = name and name:gsub("^%s+", ""):gsub("%s+$", ""):gsub("[|;~]", ""):sub(1, 40) or ""
+		if name == "" then
+			name = M.F("Route %d", #list + 1)
+		end
+		local keep = { name = name, stops = {} }
+		for i, st in ipairs(St.list) do
+			keep.stops[i] = Copy(st)
+		end
+		for i = #list, 1, -1 do
+			if list[i].name == name then
+				keep.loop = list[i].loop
+				table.remove(list, i)
+			end
+		end
+		table.insert(list, 1, keep)
+		while #list > St.SAVED do
+			table.remove(list)
+		end
+		MelloUI:Fire("route:routing")
+		MelloUI:Print(M.F("Route: saved %s (%d stops).", name, #keep.stops))
+	end
+
+	-- a saved route's stops made your stops (the ones there replaced): true when any could be placed
+	function St.Load(i)
+		local r = Saved()[i]
+		if not (r and type(r.stops) == "table") then
+			return false
+		end
+		wipe(St.list)
+		for _, st in ipairs(r.stops) do
+			local cont, x, y = ToYards(st.mapID, st.mx, st.my)
+			if cont and #St.list < St.MAX then
+				St.list[#St.list + 1] = { cont = cont, x = x, y = y, mapID = st.mapID, mx = st.mx, my = st.my,
+					name = st.name or M.Tr("stop") }
+			end
+		end
+		St.Number()
+		return #St.list > 0
+	end
+
+	function St.GoSaved(i)
+		local r = Saved()[i]
+		if r and St.Load(i) then
+			St.Go(false, r.loop)
+		end
+	end
+
+	-- (a route shared by someone in your group, M.Group) kept among the saved ones
+	function St.Keep(r)
+		local list = Saved()
+		table.insert(list, 1, r)
+		while #list > St.SAVED do
+			table.remove(list)
+		end
+		MelloUI:Fire("route:routing")
+		MelloUI:Print(M.F("Route: saved %s (%d stops). Find it in the Route Planner beside MelloUI's map.", r.name,
+			#r.stops))
 	end
 
 	-- (every second) a new destination of the player's own kept among the recent places (db.recent, the newest first)
@@ -9155,7 +9503,7 @@ do
 		out.dest = d and (DestinationLabel(d) or M.Tr("destination")) or nil
 		local trip = M.trip
 		if trip and trip.lead == d then
-			out.trip = { kind = trip.kind, at = trip.at, n = #trip.stops }
+			out.trip = { kind = trip.kind, at = trip.at, n = #trip.stops, loop = trip.loop }
 		end
 		for i, s in ipairs(St.list) do
 			out.stops[i] = { name = s.name, mapID = s.mapID, mx = s.mx, my = s.my }
@@ -9167,9 +9515,36 @@ do
 			out.group[#out.group + 1] = { name = h.name, label = h.label, mapID = h.mapID, mx = h.mx, my = h.my }
 		end
 		table.sort(out.group, function(a, b) return a.name < b.name end)
-		out.quests = #St.QuestStops()
-		local sig = { tostring(out.on), tostring(out.dest), trip and (trip.kind or "") .. trip.at .. "/" .. #trip.stops or "-",
-			tostring(out.quests) }
+		-- (2.1.127) the quest run's stops (hand-ins counted apart), saved routes, flight masters not found, the Services
+		out.quests, out.turnIns = 0, 0
+		for _, q in ipairs(St.QuestStops()) do
+			if q.why == "turnin" then
+				out.turnIns = out.turnIns + #q.ids
+			else
+				out.quests = out.quests + 1
+			end
+		end
+		out.pickups = M.db.questPickups and true or false
+		out.saved = {}
+		for i, r in ipairs(Saved()) do
+			out.saved[i] = { name = r.name, n = type(r.stops) == "table" and #r.stops or 0, loop = r.loop and true or false }
+		end
+		out.flights = {}
+		for i, u in ipairs(M.Detour.Unknown(M.Detour.UNKNOWN) or {}) do
+			local mapID, mx, my = MapPointOfYards(u.t.cont, u.t.x, u.t.y)
+			out.flights[i] = { name = u.t.name, yards = u.d, mapID = mapID, mx = mx, my = my }
+		end
+		local svc = MelloUI:GetModule("Services", true)
+		out.services = (svc and type(svc.Find) == "function" and type(svc.GoTo) == "function") and true or false
+		local sig = { tostring(out.on), tostring(out.dest), trip and (trip.kind or "") .. trip.at .. "/" .. #trip.stops
+			.. (trip.loop and "o" or "") or "-", out.quests .. "+" .. out.turnIns .. tostring(out.pickups),
+			tostring(out.services) }
+		for _, r in ipairs(out.saved) do
+			sig[#sig + 1] = r.name .. r.n .. tostring(r.loop)
+		end
+		for _, f in ipairs(out.flights) do
+			sig[#sig + 1] = tostring(f.name)
+		end
 		for _, s in ipairs(out.stops) do
 			sig[#sig + 1] = s.name
 		end
@@ -9245,12 +9620,336 @@ do
 		elseif what == "recentClear" then
 			M.db.recent = {}
 			MelloUI:Fire("route:routing")
+		elseif what == "goLoop" then
+			St.Go(false, true)
+		elseif what == "pickups" then
+			M.db.questPickups = not M.db.questPickups or nil
+			MelloUI:Fire("route:routing")
+		elseif what == "save" then
+			St.Save(arg)
+		elseif what == "savedGo" then
+			St.GoSaved(arg)
+		elseif what == "savedLoad" then
+			St.Load(arg)
+		elseif what == "savedLoop" or what == "savedForget" or what == "savedShare" then
+			local list = Saved()
+			local r = list[arg]
+			if r and what == "savedLoop" then
+				r.loop = not r.loop or nil
+			elseif r and what == "savedForget" then
+				table.remove(list, arg)
+			elseif r then
+				M.Group.ShareRoute(r)
+			end
+			MelloUI:Fire("route:routing")
+		elseif what == "service" or what == "serviceStop" then
+			local svc = MelloUI:GetModule("Services", true)
+			local opts = arg == "vendor" and { letters = "df", fallback = "innkeeper", label = "Restock" } or nil
+			if not (svc and svc.GoTo and svc.Find) then
+				return
+			end
+			if what == "service" then
+				svc:GoTo(arg, opts)
+				return
+			end
+			svc:Find(arg, opts, function(c, label)
+				local cont, x, y
+				if c then
+					cont, x, y = CandidateYards(c)
+				end
+				local mapID, mx, my
+				if cont then
+					mapID, mx, my = MapPointOfYards(cont, x, y)
+				end
+				if mapID then
+					St.Add(mapID, mx, my, MelloUI.Safe.Text(((label or ""):gsub("|T.-|t%s*", ""))))
+				else
+					MelloUI:Print(M.Tr("Route: none of those is known on this continent yet."))
+				end
+			end)
+		elseif what == "flight" or what == "flightStop" then
+			local f = (M.Detour.Unknown(M.Detour.UNKNOWN) or {})[arg]
+			local mapID, mx, my
+			if f then
+				mapID, mx, my = MapPointOfYards(f.t.cont, f.t.x, f.t.y)
+			end
+			if mapID and what == "flight" then
+				M:SetDestinationTo({ mapID = mapID, x = mx, y = my }, M.Detour.FlightLabel(f.t), true)
+			elseif mapID then
+				St.Add(mapID, mx, my, M.F("New flight master: %s", f.t.name or "?"))
+			end
 		elseif what == "group" then
 			M.Group.GoWith(arg)
 		elseif what == "meet" then
 			if not M:MeetHalfway(arg) then
 				MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", arg))
 			end
+		end
+	end
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta) Detours: a stop put in before the place you are heading to, when it costs little.
+--   Repair On The Way (repairStop): your gear below When Gear Is Below (repairBelow), or a piece broken -- the
+--   nearest repair (MelloUI's Services, Services:Find) when it adds at most a quarter of the way (MIN to MOST seconds;
+--   up to BROKEN with broken gear). Passed once the gear is repaired; offered once until it is.
+--   Find New Flight Masters (flightStops): a flight master on your side you have not found yet (once a flight
+--   master's map has shown which you have), within CORRIDOR yards of the straight way, when it adds at most FLIGHT
+--   seconds or a fifth of the way. Passed once its flight master's map has been opened.
+-- Asked once for each new destination on your continent (and again when the gear goes low); never on a route that
+-- goes round, nor while following a player. In a trip: before its stop led; else before the destination (a tracked
+-- quest's leads again after it).
+--------------------------------------------------------------------------------
+do
+	local Det = { MIN = 60, SHARE = 0.25, MOST = 240, BROKEN = 600, FLIGHT = 90, FLIGHT_SHARE = 0.2, FLIGHT_MOST = 180,
+		CORRIDOR = 700, SLOTS = 19, UNKNOWN = 5, passed = {},
+		OWN = { stops = true, quests = true, detour = true } }   -- (the trips a detour may go into: Route's own)   -- (passed: [flight node] = true, led once this session)
+	M.Detour = Det
+
+	-- the worn gear's lowest durability (0..1) and whether a piece is broken
+	function Det.Gear()
+		local lowest, broken = 1, false
+		local get = _G.GetInventoryItemDurability
+		if type(get) ~= "function" then
+			return lowest, broken
+		end
+		for slot = 1, Det.SLOTS do
+			local ok, cur, most = pcall(get, slot)
+			cur, most = ok and Plain(cur) or nil, ok and Plain(most) or nil
+			if type(cur) == "number" and type(most) == "number" and most > 0 then
+				lowest = math.min(lowest, cur / most)
+				if cur <= 0 then
+					broken = true
+				end
+			end
+		end
+		return lowest, broken
+	end
+
+	function Det.Low()
+		local lowest, broken = Det.Gear()
+		local below = tonumber(M.db and M.db.repairBelow) or 0.25
+		return broken or lowest <= below, lowest, broken
+	end
+
+	local function Clock(sec)
+		sec = math.max(0, math.floor(sec + 0.5))
+		return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+	end
+
+	-- the stop led now, when it is one of these
+	local function Led()
+		local trip = M.trip
+		local s = trip and trip.lead == destination and trip.stops[trip.at]
+		return (s and s.detour) and s or nil, trip
+	end
+
+	-- the stop put in before the one led now
+	function Det.Insert(stop)
+		local d = destination
+		if not d then
+			return false
+		end
+		stop.auto = true
+		local trip = M.trip
+		local list
+		if trip and trip.lead == d then
+			list = { kind = trip.kind, stop }
+			for i = trip.at, #trip.stops do
+				list[#list + 1] = trip.stops[i]
+			end
+		elseif d.fromQuest then
+			list = { kind = "detour", stop }   -- (then the tracked quest leads again: its route as ever)
+		else
+			local mapID, mx, my = d.mapID, d.mx, d.my
+			if not (mapID and mx and my) then
+				mapID, mx, my = MapPointOfYards(d.cont, d.x, d.y)
+			end
+			if not mapID then
+				return false
+			end
+			list = { kind = "detour", stop, { mapID = mapID, mx = mx, my = my, label = d.label } }
+		end
+		return M:Trip(list)
+	end
+
+	-- the seconds a stop at (cont, x, y) adds on the way to the destination: done(extra, direct), or done(nil)
+	function Det.Price(cont, x, y, done)
+		local pcont, px, py = PlayerYards()
+		local d = destination
+		if not (pcont and d and d.cont) then
+			return false
+		end
+		local goal = { d.cont, d.x, d.y }
+		return M:PriceFrom({ pcont, px, py }, { { cont, x, y }, goal }, function(costs)
+			local there, direct = costs[1], costs[2]
+			if not (there and direct) then
+				done(nil)
+				return
+			end
+			if not M:PriceFrom({ cont, x, y }, { goal }, function(onward)
+				if onward[1] then
+					done(there + onward[1] - direct, direct)
+				else
+					done(nil)
+				end
+			end, true) then
+				done(nil)
+			end
+		end, true)
+	end
+
+	-- a candidate (yards, map point or the world's) as a trip's stop
+	local function StopOf(c, label)
+		if c.mapID then
+			return { mapID = c.mapID, mx = c.x, my = c.y, label = label }
+		end
+		return { wcont = c.cont, wx = c.wx, wy = c.wy, label = label }
+	end
+
+	function Det.Repair(lowest, broken)
+		local svc = MelloUI:GetModule("Services", true)
+		if not (svc and type(svc.Find) == "function") then
+			return
+		end
+		local mine = destination
+		Det.busy = true
+		svc:Find("repair", nil, function(c, label)
+			local cont, x, y
+			if c then
+				cont, x, y = CandidateYards(c)
+			end
+			if not (cont and destination == mine) or not Det.Price(cont, x, y, function(extra, direct)
+				Det.busy = false
+				if destination ~= mine or not extra then
+					return
+				end
+				local most = broken and Det.BROKEN or math.min(Det.MOST, math.max(Det.MIN, Det.SHARE * direct))
+				if extra > most then
+					return
+				end
+				local stop = StopOf(c, label)
+				stop.detour = "repair"
+				if Det.Insert(stop) then
+					Det.repairLed = true
+					MelloUI:Print(M.F("Route: your gear is at %d%%, so the way now goes past %s (%s longer).",
+						math.floor(lowest * 100 + 0.5), c.name or M.Tr("a repair"), Clock(extra)))
+				end
+			end) then
+				Det.busy = false
+			end
+		end)
+	end
+
+	-- the flight masters on your side you have not found, on your continent, nearest first (at most n); nil while it is
+	-- not known which you have (no flight master's map opened yet)
+	function Det.Unknown(n)
+		local known = CharFlights()
+		local pcont, px, py = PlayerYards()
+		if not (pcont and taxis and next(known)) then
+			return nil
+		end
+		local out = {}
+		for id, t in pairs(taxis) do
+			if t.cont == pcont and not known[id] then
+				out[#out + 1] = { id = id, t = t, d = Dist(px, py, t.x, t.y) }
+			end
+		end
+		table.sort(out, function(a, b) return a.d < b.d end)
+		for i = #out, (n or #out) + 1, -1 do
+			out[i] = nil
+		end
+		return out
+	end
+
+	function Det.FlightLabel(t)
+		return M.IconMark("svc_flight", 16) .. " " .. M.F("New flight master: %s", t.name or "?")
+	end
+
+	function Det.Flights()
+		local known = CharFlights()
+		local pcont, px, py = PlayerYards()
+		local d = destination
+		if not (pcont and d and taxis and next(known)) then
+			return
+		end
+		local direct = Dist(px, py, d.x, d.y)
+		local best, bestExtra
+		for id, t in pairs(taxis) do
+			if t.cont == pcont and not known[id] and not Det.passed[id] then
+				local extra = Dist(px, py, t.x, t.y) + Dist(t.x, t.y, d.x, d.y) - direct
+				if extra <= Det.CORRIDOR and (not bestExtra or extra < bestExtra) then
+					best, bestExtra = id, extra
+				end
+			end
+		end
+		local t = best and taxis[best]
+		if not t then
+			return
+		end
+		local mine = destination
+		Det.busy = true
+		if not Det.Price(t.cont, t.x, t.y, function(extra, secs)
+			Det.busy = false
+			if destination ~= mine or not extra then
+				return
+			end
+			if extra > math.min(Det.FLIGHT_MOST, math.max(Det.FLIGHT, Det.FLIGHT_SHARE * secs)) then
+				return
+			end
+			local mapID, mx, my = MapPointOfYards(t.cont, t.x, t.y)
+			if not mapID then
+				return
+			end
+			local stop = { mapID = mapID, mx = mx, my = my, label = Det.FlightLabel(t), detour = "flight", taxi = best }
+			if Det.Insert(stop) then
+				Det.passed[best] = true
+				MelloUI:Print(M.F("Route: the way now goes past %s, a flight master you have not found yet (%s longer).",
+					t.name or "?", Clock(extra)))
+			end
+		end) then
+			Det.busy = false
+		end
+	end
+
+	-- (every second or two, M.Stops.Tick)
+	function Det.Tick()
+		if not (M.db and M:CanChase()) then
+			return
+		end
+		local s, trip = Led()
+		if s then
+			local gone = (s.detour == "repair" and not Det.Low()) or (s.detour == "flight" and CharFlights()[s.taxi])
+			if gone then
+				if trip.at < #trip.stops then
+					M:TripNext()
+				else
+					M:TripEnd()
+				end
+			end
+			return
+		end
+		local low, lowest, broken = Det.Low()
+		if not low then
+			Det.repairLed = nil
+		elseif not Det.wasLow then
+			Det.asked = nil   -- (gone low on the way: asked again)
+		end
+		Det.wasLow = low
+		local d = destination
+		if not d or d.chase or Det.busy or Det.asked == d
+			or (trip and trip.lead == d and (trip.loop or not Det.OWN[trip.kind or ""])) then
+			return
+		end
+		local pcont = PlayerYards()
+		if pcont ~= d.cont or not Build.Ready() then
+			return
+		end
+		Det.asked = d
+		if low and M.db.repairStop ~= false and not Det.repairLed then
+			Det.Repair(lowest, broken)
+		elseif M.db.flightStops ~= false then
+			Det.Flights()
 		end
 	end
 end
@@ -10561,7 +11260,8 @@ do
 		end
 	end
 
-	function M:PriceFrom(from, places, done)
+	-- (noCap, 2.1.127: every place priced, none left out for being far dearer than the cheapest -- M.Detour)
+	function M:PriceFrom(from, places, done, noCap)
 		if not Build.Ready() then
 			return false
 		end
@@ -10569,7 +11269,8 @@ do
 		for i, p in ipairs(places) do
 			list[i] = { p[1], p[2], p[3] }
 		end
-		local job = { kind = "price", scont = from[1], sx = from[2], sy = from[3], places = list, costs = {} }
+		local job = { kind = "price", scont = from[1], sx = from[2], sy = from[3], places = list, costs = {},
+			noCap = noCap or nil }
 		job.done = function(j)
 			j.ended = true
 			done(j.costs, j.exhausted)
@@ -10598,7 +11299,9 @@ do
 				list[#list + 1] = s
 			end
 		end
-		local trip = { stops = list, at = 1, legs = {}, jobs = {}, version = 0, kind = stops.kind }
+		-- (2.1.127, loop: after the last stop the first again -- a saved route's Going Round, M.Stops)
+		local trip = { stops = list, at = 1, legs = {}, jobs = {}, version = 0, kind = stops.kind,
+			loop = (stops.loop and #list > 1) or nil }
 		M.trip = trip
 		if #list == 0 or not TR.Lead(trip) then
 			M.trip = nil
@@ -10620,8 +11323,11 @@ do
 			return false
 		end
 		if trip.at >= #trip.stops then
-			M:TripEnd()
-			return false
+			if not trip.loop then
+				M:TripEnd()
+				return false
+			end
+			trip.at = 0
 		end
 		trip.at = trip.at + 1
 		if not TR.Lead(trip) then
@@ -10667,7 +11373,7 @@ do
 		local trip = M.trip
 		local s = trip and trip.lead == destination and trip.stops[trip.at]
 		-- (2.1.127) a stop that moves on by itself (M.Stops): the next one led, the last ends as ever
-		if s and s.auto and trip.at < #trip.stops then
+		if s and s.auto and (trip.at < #trip.stops or trip.loop) then
 			if not trip.arrived then
 				trip.arrived = true
 				M:Notify(M.Tr("Arrived: %s"):format(s.label or M.Tr("destination")), "arrive")
@@ -15944,6 +16650,11 @@ function M.Way.OnLink(_, link)
 	local offer = link:match("^addon:MelloUI:go:(%d+)$")
 	if offer then
 		M.Group.Go(offer)   -- (2.1.127: a group member's destination or meeting place taken)
+		return
+	end
+	local shared = link:match("^addon:MelloUI:rt:(%d+)$")
+	if shared then
+		M.Group.KeepRoute(shared)   -- (2.1.127: a route shared by a group member, saved)
 		return
 	end
 	if link:sub(1, #M.Way.LINK) ~= M.Way.LINK then
