@@ -697,75 +697,8 @@ local function Resize(c)
 	end
 end
 
--- (2.1.127; the user, 2026-12-20: "when in the dungeon, the main map isnt showing my location") a dungeon's plan in the
--- world's yards: the client hands no addon your place inside (UnitPosition, C_Map.GetPlayerMapPosition: none, seen in
--- game), but it draws you itself on its own map of the instance. The game's unit frame (as a battleground's, Units)
--- set on the client's map you are on (C_Map.GetBestMapForUnit), laid over the plan where that map lies in the world
--- (C_Map.GetWorldPosFromMapPos of its corners: the north first, then the west, as the plan's own measure); laid again
--- when the client's map for you changes (another floor). None for a plan of an artist's (no world on it), a map of
--- the client's own (Units already), or while the client has no map of the instance -- the plan as it was.
-local function WorldUnits(c, d)
-	if not c or d.uiMap or d.credit or InstanceMap() ~= S.shown then
-		return
-	end
-	local ok, uiMap = pcall(C_Map.GetBestMapForUnit, "player")
-	uiMap = ok and Finite(uiMap) or nil
-	if not uiMap or uiMap == c.unitsMap or not (C_Map.GetWorldPosFromMapPos and CreateVector2D) then
-		return
-	end
-	c.unitsMap = uiMap
-	local function Corner(u, v)
-		local okW, _, pos = pcall(C_Map.GetWorldPosFromMapPos, uiMap, CreateVector2D(u, v))
-		if not (okW and type(pos) == "table" and pos.GetXY) then
-			return nil
-		end
-		local okXY, north, west = pcall(pos.GetXY, pos)
-		north, west = okXY and Finite(north), okXY and Finite(west)
-		if not (north and west) then
-			return nil
-		end
-		return T.GRID - west - d.e0, T.GRID - north - d.s0
-	end
-	local x0, y0 = Corner(0, 0)
-	local x1, y1 = Corner(1, 1)
-	if not (x0 and x1) or x1 - x0 < 1 or y1 - y0 < 1 then
-		return
-	end
-	local f = c.units
-	if not f then
-		local okF, made = pcall(CreateFrame, "UnitPositionFrame", nil, c.root)
-		if not (okF and type(made) == "table" and type(made.AddUnit) == "function"
-			and type(made.SetUiMapID) == "function" and type(made.ClearUnits) == "function"
-			and type(made.FinalizeUnits) == "function") then
-			if okF and type(made) == "table" and made.Hide then
-				made:Hide()
-			end
-			return
-		end
-		f = made
-		f:SetFrameLevel(c.pins.frame:GetFrameLevel() + T.ORDER.group)
-		f:EnableMouse(false)
-	end
-	if not pcall(f.SetUiMapID, f, uiMap) then
-		return
-	end
-	f:ClearAllPoints()
-	f:SetPoint("TOPLEFT", c.root, "TOPLEFT", x0, -y0)
-	f:SetSize(x1 - x0, y1 - y0)
-	f:Show()
-	c.units = f
-	Roster(c)
-end
-
 local function Battlefield()
 	local d, c = Plan(S.shown), S.canvases[S.shown]
-	if d and c and not d.uiMap then
-		WorldUnits(c, d)
-		if c.units then
-			Resize(c)
-		end
-		return
-	end
 	if not (d and d.uiMap and c) then
 		return
 	end
