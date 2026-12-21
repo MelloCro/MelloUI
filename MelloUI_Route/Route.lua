@@ -7535,6 +7535,12 @@ do
 		-- (2026-10-04) a followed quest's own place, the game's point for it off the ground
 		local atSpot = not crossContinent and d ~= nil and d.fromQuest and M.isEnabled
 			and M.db.worldMarker and QuestPointOffGround(d)
+		-- (2.1.127) a player followed: no pin of the game's on them (M:NavigateToPlayer), so a stand-in on them that
+		-- moves with them -- the World Marker's place and its distance are the game's navigation to a pin
+		local chasing = not crossContinent and d ~= nil and d.chase ~= nil and M.isEnabled and M.db.worldMarker
+		if chasing then
+			atSpot = true
+		end
 		-- (2.1.119, Pathfinding 2.0 Beta) the next flight master or dock on the way, before a quest's own spot
 		local hop, hopLabel, hopWhole, ahead, keep
 		-- (a player followed: their route ours while it is planned again to where they went, M.Chase)
@@ -7552,7 +7558,8 @@ do
 		CountHops(ours and M.isEnabled and M.db.pathfinding2 and d or nil, ahead)
 		local want = (crossContinent or atSpot or hop ~= nil) and M.isEnabled and M.db.worldMarker
 		-- what a stand-in would stand for, for a quest (`dismissed`); a hop's, for any destination
-		local key = hop and ("hop:" .. hop[5]) or (want and d.fromQuest and (d.questID .. ":" .. (atSpot and "spot" or "dock"))) or nil
+		local key = hop and ("hop:" .. hop[5]) or (want and d.fromQuest and (d.questID .. ":" .. (atSpot and "spot" or "dock")))
+			or (want and chasing and ("chase:" .. d.chase.want)) or nil
 		-- (2026-10-31) taken down by the game on reaching it: not the player's doing
 		TakenDownByGame(cont, px, py)
 		-- the stand-in pin removed or replaced (by the player): no longer ours;
@@ -7585,7 +7592,8 @@ do
 			end
 		end
 		if want and atSpot then
-			if standIn and standIn.cont == d.cont and Dist(standIn.x, standIn.y, d.x, d.y) < SPOT_MOVE and standIn.spot then
+			local near = chasing and M.Chase.PIN_MOVE or SPOT_MOVE
+			if standIn and standIn.cont == d.cont and Dist(standIn.x, standIn.y, d.x, d.y) < near and standIn.spot then
 				standIn.label, standIn.labelKey, standIn.labelPrefix, standIn.key = d.label, d.labelKey, d.labelPrefix, key
 				return
 			end
@@ -7874,7 +7882,7 @@ end
 --   M:NavigateToPlayer(name) -> bool the way to them, or false (no place known)
 --------------------------------------------------------------------------------
 do
-	local Chase = { MOVE = 25, SHARE = 0.08, GAP = 3, LOST_AFTER = 10, FAR = 5000 }   -- (FAR: another continent's)
+	local Chase = { MOVE = 25, SHARE = 0.08, GAP = 3, LOST_AFTER = 10, FAR = 5000, PIN_MOVE = 12 }   -- (FAR: another continent's)
 	M.Chase = Chase
 
 	function M:CanChase()
@@ -8445,6 +8453,9 @@ do
 			if op == "D" then
 				local old = G.shared[key]
 				G.shared[key] = { name = who, mapID = mapID, mx = mx, my = my, label = label, at = GetTime() }
+				if not old or old.label ~= label then
+					MelloUI:Fire("route:routing")
+				end
 				-- (offered when it is a new place: not a quest's next spawn a few steps on)
 				if G.Sharing() and Leader(who) and not (old and old.label == label and old.mapID == mapID
 					and math.abs(old.mx - mx) < 0.05 and math.abs(old.my - my) < 0.05) then
@@ -8458,6 +8469,7 @@ do
 			end
 		elseif op == "X" then
 			G.shared[key] = nil
+			MelloUI:Fire("route:routing")
 		elseif op == "Q" and kind == "WHISPER" then
 			-- a friend asks where I am: told while they come, if I share it with friends
 			if M.db and M.db.shareFriends and G.Friend(key) then
@@ -8737,7 +8749,7 @@ end
 --   /route go, or quickest-first by /route go best; /route stops lists them, /route stops clear forgets them.
 --------------------------------------------------------------------------------
 do
-	local St = { EXACT = 9, MAX = 25, list = {}, OWNER = "MelloUI:RouteStops" }
+	local St = { EXACT = 9, MAX = 25, RECENT = 10, list = {}, OWNER = "MelloUI:RouteStops" }
 	M.Stops = St
 
 	local function Here()
@@ -8964,6 +8976,7 @@ do
 
 	-- (every second or two) on a quest run: the stop led passed once its quest is done
 	function St.Tick()
+		St.Remember()
 		local trip = M.trip
 		if #St.list > 0 and St.leading ~= (trip and trip.kind == "stops" or false) then
 			St.Pins()   -- (a trip through them begun or ended: the pins back, or left to the trip)
@@ -9006,6 +9019,8 @@ do
 			s.label = M.IconMark("goal_pin", 16) .. " " .. M.F("Stop %d: %s", i, s.name)
 		end
 		St.Pins()
+		Redraw()   -- (the game's world map's marks, M.StopsDraw)
+		MelloUI:Fire("route:routing")   -- (MelloUI's map: its Routing page)
 	end
 
 	function St.Remove(i)
@@ -9080,12 +9095,163 @@ do
 	function St.Clear()
 		wipe(St.list)
 		St.Pins()
+		Redraw()
+		MelloUI:Fire("route:routing")
 		MelloUI:Print(M.Tr("Route: your stops are cleared."))
 	end
 
 	-- (MelloUI's map: Ctrl-Shift-click) a stop at a map's point
 	function M:AddStop(mapID, mx, my)
 		return M:CanChase() and St.Add(mapID, mx, my) or false
+	end
+
+	-- a stop moved one place up (-1) or down (+1)
+	function St.Move(i, by)
+		local list, j = St.list, i + by
+		if list[i] and list[j] then
+			list[i], list[j] = list[j], list[i]
+			St.Number()
+		end
+	end
+
+	-- (every second) a new destination of the player's own kept among the recent places (db.recent, the newest first)
+	function St.Remember()
+		local d = destination
+		if d == St.lastDest then
+			return
+		end
+		St.lastDest = d
+		MelloUI:Fire("route:routing")
+		local trip = M.trip
+		if not d or d.chase or (trip and trip.lead == d) or not M.db then
+			return
+		end
+		local mapID, mx, my = d.mapID, d.mx, d.my
+		if not (mapID and mx and my) then
+			mapID, mx, my = MapPointOfYards(d.cont, d.x, d.y)
+		end
+		if not mapID then
+			return
+		end
+		local label = DestinationLabel(d) or M.Tr("destination")
+		local list = type(M.db.recent) == "table" and M.db.recent or {}
+		M.db.recent = list
+		for i = #list, 1, -1 do
+			local r = list[i]
+			if type(r) ~= "table" or (r.mapID == mapID and math.abs(r.mx - mx) < 0.003 and math.abs(r.my - my) < 0.003) then
+				table.remove(list, i)
+			end
+		end
+		table.insert(list, 1, { label = label, mapID = mapID, mx = mx, my = my })
+		while #list > St.RECENT do
+			table.remove(list)
+		end
+	end
+
+	-- (MelloUI's map, its Routing page) what there is to show, read only; version changes with any of it
+	function M:RoutingState()
+		local out = { stops = {}, recent = {}, group = {}, on = M:CanChase() and true or false }
+		local d = destination
+		out.dest = d and (DestinationLabel(d) or M.Tr("destination")) or nil
+		local trip = M.trip
+		if trip and trip.lead == d then
+			out.trip = { kind = trip.kind, at = trip.at, n = #trip.stops }
+		end
+		for i, s in ipairs(St.list) do
+			out.stops[i] = { name = s.name, mapID = s.mapID, mx = s.mx, my = s.my }
+		end
+		for i, r in ipairs(type(M.db and M.db.recent) == "table" and M.db.recent or {}) do
+			out.recent[i] = r
+		end
+		for _, h in pairs(M.Group.shared) do
+			out.group[#out.group + 1] = { name = h.name, label = h.label, mapID = h.mapID, mx = h.mx, my = h.my }
+		end
+		table.sort(out.group, function(a, b) return a.name < b.name end)
+		out.quests = #St.QuestStops()
+		local sig = { tostring(out.on), tostring(out.dest), trip and (trip.kind or "") .. trip.at .. "/" .. #trip.stops or "-",
+			tostring(out.quests) }
+		for _, s in ipairs(out.stops) do
+			sig[#sig + 1] = s.name
+		end
+		for _, r in ipairs(out.recent) do
+			sig[#sig + 1] = tostring(r.label)
+		end
+		for _, h in ipairs(out.group) do
+			sig[#sig + 1] = h.name .. ">" .. tostring(h.label)
+		end
+		out.version = table.concat(sig, "|")
+		return out
+	end
+
+	-- (the Routing page) a button or a row: what it does
+	function M:RoutingAct(what, arg)
+		if not M:CanChase() then
+			return
+		end
+		local recent = type(M.db.recent) == "table" and M.db.recent or {}
+		if what == "clear" then
+			if M.trip then
+				M:TripEnd()
+			else
+				if destination and destination.fromWaypoint and C_Map.ClearUserWaypoint then
+					pcall(C_Map.ClearUserWaypoint)
+				end
+				M:Clear()
+			end
+		elseif what == "next" then
+			M:TripNext()
+		elseif what == "queue" then
+			local d = destination
+			if d then
+				local mapID, mx, my = d.mapID, d.mx, d.my
+				if not (mapID and mx and my) then
+					mapID, mx, my = MapPointOfYards(d.cont, d.x, d.y)
+				end
+				if mapID then
+					St.Add(mapID, mx, my, MelloUI.Safe.Text(DestinationLabel(d)))
+				end
+			end
+		elseif what == "go" then
+			St.Go(false)
+		elseif what == "best" then
+			St.Go(true)
+		elseif what == "stopsClear" then
+			St.Clear()
+		elseif what == "remove" then
+			St.Remove(arg)
+		elseif what == "up" then
+			St.Move(arg, -1)
+		elseif what == "down" then
+			St.Move(arg, 1)
+		elseif what == "stop" then
+			local s = St.list[arg]
+			if s then
+				local rest = { kind = "stops" }
+				for i = arg, #St.list do
+					local t = St.list[i]
+					rest[#rest + 1] = { mapID = t.mapID, mx = t.mx, my = t.my, label = t.label, auto = true }
+				end
+				M:Trip(rest)
+			end
+		elseif what == "quests" then
+			St.Quests()
+		elseif what == "recent" or what == "recentStop" then
+			local r = recent[arg]
+			if r and what == "recent" then
+				M:SetDestinationTo({ mapID = r.mapID, x = r.mx, y = r.my }, r.label, true)
+			elseif r then
+				St.Add(r.mapID, r.mx, r.my, MelloUI.Safe.Text(r.label))
+			end
+		elseif what == "recentClear" then
+			M.db.recent = {}
+			MelloUI:Fire("route:routing")
+		elseif what == "group" then
+			M.Group.GoWith(arg)
+		elseif what == "meet" then
+			if not M:MeetHalfway(arg) then
+				MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", arg))
+			end
+		end
 	end
 end
 
@@ -10117,10 +10283,6 @@ local function DrawWorldMap()
 	if M.goalMap then
 		M.goalMap:Hide()
 	end
-	if not (route and M.isEnabled and M.db.worldMap) then
-		mapPainter:End()
-		return
-	end
 	local mapID = Plain(map:GetMapID())
 	if not mapID then
 		mapPainter:End()
@@ -10136,6 +10298,23 @@ local function DrawWorldMap()
 	local scale = map.GetCanvasScale and Plain(map:GetCanvasScale())
 	if not (scale and scale > 0 and scale < math.huge) then
 		scale = 1
+	end
+	-- (2.1.127) a trip's later legs and stops, or your saved stops, as on MelloUI's map (M.StopsDraw)
+	M.wmStops = M.wmStops or { stops = {} }
+	if M.isEnabled and M.db.worldMap then
+		M.StopsDraw(M.wmStops, mapFrame, function(cont, x, y)
+			local gx, gy = OnMap(mapID, cont, x, y)
+			if gx then
+				return gx * W, gy * H
+			end
+			return nil
+		end, W, H, 1 / scale)
+	else
+		M.StopsDraw(M.wmStops, mapFrame, function() return nil end, W, H, 1 / scale)
+	end
+	if not (route and M.isEnabled and M.db.worldMap) then
+		mapPainter:End()
+		return
 	end
 	local unit = 3.5 * (tonumber(M.db.lineWidth) or 3) / scale
 	-- (2.1.119) only what the map's window shows, and a fifth of it round it (painter:ClipTo; drawn again as it pans
@@ -10544,6 +10723,12 @@ do
 			m.at = num
 			m.num:SetText(num)
 		end
+		-- (2.1.127: the game's world map, whose canvas zooms: the same size on screen, d.k its inverse scale)
+		local ks = d.k or 1
+		if m.k ~= ks then
+			m.k = ks
+			m:SetScale(ks)
+		end
 		local cx, cy, ux, uy = x, y, nil, nil
 		if not (x >= 0 and x <= W and y >= 0 and y <= H) then
 			local hx, hy = W / 2, H / 2
@@ -10557,7 +10742,7 @@ do
 			end
 			cx, cy, ux, uy = hx + dx * k, hy + dy * k, dx / len, dy / len
 		end
-		M.MarkPlace(m, TR.RING, frame, "TOPLEFT", cx, -cy)
+		M.MarkPlace(m, TR.RING, frame, "TOPLEFT", cx / ks, -cy / ks)
 		local arrow = m.arrow
 		if ux then
 			if not arrow.ux or math.abs(arrow.ux - ux) + math.abs(arrow.uy - uy) > 0.01 then
@@ -10593,7 +10778,7 @@ do
 		end
 		painter:Begin()
 		painter.popY0 = nil
-		local unit = 3.5 * (tonumber(M.db.lineWidth) or 3)
+		local unit = 3.5 * (tonumber(M.db.lineWidth) or 3) * (d.k or 1)
 		local mx, my = W * 0.2, H * 0.2
 		painter:ClipTo(-mx, -(H + my), W + mx, my)   -- (2.1.119: only what the view shows, as M:DrawOn's)
 		for i = trip.at + 1, #trip.stops do
@@ -10628,6 +10813,72 @@ do
 			d.stops[k]:Hide()
 		end
 	end
+
+	-- a saved stop's mark on the game's map: its name, and a right click takes it out
+	local function StopEnter(self)
+		local s = self.stop and M.Stops.list[self.stop]
+		if s and GameTooltip then
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(s.label or "", 1, 1, 1)
+			GameTooltip:AddLine(M.Tr("Right-click: take this stop out"), 0.7, 0.7, 0.7)
+			GameTooltip:Show()
+		end
+	end
+	local function StopLeave()
+		if GameTooltip then
+			GameTooltip:Hide()
+		end
+	end
+	local function StopUp(self, button)
+		if button == "RightButton" and self.stop then
+			M.Stops.Remove(self.stop)
+			StopLeave()
+		end
+	end
+
+	-- (2.1.127, the game's world map: DrawWorldMap) a trip's later legs and stops as on MelloUI's map; with none, your
+	-- saved stops numbered (M.Stops); k the canvas's inverse scale
+	function M.StopsDraw(d, frame, project, W, H, k)
+		d.k = k
+		d.stops = d.stops or {}
+		M.TripDraw(d, frame, project, W, H)
+		local list = M.Stops.list
+		if TR.Alive() or not M:CanChase() or #list == 0 then
+			for _, m in ipairs(d.stops) do
+				if m.stop then
+					m.stop = nil
+					m:EnableMouse(false)
+				end
+			end
+			if not TR.Alive() then
+				for _, m in ipairs(d.stops) do
+					m:Hide()
+				end
+			end
+			return
+		end
+		local used = 0
+		for i, s in ipairs(list) do
+			local x, y = project(s.cont, s.x, s.y, s)
+			if x and x >= 0 and x <= W and y >= 0 and y <= H then
+				used = used + 1
+				TR.Mark(d, frame, used, i, x, y, W, H)
+				local m = d.stops[used]
+				if not m.stop then
+					m:EnableMouse(true)
+					m:SetScript("OnEnter", StopEnter)
+					m:SetScript("OnLeave", StopLeave)
+					m:SetScript("OnMouseUp", StopUp)
+				end
+				m.stop = i
+			end
+		end
+		for n = used + 1, #d.stops do
+			d.stops[n].stop = nil
+			d.stops[n]:EnableMouse(false)
+			d.stops[n]:Hide()
+		end
+	end
 end
 
 local function CreateProvider()
@@ -10638,6 +10889,15 @@ local function CreateProvider()
 	function Provider:RemoveAllData()
 		if mapPainter then
 			mapPainter:Clear()
+		end
+		local w = M.wmStops
+		if w then
+			if w.tripPainter then
+				w.tripPainter:Clear()
+			end
+			for _, m in ipairs(w.stops) do
+				m:Hide()
+			end
 		end
 		if M.goalMap then
 			M.goalMap:Hide()

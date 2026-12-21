@@ -40,6 +40,7 @@
 --   MelloUI.Map:OnViewChanged(owner, fn)   fn(uiMapID): the map under the view's middle changed (the zone, or the
 --                                          continent zoomed out; nil over the sea), and as the map opens; nil: none
 --   MelloUI.Map:IsShown()                  MelloUI.Map:Show(uiMapID)   (the map opened, framed on that map)
+--   MelloUI.Map:Glide(uiMapID, x, y)       (2.1.127) the open map's view glided there
 --
 -- Pins added while the map was never opened are kept and laid at its first
 -- open; nothing runs at login (the API's table only).
@@ -1908,6 +1909,32 @@ function API:GoTo(owner, key)
 	c:Glide(wx, wy, math.min(z, c.zMax or z))
 	GOTO.want = { owner = owner, key = key }
 	C_Timer.After(GOTO.RING_AFTER, RingLater)
+	return true
+end
+
+-- (2.1.127) the view glided to a map's point (the Routing page's stops), zoomed in as far as GoTo's
+function API:Glide(uiMapID, x, y)
+	local c = S.canvas
+	if not (c and S.shown and uiMapID and x and y) then
+		return false
+	end
+	local D = ns.Dungeon
+	if D and D.Shown() then
+		D.Hide()
+	end
+	local wx, wy = c:ToWorld(uiMapID, x, y)
+	if not wx then
+		return false
+	end
+	local p = c.byID and c.byID[uiMapID]
+	local z = c.z
+	if p and p.kind ~= "world" and p.kind ~= "continent" then
+		local _, _, fz = c:FitOf(p)
+		z = math.max(z, fz)
+	else
+		z = math.max(z, T.ZONE_FROM * 4)
+	end
+	c:Glide(wx, wy, math.min(z, c.zMax or z))
 	return true
 end
 
