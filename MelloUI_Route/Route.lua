@@ -8737,7 +8737,7 @@ end
 --   /route go, or quickest-first by /route go best; /route stops lists them, /route stops clear forgets them.
 --------------------------------------------------------------------------------
 do
-	local St = { EXACT = 9, MAX = 25, list = {} }
+	local St = { EXACT = 9, MAX = 25, list = {}, OWNER = "MelloUI:RouteStops" }
 	M.Stops = St
 
 	local function Here()
@@ -8965,6 +8965,9 @@ do
 	-- (every second or two) on a quest run: the stop led passed once its quest is done
 	function St.Tick()
 		local trip = M.trip
+		if #St.list > 0 and St.leading ~= (trip and trip.kind == "stops" or false) then
+			St.Pins()   -- (a trip through them begun or ended: the pins back, or left to the trip)
+		end
 		if not (trip and trip.kind == "quests") then
 			return
 		end
@@ -8990,11 +8993,61 @@ do
 		end
 		local zone = MelloUI.Safe.Value((C_Map.GetMapInfo(mapID) or {}).name)
 		label = label or string.format("%s%.1f, %.1f", type(zone) == "string" and (zone .. " ") or "", mx * 100, my * 100)
-		list[#list + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my,
-			label = M.IconMark("goal_pin", 16) .. " " .. M.F("Stop %d: %s", #list + 1, label) }
+		list[#list + 1] = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, name = label }
+		St.Number()
 		MelloUI:Print(M.F("Route: stop %d added: %s. /route go to set off, /route go best for the quickest order.",
 			#list, label))
 		return true
+	end
+
+	-- each stop's label by its place in the list (again after one is taken out), and the map's pins
+	function St.Number()
+		for i, s in ipairs(St.list) do
+			s.label = M.IconMark("goal_pin", 16) .. " " .. M.F("Stop %d: %s", i, s.name)
+		end
+		St.Pins()
+	end
+
+	function St.Remove(i)
+		local s = table.remove(St.list, i)
+		if s then
+			MelloUI:Print(M.F("Route: stop %d taken out: %s.", i, s.name))
+			St.Number()
+		end
+	end
+
+	-- (MelloUI's map) a numbered pin on each stop, from the continent's zoom on; none while a trip through them is led
+	-- (the trip numbers the stops ahead itself, M.TripDraw)
+	function St.Pins()
+		local MapAPI = rawget(MelloUI, "Map")
+		if not (MapAPI and MapAPI.AddPin and MapAPI.ClearPins) then
+			return
+		end
+		local trip = M.trip
+		St.leading = trip and trip.kind == "stops" or false
+		MapAPI:ClearPins(St.OWNER)
+		if St.leading or not M:CanChase() then
+			return
+		end
+		local Look = MelloUI.Look
+		local pal = type(Look) == "table" and type(Look.Palette) == "function" and Look.Palette(nil, true) or MelloUI.Palette
+		local c = type(pal) == "table" and pal.selectedTrim
+		local gold = type(c) == "table" and c[1] and { c[1], c[2], c[3] } or nil
+		for i, s in ipairs(St.list) do
+			MapAPI:AddPin(St.OWNER, i, s.mapID, s.mx, s.my, {
+				icon = "pad_pill_disc", size = 20, rgb = gold, core = "innerPanel", coreIcon = "pad_pill_disc", rim = 2,
+				number = i, numberKey = "text", show = "continent", right = true,
+				tip = function(key)
+					local st = St.list[key]
+					return st and st.label or "", M.Tr("Right-click: take this stop out")
+				end,
+				click = function(key, button)
+					if button == "RightButton" then
+						St.Remove(key)
+					end
+				end,
+			})
+		end
 	end
 
 	function St.Go(best)
@@ -9026,6 +9079,7 @@ do
 
 	function St.Clear()
 		wipe(St.list)
+		St.Pins()
 		MelloUI:Print(M.Tr("Route: your stops are cleared."))
 	end
 

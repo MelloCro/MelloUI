@@ -23,7 +23,7 @@
 - Pathfinding 2.0 Beta: Share My Route With My Group (on by default). Group members with MelloUI see where you are heading, and you see theirs; the group leader's new destination is offered in chat (Go there too). The game's menu on a player (their portrait, their name in chat, your target) gets Navigate, Meet Halfway and Go Where They Are Going. Meet Halfway prices every flight master near both of you, and the spot between, from both your places, picks the one where whoever gets there later arrives soonest, and tells them.
 - Pathfinding 2.0 Beta: Share My Position With Friends (off by default). A friend with MelloUI can pick Navigate on you (or type /route player Name) and is led to you while you have this on; only friends on your friend list, only while they ask, never from inside a dungeon.
 - Pathfinding 2.0 Beta: /route quests. Your tracked quests that are not yet done, in the quickest order to walk through them, one stop after another; a stop whose quest is done meanwhile is skipped.
-- Pathfinding 2.0 Beta: stops of your own. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8 (a zone's name first for another zone), as often as you like; /route go leads you through them in the order you added them, /route go best in the quickest order. /route stops lists them, /route stops clear forgets them.
+- Pathfinding 2.0 Beta: stops of your own. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8 (a zone's name first for another zone), as often as you like; /route go leads you through them in the order you added them, /route go best in the quickest order. /route stops lists them, /route stops clear forgets them. Your stops show on MelloUI's map as numbered pins; right-click one to take it out.
 
 ## 2.1.126
 

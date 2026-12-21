@@ -2787,6 +2787,8 @@ Lang:Add("frFR", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Itinéraire : cela fait partie d'Itinéraire 2.0 Bêta (Route > Route > Bêta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Itinéraire : tapez /route add 45.2 63.8, ou /route add Forêt d'Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Itinéraire : vos étapes sont effacées.", -- draft
+	["Route: stop %d taken out: %s."] = "Itinéraire : étape %d retirée : %s.", -- draft
+	["Right-click: take this stop out"] = "Clic droit : retirer cette étape", -- draft
 	["halfway"] = "à mi-chemin", -- draft
 	["Hearthstone And Teleports"] = "Pierre de foyer et téléportations", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Un itinéraire peut commencer par votre pierre de foyer, Rappel astral ou la Téléportation d'un mage ou d'un druide quand c'est plus rapide et que le sort est prêt ou presque. Votre lieu de lien est appris chez l'aubergiste ou à la première utilisation de la pierre de foyer.", -- draft

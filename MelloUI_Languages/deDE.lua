@@ -2594,6 +2594,8 @@ Lang:Add("deDE", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Route: das gehört zu Wegfindung 2.0 Beta (Route > Route > Beta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Route: gib /route add 45.2 63.8 oder /route add Wald von Elwynn 45.2 63.8 ein.", -- draft
 	["Route: your stops are cleared."] = "Route: deine Stationen wurden gelöscht.", -- draft
+	["Route: stop %d taken out: %s."] = "Route: Station %d entfernt: %s.", -- draft
+	["Right-click: take this stop out"] = "Rechtsklick: diese Station entfernen", -- draft
 	["halfway"] = "auf halbem Weg", -- draft
 	["Hearthstone And Teleports"] = "Ruhestein und Teleporte", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Eine Route kann mit deinem Ruhestein, Astralem Rückruf oder dem Teleport eines Magiers oder Druiden beginnen, wenn das schneller ist und der Zauber bereit oder fast bereit ist. Wo du gebunden bist, wird beim Gastwirt gelernt oder beim ersten Benutzen des Ruhesteins.", -- draft

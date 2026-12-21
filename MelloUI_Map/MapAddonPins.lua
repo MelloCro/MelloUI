@@ -34,7 +34,8 @@
 --       spec       icon (a file path or file ID) or atlas, size (px, 16), rgb { r, g, b }, alpha,
 --                  tip (a text, or fn(key) -> title, body), click (fn(key, button)), right (true: a right click is
 --                  the pin's too, not the map's step out),
---                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom)
+--                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom),
+--                  (2.1.127) number (a short text in the pin's middle) with numberKey, core, coreIcon, rim (MapPins')
 --   MelloUI.Map:ClearPin(owner, key)       MelloUI.Map:ClearPins(owner)
 --   MelloUI.Map:OnViewChanged(owner, fn)   fn(uiMapID): the map under the view's middle changed (the zone, or the
 --                                          continent zoomed out; nil over the sea), and as the map opens; nil: none
@@ -1768,6 +1769,8 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
 		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
+		number = spec.number ~= nil and tostring(spec.number) or nil, numberKey = spec.numberKey,
+		core = spec.core, coreIcon = spec.coreIcon, rim = Finite(spec.rim),
 		data = { key = key, tip = spec.tip, click = spec.click,
 			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.117: for a merged pin)
 	}

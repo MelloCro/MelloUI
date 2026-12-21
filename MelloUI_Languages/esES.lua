@@ -2587,6 +2587,8 @@ Lang:Add("esES", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Ruta: esto forma parte de Rutas 2.0 Beta (Ruta > Ruta > Beta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Ruta: escribe /route add 45.2 63.8, o /route add Bosque de Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Ruta: tus paradas se han borrado.", -- draft
+	["Route: stop %d taken out: %s."] = "Ruta: parada %d quitada: %s.", -- draft
+	["Right-click: take this stop out"] = "Clic derecho: quitar esta parada", -- draft
 	["halfway"] = "a medio camino", -- draft
 	["Hearthstone And Teleports"] = "Piedra de hogar y teletransportes", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Una ruta puede empezar con tu piedra de hogar, Retorno astral o el Teletransporte de un mago o druida cuando es más rápido y está listo o casi. Dónde estás vinculado se aprende en el tabernero o la primera vez que usas la piedra de hogar.", -- draft

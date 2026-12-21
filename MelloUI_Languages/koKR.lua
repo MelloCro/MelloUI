@@ -2587,6 +2587,8 @@ Lang:Add("koKR", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "경로: 길찾기 2.0 베타 기능입니다 (경로 > 경로 > 베타).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "경로: /route add 45.2 63.8 또는 /route add 엘윈 숲 45.2 63.8을 입력하세요.", -- draft
 	["Route: your stops are cleared."] = "경로: 경유지를 지웠습니다.", -- draft
+	["Route: stop %d taken out: %s."] = "경로: 경유지 %d 제거됨: %s.", -- draft
+	["Right-click: take this stop out"] = "우클릭: 이 경유지 제거", -- draft
 	["halfway"] = "중간 지점", -- draft
 	["Hearthstone And Teleports"] = "귀환석과 순간이동", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "더 빠르고 주문이 준비되었거나 거의 준비되었다면 경로가 귀환석, 영혼의 귀환, 마법사나 드루이드의 순간이동으로 시작할 수 있습니다. 귀환 장소는 여관주인에게서 또는 귀환석을 처음 쓸 때 배웁니다.", -- draft

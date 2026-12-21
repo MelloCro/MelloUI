@@ -2587,6 +2587,8 @@ Lang:Add("ruRU", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Маршрут: это часть «Прокладка пути 2.0 (бета)» (Маршрут > Маршрут > Бета).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Маршрут: введите /route add 45.2 63.8 или /route add Элвиннский лес 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Маршрут: ваши остановки удалены.", -- draft
+	["Route: stop %d taken out: %s."] = "Маршрут: остановка %d убрана: %s.", -- draft
+	["Right-click: take this stop out"] = "Правый клик: убрать эту остановку", -- draft
 	["halfway"] = "на полпути", -- draft
 	["Hearthstone And Teleports"] = "Камень возвращения и телепорты", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Маршрут может начинаться с камня возвращения, Астрального возвращения или Телепортации мага или друида, если так быстрее, а заклинание готово или почти готово. Место привязки узнаётся у трактирщика или при первом использовании камня.", -- draft

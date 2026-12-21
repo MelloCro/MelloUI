@@ -2587,6 +2587,8 @@ Lang:Add("zhCN", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "路线：这是寻路 2.0 测试版的功能（路线 > 路线 > 测试版）。", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "路线：输入/route add 45.2 63.8，或/route add 艾尔文森林 45.2 63.8。", -- draft
 	["Route: your stops are cleared."] = "路线：你的站点已清除。", -- draft
+	["Route: stop %d taken out: %s."] = "路线：已移除站点%d：%s。", -- draft
+	["Right-click: take this stop out"] = "右键点击：移除此站点", -- draft
 	["halfway"] = "中点", -- draft
 	["Hearthstone And Teleports"] = "炉石与传送", -- draft
 	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "当更快且法术已就绪或即将就绪时，路线可以从炉石、星界传送或法师、德鲁伊的传送开始。绑定地点在旅店老板处设置时或首次使用炉石时记录。", -- draft
