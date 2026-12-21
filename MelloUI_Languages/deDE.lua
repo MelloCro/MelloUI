@@ -2564,6 +2564,15 @@ Lang:Add("deDE", {
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "Wegfindung 2.0 Beta: Routen rechnen mit deinem Reittier oder deiner Reisegestalt, sodass ein Flug nur genommen wird, wenn er Zeit spart; ein unerreichbares Ziel wird schneller aufgegeben.", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "Wegfindung 2.0 Beta: Schiffe nach Fahrplan (die Wartezeit auf das nächste erreichbare) und Routen, die Monsterlagern ausweichen (mit Questie).", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "Wegfindung 2.0 Beta: schnellere Suche, und gelernte Wege bleiben schlank, wo die eingebauten Wege schon hinführen.", -- draft
+	["Navigate"] = "Navigieren", -- draft
+	["Right-click: navigate to them"] = "Rechtsklick: zu ihnen navigieren", -- draft
+	["%s (last seen)"] = "%s (zuletzt gesehen)", -- draft
+	["Lost track of %s: heading for where they were last seen."] = "%s aus den Augen verloren: Weg dorthin, wo sie zuletzt gesehen wurden.", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Route: Der Weg zu einem anderen Spieler gehört zu Wegfindung 2.0 Beta (Route > Route > Beta).", -- draft
+	["Route: target a member of your group or guild first."] = "Route: Nimm zuerst ein Mitglied deiner Gruppe oder Gilde ins Ziel.", -- draft
+	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Route: Kein Ort für %s bekannt. Nur Mitglieder deiner Gruppe und Gildenmitglieder, die ihren Ort teilen, können gefunden werden.", -- draft
+	["Route: no place known for %s right now."] = "Route: Gerade kein Ort für %s bekannt.", -- draft
+	["Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name."] = "Wegfindung 2.0 Beta: der Weg zu einem Gruppen- oder Gildenmitglied, der ihm folgt, während es sich bewegt. Rechtsklick auf seinen Punkt auf der Karte oder /route player Name.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Neu: Dungeon-Ruf. Deine Anmeldung im Dungeonbrowser ruft die anderen MelloUI-Spieler, die zum Dungeon passen; sie wählen eine Rolle und treten bei.", -- draft
 	["Report a problem"] = "Ein Problem melden",
 	["Voice pack"] = "Stimmenpaket",

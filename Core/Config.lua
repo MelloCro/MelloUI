@@ -184,6 +184,7 @@ local CHANGELOG = {
 		"Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner.",
 		"Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie).",
 		"Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go.",
+		"Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name.",
 	} },
 	{ version = "2.1.126", lines = {
 		"New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon.",
@@ -222,7 +223,8 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.127"] = { "Route.pathfinding2", false, false, "Route.pathfinding2", "Route.boatTimes", "Route.pathfinding2" },
+	["2.1.127"] = { "Route.pathfinding2", false, false, "Route.pathfinding2", "Route.boatTimes", "Route.pathfinding2",
+		"Route.pathfinding2" },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }

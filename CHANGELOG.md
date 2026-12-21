@@ -16,6 +16,7 @@
 - Pathfinding 2.0 Beta: Avoid Monsters (Off, A little, A lot). With Questie installed, routes keep clear of camps of creatures at your level or above (how far below you still counts is a setting; elites count double).
 - Pathfinding 2.0 Beta: swimming is priced at your swim speed (a mount does not swim; a druid's Aquatic Form swims faster). The Mount Up reminder has its own switch and how often it may speak.
 - Pathfinding 2.0 Beta: searches look at about a third fewer places (landmarks: the price from a few far-apart spots to every part of each continent, worked out ahead, tell the search which way the walls and flight masters lie). The paths you learn are kept lean: where the built-in paths already go, no new path is learned, and what was learned there is thinned when saved.
+- Pathfinding 2.0 Beta: the way to another player. Right-click a group member's or guild member's dot on the map (or a name on the map's Guild page) and pick Navigate, or type /route player Name (/route target for the one you have targeted). The way follows them as they move, worked out again once they have gone far enough to change it; if their place stops coming in (they left the group, went into a dungeon), it leads to where they were last seen until they show up again. Guild members are found while they share their place through MelloUI, GuildMap or OneForAll.
 
 ## 2.1.126
 

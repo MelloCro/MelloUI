@@ -935,6 +935,11 @@ local function Canvas_OnMouseUp(_, button)
 			pin.spec.click(pin, button, PinAnchor(pin))
 			return
 		end
+		-- (2.1.127: a pin whose menu is its right click alone -- your group's members, Route's way to them)
+		if pin and pin.spec.menu then
+			pin.spec.menu(pin)
+			return
+		end
 		if Dungeon.Shown() then
 			Dungeon.Out()   -- (2.1.0: a dungeon's plan, then the world)
 			return

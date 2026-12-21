@@ -2557,6 +2557,15 @@ Lang:Add("koKR", {
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "길찾기 2.0 베타: 경로는 탈것이나 이동 형상의 속도를 기준으로 하므로 시간이 절약될 때만 비행을 이용합니다. 갈 수 없는 장소는 더 빨리 포기합니다.", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "길찾기 2.0 베타: 배 시간표 반영 (탈 수 있는 다음 배까지의 대기), 몬스터 무리를 피하는 경로 (Questie 필요).", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "길찾기 2.0 베타: 검색이 더 빠르고, 기본 길이 이미 지나는 곳에서는 학습한 길을 가볍게 유지합니다.", -- draft
+	["Navigate"] = "길 안내", -- draft
+	["Right-click: navigate to them"] = "오른쪽 클릭: 그 플레이어에게 길 안내", -- draft
+	["%s (last seen)"] = "%s (마지막 위치)", -- draft
+	["Lost track of %s: heading for where they were last seen."] = "%s 님을 놓쳤습니다: 마지막으로 본 곳으로 안내합니다.", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "경로: 다른 플레이어에게 가는 길은 길찾기 2.0 베타의 기능입니다 (경로 > 경로 > 베타).", -- draft
+	["Route: target a member of your group or guild first."] = "경로: 먼저 파티 또는 길드원을 대상으로 지정하세요.", -- draft
+	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "경로: %s 님의 위치를 알 수 없습니다. 파티원과 위치를 공유하는 길드원만 찾을 수 있습니다.", -- draft
+	["Route: no place known for %s right now."] = "경로: 지금은 %s 님의 위치를 알 수 없습니다.", -- draft
+	["Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name."] = "길찾기 2.0 베타: 파티원이나 길드원에게 가는 길, 그들이 움직이면 따라갑니다. 지도에서 그들의 점을 오른쪽 클릭하거나 /route player 이름 을 입력하세요.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft
 	["Voice pack"] = "음성 팩", -- draft

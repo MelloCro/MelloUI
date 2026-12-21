@@ -2557,6 +2557,15 @@ Lang:Add("zhCN", {
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "寻路 2.0 测试版：路线会按你的坐骑或移动形态计算，只有能省时间时才会选择飞行；无法到达的地点会更快放弃。", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "寻路 2.0 测试版：按时刻表计算船只（等待下一班能赶上的船），并让路线避开怪物营地（需要Questie）。", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "寻路 2.0 测试版：搜索更快，在内置路径已覆盖的地方，学到的路径保持精简。", -- draft
+	["Navigate"] = "导航", -- draft
+	["Right-click: navigate to them"] = "右键：导航到该玩家", -- draft
+	["%s (last seen)"] = "%s（最后所见）", -- draft
+	["Lost track of %s: heading for where they were last seen."] = "跟丢了%s：前往最后看到其的位置。", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "路线：前往其他玩家的路线属于寻路 2.0 测试版（路线 > 路线 > 测试版）。", -- draft
+	["Route: target a member of your group or guild first."] = "路线：请先选中你的队伍或公会成员为目标。", -- draft
+	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "路线：不知道%s的位置。只能找到队伍成员，以及分享位置的公会成员。", -- draft
+	["Route: no place known for %s right now."] = "路线：目前不知道%s的位置。", -- draft
+	["Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name."] = "寻路 2.0 测试版：前往队伍或公会成员的路线，会随其移动而跟随。在地图上右键其圆点，或输入 /route player 名字。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft
 	["Voice pack"] = "语音包", -- draft

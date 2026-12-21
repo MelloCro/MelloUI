@@ -2757,6 +2757,15 @@ Lang:Add("frFR", {
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "Itinéraire 2.0 Bêta : les itinéraires comptent sur votre monture ou votre forme de voyage, un vol n'est pris que s'il fait gagner du temps ; un lieu inaccessible est abandonné plus tôt.", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "Itinéraire 2.0 Bêta : bateaux à l'horaire (l'attente du prochain que vous pouvez prendre) et itinéraires qui évitent les camps de monstres (avec Questie).", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "Itinéraire 2.0 Bêta : recherches plus rapides, et les chemins appris restent légers là où les chemins intégrés passent déjà.", -- draft
+	["Navigate"] = "Naviguer", -- draft
+	["Right-click: navigate to them"] = "Clic droit : naviguer jusqu'à eux", -- draft
+	["%s (last seen)"] = "%s (vu en dernier)", -- draft
+	["Lost track of %s: heading for where they were last seen."] = "%s perdu de vue : direction l'endroit où il a été vu en dernier.", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Itinéraire : le chemin vers un autre joueur fait partie d'Itinéraire 2.0 Bêta (Itinéraire > Itinéraire > Bêta).", -- draft
+	["Route: target a member of your group or guild first."] = "Itinéraire : ciblez d'abord un membre de votre groupe ou de votre guilde.", -- draft
+	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Itinéraire : aucun lieu connu pour %s. Seuls les membres de votre groupe, et les membres de la guilde qui partagent leur position, peuvent être trouvés.", -- draft
+	["Route: no place known for %s right now."] = "Itinéraire : aucun lieu connu pour %s pour le moment.", -- draft
+	["Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name."] = "Itinéraire 2.0 Bêta : le chemin vers un membre du groupe ou de la guilde, qui le suit pendant qu'il se déplace. Clic droit sur son point sur la carte, ou tapez /route player Nom.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Nouveau : Appel de donjon. Votre inscription dans la Recherche de groupe appelle les autres joueurs MelloUI qui correspondent au donjon ; ils choisissent un rôle et rejoignent.", -- draft
 	["Report a problem"] = "Signaler un problème",
 	["Voice pack"] = "Pack de voix",

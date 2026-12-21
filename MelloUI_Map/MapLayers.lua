@@ -289,14 +289,59 @@ end
 
 local classSpec = {}   -- [class] = its pin (one table a class, shared by every member)
 
+-- (2.1.127) Route's way to another player (its Pathfinding 2.0 Beta, M.Chase), or nil while it cannot
+local function Chaser()
+	local R = rawget(MelloUI, "Route")
+	return type(R) == "table" and type(R.CanChase) == "function" and R:CanChase() and R or nil
+end
+
+-- a member's whole name: "First Last" on Forever (UnitName's second answer its surname), "Name-Realm" elsewhere
+local function MemberName(unit)
+	local ok, first, second = pcall(UnitName, unit, true)
+	first, second = ok and Text(first) or nil, ok and Text(second) or nil
+	if not first then
+		return nil
+	end
+	return (second and second ~= "") and (first .. " " .. second) or first
+end
+
 local function MemberTip(pin)
 	local name = Text(UnitName(pin.data))
+	if pin.spec.menu then
+		return name, nil, W.Tr("Right-click: navigate to them")
+	end
 	return name
 end
 
--- a member's pin: the set's class pin (its colour baked in), a plain dot when the class cannot be read
+-- (a right click, while Route can: the way to them, followed as they move)
+local function MemberMenu(pin)
+	local R = Chaser()
+	local name = MemberName(pin.data)
+	if not (R and name) then
+		return
+	end
+	local MU = rawget(_G, "MenuUtil")
+	if not (MU and MU.CreateContextMenu) then
+		R:NavigateToPlayer(name)
+		return
+	end
+	MU.CreateContextMenu(UIParent, function(_, root)
+		root:CreateTitle(name)
+		root:CreateButton(W.Tr("Navigate"), function()
+			local Rt = Chaser()
+			if Rt then
+				Rt:NavigateToPlayer(name)
+			end
+		end)
+	end)
+end
+
+-- a member's pin: the set's class pin (its colour baked in), a plain dot when the class cannot be read; with Route's
+-- way to players on, a menu on its right click (else a right click over it zooms out, as anywhere)
 local function PinOf(class)
-	local spec = classSpec[class or "?"]
+	local chase = Chaser() ~= nil
+	local id = (class or "?") .. (chase and "+" or "")
+	local spec = classSpec[id]
 	if not spec then
 		if class then
 			spec = { icon = T.ICONS .. "class_" .. class, size = T.MEMBER_SIZE, sub = 1, tip = MemberTip,
@@ -304,7 +349,10 @@ local function PinOf(class)
 		else
 			spec = { icon = T.ICONS .. "map_dot", size = T.DOT_SIZE, sub = 1, tip = MemberTip }
 		end
-		classSpec[class or "?"] = spec
+		if chase then
+			spec.menu = MemberMenu
+		end
+		classSpec[id] = spec
 	end
 	return spec
 end

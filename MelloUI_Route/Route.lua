@@ -6193,7 +6193,9 @@ local function Plan(force, announce, announceText)
 		sUnder = Search.UnderMap(here), gUnder = Search.UnderMap(d.mapID) }
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
-	job.cross = d.cont ~= cont and not (r and r.dest and r.dest[1] == d.cont and r.dest[2] == d.x and r.dest[3] == d.y)
+	-- (a player followed, M.Chase: planned again as they move, the loading line only for the first)
+	job.cross = d.cont ~= cont and not (r and r.dest and r.dest[1] == d.cont
+		and (d.chase or (r.dest[2] == d.x and r.dest[3] == d.y)))
 	job.at = now   -- (2.1.119: the map's "Calculating route..." line from LOADING_AFTER on, Search.MapTick)
 	Search.plan = job
 	if Search.Run(job) then
@@ -7416,8 +7418,9 @@ do
 			and M.db.worldMarker and QuestPointOffGround(d)
 		-- (2.1.119, Pathfinding 2.0 Beta) the next flight master or dock on the way, before a quest's own spot
 		local hop, hopLabel, hopWhole, ahead, keep
+		-- (a player followed: their route ours while it is planned again to where they went, M.Chase)
 		local ours = d ~= nil and route and route.dest and route.dest[1] == d.cont
-			and Dist(route.dest[2], route.dest[3], d.x, d.y) < 1
+			and (d.chase or Dist(route.dest[2], route.dest[3], d.x, d.y) < 1)
 		if M.isEnabled and M.db.worldMarker and M.db.pathfinding2 and ours then
 			hop, hopLabel, hopWhole, ahead, keep = NextHop(cont)
 			if keep then
@@ -7473,7 +7476,8 @@ do
 		local dock, label, whole
 		if hop then
 			dock, label, whole = hop, hopLabel, hopWhole
-		elseif want and route and route.dest and route.dest[1] == d.cont and Dist(route.dest[2], route.dest[3], d.x, d.y) < 1 then
+		elseif want and route and route.dest and route.dest[1] == d.cont
+			and (d.chase or Dist(route.dest[2], route.dest[3], d.x, d.y) < 1) then
 			dock, label = ExitDock(cont)
 		end
 		if not dock then
@@ -7736,6 +7740,184 @@ function M:IsTaxiUsable(id)
 		RefreshDiscovered()
 	end
 	return TaxiUsable(id, t)
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta) Moving targets: the way to another player. A group member's place is the game's
+-- own (C_Map.GetPlayerMapPosition, any zone outside an instance); a guild member's is the one MelloUI's map has from
+-- GuildMap, OneForAll or MelloUI's own sharing (MelloUI.Map:GuildMember). The destination follows them: read every
+-- second, planned again once they have moved far enough for the way to change (a share of how far off they are, at
+-- least MOVE yards) and GAP seconds have passed, the old lines kept until the new route is in (Plan without
+-- `announce`, as a quest's moving objective). Not in the air (the flight lands first). A player whose place goes
+-- (out of the group and not heard from the guild, into a dungeon) leaves the way going to where they were last seen,
+-- picked up again when they are back. The route ends as any other: within Arrived Within of them.
+--   M:CanChase() -> bool             Route on and the beta on: the menus offer it
+--   M:NavigateToPlayer(name) -> bool the way to them, or false (no place known)
+--------------------------------------------------------------------------------
+do
+	local Chase = { MOVE = 25, SHARE = 0.08, GAP = 3, LOST_AFTER = 10, FAR = 5000 }   -- (FAR: another continent's)
+	M.Chase = Chase
+
+	function M:CanChase()
+		return M.isEnabled and M.db and M.db.pathfinding2 and true or false
+	end
+
+	-- a name as typed or given ("First Last", "Name-Realm", any case), lowered for comparing
+	function Chase.Key(name)
+		name = Plain(name)
+		if type(name) ~= "string" then
+			return nil
+		end
+		name = name:gsub("^%s+", ""):gsub("%s+$", "")
+		return name ~= "" and name:lower() or nil
+	end
+
+	-- a group unit's names to compare: first alone, "First Last" (Forever's surname, UnitName's second answer) and
+	-- "Name-Realm" elsewhere; the whole one to show
+	function Chase.UnitIs(unit, want)
+		local ok, first, second = pcall(UnitName, unit, true)
+		first, second = ok and Plain(first) or nil, ok and Plain(second) or nil
+		if type(first) ~= "string" or first == "" then
+			return nil
+		end
+		local whole = (type(second) == "string" and second ~= "") and (first .. " " .. second) or first
+		local f = first:lower()
+		if f == want or whole:lower() == want or (second and (f .. "-" .. second:lower()) == want) then
+			return whole
+		end
+		local short = Ambiguate and Plain(Ambiguate(first, "short"))
+		if type(short) == "string" and short:lower() == want then
+			return whole
+		end
+		return nil
+	end
+
+	-- the group member called `want`: their unit and whole name
+	function Chase.Unit(want)
+		if not (IsInGroup and IsInGroup()) then
+			return nil
+		end
+		local raid = IsInRaid and IsInRaid()
+		local prefix, n = raid and "raid" or "party", raid and 40 or 4
+		for i = 1, n do
+			local unit = prefix .. i
+			if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+				local whole = Chase.UnitIs(unit, want)
+				if whole then
+					return unit, whole
+				end
+			end
+		end
+		return nil
+	end
+
+	-- where `want` is now: cont, x, y (Route's yards), mapID, mx, my, their whole name, and how it is known ("group",
+	-- "guild", "offline": a guild member's last place); nil when nowhere known
+	function Chase.Find(want)
+		local unit, whole = Chase.Unit(want)
+		if unit then
+			local okM, map = pcall(C_Map.GetBestMapForUnit, unit)
+			map = okM and Plain(map) or nil
+			if map then
+				local okP, pos = pcall(C_Map.GetPlayerMapPosition, map, unit)
+				local mx, my = VectorXY(okP and pos or nil)
+				if mx and (mx ~= 0 or my ~= 0) then
+					local cont, x, y = ToYards(map, mx, my)
+					if cont then
+						return cont, x, y, map, mx, my, whole, "group"
+					end
+				end
+			end
+			return nil, nil, nil, nil, nil, nil, whole
+		end
+		local MapAPI = rawget(MelloUI, "Map")
+		if MapAPI and type(MapAPI.GuildMember) == "function" then
+			local ok, map, mx, my, name, offline = pcall(MapAPI.GuildMember, MapAPI, want)
+			if ok and map and mx and my then
+				local cont, x, y = ToYards(map, mx, my)
+				if cont then
+					return cont, x, y, map, mx, my, name, offline and "offline" or "guild"
+				end
+			end
+		end
+		return nil
+	end
+
+	function Chase.Label(name, how, lost)
+		local icon = M.IconMark(how == "group" and "chan_party" or "chan_guild", 16)
+		local text = (lost or how == "offline") and M.F("%s (last seen)", name) or name
+		return icon .. " " .. text
+	end
+
+	function M:NavigateToPlayer(name)
+		local want = Chase.Key(name)
+		if not want then
+			return false
+		end
+		local cont, x, y, mapID, mx, my, whole, how = Chase.Find(want)
+		if not cont then
+			return false
+		end
+		M.stopped = nil
+		-- (a map pin left up would be read as the newer destination at the next tick: ReadWaypoint)
+		if C_Map.HasUserWaypoint and C_Map.ClearUserWaypoint and not MelloUI.Safe.HeldPin() then
+			local okH, has = pcall(C_Map.HasUserWaypoint)
+			if okH and has then
+				pcall(C_Map.ClearUserWaypoint)
+			end
+		end
+		destination = { cont = cont, x = x, y = y, mapID = mapID, mx = mx, my = my, label = Chase.Label(whole, how),
+			chase = { want = want, name = whole, how = how, at = GetTime(), seen = GetTime(), cont = cont, x = x, y = y } }
+		Plan(true, true)
+		return true
+	end
+
+	-- the target looked for again (Tick, every second while one is followed)
+	function Chase.Update()
+		local d = destination
+		local c = d and d.chase
+		if not c then
+			return
+		end
+		local now = GetTime()
+		local cont, x, y, mapID, mx, my, whole, how = Chase.Find(c.want)
+		if not cont then
+			if not c.lost and now - c.seen >= Chase.LOST_AFTER then
+				c.lost = true
+				d.label = Chase.Label(c.name, c.how, true)
+				M:Notify(M.F("Lost track of %s: heading for where they were last seen.", c.name), "track", true)
+				Redraw()
+			end
+			return
+		end
+		c.seen = now
+		if whole then
+			c.name = whole
+		end
+		if c.lost or how ~= c.how then
+			c.lost, c.how = nil, how
+			d.label = Chase.Label(c.name, how)
+			Redraw()
+		end
+		-- (in the air the destination stands as it is: a new one would be planned from the landing at once, Plan)
+		if Travel.OnTaxi() then
+			return
+		end
+		-- the marker and the arrival on where they are now; the route planned again only once they are far enough
+		-- from where it was planned to
+		d.cont, d.x, d.y, d.mapID, d.mx, d.my = cont, x, y, mapID, mx, my
+		if now - c.at < Chase.GAP then
+			return
+		end
+		local moved = cont ~= c.cont and math.huge or Dist(x, y, c.x, c.y)
+		local pcont, px, py = PlayerYards(true)
+		local far = (pcont == cont and px) and Dist(px, py, x, y) or Chase.FAR
+		if moved < math.max(Chase.MOVE, far * Chase.SHARE) then
+			return
+		end
+		c.at, c.cont, c.x, c.y = now, cont, x, y
+		Plan(true, false)
+	end
 end
 
 function M:HasDestination()
@@ -13961,6 +14143,7 @@ local function Tick()
 	end
 	if tickCount % 2 == 0 then
 		ReadWaypoint()
+		M.Chase.Update()
 		if destination then
 			Plan(false)
 			CheckArrival()
@@ -14279,6 +14462,27 @@ SLASH_MELLOROUTE1 = "/route"
 SlashCmdList.MELLOROUTE = function(msg)
 	msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
 	if M.Way.Go(msg) then   -- (2.1.97: /route 45.2 63.8, /route <zone> 45.2 63.8)
+		return
+	end
+	-- (2.1.127, Pathfinding 2.0 Beta) /route player <name>, /route target: the way to a group or guild member (M.Chase)
+	local who = msg == "target" and "target" or msg:match("^player%s+(.+)$")
+	if who then
+		if not M:CanChase() then
+			MelloUI:Print(M.Tr("Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."))
+			return
+		end
+		if who == "target" then
+			local ok, first, second = pcall(UnitName, "target", true)
+			first, second = ok and Plain(first) or nil, ok and Plain(second) or nil
+			if not (first and UnitIsPlayer("target") and not UnitIsUnit("target", "player")) then
+				MelloUI:Print(M.Tr("Route: target a member of your group or guild first."))
+				return
+			end
+			who = (type(second) == "string" and second ~= "") and (first .. " " .. second) or first
+		end
+		if not M:NavigateToPlayer(who) then
+			MelloUI:Print(M.F("Route: no place known for %s. Only members of your group, and guild members who share their place, can be found.", who))
+		end
 		return
 	end
 	if msg == "dots" then

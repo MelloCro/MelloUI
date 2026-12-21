@@ -2557,6 +2557,15 @@ Lang:Add("ruRU", {
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "Прокладка пути 2.0 (бета): маршруты учитывают ваше средство передвижения или облик, так что полёт выбирается, только если экономит время; недостижимое место отбрасывается быстрее.", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "Прокладка пути 2.0 (бета): корабли по расписанию (ожидание ближайшего, на который вы успеете) и маршруты в обход лагерей монстров (с Questie).", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "Прокладка пути 2.0 (бета): поиск быстрее, а изученные пути остаются компактными там, где уже проходят встроенные.", -- draft
+	["Navigate"] = "Проложить путь", -- draft
+	["Right-click: navigate to them"] = "Правый щелчок: проложить путь к игроку", -- draft
+	["%s (last seen)"] = "%s (последнее место)", -- draft
+	["Lost track of %s: heading for where they were last seen."] = "%s потерян из виду: путь туда, где его видели в последний раз.", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Маршрут: путь к другому игроку входит в Прокладка пути 2.0 (бета) (Маршрут > Маршрут > Бета).", -- draft
+	["Route: target a member of your group or guild first."] = "Маршрут: сначала выберите целью участника группы или гильдии.", -- draft
+	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Маршрут: место %s неизвестно. Найти можно только участников группы и тех членов гильдии, кто делится своим местом.", -- draft
+	["Route: no place known for %s right now."] = "Маршрут: сейчас место %s неизвестно.", -- draft
+	["Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name."] = "Прокладка пути 2.0 (бета): путь к участнику группы или гильдии, который следует за ним, пока он движется. Правый щелчок по его точке на карте или /route player Имя.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
 	["Voice pack"] = "Пакет голосов", -- draft
