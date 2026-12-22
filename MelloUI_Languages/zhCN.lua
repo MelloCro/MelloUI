@@ -2587,6 +2587,9 @@ Lang:Add("zhCN", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "路线：这是寻路 2.0 测试版的功能（路线 > 路线 > 测试版）。", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "路线：输入/route add 45.2 63.8，或/route add 艾尔文森林 45.2 63.8。", -- draft
 	["Route: your stops are cleared."] = "路线：你的站点已清除。", -- draft
+	["Show Your Party After Joining"] = "加入后显示队友", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "加入队伍后一分钟内，角色周围的箭头指向每位队友，并显示名字和距离。随时可用 /route party 再次显示。", -- draft
+	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route：没有可显示的队友（需在地下城外、同一大陆）。", -- draft
 	["Hand in: %s"] = "交任务：%s", -- draft
 	["Pick up: %s"] = "接任务：%s", -- draft
 	["Route: no stops to save. Add some stops first."] = "路线：没有可保存的站点。请先添加站点。", -- draft
@@ -2670,7 +2673,7 @@ Lang:Add("zhCN", {
 	["Share My Position With Friends"] = "与好友共享我的位置", -- draft
 	["Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can."] = "好友名单中使用MelloUI的好友可以询问你的位置并被引导到你身边。仅限好友，仅在对方询问时，绝不在地下城中。关闭：任何人都不能。", -- draft
 	["Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down."] = "寻路 2.0 测试版：路线可以从炉石或传送开始，绕开敌对阵营的城镇，并利用你跳下过的悬崖。", -- draft
-	["Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them."] = "寻路 2.0 测试版：在队伍中查看队友前往何处并中途会合（右键点击头像）。若你允许，好友可以找到你。", -- draft
+	["Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed."] = "寻路 2.0 测试版：在队伍中查看队友前往何处并中途会合（右键点击头像），加入队伍后一分钟内有箭头指向每位队友。若你允许，好友可以找到你。", -- draft
 	["Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own."] = "寻路 2.0 测试版：/route quests按最快顺序完成追踪的任务；在地图上Ctrl-Shift-点击（或/route add）设置自己的站点。", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "新功能：地下城召集。你在队伍查找器中的登记会召集适合该地下城的其他 MelloUI 玩家；他们选好职责后加入。", -- draft
 	["Report a problem"] = "报告问题", -- draft

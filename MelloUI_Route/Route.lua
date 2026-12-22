@@ -69,7 +69,7 @@ local M = MelloUI:RegisterModule("Route", {
 		pathfinding2 = false,
 		preload = false,
 		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5, usePorts = true, avoidTowns = true, shareRoute = true, shareFriends = false,
-		repairStop = true, repairBelow = 0.25, flightStops = true,
+		repairStop = true, repairBelow = 0.25, flightStops = true, partyView = true,
 	},
 	options = {
 		{ type = "header", name = "Drawing" },
@@ -175,6 +175,9 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "toggle", key = "flightStops", parent = "pathfinding2", name = "Find New Flight Masters On The Way", new = "2.1.127",
 		  search = "flight master path discover new taxi detour",
 		  desc = "When a flight master you have not found yet is close to your way, the way goes past it, if that adds little. Known once a flight master's map has shown which ones you have." },
+		{ type = "toggle", key = "partyView", parent = "pathfinding2", name = "Show Your Party After Joining", new = "2.1.127",
+		  search = "party group members find locate arrows hud where",
+		  desc = "For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party." },
 		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.127",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
@@ -7603,7 +7606,7 @@ do
 			end
 		end
 		if want and atSpot then
-			local near = chasing and M.Chase.PIN_MOVE or SPOT_MOVE
+			local near = chasing and (d.chase.how == "group" and M.Chase.PIN_GROUP or M.Chase.PIN_MOVE) or SPOT_MOVE
 			if standIn and standIn.cont == d.cont and Dist(standIn.x, standIn.y, d.x, d.y) < near and standIn.spot then
 				standIn.label, standIn.labelKey, standIn.labelPrefix, standIn.key = d.label, d.labelKey, d.labelPrefix, key
 				return
@@ -7889,11 +7892,17 @@ end
 -- `announce`, as a quest's moving objective). Not in the air (the flight lands first). A player whose place goes
 -- (out of the group and not heard from the guild, into a dungeon) leaves the way going to where they were last seen,
 -- picked up again when they are back. The route ends as any other: within Arrived Within of them.
+-- A group member's place is the game's at any moment: the marker and the arrival read it FAST times a second
+-- (Chase.Step), and closer than NEAR the route is planned again once they have moved NEAR_MOVE. A guild member's or a
+-- friend's comes every few seconds: between two, they are taken on along the way they were going (Chase.Guess). One
+-- coming your way needs TOWARDS_X times the move before the route is planned again: the way planned still meets them.
 --   M:CanChase() -> bool             Route on and the beta on: the menus offer it
 --   M:NavigateToPlayer(name) -> bool the way to them, or false (no place known)
 --------------------------------------------------------------------------------
 do
-	local Chase = { MOVE = 25, SHARE = 0.08, GAP = 3, LOST_AFTER = 10, FAR = 5000, PIN_MOVE = 12 }   -- (FAR: another continent's)
+	local Chase = { MOVE = 25, SHARE = 0.08, GAP = 3, LOST_AFTER = 10, FAR = 5000, PIN_MOVE = 12,   -- (FAR: another continent's)
+		FAST = 0.25, PIN_GROUP = 6, NEAR = 150, NEAR_MOVE = 15, TOWARDS = 0.7, TOWARDS_X = 2.5,
+		GUESS_MAX = 10, GUESS_FASTEST = 40, GUESS_SLOWEST = 1, since = 0 }
 	M.Chase = Chase
 
 	function M:CanChase()
@@ -7949,22 +7958,31 @@ do
 		return nil
 	end
 
-	-- where `want` is now: cont, x, y (Route's yards), mapID, mx, my, their whole name, and how it is known ("group",
-	-- "guild", "offline": a guild member's last place); nil when nowhere known
+	-- a group unit's place: cont, x, y, mapID, mx, my; nil in an instance or out of reach
+	function Chase.UnitPlace(unit)
+		local okM, map = pcall(C_Map.GetBestMapForUnit, unit)
+		map = okM and Plain(map) or nil
+		if map then
+			local okP, pos = pcall(C_Map.GetPlayerMapPosition, map, unit)
+			local mx, my = VectorXY(okP and pos or nil)
+			if mx and (mx ~= 0 or my ~= 0) then
+				local cont, x, y = ToYards(map, mx, my)
+				if cont then
+					return cont, x, y, map, mx, my
+				end
+			end
+		end
+		return nil
+	end
+
+	-- where `want` is now: cont, x, y (Route's yards), mapID, mx, my, their whole name, how it is known ("group",
+	-- "guild", "friend", "offline": a guild member's last place) and a group member's unit; nil when nowhere known
 	function Chase.Find(want)
 		local unit, whole = Chase.Unit(want)
 		if unit then
-			local okM, map = pcall(C_Map.GetBestMapForUnit, unit)
-			map = okM and Plain(map) or nil
-			if map then
-				local okP, pos = pcall(C_Map.GetPlayerMapPosition, map, unit)
-				local mx, my = VectorXY(okP and pos or nil)
-				if mx and (mx ~= 0 or my ~= 0) then
-					local cont, x, y = ToYards(map, mx, my)
-					if cont then
-						return cont, x, y, map, mx, my, whole, "group"
-					end
-				end
+			local cont, x, y, map, mx, my = Chase.UnitPlace(unit)
+			if cont then
+				return cont, x, y, map, mx, my, whole, "group", unit
 			end
 			return nil, nil, nil, nil, nil, nil, whole
 		end
@@ -8018,15 +8036,93 @@ do
 		return true
 	end
 
+	-- A guild member's or a friend's place, heard every few seconds: between two, where they would be along the way
+	-- they were going (from the last two heard), for as long as the next is due and GUESS_MAX at most; as heard when
+	-- they stood still, turned up too fast or slow to be walking or riding, or the next is overdue (they stopped)
+	function Chase.Guess(c, now, cont, x, y, mapID, mx, my)
+		local h = c.heard
+		if not h or h.cont ~= cont then
+			c.heard = { cont = cont, x = x, y = y, at = now }
+			return cont, x, y, mapID, mx, my
+		end
+		if x ~= h.x or y ~= h.y then
+			local dt = now - h.at
+			local vx, vy = 0, 0
+			if dt > 0 and dt <= Chase.GUESS_MAX * 3 then
+				vx, vy = (x - h.x) / dt, (y - h.y) / dt
+				local speed = math.sqrt(vx * vx + vy * vy)
+				if speed < Chase.GUESS_SLOWEST or speed > Chase.GUESS_FASTEST then
+					vx, vy = 0, 0
+				end
+			end
+			h.x, h.y, h.vx, h.vy, h.every, h.at = x, y, vx, vy, dt, now
+			return cont, x, y, mapID, mx, my
+		end
+		local since = now - h.at
+		if not h.vx or (h.vx == 0 and h.vy == 0) or since > math.min(Chase.GUESS_MAX, (h.every or 0) * 1.5) then
+			return cont, x, y, mapID, mx, my
+		end
+		local gx, gy = x + h.vx * since, y + h.vy * since
+		local gm, gmx, gmy = MapPointOfYards(cont, gx, gy)
+		if not gm then
+			return cont, x, y, mapID, mx, my
+		end
+		return cont, gx, gy, gm, gmx, gmy
+	end
+
+	-- A group member followed: their place read FAST times a second for the marker and the arrival (the route itself
+	-- planned again by Update alone); stops itself when the target is no longer one (lost, left the group, in the air)
+	function Chase.Step(frame, elapsed)
+		Chase.since = Chase.since + elapsed
+		if Chase.since < Chase.FAST then
+			return
+		end
+		Chase.since = 0
+		local d = destination
+		local c = d and d.chase
+		if not (c and c.how == "group" and c.unit and not c.lost and M.isEnabled) or Travel.OnTaxi()
+			or UnitGUID(c.unit) ~= c.guid then
+			frame:Hide()
+			return
+		end
+		local cont, x, y, mapID, mx, my = Chase.UnitPlace(c.unit)
+		if not cont then
+			return
+		end
+		d.cont, d.x, d.y, d.mapID, d.mx, d.my = cont, x, y, mapID, mx, my
+		StandIn.Update()
+		if Chase.Arrive then
+			Chase.Arrive()
+		end
+	end
+
+	function Chase.Fast(on)
+		local f = Chase.fast
+		if on and not f then
+			f = CreateFrame("Frame")
+			f:Hide()
+			Perf.SetScript(f, "OnUpdate", Chase.Step)
+			Chase.fast = f
+		end
+		if f and on ~= f:IsShown() then
+			Chase.since = 0
+			f:SetShown(on)
+		end
+	end
+
 	-- the target looked for again (Tick, every second while one is followed)
 	function Chase.Update()
 		local d = destination
 		local c = d and d.chase
 		if not c then
+			Chase.Fast(false)
 			return
 		end
 		local now = GetTime()
-		local cont, x, y, mapID, mx, my, whole, how = Chase.Find(c.want)
+		local cont, x, y, mapID, mx, my, whole, how, unit = Chase.Find(c.want)
+		c.unit = unit
+		c.guid = unit and UnitGUID(unit) or nil
+		Chase.Fast(unit ~= nil and not Travel.OnTaxi())
 		if not cont then
 			if not c.lost and now - c.seen >= Chase.LOST_AFTER then
 				c.lost = true
@@ -8049,6 +8145,11 @@ do
 		if Travel.OnTaxi() then
 			return
 		end
+		if how == "guild" or how == "friend" then
+			cont, x, y, mapID, mx, my = Chase.Guess(c, now, cont, x, y, mapID, mx, my)
+		else
+			c.heard = nil
+		end
 		-- the marker and the arrival on where they are now; the route planned again only once they are far enough
 		-- from where it was planned to
 		d.cont, d.x, d.y, d.mapID, d.mx, d.my = cont, x, y, mapID, mx, my
@@ -8058,7 +8159,16 @@ do
 		local moved = cont ~= c.cont and math.huge or Dist(x, y, c.x, c.y)
 		local pcont, px, py = PlayerYards(true)
 		local far = (pcont == cont and px) and Dist(px, py, x, y) or Chase.FAR
-		if moved < math.max(Chase.MOVE, far * Chase.SHARE) then
+		local need = far <= Chase.NEAR and Chase.NEAR_MOVE or math.max(Chase.MOVE, far * Chase.SHARE)
+		-- coming your way: the way planned to where they were still meets them
+		if moved < math.huge and moved > 0 and pcont == cont and px then
+			local tx, ty = px - c.x, py - c.y
+			local tl = math.sqrt(tx * tx + ty * ty)
+			if tl > 0 and ((x - c.x) * tx + (y - c.y) * ty) / (moved * tl) >= Chase.TOWARDS then
+				need = need * Chase.TOWARDS_X
+			end
+		end
+		if moved < need then
 			return
 		end
 		c.at, c.cont, c.x, c.y = now, cont, x, y
@@ -10011,6 +10121,7 @@ local function CheckArrival()
 		M:Clear()
 	end
 end
+M.Chase.Arrive = CheckArrival
 
 --------------------------------------------------------------------------------
 -- Recording
@@ -14540,6 +14651,153 @@ function M.MinimapLine(aimed)
 	text:Show()
 end
 
+--------------------------------------------------------------------------------
+-- (2.1.127, Pathfinding 2.0 Beta; the user, 2026-12-22: "tracking all party members on the hud for a minute after you
+-- join a party, to help you locate where the party is") Party View: for FOR seconds after joining a group (and
+-- /route party), an arrow for each party member on an oval round your character, turned to where they are from the
+-- way you face, their name in their class's colour and how far off they are. The game's navigation frame follows one
+-- place only, so these go by your facing (GetPlayerFacing) rather than the camera. Members in an instance, on another
+-- continent or within HERE yards are left out; it fades out over its last FADE seconds, and goes when you leave the
+-- group. Places read every READ seconds, the arrows turned every frame.
+--   M.PartyView.Show() -> bool   shown for FOR seconds (false: no party member to show, or Route off)
+--------------------------------------------------------------------------------
+do
+	local PV = { FOR = 60, FADE = 3, READ = 0.2, HERE = 10, OVAL_X = 190, OVAL_Y = 140, ARROW = 26, rows = {},
+		since = 0, until_ = 0 }
+	M.PartyView = PV
+
+	local function Row(i)
+		local r = PV.rows[i]
+		if r then
+			return r
+		end
+		r = CreateFrame("Frame", nil, PV.frame)
+		r:SetSize(PV.ARROW, PV.ARROW)
+		r.arrow = r:CreateTexture(nil, "ARTWORK")
+		r.arrow:SetSize(PV.ARROW, PV.ARROW)
+		r.arrow:SetPoint("CENTER")
+		Travel.PlayerArrow(r.arrow, PV.ARROW)
+		r.name = r:CreateFontString(nil, "OVERLAY", "MelloUIFont_GameFontHighlightSmall")
+		RouteFont.Style(r.name, "fontText", _G.GameFontHighlightSmall)
+		r.name:SetPoint("TOP", r, "BOTTOM", 0, -1)
+		r.far = r:CreateFontString(nil, "OVERLAY", "MelloUIFont_GameFontNormalSmall")
+		RouteFont.Style(r.far, "fontChat", _G.GameFontNormalSmall)
+		r.far:SetPoint("TOP", r.name, "BOTTOM", 0, -1)
+		PV.rows[i] = r
+		return r
+	end
+
+	-- where each party member is: rows[i].dx, dy (yards from you) and their texts, or hidden
+	function PV.Read()
+		local cont, px, py = PlayerYards(true)
+		local shown = 0
+		for i = 1, 4 do
+			local unit = "party" .. i
+			local r = PV.rows[i]
+			local cx, x, y
+			if cont and UnitExists(unit) then
+				cx, x, y = M.Chase.UnitPlace(unit)
+			end
+			if cx == cont and cx and Dist(px, py, x, y) > PV.HERE then
+				r = r or Row(i)
+				r.dx, r.dy = x - px, y - py
+				local okN, name = pcall(UnitName, unit)
+				name = okN and Plain(name) or nil
+				r.name:SetText(type(name) == "string" and name or "")
+				local okC, _, class = pcall(UnitClass, unit)
+				local cr, cg, cb = MelloUI.Colours.Class(okC and Plain(class) or nil)
+				if cr then
+					r.name:SetTextColor(cr, cg, cb)
+				end
+				r.far:SetText(Yards(Dist(px, py, x, y)))
+				r.on = true
+				shown = shown + 1
+			elseif r then
+				r.on = false
+				r:Hide()
+			end
+		end
+		return shown
+	end
+
+	-- each shown member's arrow on the oval, turned from the way you face
+	function PV.Lay()
+		local okF, facing = pcall(GetPlayerFacing)
+		facing = okF and Plain(facing) or 0
+		local sin, cos = math.sin(facing), math.cos(facing)
+		local al, ab, aw, ah = Beacon.Area()
+		local a, b = math.min(PV.OVAL_X, aw * 0.4), math.min(PV.OVAL_Y, ah * 0.4)
+		for i = 1, 4 do
+			local r = PV.rows[i]
+			if r and r.on then
+				local rx, ry = r.dx * cos - r.dy * sin, r.dx * sin + r.dy * cos
+				local angle = math.atan2(-ry, rx)
+				if angle > -math.huge and angle < math.huge then
+					r:ClearAllPoints()
+					r:SetPoint("CENTER", UIParent, "BOTTOMLEFT", al + aw / 2 + a * math.cos(angle),
+						ab + ah / 2 + b * math.sin(angle))
+					r.arrow:SetRotation(angle - math.pi / 2)
+					r:Show()
+				end
+			end
+		end
+	end
+
+	function PV.Step(frame, elapsed)
+		local now = GetTime()
+		if now >= PV.until_ or not (M.isEnabled and IsInGroup and IsInGroup()) then
+			PV.Stop()
+			return
+		end
+		PV.since = PV.since + elapsed
+		if PV.since >= PV.READ then
+			PV.since = 0
+			PV.Read()
+		end
+		local left = PV.until_ - now
+		frame:SetAlpha(left < PV.FADE and left / PV.FADE or 1)
+		PV.Lay()
+	end
+
+	function PV.Show()
+		if not (M.isEnabled and M.db and M.db.pathfinding2) then
+			return false
+		end
+		if not PV.frame then
+			local f = CreateFrame("Frame", nil, (MelloUI.Fader and MelloUI.Fader:Host("route") or UIParent))
+			f:SetAllPoints(UIParent)
+			f:SetFrameStrata("LOW")
+			f:EnableMouse(false)
+			f:Hide()
+			Perf.SetScript(f, "OnUpdate", PV.Step)
+			PV.frame = f
+		end
+		if PV.Read() == 0 then
+			PV.Stop()
+			return false
+		end
+		PV.until_, PV.since = GetTime() + PV.FOR, 0
+		PV.frame:SetAlpha(1)
+		PV.Lay()
+		PV.frame:Show()
+		return true
+	end
+
+	function PV.Stop()
+		PV.until_ = 0
+		if PV.frame then
+			PV.frame:Hide()
+		end
+	end
+
+	-- GROUP_JOINED: shown once the party's places are known (a moment after joining)
+	function PV.Joined()
+		if M.db and M.db.partyView and M.db.pathfinding2 then
+			C_Timer.After(1, PV.Show)
+		end
+	end
+end
+
 -- The minimap's view now (0.19.5: Route's drawing and the other modules'
 -- on the minimap, one view a tick): its scale (pixels a yard), its turn, its
 -- shape (round, or the square map cropped to its Width x Height:
@@ -16350,6 +16608,8 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit)
 			MelloUI.Safe.PinChanged()   -- (2.1.117: a pin set by someone else is newer than one of ours that waits)
 		end
 		ReadWaypoint()
+	elseif event == "GROUP_JOINED" then
+		M.PartyView.Joined()
 	elseif event == "NAVIGATION_DESTINATION_REACHED" then
 		-- (2026-10-31) the game takes a reached pin down: a quest's stand-in is held, not dismissed
 		StandIn.Reached(unit)
@@ -16746,9 +17006,14 @@ SlashCmdList.MELLOROUTE = function(msg)
 	-- (2.1.127, Pathfinding 2.0 Beta) several stops (M.Stops), meeting a player halfway (M:MeetHalfway)
 	local add = msg:match("^add%s+(.+)$")
 	local meet = msg:match("^meet%s+(.+)$")
-	if add or meet or msg == "quests" or msg == "go" or msg == "go best" or msg == "stops" or msg == "stops clear" then
+	if add or meet or msg == "quests" or msg == "go" or msg == "go best" or msg == "stops" or msg == "stops clear"
+		or msg == "party" then
 		if not M:CanChase() then
 			MelloUI:Print(M.Tr("Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."))
+		elseif msg == "party" then
+			if not M.PartyView.Show() then
+				MelloUI:Print(M.Tr("Route: no party member to show (outside a dungeon, on your continent)."))
+			end
 		elseif add then
 			local head, x, y = M.Way.Parse(add)
 			local mapID = x and M.Way.Map(head)
@@ -17105,6 +17370,7 @@ function M:OnEnable(db)
 	-- comes on first) drawn from now on, not only after the next destination's Redraw
 	M.MinimapShown()
 	eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+	pcall(eventFrame.RegisterEvent, eventFrame, "GROUP_JOINED")
 	pcall(eventFrame.RegisterEvent, eventFrame, "USER_WAYPOINT_UPDATED")
 	pcall(eventFrame.RegisterEvent, eventFrame, "SUPER_TRACKING_CHANGED")
 	pcall(eventFrame.RegisterEvent, eventFrame, "NAVIGATION_DESTINATION_REACHED")
@@ -17159,6 +17425,7 @@ function M:OnDisable()
 	end
 	M.flight.Stop()
 	M.Group.Stop()
+	M.PartyView.Stop()
 	route = nil
 	StandIn.Update()
 	Redraw()

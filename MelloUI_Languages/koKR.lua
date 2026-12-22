@@ -2587,6 +2587,9 @@ Lang:Add("koKR", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "경로: 길찾기 2.0 베타 기능입니다 (경로 > 경로 > 베타).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "경로: /route add 45.2 63.8 또는 /route add 엘윈 숲 45.2 63.8을 입력하세요.", -- draft
 	["Route: your stops are cleared."] = "경로: 경유지를 지웠습니다.", -- draft
+	["Show Your Party After Joining"] = "파티 참가 후 파티원 표시", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "파티에 참가하고 1분 동안 캐릭터 주위의 화살표가 각 파티원을 가리키며 이름과 거리를 보여줍니다. 언제든 /route party로 다시 볼 수 있습니다.", -- draft
+	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: 표시할 파티원이 없습니다 (던전 밖, 같은 대륙).", -- draft
 	["Hand in: %s"] = "완료 보고: %s", -- draft
 	["Pick up: %s"] = "퀘스트 받기: %s", -- draft
 	["Route: no stops to save. Add some stops first."] = "경로: 저장할 경유지가 없습니다. 먼저 경유지를 추가하세요.", -- draft
@@ -2670,7 +2673,7 @@ Lang:Add("koKR", {
 	["Share My Position With Friends"] = "친구와 내 위치 공유", -- draft
 	["Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can."] = "MelloUI를 쓰는 친구 목록의 친구가 내 위치를 묻고 나에게 안내받을 수 있습니다. 친구만, 물어보는 동안만, 던전 안에서는 절대 안 됩니다. 끄면 아무도 못 합니다.", -- draft
 	["Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down."] = "길찾기 2.0 베타: 경로가 귀환석이나 순간이동으로 시작하고, 상대 진영 마을을 돌아가며, 뛰어내린 적 있는 절벽을 이용할 수 있습니다.", -- draft
-	["Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them."] = "길찾기 2.0 베타: 파티에서 다른 사람이 어디로 가는지 보고 중간에서 만나세요 (초상화 우클릭). 허락하면 친구가 나를 찾을 수 있습니다.", -- draft
+	["Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed."] = "길찾기 2.0 베타: 파티에서 다른 사람이 어디로 가는지 보고 중간에서 만나세요 (초상화 우클릭). 파티에 들어가면 1분 동안 각 파티원을 가리키는 화살표가 보입니다. 허락하면 친구가 나를 찾을 수 있습니다.", -- draft
 	["Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own."] = "길찾기 2.0 베타: /route quests는 추적 중인 퀘스트를 가장 빠른 순서로 안내합니다. 지도에서 Ctrl-Shift-클릭(또는 /route add)으로 직접 경유지를 만드세요.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "새 기능: 던전 소집. 파티 찾기 등록이 그 던전에 맞는 다른 MelloUI 플레이어를 부르고, 그들은 역할을 골라 참여합니다.", -- draft
 	["Report a problem"] = "문제 보고", -- draft

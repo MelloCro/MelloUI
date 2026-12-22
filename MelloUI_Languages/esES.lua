@@ -2587,6 +2587,9 @@ Lang:Add("esES", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Ruta: esto forma parte de Rutas 2.0 Beta (Ruta > Ruta > Beta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Ruta: escribe /route add 45.2 63.8, o /route add Bosque de Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Ruta: tus paradas se han borrado.", -- draft
+	["Show Your Party After Joining"] = "Mostrar tu grupo al unirte", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "Durante un minuto tras unirte a un grupo, una flecha alrededor de tu personaje apunta a cada miembro, con su nombre y a qué distancia está. Cuando quieras, de nuevo con /route party.", -- draft
+	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: ningún miembro del grupo que mostrar (fuera de una mazmorra, en tu continente).", -- draft
 	["Hand in: %s"] = "Entregar: %s", -- draft
 	["Pick up: %s"] = "Recoger: %s", -- draft
 	["Route: no stops to save. Add some stops first."] = "Ruta: no hay paradas que guardar. Añade paradas primero.", -- draft
@@ -2670,7 +2673,7 @@ Lang:Add("esES", {
 	["Share My Position With Friends"] = "Compartir mi posición con amigos", -- draft
 	["Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can."] = "Los amigos de tu lista que usan MelloUI pueden preguntar dónde estás y ser guiados hasta ti. Solo amigos, solo mientras pregunten, nunca desde una mazmorra. Desactivado: nadie puede.", -- draft
 	["Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down."] = "Rutas 2.0 Beta: las rutas pueden empezar con tu piedra de hogar o un teletransporte, rodear las ciudades de la otra facción y usar los desniveles por los que has saltado.", -- draft
-	["Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them."] = "Rutas 2.0 Beta: en grupo, ve adónde van los demás y quedad a medio camino (clic derecho en un retrato). Tus amigos pueden encontrarte si lo permites.", -- draft
+	["Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed."] = "Rutas 2.0 Beta: en grupo, ve adónde van los demás y quedad a medio camino (clic derecho en un retrato), con flechas hacia cada uno durante un minuto al unirte. Tus amigos pueden encontrarte si lo permites.", -- draft
 	["Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own."] = "Rutas 2.0 Beta: /route quests recorre tus misiones seguidas en el orden más rápido; Ctrl-Mayús-clic en el mapa (o /route add) para tus propias paradas.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Nuevo: Llamada de mazmorra. Tu inscripción en el Buscador de grupos llama a los demás jugadores de MelloUI que encajan en la mazmorra; eligen un rol y se unen.", -- draft
 	["Report a problem"] = "Informar de un problema", -- draft

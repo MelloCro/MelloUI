@@ -186,7 +186,7 @@ local CHANGELOG = {
 		"Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go.",
 		"Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name.",
 		"Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down.",
-		"Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them.",
+		"Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed.",
 		"Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own.",
 		"Pathfinding 2.0 Beta: a Route Planner beside MelloUI's map for your stops, quests in order, your group and recent places; stops show on the game's map too.",
 		"Pathfinding 2.0 Beta: the way goes past a repair when your gear is worn, and new flight masters; quests to hand in and pick up; saved routes that go round.",

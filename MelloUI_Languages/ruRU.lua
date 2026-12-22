@@ -2587,6 +2587,9 @@ Lang:Add("ruRU", {
 	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Маршрут: это часть «Прокладка пути 2.0 (бета)» (Маршрут > Маршрут > Бета).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Маршрут: введите /route add 45.2 63.8 или /route add Элвиннский лес 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Маршрут: ваши остановки удалены.", -- draft
+	["Show Your Party After Joining"] = "Показывать группу после вступления", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "Минуту после вступления в группу стрелки вокруг персонажа указывают на каждого участника, с именем и расстоянием. В любое время снова: /route party.", -- draft
+	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: некого показать из группы (вне подземелья, на вашем континенте).", -- draft
 	["Hand in: %s"] = "Сдать: %s", -- draft
 	["Pick up: %s"] = "Взять: %s", -- draft
 	["Route: no stops to save. Add some stops first."] = "Маршрут: нет остановок для сохранения. Сначала добавьте остановки.", -- draft
@@ -2670,7 +2673,7 @@ Lang:Add("ruRU", {
 	["Share My Position With Friends"] = "Делиться положением с друзьями", -- draft
 	["Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can."] = "Друзья из вашего списка с MelloUI могут спросить, где вы, и прийти к вам по маршруту. Только друзья, только пока спрашивают, никогда из подземелья. Выкл.: никто не может.", -- draft
 	["Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down."] = "Прокладка пути 2.0 (бета): маршрут может начинаться с камня возвращения или телепорта, обходить города другой фракции и использовать обрывы, с которых вы спрыгивали.", -- draft
-	["Pathfinding 2.0 Beta: in a group, see where the others are heading and meet halfway (right-click a portrait). Friends can find you if you let them."] = "Прокладка пути 2.0 (бета): в группе видно, куда идут остальные, и можно встретиться на полпути (правый клик по портрету). Друзья могут найти вас, если вы разрешите.", -- draft
+	["Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed."] = "Прокладка пути 2.0 (бета): в группе видно, куда идут остальные, и можно встретиться на полпути (правый клик по портрету), а минуту после вступления стрелки указывают на каждого. Друзья могут найти вас, если вы разрешите.", -- draft
 	["Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own."] = "Прокладка пути 2.0 (бета): /route quests ведёт по отслеживаемым заданиям в самом быстром порядке; Ctrl-Shift-клик по карте (или /route add) — свои остановки.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Новое: Сбор в подземелье. Ваша запись в поиске группы зовёт других игроков MelloUI, подходящих для подземелья; они выбирают роль и присоединяются.", -- draft
 	["Report a problem"] = "Сообщить о проблеме", -- draft
