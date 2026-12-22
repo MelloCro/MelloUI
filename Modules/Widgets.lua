@@ -5956,8 +5956,11 @@ local function PopupOpened(_, dialog)
 	if seen and use == "summon" then
 		if not Live(summon) then
 			SummonRead()
+			Refresh("summon", true)   -- (the box with no CONFIRM_SUMMON of its own: the row comes up all the same)
 		end
 		seen = Live(summon)
+	elseif seen and use == "resurrect" then
+		seen = Live(res)   -- (no offer heard, no row: the game's box stays)
 	end
 	local F = MelloUI.Fader
 	if seen and F and type(F.Shown) == "function" and F:Shown("widgets") == false then
