@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.127
+
+- Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).
+- French: the Book's quest log is translated, and so are Oldschool's NPC scroll, quest, vendor and loot roll texts, Nearest Quest First's tooltip and Combat Text's preview. In Oldschool's quest animations the French objective and its count no longer sit too close together (thanks to woofix).
+
 ## 2.1.126
 
 - New: GuildMap and OneForAll work with MelloUI (Addons > Compatibility). Your guild members show on MelloUI's map as dots in their class colour, each member once even with both addons. Pointing at one says which addon told us where they are; a right click whispers or invites. Map Layers > People and more > Guild members shows or hides them all. You don't need either addon yourself: without it, MelloUI hears the positions its users send to the guild directly.
