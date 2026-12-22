@@ -2103,10 +2103,26 @@ local function BuildDocks()
 	end
 	-- Pair each dock with the one at its destination.
 	for i, d in ipairs(docks) do
+		local near = 60
 		for j, o in ipairs(docks) do
-			if i ~= j and o.cont == d.dest[1] and Dist(o.x, o.y, d.dest[2], d.dest[3]) < 60 then
-				d.pair = j
+			local far = i ~= j and o.cont == d.dest[1] and Dist(o.x, o.y, d.dest[2], d.dest[3])
+			if far and far < near then
+				d.pair, near = j, far
 			end
+		end
+	end
+	-- A boat with more than two harbours: d.through, the harbour after the next, reached by staying aboard. A dock's
+	-- seconds are half the loop (the wait) and its ride, so the loop's harbours together tell the loop's length.
+	for i, d in ipairs(docks) do
+		local n, sum, at = 0, 0, i
+		repeat
+			local o = docks[at]
+			n, sum, at = n + 1, sum + (o.secs or 0), o.pair
+		until not at or at == i or n > 8 or not (o.secs and o.secs > 0)
+		if at == i and n > 2 then
+			local loop = (sum + n * M.DOCK_STOP) / (n / 2 + 1)
+			local p = docks[d.pair]
+			d.through = { to = p.pair, secs = d.secs + M.DOCK_STOP + math.max(0, p.secs - loop / 2) }
 		end
 	end
 end
@@ -2117,15 +2133,20 @@ end
 -- none; the portal between Darnassus and Rut'theran Village a few seconds, the Deeprun Tram about three minutes
 -- (the user, 2026-10-03: "2-4 minutes depending on the wait time for the train"); `d` a dock, or a route point's
 -- id ("D3": its dock)
+-- `to`: the id of the dock the way gets off at, where it stays aboard past the next one
 M.DOCK_SECONDS = { [3] = 10, [4] = 180 }
+M.DOCK_STOP = 60   -- a boat's stop in each harbour
 
-function M.DockSeconds(d)
+function M.DockSeconds(d, to)
 	if type(d) == "string" then
 		local index = tonumber(d:match("^D(%d+)$"))
 		d = index and docks and docks[index]
 	end
 	if not d then
 		return BOAT_COST
+	end
+	if d.through and to == "D" .. d.through.to then
+		return d.through.secs
 	end
 	if d.secs and d.secs > 0 then
 		return d.secs
@@ -3487,6 +3508,9 @@ do
 			local p = d.pair and list[d.pair]
 			if p then
 				Add(d, p, Search.DockLow(d))
+				if d.through then
+					Add(d, list[d.through.to], Search.DockLow(d, true))
+				end
 			end
 		end
 		for i = 1, n do
@@ -4304,14 +4328,16 @@ do
 			LinkPoint(id, d.cont, d.x, d.y, true)
 			if d.pair then
 				-- (one way: a boat may come back by another harbour, at another price)
-				local to, secs = "D" .. d.pair, M.DockSeconds(d) * sK
-				extra[id] = extra[id] or {}
-				if extra[id][to] == nil or extra[id][to] > secs then
-					extra[id][to] = secs
+				local ways = extra[id] or {}
+				extra[id] = ways
+				local to, thru = "D" .. d.pair, d.through and "D" .. d.through.to
+				ways[to] = math.min(ways[to] or math.huge, M.DockSeconds(d) * sK)
+				if thru then
+					ways[thru] = math.min(ways[thru] or math.huge, M.DockSeconds(d, thru) * sK)
 				end
 				local bt = Search.Boat(d)
 				if bt then
-					bt.to = "D" .. d.pair
+					bt.to, bt.thru = to, thru
 					boatOf[id] = bt
 				end
 			end
@@ -4466,6 +4492,8 @@ do
 			for other, cost in pairs(ex) do
 				if bt and other == bt.to then
 					cost = Search.BoatPrice(bt, sBase, sK) or cost   -- (2.1.119: the wait for the boat you can catch)
+				elseif bt and bt.on and other == bt.thru then
+					cost = Search.BoatPrice(bt, sBase, sK, bt.on)
 				end
 				RelaxId(other, cost)
 			end
@@ -5850,21 +5878,30 @@ function Search.Boat(d)
 		return nil
 	end
 	d.ride = tm.ride[i]   -- (the least a crossing takes: the estimate's, Search.DockLow)
-	return { c = tm.c, dep = tm.dep[i], ride = tm.ride[i], at = at, now = now,
+	local j = i % #tm.dep + 1
+	local on = d.through and tm.ride[j] and tm.ride[j] > 0 and (tm.dep[j] - tm.dep[i]) % tm.c + tm.ride[j] or nil
+	d.rideOn = on
+	return { c = tm.c, dep = tm.dep[i], ride = tm.ride[i], on = on, at = at, now = now,
 		margin = (tonumber(M.db.boatMargin) or 20) + (err or 0) }
 end
 
--- the price of the crossing for a search at `g` (its price at the dock) and speed factor `k`
-function Search.BoatPrice(bt, g, k)
+-- the price of the crossing for a search at `g` (its price at the dock) and speed factor `k`; `ride`: its seconds
+-- aboard, where it stays on past the next harbour
+function Search.BoatPrice(bt, g, k, ride)
 	local reach = bt.now + g / k + bt.margin
 	local wait = (bt.dep - (reach - bt.at)) % bt.c + bt.margin
-	return (wait + bt.ride) * k
+	return (wait + (ride or bt.ride)) * k
 end
 
--- the least a dock's crossing can cost (the estimate): its timed ride where it is known, else its seconds
-function Search.DockLow(d)
-	local s = M.DockSeconds(d)
-	return d.ride and d.ride < s and d.ride or s
+-- the least a dock's crossing can cost (the estimate): its timed ride where it is known, else its seconds; `through`:
+-- staying aboard past the next harbour
+function Search.DockLow(d, through)
+	local s = through and d.through.secs or M.DockSeconds(d)
+	local ride = d.ride
+	if through then
+		ride = d.rideOn
+	end
+	return ride and ride < s and ride or s
 end
 
 -- the reminder: once a while, out of a fight, with a long walk ahead and the player well under their best
@@ -6007,7 +6044,7 @@ function Travel.Ahead(r)
 			if b[4] == "port" then
 				fixed = b[7] and b[7].secs or 0
 			elseif b[4] == "boat" then
-				fixed = M.DockSeconds(a[5])   -- (route-ground: the dock it leaves from: its seconds are to the next one)
+				fixed = M.DockSeconds(a[5], b[5])   -- (route-ground: the dock it leaves from: its seconds are to the next one)
 			elseif b[4] == "flight" then
 				fixed = Travel.LinkFlight(a, b, d) or Travel.FlightSeconds(a, b, d)   -- (a learned flight: its link's seconds)
 			else
@@ -6019,7 +6056,7 @@ function Travel.Ahead(r)
 		elseif b[4] == "port" then
 			fixed = b[7] and b[7].secs or 0
 		elseif b[4] == "boat" then
-			fixed = M.DockSeconds(a[5])   -- the crossing to another continent (its dock's own seconds)
+			fixed = M.DockSeconds(a[5], b[5])   -- the crossing to another continent (its dock's own seconds)
 		elseif b[4] == "flight" then
 			fixed = BOAT_COST
 		end
