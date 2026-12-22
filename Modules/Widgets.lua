@@ -5952,7 +5952,18 @@ local function PopupOpened(_, dialog)
 	end
 	local which = dialog.which
 	local use = type(which) == "string" and VEIL[which]
-	if use and On(use) and Rem() ~= nil and not MelloUI.Safe.GamepadUI() then
+	local seen = use and On(use) and Rem() ~= nil and not MelloUI.Safe.GamepadUI()
+	if seen and use == "summon" then
+		if not Live(summon) then
+			SummonRead()
+		end
+		seen = Live(summon)
+	end
+	local F = MelloUI.Fader
+	if seen and F and type(F.Shown) == "function" and F:Shown("widgets") == false then
+		seen = false
+	end
+	if seen then
 		Veil(dialog, true)
 	elseif veiled[dialog] then
 		Veil(dialog, false)
@@ -6193,6 +6204,13 @@ function M:OnInit(db)
 	MelloUI:On("whisper", OnWhisper, "Widgets: whispers")
 	MelloUI:On("where", CorpseWhere, "Widgets: corpse")
 	MelloUI:On("preview", OnPreview, "Widgets: preview")
+	MelloUI:On("fade", function(key, how)
+		if key == "widgets" and how == "faded" then
+			for dialog in pairs(veiled) do
+				Veil(dialog, false)
+			end
+		end
+	end, "Widgets: popups")
 	MelloUI:On("where", function()
 		if qitem.wantsWhere then
 			Refresh("questItem")
