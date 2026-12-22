@@ -5668,7 +5668,7 @@ Lang:Add("frFR", {
 	["Complete"] = "Terminé",
 
 	-- Quest Tracker: Nearest First tooltip
-	["On: the nearest quest on top, the one you follow above it. Click for the watch order."] = "Activé : la quête la plus proche apparaît d’abord, puis celle que vous suivez. Cliquez pour revenir à l’ordre de suivi.",
+	["On: the nearest quest on top, the one you follow above it. Click for the watch order."] = "Activé : la quête que vous suivez apparaît d’abord, puis la plus proche. Cliquez pour revenir à l’ordre de suivi.",
 	["Off: the quests in the order you watch them. Click to put the nearest on top."] = "Désactivé : les quêtes suivent l’ordre de votre liste de suivi. Cliquez pour mettre la plus proche en premier.",
 	["Needs Route, which is off."] = "Nécessite Itinéraire, qui est désactivé.",
 
