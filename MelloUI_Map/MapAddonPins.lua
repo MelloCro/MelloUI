@@ -35,12 +35,12 @@
 --                  tip (a text, or fn(key) -> title, body), click (fn(key, button)), right (true: a right click is
 --                  the pin's too, not the map's step out),
 --                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom),
---                  (2.1.127) number (a short text in the pin's middle) with numberKey, core, coreIcon, rim (MapPins')
+--                  (2.1.128) number (a short text in the pin's middle) with numberKey, core, coreIcon, rim (MapPins')
 --   MelloUI.Map:ClearPin(owner, key)       MelloUI.Map:ClearPins(owner)
 --   MelloUI.Map:OnViewChanged(owner, fn)   fn(uiMapID): the map under the view's middle changed (the zone, or the
 --                                          continent zoomed out; nil over the sea), and as the map opens; nil: none
 --   MelloUI.Map:IsShown()                  MelloUI.Map:Show(uiMapID)   (the map opened, framed on that map)
---   MelloUI.Map:Glide(uiMapID, x, y)       (2.1.127) the open map's view glided there
+--   MelloUI.Map:Glide(uiMapID, x, y)       (2.1.128) the open map's view glided there
 --
 -- Pins added while the map was never opened are kept and laid at its first
 -- open; nothing runs at login (the API's table only).
@@ -1912,7 +1912,7 @@ function API:GoTo(owner, key)
 	return true
 end
 
--- (2.1.127) the view glided to a map's point (the Routing page's stops), zoomed in as far as GoTo's
+-- (2.1.128) the view glided to a map's point (the Routing page's stops), zoomed in as far as GoTo's
 function API:Glide(uiMapID, x, y)
 	local c = S.canvas
 	if not (c and S.shown and uiMapID and x and y) then

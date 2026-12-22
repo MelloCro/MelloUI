@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.127
+## 2.1.128
 
 - Fixed: a route to the other continent could miss the quickest way when it took more than one boat (Stormwind to Theramore went by Booty Bay and Ratchet, not by Auberdine and Menethil Harbor). Boats are also priced for the way they sail, and a path learned on a pier no longer cuts its dock off from the roads.
 - Fixed: the light that runs along a new route as it draws in could stay stuck on the map when the route went away before it finished (a quest abandoned at that moment).
@@ -32,6 +32,11 @@
 - Pathfinding 2.0 Beta: saved routes. In the Route Planner, give your stops a name and Save As Route; a saved route is led with a click, or loaded into your stops, and can go round (the first stop again after the last, for a gathering loop) or be shared with your group (they get a Save it link in chat). Go Round under your stops does the same for the stops as they are.
 - Pathfinding 2.0 Beta: Show Your Party After Joining (on by default). For a minute after you join a group, an arrow round your character points to each party member, with their name in their class's colour and how far off they are; /route party shows them again. The arrows go by the way your character faces.
 - Pathfinding 2.0 Beta: following a group member is smoother: the World Marker and the arrival keep up with them four times a second, and close by the way is worked out again sooner. A guild member's or a friend's place, which comes every few seconds, is carried on along the way they were going in between. Someone coming your way no longer has the way worked out again at every step.
+
+## 2.1.127
+
+- Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).
+- French: the Book's quest log is translated, and so are Oldschool's NPC scroll, quest, vendor and loot roll texts, Nearest Quest First's tooltip and Combat Text's preview. In Oldschool's quest animations the French objective and its count no longer sit too close together (thanks to woofix).
 
 ## 2.1.126
 

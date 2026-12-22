@@ -289,7 +289,7 @@ end
 
 local classSpec = {}   -- [class] = its pin (one table a class, shared by every member)
 
--- (2.1.127) Route's way to another player (its Pathfinding 2.0 Beta, M.Chase), or nil while it cannot
+-- (2.1.128) Route's way to another player (its Pathfinding 2.0 Beta, M.Chase), or nil while it cannot
 local function Chaser()
 	local R = rawget(MelloUI, "Route")
 	return type(R) == "table" and type(R.CanChase) == "function" and R:CanChase() and R or nil

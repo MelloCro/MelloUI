@@ -1,5 +1,5 @@
 --------------------------------------------------------------------------------
--- MelloUI Map - the Route Planner page (2.1.127, Pathfinding 2.0 Beta)
+-- MelloUI Map - the Route Planner page (2.1.128, Pathfinding 2.0 Beta)
 --
 -- The user, 2026-12-20: "perhaps a 'routing' section of the map sidebar tabs for managing and queueing routes would
 -- be beneficial". The column beside the map (MapQuestLog's mode "route", its rail button under the Guild's) shows
@@ -8,13 +8,13 @@
 --   Your stops     the stops you add (Ctrl-Shift-click on the map, /route add): a click shows one on the map, a right
 --                  click its menu (Start From Here, Move Up, Move Down, Take Out); Go, Quickest Order, Clear
 --                  Go Round (the first again after the last); a name and Save As Route
---   Saved routes   (2.1.127) your stops kept under a name: a click leads them, a right click its menu (Load Into
+--   Saved routes   (2.1.128) your stops kept under a name: a click leads them, a right click its menu (Load Into
 --                  Stops, Going Round, Share With Group, Forget)
 --   Quests         your tracked quests with a place and those ready to hand in, done in the quickest order; Pick-Ups
 --                  Nearby adds the quests you could take on the way
---   Nearest        (2.1.127) MelloUI's Services: a click goes to the nearest repair, mailbox..., a right click adds it
+--   Nearest        (2.1.128) MelloUI's Services: a click goes to the nearest repair, mailbox..., a right click adds it
 --                  to your stops
---   New flight masters  (2.1.127) the ones on your continent you have not found, nearest first
+--   New flight masters  (2.1.128) the ones on your continent you have not found, nearest first
 --   Your group     where each group member with MelloUI is heading: a click goes there too, a right click its menu
 --   Recent places  the last places you were routed to: a click goes there again, a right click adds it to your stops
 -- Laid again when Route says its state changed (the bus's "route:routing" and "route:trip", heard while the page
@@ -34,7 +34,7 @@ local Routing = {}
 ns.Routing = Routing
 
 local T = { ROW = 24, NUM = 22, BUTTON_H = 20, GAP = 4, OWNER = "Map Routing page", NAME_H = 20, NAME_MAX = 40 }
--- (2.1.127) Nearest's buttons: a Services kind each (Restock: a vendor with food and drink)
+-- (2.1.128) Nearest's buttons: a Services kind each (Restock: a vendor with food and drink)
 local SERVICES = { { "Repair", "repair" }, { "Mailbox", "mailbox" }, { "Innkeeper", "innkeeper" },
 	{ "Flight Master", "flight" }, { "Bank", "banker" }, { "Auction House", "auction" }, { "Class Trainer", "classtrainer" },
 	{ "Restock", "vendor" } }
@@ -94,7 +94,7 @@ local function Text(pane)
 	return t
 end
 
--- (a right click: its `alt`, 2.1.127 -- Nearest's: to your stops)
+-- (a right click: its `alt`, 2.1.128 -- Nearest's: to your stops)
 local function ButtonClick(self, button)
 	if button == "RightButton" then
 		if self.alt then
@@ -131,7 +131,7 @@ local function Button(pane, text, what, arg, alt)
 	return b
 end
 
--- (2.1.127) the name a route is saved under (Enter saves, as Save As Route)
+-- (2.1.128) the name a route is saved under (Enter saves, as Save As Route)
 local function NameBox(pane)
 	local box = P.name
 	if not box then
@@ -341,7 +341,7 @@ function Routing.Page(pane, width, Look)
 		end
 		y = y + 4
 		Buttons({ { "Go", "go" }, { "Go Round", "goLoop" }, { "Quickest Order", "best" }, { "Clear", "stopsClear" } })
-		-- (2.1.127) kept under a name
+		-- (2.1.128) kept under a name
 		local box = NameBox(pane)
 		local b = Button(pane, "Save As Route", "save")
 		local bw = Finite(b:GetWidth()) or 100
@@ -354,7 +354,7 @@ function Routing.Page(pane, width, Look)
 		b:Show()
 		y = y + T.BUTTON_H + 8
 	end
-	-- (2.1.127) saved routes
+	-- (2.1.128) saved routes
 	if #st.saved > 0 then
 		Heading(W.Tr("Saved routes"))
 		local tip = W.Tr("Click: go through it\nRight-click: load it into your stops, go round, share it, forget it")
@@ -383,7 +383,7 @@ function Routing.Page(pane, width, Look)
 		table.insert(list, 1, { "Do Them In The Quickest Order", "quests" })
 	end
 	Buttons(list)
-	-- (2.1.127) the nearest of MelloUI's Services
+	-- (2.1.128) the nearest of MelloUI's Services
 	if st.services then
 		Heading(W.Tr("Nearest"))
 		Line(W.Tr("Click: go to the nearest one. Right-click: add it to your stops."))
@@ -393,7 +393,7 @@ function Routing.Page(pane, width, Look)
 		end
 		Buttons(svc)
 	end
-	-- (2.1.127) flight masters not found yet
+	-- (2.1.128) flight masters not found yet
 	if #st.flights > 0 then
 		Heading(W.Tr("New flight masters"))
 		local tip = W.Tr("Click: go there\nRight-click: add it to your stops")

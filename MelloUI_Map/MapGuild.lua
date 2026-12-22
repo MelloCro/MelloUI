@@ -397,7 +397,7 @@ local function Live(found)
 	end
 end
 
--- (2.1.127) where one member is now, by any of their names (any case): map, x, y, their name, offline (their last
+-- (2.1.128) where one member is now, by any of their names (any case): map, x, y, their name, offline (their last
 -- known place, as the map draws it); nil when none is known -- Route's way to them (MelloUI.Map:GuildMember)
 function Guild.Member(name)
 	if not (S.on and type(name) == "string" and name ~= "") then
@@ -863,7 +863,7 @@ local function ShortName(name)
 	return Ambiguate and Ambiguate(name, "guild") or name
 end
 
--- (2.1.127, Route's Pathfinding 2.0 Beta) the way to a member, followed as they move (Route's M.Chase); nil while
+-- (2.1.128, Route's Pathfinding 2.0 Beta) the way to a member, followed as they move (Route's M.Chase); nil while
 -- Route cannot
 local function Route()
 	local R = rawget(MelloUI, "Route")

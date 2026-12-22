@@ -104,7 +104,7 @@ NOT_CONFIGURATOR = {
                                   "Assign) and pick a list's order -- actions on the game's rolls, no option",
     "MelloUI_Map/MapDungeon.lua": "the dungeon map's World map button and its wings' chips, on the map window (its "
                                   "one option, Map.dungeonMaps, is tagged in Map.lua)",
-    "MelloUI_Map/MapRouting.lua": "the map window's Route Planner page (2.1.127): its buttons act on the route and "
+    "MelloUI_Map/MapRouting.lua": "the map window's Route Planner page (2.1.128): its buttons act on the route and "
                                   "your stops (Clear, Go, Quickest Order) -- actions, no option",
     "MelloUI_Map/MapQuestLog.lua": "the map window's layers page (2.1.0, the rail's gear): its switches are the map's "
                                    "layers (the window's own state, db.layers, as the gear's menu held them), not "

@@ -276,16 +276,16 @@ M = MelloUI:RegisterModule("Map", {
 		-- option to turn off your own tracking information being shared with others") MapGuild.lua
 		-- (the user: "the class icons dont look great on the map, lets remove them, lets also add an option for dot scale,
 		-- as well as a checkbox to scale larger when zoomed out")
-		{ type = "slider", key = "guildDotScale", name = "Dot Size", min = 0.5, max = 2.5, step = 0.05, new = "2.1.126",
+		{ type = "slider", key = "guildDotScale", name = "Dot Size", min = 0.5, max = 2.5, step = 0.05,
 		  format = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end,
 		  desc = "The size of your guild members' dots on the map." },
-		{ type = "toggle", key = "guildZoomScale", name = "Bigger When Zoomed Out", new = "2.1.126",
+		{ type = "toggle", key = "guildZoomScale", name = "Bigger When Zoomed Out",
 		  desc = "Your guild members' dots grow as you zoom the map out, so they are easy to spot on a continent or the whole world. Off: the same size at every zoom." },
-		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild", new = "2.1.126",
+		{ type = "toggle", key = "guildShare", name = "Share My Position With My Guild",
 		  desc = "Off until you switch it on. Your place on the map goes to your guild's MelloUI players, never from a dungeon or raid, and you help pass on where offline members were last seen. Off: nothing of yours goes out and your dot leaves their maps. GuildMap and OneForAll send your position by their own settings." },
-		{ type = "toggle", key = "guildOffline", name = "Show Offline Members", new = "2.1.126",
+		{ type = "toggle", key = "guildOffline", name = "Show Offline Members",
 		  desc = "Guild members who are offline stay on the map, faded, where they were last seen. Your guild's MelloUI players share these places with each other." },
-		{ type = "slider", key = "guildOfflineDays", name = "Keep Offline Places", min = 1, max = 30, step = 1, new = "2.1.126",
+		{ type = "slider", key = "guildOfflineDays", name = "Keep Offline Places", min = 1, max = 30, step = 1,
 		  format = function(v) return MelloUI.Lang.F("%d days", v) end,
 		  desc = "How long an offline member's last known place is kept." },
 	},
@@ -683,7 +683,7 @@ local function SetPin(x, y)
 	return PinTo(p.id, (wx - p.left) / p.w, (wy - p.top) / p.h, TEXT.pinLabel)
 end
 
--- (2.1.127, Ctrl-Shift-click) one more of your stops there (Route's M:AddStop, Pathfinding 2.0 Beta)
+-- (2.1.128, Ctrl-Shift-click) one more of your stops there (Route's M:AddStop, Pathfinding 2.0 Beta)
 local function AddStop(x, y)
 	local R = MelloUI:GetModule("Route")
 	if not (R and R.AddStop and R.CanChase and R:CanChase()) then
@@ -953,7 +953,7 @@ local function Canvas_OnMouseUp(_, button)
 			pin.spec.click(pin, button, PinAnchor(pin))
 			return
 		end
-		-- (2.1.127: a pin whose menu is its right click alone -- your group's members, Route's way to them)
+		-- (2.1.128: a pin whose menu is its right click alone -- your group's members, Route's way to them)
 		if pin and pin.spec.menu then
 			pin.spec.menu(pin)
 			return

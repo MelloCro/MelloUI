@@ -130,19 +130,19 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "At a flight master, shows where your route flies to and how long the flight takes." },
 		-- (2.1.119; the user, 2026-12-09: "the hud marker doesn't direct you to the actual spot you need to go next --
 		-- the flypoint ... add a x/n fraction") StandIn.Update's hops (NextHop)
-		{ type = "toggle", key = "pathfinding2", name = "Pathfinding 2.0 Beta", new = "2.1.127",
+		{ type = "toggle", key = "pathfinding2", name = "Pathfinding 2.0 Beta", new = "2.1.128",
 		  search = "beta pathfinding hop flight master boat step",
 		  desc = "Test: the World Marker leads you to each flight master and boat on the way, and shows which step you are on (1/3). Routes count on your mount or speed form, so a flight is only taken when it saves time, with a reminder when you walk far without it; a place nothing reaches gives up sooner. Searches are faster, and the paths you learn are kept lean." },
 		-- (2.1.119; the user, 2026-12-09: "If a boat takes 4 minutes to arrive ... should we route including the
 		-- 'waiting for boat' boat times with a window for 'do we think you can make the boat'", "What about attempting to
 		-- avoid monsters at or above your level", "The Monster avoidance, boat timing, and the 'Mount Up/etc' warning
 		-- should be toggles/adjustable")
-		{ type = "toggle", key = "boatTimes", parent = "pathfinding2", name = "Time The Boats", new = "2.1.127",
+		{ type = "toggle", key = "boatTimes", parent = "pathfinding2", name = "Time The Boats", new = "2.1.128",
 		  search = "boat zeppelin wait timetable schedule",
 		  desc = "Where the boat's times are known (the map's boat timetable), a route counts the wait for the next one you can catch, so a boat about to arrive beats a flight and one just gone may not." },
 		{ type = "slider", key = "boatMargin", parent = "boatTimes", name = "Boat Margin (seconds)", min = 5, max = 60, step = 5,
-		  new = "2.1.127", desc = "How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one." },
-		{ type = "dropdown", key = "avoidMobs", parent = "pathfinding2", name = "Avoid Monsters", new = "2.1.127", values = {
+		  new = "2.1.128", desc = "How long before a boat leaves you must reach the dock for the route to count on that boat; later, it plans for the next one." },
+		{ type = "dropdown", key = "avoidMobs", parent = "pathfinding2", name = "Avoid Monsters", new = "2.1.128", values = {
 			{ value = "off", label = "Off" },
 			{ value = "little", label = "A little" },
 			{ value = "lot", label = "A lot" },
@@ -152,41 +152,41 @@ local M = MelloUI:RegisterModule("Route", {
 		-- configurator's cog gathers a switch's sub-settings by toggles only (CONFIG.Cogs), so a slider under the Avoid
 		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
 		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
-		  new = "2.1.127", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
-		{ type = "toggle", key = "shareRoute", parent = "pathfinding2", name = "Share My Route With My Group", new = "2.1.127",
+		  new = "2.1.128", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
+		{ type = "toggle", key = "shareRoute", parent = "pathfinding2", name = "Share My Route With My Group", new = "2.1.128",
 		  search = "party group raid leader destination share follow meet halfway",
 		  desc = "Group members who use MelloUI see where you are heading, and you see theirs: the group leader's new destination is offered in chat, and a member's menu (their portrait, their name) gets Navigate, Meet Halfway and Go Where They Are Going." },
-		{ type = "toggle", key = "shareFriends", parent = "pathfinding2", name = "Share My Position With Friends", new = "2.1.127",
+		{ type = "toggle", key = "shareFriends", parent = "pathfinding2", name = "Share My Position With Friends", new = "2.1.128",
 		  search = "friends position share navigate find",
 		  desc = "Friends from your friend list who use MelloUI can ask where you are and be led to you. Only friends, only while they ask, never from inside a dungeon. Off: nobody can." },
-		{ type = "toggle", key = "avoidTowns", parent = "pathfinding2", name = "Avoid Enemy Towns", new = "2.1.127",
+		{ type = "toggle", key = "avoidTowns", parent = "pathfinding2", name = "Avoid Enemy Towns", new = "2.1.128",
 		  search = "enemy town guards horde alliance pvp contested avoid",
 		  desc = "Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer." },
-		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone And Teleports", new = "2.1.127",
+		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone And Teleports", new = "2.1.128",
 		  search = "hearthstone hearth astral recall teleport mage portal moonglade inn",
 		  desc = "A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone." },
-		-- (2.1.127; the user, 2026-12-21: "automatically injecting 'repair' into your route if it detects gear is heavily
+		-- (2.1.128; the user, 2026-12-21: "automatically injecting 'repair' into your route if it detects gear is heavily
 		-- damaged", "7 is a good option too" -- the flight masters not found yet) M.Detour
-		{ type = "toggle", key = "repairStop", parent = "pathfinding2", name = "Repair On The Way", new = "2.1.127",
+		{ type = "toggle", key = "repairStop", parent = "pathfinding2", name = "Repair On The Way", new = "2.1.128",
 		  search = "repair durability gear broken detour stop vendor",
 		  desc = "When your gear is worn down, the way goes past the nearest repair first, if that adds little to it (more with broken gear). Once repaired, that stop is passed." },
 		{ type = "slider", key = "repairBelow", parent = "pathfinding2", name = "When Gear Is Below", min = 0.05, max = 0.6,
-		  step = 0.05, percent = true, new = "2.1.127", desc = "Repair On The Way steps in when a piece of your gear is at or below this." },
-		{ type = "toggle", key = "flightStops", parent = "pathfinding2", name = "Find New Flight Masters On The Way", new = "2.1.127",
+		  step = 0.05, percent = true, new = "2.1.128", desc = "Repair On The Way steps in when a piece of your gear is at or below this." },
+		{ type = "toggle", key = "flightStops", parent = "pathfinding2", name = "Find New Flight Masters On The Way", new = "2.1.128",
 		  search = "flight master path discover new taxi detour",
 		  desc = "When a flight master you have not found yet is close to your way, the way goes past it, if that adds little. Known once a flight master's map has shown which ones you have." },
-		{ type = "toggle", key = "partyView", parent = "pathfinding2", name = "Show Your Party After Joining", new = "2.1.127",
+		{ type = "toggle", key = "partyView", parent = "pathfinding2", name = "Show Your Party After Joining", new = "2.1.128",
 		  search = "party group members find locate arrows hud where",
 		  desc = "For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party." },
-		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.127",
+		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.128",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
 		{ type = "slider", key = "remindEvery", parent = "speedReminder", name = "Remind At Most Every (minutes)", min = 1, max = 30, step = 1,
-		  new = "2.1.127", desc = "The least time between two reminders." },
+		  new = "2.1.128", desc = "The least time between two reminders." },
 		{ type = "header", name = "Learning" },
 		{ type = "toggle", key = "learn", name = "Learn Paths While Playing",
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
-		{ type = "toggle", key = "preload", name = "Pre-load Routing", new = "2.1.127",
+		{ type = "toggle", key = "preload", name = "Pre-load Routing", new = "2.1.128",
 		  search = "preload pre-load memory loading navigation first route faster",
 		  desc = "Gets the roads ready in the background a few seconds after you log in or /reload, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try. The memory is used even if you never set a route." },
 	},
@@ -2658,7 +2658,7 @@ function Danger.Live()
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta: Avoid Enemy Towns, avoidTowns) The other faction's towns and their guards: every
+-- (2.1.128, Pathfinding 2.0 Beta: Avoid Enemy Towns, avoidTowns) The other faction's towns and their guards: every
 -- flight master of the other side (MelloUI_QuestListData's taxi nodes: none of a neutral town's) stands for a town,
 -- R yards round it, a capital's CITY_R; stamped on Danger's grid once per side, each cell at full weight. A ground
 -- link through one costs up to ALPHA times more (M.Towns.Risk: the worst of its two ends and its middle), so a
@@ -4343,9 +4343,9 @@ do
 			end
 			Search.Yield()
 		end
-		-- (2.1.127, Pathfinding 2.0 Beta) the Hearthstone and the teleports: one way out of the start (M.Ports)
+		-- (2.1.128, Pathfinding 2.0 Beta) the Hearthstone and the teleports: one way out of the start (M.Ports)
 		wipe(Search.ports)
-		local others = Search.running and Search.running.noPorts   -- (2.1.127: priced from another player's place)
+		local others = Search.running and Search.running.noPorts   -- (2.1.128: priced from another player's place)
 		for _, j in ipairs(others and {} or M.Ports.List()) do
 			SetPos(j.id, j.cont, j.x, j.y)
 			LinkPoint(j.id, j.cont, j.x, j.y, true)
@@ -4406,7 +4406,7 @@ do
 		if type(id) == "table" then
 			local g, links = live.graphs[cont], id[3]
 			local dc = dAlpha and dCells and dCells[cont]
-			local tc = Search.tCells and Search.tCells[cont]   -- (2.1.127: enemy towns, M.Towns)
+			local tc = Search.tCells and Search.tCells[cont]   -- (2.1.128: enemy towns, M.Towns)
 			local degree = 0
 			if type(links) == "table" then
 				-- (a node as built, which the build's compaction did not reach: Links)
@@ -4557,7 +4557,7 @@ do
 				end
 				local port = prev == "S" and hubNow == "J" and Search.ports[nid] or nil
 				if port then
-					kind = "port"   -- (2.1.127: a Hearthstone or a teleport, M.Ports)
+					kind = "port"   -- (2.1.128: a Hearthstone or a teleport, M.Ports)
 				end
 				points[#points + 1] = { cont, x, y, kind, nid, gs[i], port }   -- (0.25.0: [6] the price so far: Search.Smooth)
 			end
@@ -4612,7 +4612,7 @@ do
 				closed[id] = true
 				if not single and goals.of[id] then
 					settled = settled + 1
-					-- (2.1.127: a meeting place's pricing wants every place's price, M.Meet: no cap)
+					-- (2.1.128: a meeting place's pricing wants every place's price, M.Meet: no cap)
 					if not cap and not (Search.running and Search.running.noCap) then
 						cap = gScore[id] * Search.PRICE_CAP + Search.PRICE_EXTRA
 					end
@@ -7232,7 +7232,7 @@ do
 			return false
 		end
 		if b[4] == "port" then
-			return true   -- (2.1.127: the Hearthstone or a teleport, cast where you stand)
+			return true   -- (2.1.128: the Hearthstone or a teleport, cast where you stand)
 		end
 		if b[4] == "flight" then
 			return a[4] ~= "flight"   -- (a flight the graph learned leaves from a graph node at the flight master)
@@ -7566,7 +7566,7 @@ do
 		-- (2026-10-04) a followed quest's own place, the game's point for it off the ground
 		local atSpot = not crossContinent and d ~= nil and d.fromQuest and M.isEnabled
 			and M.db.worldMarker and QuestPointOffGround(d)
-		-- (2.1.127) a player followed: no pin of the game's on them (M:NavigateToPlayer), so a stand-in on them that
+		-- (2.1.128) a player followed: no pin of the game's on them (M:NavigateToPlayer), so a stand-in on them that
 		-- moves with them -- the World Marker's place and its distance are the game's navigation to a pin
 		local chasing = not crossContinent and d ~= nil and d.chase ~= nil and M.isEnabled and M.db.worldMarker
 		if chasing then
@@ -7901,7 +7901,7 @@ function M:IsTaxiUsable(id)
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta) Moving targets: the way to another player. A group member's place is the game's
+-- (2.1.128, Pathfinding 2.0 Beta) Moving targets: the way to another player. A group member's place is the game's
 -- own (C_Map.GetPlayerMapPosition, any zone outside an instance); a guild member's is the one MelloUI's map has from
 -- GuildMap, OneForAll or MelloUI's own sharing (MelloUI.Map:GuildMember). The destination follows them: read every
 -- second, planned again once they have moved far enough for the way to change (a share of how far off they are, at
@@ -8013,7 +8013,7 @@ do
 				end
 			end
 		end
-		-- (2.1.127) a friend who told us where they are (M.Group: they share it with friends)
+		-- (2.1.128) a friend who told us where they are (M.Group: they share it with friends)
 		local fmap, fx, fy, fname = M.Group.FriendPlace(want)
 		if fmap then
 			local cont, x, y = ToYards(fmap, fx, fy)
@@ -8194,7 +8194,7 @@ do
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta: Hearthstone And Teleports, usePorts) A route may begin with a jump: the Hearthstone
+-- (2.1.128, Pathfinding 2.0 Beta: Hearthstone And Teleports, usePorts) A route may begin with a jump: the Hearthstone
 -- or a shaman's Astral Recall to where the character is bound, a mage's Teleport to a capital, a druid's Teleport:
 -- Moonglade. Each is a one-way link from the start (Search's "J" points, Begin) at the cast and the loading screen
 -- (CAST + LOAD seconds), and the cooldown still to wait when it is under WAIT; a mage's Teleport only with a Rune of
@@ -8426,7 +8426,7 @@ do
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta) Going places together. On the group's addon messages (prefix MelloUIRoute, fields
+-- (2.1.128, Pathfinding 2.0 Beta) Going places together. On the group's addon messages (prefix MelloUIRoute, fields
 -- by ","; the label last, so it may hold commas):
 --   D,1,map,x,y,label     where I am heading now (x, y in ten-thousandths of the map), sent as it changes
 --   X,1                   I am heading nowhere now
@@ -8842,7 +8842,7 @@ do
 		end
 	end
 
-	-- (2.1.127) a saved route sent to the group: "R,1,id,part,parts,text", the text cut in PART pieces sent PART_GAP
+	-- (2.1.128) a saved route sent to the group: "R,1,id,part,parts,text", the text cut in PART pieces sent PART_GAP
 	-- seconds apart; whole, it is "loop~name" then ";map~x~y~name" for each stop (x, y: 0..10000)
 	function G.ShareRoute(r)
 		local kind = Channel() and Channel().Group()
@@ -8965,7 +8965,7 @@ do
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta) Several stops in one trip, through the trip (M:Trip): each stop moves on by itself
+-- (2.1.128, Pathfinding 2.0 Beta) Several stops in one trip, through the trip (M:Trip): each stop moves on by itself
 -- once reached (`auto`).
 --   Quest run (/route quests): every tracked quest not yet complete, at its objective's place (the companion's
 --   data, else the game's own point), in the order quickest to walk through (each place priced from the start and
@@ -9167,7 +9167,7 @@ do
 		return false
 	end
 
-	-- (2.1.127) the Quest List's rows by quest id (its data, Questie's: Core/QuestSource.lua), made again when its rows are
+	-- (2.1.128) the Quest List's rows by quest id (its data, Questie's: Core/QuestSource.lua), made again when its rows are
 	local rowOf, rowsSeen = {}, nil
 	local function QuestRows()
 		local QL = rawget(MelloUI, "QuestList")
@@ -9211,7 +9211,7 @@ do
 		return nil
 	end
 
-	-- (2.1.127) every quest in the log ready to hand in, at its turn-in (the Quest List's row; else the game's own point)
+	-- (2.1.128) every quest in the log ready to hand in, at its turn-in (the Quest List's row; else the game's own point)
 	local function TurnIns(out, QL)
 		local ids = {}
 		if not (QL and QL.LogQuestIDs) then
@@ -9254,7 +9254,7 @@ do
 		return QL.Eligible(row) and not QL.IsCompleted(id) and not QL.IsOnQuest(id) and not QL.Unmet(row)
 	end
 
-	-- (2.1.127) quests to pick up within PICKUP_NEAR yards of you or of another stop, on your continent: at most PICKUPS
+	-- (2.1.128) quests to pick up within PICKUP_NEAR yards of you or of another stop, on your continent: at most PICKUPS
 	-- givers, the nearest first
 	local function PickUps(out, QL)
 		local pcont, px, py = PlayerYards()
@@ -9294,7 +9294,7 @@ do
 		end
 	end
 
-	-- the tracked quests: those not yet complete at their objectives' places; (2.1.127) every quest ready to hand in at
+	-- the tracked quests: those not yet complete at their objectives' places; (2.1.128) every quest ready to hand in at
 	-- its turn-in; with `pickups`, the quests to pick up near you and the others
 	function St.QuestStops(pickups)
 		local out = {}
@@ -9458,7 +9458,7 @@ do
 		end
 	end
 
-	-- (loop, 2.1.127: round and round, the first stop again after the last)
+	-- (loop, 2.1.128: round and round, the first stop again after the last)
 	function St.Go(best, loop)
 		local list = St.list
 		if #list == 0 then
@@ -9508,7 +9508,7 @@ do
 		end
 	end
 
-	-- (2.1.127) Saved routes (db.saved, at most SAVED): your stops kept under a name, loaded again, led (round and round
+	-- (2.1.128) Saved routes (db.saved, at most SAVED): your stops kept under a name, loaded again, led (round and round
 	-- while Going Round is on), or shared with your group (M.Group.ShareRoute)
 	local function Saved()
 		local list = M.db and type(M.db.saved) == "table" and M.db.saved or {}
@@ -9642,7 +9642,7 @@ do
 			out.group[#out.group + 1] = { name = h.name, label = h.label, mapID = h.mapID, mx = h.mx, my = h.my }
 		end
 		table.sort(out.group, function(a, b) return a.name < b.name end)
-		-- (2.1.127) the quest run's stops (hand-ins counted apart), saved routes, flight masters not found, the Services
+		-- (2.1.128) the quest run's stops (hand-ins counted apart), saved routes, flight masters not found, the Services
 		out.quests, out.turnIns = 0, 0
 		for _, q in ipairs(St.QuestStops()) do
 			if q.why == "turnin" then
@@ -9816,7 +9816,7 @@ do
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta) Detours: a stop put in before the place you are heading to, when it costs little.
+-- (2.1.128, Pathfinding 2.0 Beta) Detours: a stop put in before the place you are heading to, when it costs little.
 --   Repair On The Way (repairStop): your gear below When Gear Is Below (repairBelow), or a piece broken -- the
 --   nearest repair (MelloUI's Services, Services:Find) when it adds at most a quarter of the way (MIN to MOST seconds;
 --   up to BROKEN with broken gear). Passed once the gear is repaired; offered once until it is.
@@ -10145,7 +10145,7 @@ M.Chase.Arrive = CheckArrival
 --------------------------------------------------------------------------------
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta) Cliff drops. A learned way goes both ways, so one that was a jump off a cliff sent
+-- (2.1.128, Pathfinding 2.0 Beta) Cliff drops. A learned way goes both ways, so one that was a jump off a cliff sent
 -- the next route up it. The recorder's beat (Record, twice a second) counts the beats the player is falling
 -- (IsFalling; a hop of a jump is one at most): FALL of them in a row, out of the water, and the next crumb's link is
 -- a drop -- the way from it back up taken out (Crumb). The game gives no height, so a fall is all that tells. The
@@ -10241,7 +10241,7 @@ do
 	-- A breadcrumb: its node, linked to the last one (`lastKey`, `d` yards
 	-- back) when that is near; (route-ground) on an underground capital's
 	-- streets (`under`) a node of theirs
-	-- (2.1.127, Pathfinding 2.0 Beta) `drop`: the player fell from the last crumb to this one (M.Drops): the way
+	-- (2.1.128, Pathfinding 2.0 Beta) `drop`: the player fell from the last crumb to this one (M.Drops): the way
 	-- learned goes down only, never back up the cliff
 	local function Crumb(cont, x, y, lastKey, d, under, drop)
 		if not drop and not under and M.Thin.Skip(cont, x, y, lastKey, d) then
@@ -11126,7 +11126,7 @@ local function DrawWorldMap()
 	if not (scale and scale > 0 and scale < math.huge) then
 		scale = 1
 	end
-	-- (2.1.127) a trip's later legs and stops, or your saved stops, as on MelloUI's map (M.StopsDraw)
+	-- (2.1.128) a trip's later legs and stops, or your saved stops, as on MelloUI's map (M.StopsDraw)
 	M.wmStops = M.wmStops or { stops = {} }
 	if M.isEnabled and M.db.worldMap then
 		M.StopsDraw(M.wmStops, mapFrame, function(cont, x, y)
@@ -11363,7 +11363,7 @@ do
 	function TR.Lead(trip)
 		local s = trip.stops[trip.at]
 		trip.leading, trip.arrived = true, false
-		-- (2.1.127: a stop given as a map's point, M.Stops)
+		-- (2.1.128: a stop given as a map's point, M.Stops)
 		local c = s.mapID and { mapID = s.mapID, x = s.mx, y = s.my } or { cont = s.wcont, wx = s.wx, wy = s.wy }
 		local ok = M:SetDestinationTo(c, s.label, true, s.notice)
 		trip.leading = false
@@ -11388,7 +11388,7 @@ do
 		end
 	end
 
-	-- (noCap, 2.1.127: every place priced, none left out for being far dearer than the cheapest -- M.Detour)
+	-- (noCap, 2.1.128: every place priced, none left out for being far dearer than the cheapest -- M.Detour)
 	function M:PriceFrom(from, places, done, noCap)
 		if not Build.Ready() then
 			return false
@@ -11427,7 +11427,7 @@ do
 				list[#list + 1] = s
 			end
 		end
-		-- (2.1.127, loop: after the last stop the first again -- a saved route's Going Round, M.Stops)
+		-- (2.1.128, loop: after the last stop the first again -- a saved route's Going Round, M.Stops)
 		local trip = { stops = list, at = 1, legs = {}, jobs = {}, version = 0, kind = stops.kind,
 			loop = (stops.loop and #list > 1) or nil }
 		M.trip = trip
@@ -11500,7 +11500,7 @@ do
 	function M.TripArrived()
 		local trip = M.trip
 		local s = trip and trip.lead == destination and trip.stops[trip.at]
-		-- (2.1.127) a stop that moves on by itself (M.Stops): the next one led, the last ends as ever
+		-- (2.1.128) a stop that moves on by itself (M.Stops): the next one led, the last ends as ever
 		if s and s.auto and (trip.at < #trip.stops or trip.loop) then
 			if not trip.arrived then
 				trip.arrived = true
@@ -11557,7 +11557,7 @@ do
 			m.at = num
 			m.num:SetText(num)
 		end
-		-- (2.1.127: the game's world map, whose canvas zooms: the same size on screen, d.k its inverse scale)
+		-- (2.1.128: the game's world map, whose canvas zooms: the same size on screen, d.k its inverse scale)
 		local ks = d.k or 1
 		if m.k ~= ks then
 			m.k = ks
@@ -11670,7 +11670,7 @@ do
 		end
 	end
 
-	-- (2.1.127, the game's world map: DrawWorldMap) a trip's later legs and stops as on MelloUI's map; with none, your
+	-- (2.1.128, the game's world map: DrawWorldMap) a trip's later legs and stops as on MelloUI's map; with none, your
 	-- saved stops numbered (M.Stops); k the canvas's inverse scale
 	function M.StopsDraw(d, frame, project, W, H, k)
 		d.k = k
@@ -14316,7 +14316,7 @@ local function PlaceOnRoute(cont, px, py)
 				best, bestT, bestD, bestX, bestY = i, t, d, qx, qy
 			end
 		elseif b[4] == "port" and a[1] == cont then
-			-- (2.1.127) where the Hearthstone or a teleport is cast: on the route while you stand there (M.Ports)
+			-- (2.1.128) where the Hearthstone or a teleport is cast: on the route while you stand there (M.Ports)
 			local d = Dist(px, py, a[2], a[3])
 			if d < bestD then
 				best, bestT, bestD, bestX, bestY = i, 0, d, a[2], a[3]
@@ -14669,7 +14669,7 @@ function M.MinimapLine(aimed)
 end
 
 --------------------------------------------------------------------------------
--- (2.1.127, Pathfinding 2.0 Beta; the user, 2026-12-22: "tracking all party members on the hud for a minute after you
+-- (2.1.128, Pathfinding 2.0 Beta; the user, 2026-12-22: "tracking all party members on the hud for a minute after you
 -- join a party, to help you locate where the party is") Party View: for FOR seconds after joining a group (and
 -- /route party), an arrow for each party member on an oval round your character, turned to where they are from the
 -- way you face, their name in their class's colour and how far off they are. The game's navigation frame follows one
@@ -16092,7 +16092,7 @@ do
 			end
 		end
 		Apply()
-		M.Drops.Apply()   -- (2.1.127: the cliffs fallen down, climbed by no way back)
+		M.Drops.Apply()   -- (2.1.128: the cliffs fallen down, climbed by no way back)
 		Build.pending = {}
 		Build.ready = true
 	end
@@ -16213,7 +16213,7 @@ do
 		end
 	end
 
-	-- (2.1.127, the user: a route from the Services bar or an objective, before any map was opened, still waited the
+	-- (2.1.128, the user: a route from the Services bar or an objective, before any map was opened, still waited the
 	-- whole build) a few seconds after each loading screen too, once at a time
 	Build.SOON = 5   -- seconds
 	function Build.Soon()
@@ -16943,12 +16943,12 @@ function M.Way.OnLink(_, link)
 	end
 	local offer = link:match("^addon:MelloUI:go:(%d+)$")
 	if offer then
-		M.Group.Go(offer)   -- (2.1.127: a group member's destination or meeting place taken)
+		M.Group.Go(offer)   -- (2.1.128: a group member's destination or meeting place taken)
 		return
 	end
 	local shared = link:match("^addon:MelloUI:rt:(%d+)$")
 	if shared then
-		M.Group.KeepRoute(shared)   -- (2.1.127: a route shared by a group member, saved)
+		M.Group.KeepRoute(shared)   -- (2.1.128: a route shared by a group member, saved)
 		return
 	end
 	if link:sub(1, #M.Way.LINK) ~= M.Way.LINK then
@@ -17020,7 +17020,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 	if M.Way.Go(msg) then   -- (2.1.97: /route 45.2 63.8, /route <zone> 45.2 63.8)
 		return
 	end
-	-- (2.1.127, Pathfinding 2.0 Beta) several stops (M.Stops), meeting a player halfway (M:MeetHalfway)
+	-- (2.1.128, Pathfinding 2.0 Beta) several stops (M.Stops), meeting a player halfway (M:MeetHalfway)
 	local add = msg:match("^add%s+(.+)$")
 	local meet = msg:match("^meet%s+(.+)$")
 	if add or meet or msg == "quests" or msg == "go" or msg == "go best" or msg == "stops" or msg == "stops clear"
@@ -17054,7 +17054,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 		end
 		return
 	end
-	-- (2.1.127, Pathfinding 2.0 Beta) /route player <name>, /route target: the way to a group or guild member (M.Chase)
+	-- (2.1.128, Pathfinding 2.0 Beta) /route player <name>, /route target: the way to a group or guild member (M.Chase)
 	local who = msg == "target" and "target" or msg:match("^player%s+(.+)$")
 	if who then
 		if not M:CanChase() then
@@ -17246,7 +17246,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 		else
 			print("   no flight master opened yet on this character and the world map lists none: routes walk and sail until one is opened.")
 		end
-		-- (2.1.127) the Hearthstone's place and the jumps a route may take now (M.Ports)
+		-- (2.1.128) the Hearthstone's place and the jumps a route may take now (M.Ports)
 		local bc, _, _, bname = M.Ports.Bind()
 		local jumps = {}
 		for _, j in ipairs(M.Ports.List()) do
@@ -17430,7 +17430,7 @@ function M:OnEnable(db)
 		M.Guide.Hook()   -- (switched on after the login: the guides hooked and read now, not at the next loading screen)
 	end
 	if db.pathfinding2 then
-		M.Group.Start()   -- (2.1.127: the group's and friends' messages heard, Route's entries in the player menus)
+		M.Group.Start()   -- (2.1.128: the group's and friends' messages heard, Route's entries in the player menus)
 	end
 end
 
@@ -17473,7 +17473,7 @@ function M:OnSettingChanged(key, value, db)
 		end
 		M.Group.sent = nil   -- (told again, or taken back, at the next tick)
 	elseif key == "usePorts" or key == "avoidTowns" then
-		C_Timer.After(0, M.Replan)   -- (2.1.127: the way worked out again with the jumps or the towns as now set)
+		C_Timer.After(0, M.Replan)   -- (2.1.128: the way worked out again with the jumps or the towns as now set)
 	elseif key == "chatCoords" then
 		M.Way.Chat(M.Way.ChatWanted())   -- (2.1.97: coordinates in chat as links)
 	elseif key == "followGuide" and M.Guide then

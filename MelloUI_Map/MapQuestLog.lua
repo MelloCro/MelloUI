@@ -161,7 +161,7 @@ local TEXT = {
 	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
 	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
 	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
-	planner = "Route Planner",   -- (2.1.127: the rail's button and its page's title, MapRouting.lua)
+	planner = "Route Planner",   -- (2.1.128: the rail's button and its page's title, MapRouting.lua)
 	routingTip = "Where you are going, your stops, your tracked quests in order, your group's destinations and the places you went lately.",
 	addons = "Addons",
 }
@@ -1324,7 +1324,7 @@ function Log.Init(win)
 	guildTab:SetSelected(true)
 	guildTab:Hide()
 	S.guildTab = guildTab
-	-- (2.1.127) the Routing page's title the same way
+	-- (2.1.128) the Routing page's title the same way
 	local routeTab = Tab(TEXT.planner, "route")
 	routeTab:EnableMouse(false)
 	routeTab:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD - 4, -7)
@@ -1336,7 +1336,7 @@ function Log.Init(win)
 	S.paneL = CreateFrame("Frame", nil, col)
 	S.paneY = CreateFrame("Frame", nil, col)
 	S.paneG = CreateFrame("Frame", nil, col)   -- (2.1.117: the Guild page)
-	S.paneR = CreateFrame("Frame", nil, col)   -- (2.1.127: the Routing page)
+	S.paneR = CreateFrame("Frame", nil, col)   -- (2.1.128: the Routing page)
 	for _, pane in ipairs({ S.paneQ, S.paneL, S.paneY, S.paneG }) do
 		pane:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD, -(T.HEAD + 6))
 		pane:SetPoint("BOTTOMRIGHT", col, "BOTTOMRIGHT", -T.PAD, T.PAD)
@@ -1468,7 +1468,7 @@ function Log.Init(win)
 	S.door:Hide()
 	S.guild = RailButton("svc_guild", TEXT.guild, TEXT.guildTip, GuildClick)   -- (2.1.117, under the door)
 	S.guild:Hide()
-	S.route = RailButton("btn_way", TEXT.planner, TEXT.routingTip, RouteClick)   -- (2.1.127, under the Guild's)
+	S.route = RailButton("btn_way", TEXT.planner, TEXT.routingTip, RouteClick)   -- (2.1.128, under the Guild's)
 	S.route:Hide()
 	Perf.SetScript(col, "OnEvent", Column_OnEvent)
 	S.built = true
@@ -1576,7 +1576,7 @@ local function GuildPage()
 	pager:Show(pane, 0, true)
 end
 
--- (2.1.127) the Routing page (MapRouting.lua), while Route's Pathfinding 2.0 Beta is on
+-- (2.1.128) the Routing page (MapRouting.lua), while Route's Pathfinding 2.0 Beta is on
 local function RouteThere()
 	local R = ns.Routing
 	return R ~= nil and R.There() or false
@@ -1693,7 +1693,7 @@ function Tabs()
 	if S.mode == "guild" and not GuildThere() then
 		Log.Mode("log", true)
 	end
-	S.route:SetShown(RouteThere())   -- (2.1.127: while Route's Pathfinding 2.0 Beta is on)
+	S.route:SetShown(RouteThere())   -- (2.1.128: while Route's Pathfinding 2.0 Beta is on)
 	if S.mode == "route" and not RouteThere() then
 		Log.Mode("log", true)
 	end
@@ -2444,7 +2444,7 @@ function Log.PadFirst()
 	elseif S.mode == "guild" then
 		return ns.Guild and ns.Guild.FirstRow() or nil   -- (2.1.117: the Guild page's first name)
 	elseif S.mode == "route" then
-		return ns.Routing and ns.Routing.FirstRow() or nil   -- (2.1.127)
+		return ns.Routing and ns.Routing.FirstRow() or nil   -- (2.1.128)
 	elseif S.pager:Current() ~= S.list then
 		return Log.PadMore(nil)
 	end

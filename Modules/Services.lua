@@ -1095,7 +1095,7 @@ local function GoTo(kind, opts)
 	return true
 end
 
--- (2.1.127) the nearest one by road, found and handed over instead of routed to (Route's stops and detours):
+-- (2.1.128) the nearest one by road, found and handed over instead of routed to (Route's stops and detours):
 -- done(candidate, label, seconds) once it is known, or done(nil, why) -- "off", "noplace", "none"; nothing said
 local function Find(kind, opts, done)
 	local R = Route()
@@ -4442,7 +4442,7 @@ function M:GoTo(kind, opts)
 	return GoTo(kind, type(opts) == "table" and opts or nil)
 end
 
--- M:Find(kind, opts, done) (2.1.127): as M:GoTo, but the one found is handed to done(candidate, label, seconds)
+-- M:Find(kind, opts, done) (2.1.128): as M:GoTo, but the one found is handed to done(candidate, label, seconds)
 -- -- the candidate { name, sub, cont, wx, wy } or { name, sub, mapID, x, y } -- instead of routed to; done(nil, why)
 -- when there is none ("unknown", "off", "noplace", "none"). Nothing is said. For a click or a moment, as M:GoTo.
 function M:Find(kind, opts, done)
