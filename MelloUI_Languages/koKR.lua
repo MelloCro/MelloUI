@@ -1883,7 +1883,7 @@ Lang:Add("koKR", {
 	["Remind At Most Every (minutes)"] = "알림 최소 간격 (분)", -- draft
 	["The least time between two reminders."] = "두 알림 사이의 최소 시간.", -- draft
 	["Pre-load Routing"] = "경로 미리 불러오기", -- draft
-	["Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route."] = "지도를 열면 길을 백그라운드에서 준비합니다: 처음부터 메모리를 30MB 더 쓰지만, 접속하거나 /reload 후 첫 경로가 6-10초 더 빨리 불러와집니다. 경로를 설정하지 않아도 메모리를 사용합니다.", -- draft
+	["Gets the roads ready in the background a few seconds after you log in or /reload, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try. The memory is used even if you never set a route."] = "접속하거나 /reload 후 몇 초 뒤에 길을 백그라운드에서 준비합니다: 처음부터 메모리를 30MB 더 쓰지만, 첫 경로가 6-10초 더 빨리 불러와집니다. 경로를 설정하지 않아도 메모리를 사용합니다.", -- draft
 	["Learning"] = "학습", -- draft
 	["Learn Paths While Playing"] = "플레이하며 길 배우기", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "걷고 날아다닌 곳을 기억해 경로가 실제 길을 따릅니다.", -- draft

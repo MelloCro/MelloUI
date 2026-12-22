@@ -185,7 +185,7 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
 		{ type = "toggle", key = "preload", name = "Pre-load Routing", new = "2.1.127",
 		  search = "preload pre-load memory loading navigation first route faster",
-		  desc = "Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route." },
+		  desc = "Gets the roads ready in the background a few seconds after you log in or /reload, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try. The memory is used even if you never set a route." },
 	},
 })
 
@@ -15909,12 +15909,17 @@ do
 		end
 	end
 
-	-- A world map opened (MelloUI's or the game's) with Pre-load Routing on: the build started ahead of the first route,
-	-- at its quiet share of a frame and with no loading line. Not in a fight or an instance, nor without the companion
-	-- (its refusal is said when a route is asked for)
+	-- A world map opened (MelloUI's or the game's), or a loading screen ended (Build.Soon), with Pre-load Routing on:
+	-- the build started ahead of the first route, at its quiet share of a frame and with no loading line. Not in an
+	-- instance (the next loading screen asks again), nor without the companion (its refusal is said when a route is
+	-- asked for); in a fight, asked again a little later
 	function Build.Early()
-		if Build.ready or Build.job or at.waiting or not (M.isEnabled and M.db and M.db.preload)
-			or (InCombatLockdown and InCombatLockdown()) then
+		Build.soon = nil
+		if Build.ready or Build.job or at.waiting or not (M.isEnabled and M.db and M.db.preload) then
+			return
+		end
+		if InCombatLockdown and InCombatLockdown() then
+			Build.Soon()
 			return
 		end
 		local ok, inInstance = pcall(IsInInstance)
@@ -15931,6 +15936,17 @@ do
 		if not Build.ready and not Build.job and M.isEnabled and M.db and M.db.preload then
 			C_Timer.After(0, Build.Early)   -- (the map drawn first)
 		end
+	end
+
+	-- (2.1.127, the user: a route from the Services bar or an objective, before any map was opened, still waited the
+	-- whole build) a few seconds after each loading screen too, once at a time
+	Build.SOON = 5   -- seconds
+	function Build.Soon()
+		if Build.soon or Build.ready or Build.job or not (M.isEnabled and M.db and M.db.preload) then
+			return
+		end
+		Build.soon = true
+		C_Timer.After(Build.SOON, Build.Early)
 	end
 
 	-- Whether routes can be planned; the first ask starts the build
@@ -16320,6 +16336,7 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, unit)
 		last = nil
 		taxiStart = nil
 		Travel.Entered()   -- the travel time's login grace runs from the first one
+		Build.Soon()       -- (Pre-load Routing: the roads made ready in the background)
 		M.ForgetNoContinent()
 		M.SideChanged()
 		if M.Guide then

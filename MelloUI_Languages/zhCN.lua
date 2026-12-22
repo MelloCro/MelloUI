@@ -1883,7 +1883,7 @@ Lang:Add("zhCN", {
 	["Remind At Most Every (minutes)"] = "提醒最短间隔（分钟）", -- draft
 	["The least time between two reminders."] = "两次提醒之间的最短时间。", -- draft
 	["Pre-load Routing"] = "预加载路线", -- draft
-	["Opening the map gets the roads ready in the background, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try after a login or /reload. The memory is used even if you never set a route."] = "打开地图时在后台准备道路：一开始多占用 30 MB 内存，但登录或 /reload 后的第一条路线加载快 6-10 秒。即使你从不设置路线，也会占用这部分内存。", -- draft
+	["Gets the roads ready in the background a few seconds after you log in or /reload, for 30 MB more memory up front, but 6-10 seconds faster loading on the first route you try. The memory is used even if you never set a route."] = "登录或 /reload 几秒后在后台准备道路：一开始多占用 30 MB 内存，但第一条路线加载快 6-10 秒。即使你从不设置路线，也会占用这部分内存。", -- draft
 	["Learning"] = "学习", -- draft
 	["Learn Paths While Playing"] = "游戏中学习路径", -- draft
 	["Remembers where you walk and fly, so routes follow real roads."] = "记住你走过和飞过的地方，让路线沿真实道路。", -- draft
