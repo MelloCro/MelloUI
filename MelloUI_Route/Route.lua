@@ -2730,7 +2730,7 @@ local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_S
 	pricing = {}, priced = {}, runs = 0, jumps = 0, frame = nil, ports = {},   -- (ports: this search's jumps, M.Ports)
 	-- (1.2.3) the estimate off the goals' continents (Search.Away): away[cont] = { n, x = {}, y = {}, k = {}, v }, its
 	-- departures and their least price on to a goal, and the continent's speed; nodes opened again (Relax)
-	away = {}, awaySpeed = {}, reopened = 0,
+	away = {}, awaySpeed = {}, awayLegs = {}, reopened = 0,
 	-- (1.2.3) a goal shut in on a side piece of the graph (Search.ShutIn): PROBE_MAX nodes walked at most, its tables
 	-- kept, how often a search was spared, and whether the last one was (shut); its last resort's nodes round the goal
 	-- (Search.ReachNear): within the first of REACH_YD that has some, REACH_TRIES of them searched for at most, their
@@ -3383,34 +3383,26 @@ do
 		end
 		local gc, gx, gy = goals.cont, goals.x, goals.y
 		if goals.n == 1 then
+			local out = Search.AwayFrom(cont, x, y)
 			if cont ~= gc[1] then
-				return Search.AwayFrom(cont, x, y)
+				return out or 0
 			end
 			local h = Dist(x, y, gx[1], gy[1]) / sSpeed
 			if Search.alt and cont == Search.alt.cont then
 				local a = Search.AltAt(x, y)   -- (2.1.119: the landmarks')
 				if a > h then
-					return a
+					h = a
 				end
 			end
-			return h
+			return out and out < h and out or h
 		end
-		local best, off
+		local best = Search.AwayFrom(cont, x, y)
 		for i = 1, goals.n do
-			if cont ~= gc[i] then
-				off = true
-			else
-				local d = Dist(x, y, gx[i], gy[i])
+			if cont == gc[i] then
+				local d = Dist(x, y, gx[i], gy[i]) / sSpeed
 				if not best or d < best then
 					best = d
 				end
-			end
-		end
-		best = best and best / sSpeed
-		if off then
-			local a = Search.AwayFrom(cont, x, y)
-			if not best or a < best then
-				best = a
 			end
 		end
 		return best or 0
@@ -3425,7 +3417,7 @@ do
 	function Search.AwayFrom(cont, x, y)
 		local a = Search.away[cont]
 		if not a or a.n == 0 then
-			return 0
+			return nil
 		end
 		local ax, ay, ak, v, best = a.x, a.y, a.k, a.v, nil
 		for j = 1, a.n do
@@ -3434,15 +3426,13 @@ do
 				best = c
 			end
 		end
-		return best
+		return best and best < math.huge and best or nil
 	end
 
-	-- The departures of each continent for this search's goals (its tables kept, refilled): a dock whose pair is on
-	-- another continent, or a usable flight point with a flight to one, priced at the crossing (the cheaper way of the
-	-- two, as AddExtra keeps a dock's) and the goals' estimate from where it lands (none there: 0); then a dock within
-	-- a continent (the tram, a portal, a boat along the coast) at its own price and the cheapest departure from where
-	-- it leads, twice (a chain of two). One place once, at its least price. A continent's speed: flying with a usable
-	-- flight point on it, else walking. all: the flight points (Begin's), n: how many in hubIds.
+	-- The departures of each continent for this search's goals (its tables kept, refilled): docks, and usable flight
+	-- points with a flight to another continent, at the crossing's price and the least from where it lands, by further
+	-- departures too (a goal's own continent has them: Auberdine to Theramore is quickest by way of Menethil). A
+	-- continent's speed: flying with a usable flight point on it, else walking. all: the flight points, n: in hubIds.
 	function Search.Away(all, n)
 		local away, speed, list = Search.away, Search.awaySpeed, docks or {}
 		for _, a in pairs(away) do
@@ -3466,30 +3456,37 @@ do
 					end
 				end
 			end
-			return best or 0
+			return best or math.huge
 		end
-		local function Add(cont, x, y, k)
-			local a = away[cont]
+		local legs, m = Search.awayLegs, 0
+		local function Add(o, p, secs)
+			local a = away[o.cont]
 			if not a then
 				a = { n = 0, x = {}, y = {}, k = {} }
-				away[cont] = a
+				away[o.cont] = a
 			end
+			local at
 			for j = 1, a.n do
-				if a.x[j] == x and a.y[j] == y then
-					if k < a.k[j] then
-						a.k[j] = k
-					end
-					return
+				if a.x[j] == o.x and a.y[j] == o.y then
+					at = j
+					break
 				end
 			end
-			local i = a.n + 1
-			a.n, a.x[i], a.y[i], a.k[i], a.v = i, x, y, k, speed[cont] or WALK
+			if not at then
+				at = a.n + 1
+				a.n, a.x[at], a.y[at], a.k[at], a.v = at, o.x, o.y, math.huge, speed[o.cont] or WALK
+			end
+			a.k[at] = math.min(a.k[at], secs + Rest(p.cont, p.x, p.y))
+			m = m + 1
+			local leg = legs[m] or {}
+			legs[m] = leg
+			leg.a, leg.at, leg.secs, leg.cont, leg.x, leg.y = a, at, secs, p.cont, p.x, p.y
 		end
 		for i = 1, #list do
 			local d = list[i]
 			local p = d.pair and list[d.pair]
-			if p and p.cont ~= d.cont then
-				Add(d.cont, d.x, d.y, math.min(Search.DockLow(d), Search.DockLow(p)) + Rest(p.cont, p.x, p.y))
+			if p then
+				Add(d, p, Search.DockLow(d))
 			end
 		end
 		for i = 1, n do
@@ -3499,18 +3496,20 @@ do
 				for other, secs in pairs(t.links) do
 					local o = all[other]
 					if o and o.cont ~= t.cont and TaxiUsable(other, o) then
-						Add(t.cont, t.x, t.y, secs + Rest(o.cont, o.x, o.y))
+						Add(t, o, secs)
 					end
 				end
 			end
 		end
-		for _ = 1, 2 do
-			for i = 1, #list do
-				local d = list[i]
-				local p = d.pair and list[d.pair]
-				local a = p and p.cont == d.cont and away[d.cont]
-				if a and a.n > 0 then
-					Add(d.cont, d.x, d.y, math.min(Search.DockLow(d), Search.DockLow(p)) + Search.AwayFrom(d.cont, p.x, p.y))
+		local changed = true
+		while changed do
+			changed = false
+			for i = 1, m do
+				local leg = legs[i]
+				local on = Search.AwayFrom(leg.cont, leg.x, leg.y)
+				if on and leg.secs + on < leg.a.k[leg.at] - 0.001 then
+					leg.a.k[leg.at] = leg.secs + on
+					changed = true
 				end
 			end
 		end
@@ -4077,23 +4076,36 @@ do
 				for i = 1, count do
 					list[i * 2 - 1], list[i * 2] = legKey[i], legD[i]
 				end
-				if count == 0 then
+				local side, apart = Build.islands and Build.islands[cont], count > 0
+				for i = 1, count do
+					if not (side and side[g[legKey[i]]]) then
+						apart = false
+						break
+					end
+				end
+				if count == 0 or apart then
 					-- (1.0, the route tests: a hub shut in by walls -- the Deeprun Tram's dock in Stormwind, its
 					-- nearest node 96 yd off and no straight line clear -- had no leg at all since 5ea2e91, and the
 					-- grid takes no capital's end: Trade District to the Great Forge walked 1,732 s, not 740 by tram.
 					-- Its LEG_MAX nearest nodes within HUB_SHUT, straight, as before the ground was known: players
-					-- walk in through a door the grid does not see)
+					-- walk in through a door the grid does not see). Also where every leg lands on a side piece: ISLAND_LEGS
+					-- more, onto the rest
 					local m = NearList(cont, x, y, Search.HUB_SHUT)
 					local taken = {}
-					for k = 1, math.min(m, Search.LEG_MAX) do
+					for _ = 1, math.min(m, apart and Search.ISLAND_LEGS or Search.LEG_MAX) do
 						local best
 						for i = 1, m do
-							if not taken[i] and (not best or nearD[i] < nearD[best]) then
+							if not taken[i] and (not best or nearD[i] < nearD[best])
+								and not (apart and side[g[nearKey[i]]]) then
 								best = i
 							end
 						end
+						if not best then
+							break
+						end
 						taken[best] = true
-						list[k * 2 - 1], list[k * 2] = nearKey[best], nearD[best]
+						list[#list + 1] = nearKey[best]
+						list[#list + 1] = nearD[best]
 					end
 				end
 				hubLegs[id], hubAt[id], hubNear[id] = list, { cont, x, y }, nil
@@ -4291,7 +4303,12 @@ do
 			SetPos(id, d.cont, d.x, d.y)
 			LinkPoint(id, d.cont, d.x, d.y, true)
 			if d.pair then
-				AddExtra(id, "D" .. d.pair, M.DockSeconds(d) * sK)
+				-- (one way: a boat may come back by another harbour, at another price)
+				local to, secs = "D" .. d.pair, M.DockSeconds(d) * sK
+				extra[id] = extra[id] or {}
+				if extra[id][to] == nil or extra[id][to] > secs then
+					extra[id][to] = secs
+				end
 				local bt = Search.Boat(d)
 				if bt then
 					bt.to = "D" .. d.pair

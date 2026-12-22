@@ -2,6 +2,7 @@
 
 ## 2.1.127
 
+- Fixed: a route to the other continent could miss the quickest way when it took more than one boat (Stormwind to Theramore went by Booty Bay and Ratchet, not by Auberdine and Menethil Harbor). Boats are also priced for the way they sail, and a path learned on a pier no longer cuts its dock off from the roads.
 - Fixed: the light that runs along a new route as it draws in could stay stuck on the map when the route went away before it finished (a quest abandoned at that moment).
 - Fixed: zoomed in on the map, the Gilded Line and Waymarks trails could lose their lines and show only their round joints. The trail is now drawn only where the map shows it (and a little round it), on MelloUI's map and the game's alike.
 - Fixed: a flight the route had learned by flying it (Auberdine to Astranaar, say) was drawn and followed as a road. It is now drawn as a flight, the arrow points to its flight master, and a flight once flown is priced by how long it took rather than as a straight line.
