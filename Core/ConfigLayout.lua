@@ -100,7 +100,7 @@ MelloUI.ConfigLayout = L
 
 -- (Text-to-Speech: Voice Over's text-to-speech voices, speed and volume, the
 -- user 2026-09-29; the other pages have no row there, so they never show it)
-L.SECTIONS = { "General", "Look", "Text", "Layout", "Behaviour", "Sound", "Text-to-Speech", "Advanced" }
+L.SECTIONS = { "General", "Look", "Text", "Layout", "Behaviour", "Sound", "Text-to-Speech", "Beta", "Advanced" }
 
 -- (2026-10-20, the user: "go all the way with the new icons") a group's `icon` and a page's `set`: their pictures
 -- in MelloUI's icon set (Media/Textures/Icons), shown bare (pick A); a page's `icon` still names its module for
