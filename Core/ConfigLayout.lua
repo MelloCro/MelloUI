@@ -145,6 +145,7 @@ do
 		BarsMeters = { ["Damage Meter"] = "Meter.!enabled" },
 		Buffs = { ["Your Buffs"] = "Auras.player" },
 		Chat = { ["Chat Frame"] = "UIModifications.qol_Chat" },
+		Route = { Beta = "Route.pathfinding2" },
 		Map = { ["Dungeon Info"] = "DungeonInfo.!enabled" },
 		QualityOfLife = { Vendor = "UIModifications.qol_Vendor", Restock = "Restock.!enabled",
 			["Combat Text"] = "CombatText.!enabled", Gains = "Gains.!enabled",
@@ -152,6 +153,13 @@ do
 			Widgets = "Widgets.!enabled", Mail = "MailRecipients.!enabled", ["Role Picker"] = "RolePicker.!enabled",
 			["Dungeon Call"] = "DungeonCall.!enabled",   -- (2.1.116)
 			["FPS / Latency"] = "UIModifications.qol_Stats", Tooltip = "UIModifications.qol_Tooltip" },
+	}
+	-- a beta's switch: [the setting] = its bar's paragraphs, shown in full; off, its page is not marked as partly on
+	L.betas = {
+		["Route.pathfinding2"] = {
+			"A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger.",
+			"Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back.",
+		},
 	}
 	-- the bar's one line where the setting's own first sentence is too long for it (the whole text stays the
 	-- switch's tooltip): [the setting] = the line; a page's own switch by "<Module>.!enabled"
@@ -412,7 +420,8 @@ L.pages = {
 	QuestList = { title = "Quest List", icon = "module:QuestList", set = "page_questlist", module = "QuestList",
 		tabs = { "List", "Map" } },
 	Route = { title = "Route", icon = "module:Route", set = "page_route", module = "Route",
-		tabs = { "Route", "Arrow & Marker", "Flights" } },
+		tabs = { "Route", "Arrow & Marker", "Flights", "Beta" },
+		cards = { Beta = { "Travel", "Stops On The Way", "Things To Avoid", "Party & Friends", "Reminders" } } },
 	-- (the seamless map, MelloUI_Map: docs/plans/seamless-map.md, stage M0)
 	-- (1.2.3, the user's retail screenshot: with its addon not loaded a "module:" icon has no module to read, and the
 	-- row showed a bare slot) the modules' own icons named here
@@ -1671,10 +1680,27 @@ function L.Define(R, Link)
 	-- (2.1.97; the user, of a click on coordinates people post in chat: "Yes, add it")
 	R("Route", "Route", "Behaviour", "Route.chatCoords")
 	R("Route", "Route", "Behaviour", "Route.learn")
+	R("Route", "Route", "Behaviour", "Route.preload")
 	R("Route", "Arrow & Marker", "General", "Route.worldMarker")
 	R("Route", "Arrow & Marker", "General", "Route.routeBeam")
 	R("Route", "Arrow & Marker", "Sound", "Route.markerSound")
 	R("Route", "Flights", "General", "Route.flightHint")
+	R("Route", "Beta", "General", "Route.pathfinding2")
+	R("Route", "Beta", "General", "Route.usePorts", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.mageTeleports", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.boatTimes", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.boatMargin", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.repairStop", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.repairBelow", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.flightStops", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.avoidMobs", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.avoidLevels", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.avoidTowns", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.partyView", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.shareRoute", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.shareFriends", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.speedReminder", { card = "Reminders" })
+	R("Route", "Beta", "General", "Route.remindEvery", { card = "Reminders" })
 	R("Map", "Map", "General", "Map.#Open The Map")
 	R("Map", "Map", "General", "Map.dungeonMaps")
 	R("Map", "Map", "General", "Map.coords")   -- (2.1.41: yours and the mouse's, in the footer)

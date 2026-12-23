@@ -34,11 +34,13 @@
 --       spec       icon (a file path or file ID) or atlas, size (px, 16), rgb { r, g, b }, alpha,
 --                  tip (a text, or fn(key) -> title, body), click (fn(key, button)), right (true: a right click is
 --                  the pin's too, not the map's step out),
---                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom)
+--                  show ("zone": from a zone's zoom on, the default; "continent"; "world": at every zoom),
+--                  (2.1.128) number (a short text in the pin's middle) with numberKey, core, coreIcon, rim (MapPins')
 --   MelloUI.Map:ClearPin(owner, key)       MelloUI.Map:ClearPins(owner)
 --   MelloUI.Map:OnViewChanged(owner, fn)   fn(uiMapID): the map under the view's middle changed (the zone, or the
 --                                          continent zoomed out; nil over the sea), and as the map opens; nil: none
 --   MelloUI.Map:IsShown()                  MelloUI.Map:Show(uiMapID)   (the map opened, framed on that map)
+--   MelloUI.Map:Glide(uiMapID, x, y)       (2.1.128) the open map's view glided there
 --
 -- Pins added while the map was never opened are kept and laid at its first
 -- open; nothing runs at login (the API's table only).
@@ -1768,6 +1770,8 @@ function API:AddPin(owner, key, uiMapID, x, y, spec)
 		icon = spec.icon, atlas = spec.atlas, size = Finite(spec.size) or T.SIZE, rgb = spec.rgb, alpha = Finite(spec.alpha),
 		tip = spec.tip ~= nil and ApiTip or nil, click = type(spec.click) == "function" and ApiClick or nil,
 		right = (spec.right == true and type(spec.click) == "function") or nil,   -- (2.1.117: a right click its own)
+		number = spec.number ~= nil and tostring(spec.number) or nil, numberKey = spec.numberKey,
+		core = spec.core, coreIcon = spec.coreIcon, rim = Finite(spec.rim),
 		data = { key = key, tip = spec.tip, click = spec.click,
 			tipMany = spec.tipMany, clickMany = spec.clickMany },   -- (2.1.117: for a merged pin)
 	}
@@ -1905,6 +1909,32 @@ function API:GoTo(owner, key)
 	c:Glide(wx, wy, math.min(z, c.zMax or z))
 	GOTO.want = { owner = owner, key = key }
 	C_Timer.After(GOTO.RING_AFTER, RingLater)
+	return true
+end
+
+-- (2.1.128) the view glided to a map's point (the Routing page's stops), zoomed in as far as GoTo's
+function API:Glide(uiMapID, x, y)
+	local c = S.canvas
+	if not (c and S.shown and uiMapID and x and y) then
+		return false
+	end
+	local D = ns.Dungeon
+	if D and D.Shown() then
+		D.Hide()
+	end
+	local wx, wy = c:ToWorld(uiMapID, x, y)
+	if not wx then
+		return false
+	end
+	local p = c.byID and c.byID[uiMapID]
+	local z = c.z
+	if p and p.kind ~= "world" and p.kind ~= "continent" then
+		local _, _, fz = c:FitOf(p)
+		z = math.max(z, fz)
+	else
+		z = math.max(z, T.ZONE_FROM * 4)
+	end
+	c:Glide(wx, wy, math.min(z, c.zMax or z))
 	return true
 end
 

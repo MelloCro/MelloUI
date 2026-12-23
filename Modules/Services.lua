@@ -1095,6 +1095,38 @@ local function GoTo(kind, opts)
 	return true
 end
 
+-- (2.1.128) the nearest one by road, found and handed over instead of routed to (Route's stops and detours):
+-- done(candidate, label, seconds) once it is known, or done(nil, why) -- "off", "noplace", "none"; nothing said
+local function Find(kind, opts, done)
+	local R = Route()
+	if not R then
+		done(nil, "off")
+		return
+	end
+	local profession = Profession(opts)
+	local near = Nearest(kind, 6, profession, Filter(opts))
+	if #near == 0 then
+		local fallback = opts and KIND[opts.fallback]
+		if fallback and fallback ~= kind and Placed(R) then
+			Find(fallback, nil, done)
+			return
+		end
+		done(nil, Placed(R) and "none" or "noplace")
+		return
+	end
+	local costs = {}
+	local best, bestCost, later = R:Cheapest(near, costs)
+	best = Zone.Prefer(R, near, costs, best, bestCost)
+	if later and R.WhenReady then
+		R:WhenReady(function() Find(kind, opts, done) end)
+		return
+	end
+	local c = near[best or 1]
+	local icon = kind.icon and ("|T" .. kind.icon .. ":16:16|t ") or ""
+	local name = (opts and type(opts.label) == "string" and opts.label) or (profession and profession.label) or kind.label
+	done(c, icon .. Tr("%s: %s"):format(Tr(name), c.name), costs[best or 1])
+end
+
 -- The professions the profession trainer's pick offers: every one with a
 -- known trainer, the character's own ones first -> that list, and the
 -- character's own ones by lower-case name (KnownProfessions)
@@ -4408,6 +4440,21 @@ function M:GoTo(kind, opts)
 		return false, "unknown"
 	end
 	return GoTo(kind, type(opts) == "table" and opts or nil)
+end
+
+-- M:Find(kind, opts, done) (2.1.128): as M:GoTo, but the one found is handed to done(candidate, label, seconds)
+-- -- the candidate { name, sub, cont, wx, wy } or { name, sub, mapID, x, y } -- instead of routed to; done(nil, why)
+-- when there is none ("unknown", "off", "noplace", "none"). Nothing is said. For a click or a moment, as M:GoTo.
+function M:Find(kind, opts, done)
+	if type(done) ~= "function" then
+		return
+	end
+	kind = KindOf(kind)
+	if not kind then
+		done(nil, "unknown")
+		return
+	end
+	Find(kind, type(opts) == "table" and opts or nil, done)
 end
 
 -- M:Nearest(kind[, opts]) -> yards, name, subname: the nearest one by

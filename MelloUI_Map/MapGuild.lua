@@ -321,7 +321,12 @@ function Guild.There()
 	return InGuild()
 end
 
+local liveOnly   -- (Guild.Member: the one member looked for, their key lowered; the others not put)
+
 local function Put(found, key, name, map, x, y, cls, lvl, src)
+	if liveOnly and key:lower() ~= liveOnly and tostring(name):lower() ~= liveOnly then
+		return
+	end
 	local had = found[key]
 	if had then
 		had[src] = true
@@ -390,6 +395,33 @@ local function Live(found)
 			end
 		end
 	end
+end
+
+-- (2.1.128) where one member is now, by any of their names (any case): map, x, y, their name, offline (their last
+-- known place, as the map draws it); nil when none is known -- Route's way to them (MelloUI.Map:GuildMember)
+function Guild.Member(name)
+	if not (S.on and type(name) == "string" and name ~= "") then
+		return nil
+	end
+	local want = name:lower()
+	local found = {}
+	liveOnly = want
+	local ok = pcall(Live, found)
+	liveOnly = nil
+	local _, m = next(found)
+	if ok and m and not IsMe(m.name) then
+		return m.map, m.x, m.y, m.name, false
+	end
+	for key, f in pairs(S.found) do
+		if f.offline and (key:lower() == want or tostring(f.name):lower() == want) then
+			return f.map, f.x, f.y, f.name, true
+		end
+	end
+	return nil
+end
+
+function MelloUI.Map:GuildMember(name)
+	return Guild.Member(name)
 end
 
 --------------------------------------------------------------------------------
@@ -827,9 +859,28 @@ function Guild.Tip(key)
 	return who, body .. "\n|cff66ccff" .. line .. "|r"
 end
 
--- a member's whisper and invite on a menu (or a submenu of one)
+local function ShortName(name)
+	return Ambiguate and Ambiguate(name, "guild") or name
+end
+
+-- (2.1.128, Route's Pathfinding 2.0 Beta) the way to a member, followed as they move (Route's M.Chase); nil while
+-- Route cannot
+local function Route()
+	local R = rawget(MelloUI, "Route")
+	return type(R) == "table" and type(R.CanChase) == "function" and R:CanChase() and R or nil
+end
+
+-- a member's whisper and invite on a menu (or a submenu of one), and the way to them
 local function Acts(menu, name)
 	local W = MelloUI.Widgets
+	if Route() then
+		menu:CreateButton(W.Tr("Navigate"), function()
+			local R = Route()
+			if R and not R:NavigateToPlayer(name) then
+				MelloUI:Print(Lang.F("Route: no place known for %s right now.", ShortName(name)))
+			end
+		end)
+	end
 	menu:CreateButton(W.Tr("Whisper"), function()
 		local CF = rawget(_G, "ChatFrameUtil")
 		local tell = (CF and CF.SendTell) or rawget(_G, "ChatFrame_SendTell")
@@ -843,10 +894,6 @@ local function Acts(menu, name)
 			invite(name)
 		end
 	end)
-end
-
-local function ShortName(name)
-	return Ambiguate and Ambiguate(name, "guild") or name
 end
 
 -- (a right click: whisper or invite, as GuildMap's own pins had)
