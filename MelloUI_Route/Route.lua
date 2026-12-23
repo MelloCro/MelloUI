@@ -65,6 +65,7 @@ local M = MelloUI:RegisterModule("Route", {
 		trailColour = "palette:selectedTrim",   -- (the user: "default to the normal yellow": the trail's own gold)
 		arrive = 25,
 		flightHint = true,
+		flightWindow = true,
 		chatCoords = true,
 	},
 	options = {
@@ -124,6 +125,9 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "header", name = "Flights" },
 		{ type = "toggle", key = "flightHint", name = "Flight Map Help",
 		  desc = "At a flight master, shows where your route flies to and how long the flight takes." },
+		{ type = "toggle", key = "flightWindow", name = "Flight Window", new = "2.1.128",
+		  search = "flight time timer gryphon wyvern land early stop taxi countdown",
+		  desc = "While you fly, a small window shows where you are going, the time left and your gryphon on its way. Its button lands you at the next stop. Drag it anywhere; switch it off to use another addon's." },
 		{ type = "header", name = "Learning" },
 		{ type = "toggle", key = "learn", name = "Learn Paths While Playing",
 		  desc = "Remembers where you walk and fly, so routes follow real roads." },
@@ -4776,6 +4780,7 @@ local Travel = {
 M.flight = { slots = {}, openGen = 0, readGen = -1,
 	SPEED = 32,        -- yards a second in the air: the Quest List data's flight times (plus 5 s a flight)
 	TIMEOUT = 5,       -- seconds: no take-off by then (no money for it), nothing happens
+	PASSED = 15,       -- seconds past an early landing's stop, still in the air: it is the stop after
 	SHORTEST = 10, LONGEST = 3600,   -- seconds: a flight timed outside these is not learned
 	GEM = 10,          -- the bead on the wanted flight point, this wide (its button is 16; the kit's gem before 0.25.0)
 	-- the bead's style for the trail's painter (painter:Dot): with the line
@@ -11321,6 +11326,7 @@ do
 	local F = M.flight
 	local Safe = MelloUI.Safe
 	local Clock = Travel.Clock   -- "1:16"
+	F.Clock = Clock
 
 	-- (2.1.0; the user, 2026-10-31: "Polestar takes priority") Flight Map Help on, and no other addon marking the
 	-- flight on the flight map itself (MelloUI.Overlaps: Polestar's flight master highlight)
@@ -11420,6 +11426,79 @@ do
 			end
 		end
 		return F.Leg(from, to)
+	end
+
+	-- The flight's stops in order, the last its end: { id, name, cont, x, y, at }, `at` seconds after the start (its
+	-- legs' share of `secs`; none while a leg's time is not known). nil: the game does not say
+	function F.Stops(slot, secs)
+		local numRoutes, nodeSlot = _G.GetNumRoutes, _G.TaxiGetNodeSlot
+		if not (numRoutes and nodeSlot) then
+			return nil
+		end
+		local ok, hops = pcall(numRoutes, slot)
+		hops = ok and Safe.Number(hops) or 0
+		local stops, total = {}, 0
+		for h = 1, hops do
+			local okA, sa = pcall(nodeSlot, slot, h, true)
+			local okB, sb = pcall(nodeSlot, slot, h, false)
+			sa, sb = okA and Safe.Number(sa), okB and Safe.Number(sb)
+			local a, b = sa and F.slots[sa], sb and F.slots[sb]
+			if not (a and b) then
+				return nil
+			end
+			local leg = total and F.Leg(a, b)
+			total = leg and total + leg or nil
+			local node = b.id and taxis and taxis[b.id]
+			stops[h] = { id = b.id, name = F.Short(b.name) or F.Short(node and node.name) or M.Tr("a flight point"),
+				cont = b.cont, x = b.x, y = b.y, at = total }
+		end
+		for _, s in ipairs(stops) do
+			s.at = secs and total and total > 0 and s.at * secs / total or nil
+		end
+		return hops > 0 and stops or nil
+	end
+
+	-- the stop flight `a` reaches next, `gone` seconds after its start (default: now); nil: not known
+	function F.Next(a, gone)
+		local stops = a.stops
+		if not stops then
+			return nil
+		elseif #stops == 1 then
+			return 1
+		end
+		gone = gone or GetTime() - a.at
+		for i, s in ipairs(stops) do
+			if not s.at then
+				return nil
+			elseif s.at > gone then
+				return i
+			end
+		end
+		return #stops
+	end
+
+	-- the flight ends at stop `i` (nil: some stop on the way)
+	function F.EndAt(a, i)
+		local s = i and a.stops[i]
+		a.cut = i or true
+		a.name = s and s.name or M.Tr("the next stop")
+		a.to, a.cont, a.x, a.y, a.secs = s and s.id, s and s.cont, s and s.x, s and s.y, s and s.at
+	end
+
+	-- The game's TaxiRequestEarlyLanding (its own button or the flight window's; a post-hook): down at the next stop
+	function F.Early()
+		local a = F.active
+		if not a or a.cut then
+			return
+		end
+		local i = F.Next(a)
+		if i and i == #a.stops then
+			return   -- (its end is the next stop already)
+		end
+		F.EndAt(a, i)
+		if F.Show then
+			F.Show()
+		end
 	end
 
 	-- The open flight map's points by slot (node id, name, state, place in
@@ -11694,8 +11773,12 @@ do
 			return
 		end
 		local node = to.id and taxis and taxis[to.id]
-		F.pending = { from = from and from.id, to = to.id, name = F.Short(to.name) or F.Short(node and node.name) or "the flight point",
-			cont = to.cont, x = to.x, y = to.y, secs = F.Estimate(slot), at = GetTime() }
+		local secs = F.Estimate(slot)
+		local name = F.Short(to.name) or F.Short(node and node.name) or "the flight point"
+		F.pending = { from = from and from.id, to = to.id, name = name,
+			cont = to.cont, x = to.x, y = to.y, secs = secs, at = GetTime(),
+			goal = name, whole = secs, stops = F.Stops(slot, secs), start = from and F.Short(from.name),
+			zone = type(to.name) == "string" and to.name:match(",%s*(.-)%s*$") or nil }
 	end
 
 	-- The game's TaxiNodeOnButtonEnter (a post-hook): the flight time in the
@@ -11741,6 +11824,9 @@ do
 		if type(_G.TakeTaxiNode) == "function" then
 			hooksecurefunc("TakeTaxiNode", F.Took)
 		end
+		if type(_G.TaxiRequestEarlyLanding) == "function" then
+			hooksecurefunc("TaxiRequestEarlyLanding", F.Early)
+		end
 		if type(_G.TaxiNodeOnButtonEnter) == "function" then
 			hooksecurefunc("TaxiNodeOnButtonEnter", F.OnEnter)
 		end
@@ -11757,6 +11843,12 @@ do
 		if F.Listen then
 			F.Listen(true)
 		end
+		if F.Show then
+			F.Show()
+			if M.db.flightWindow then
+				return   -- (the window says it)
+			end
+		end
 		local notice = p.secs and M.Tr("Flying to %s, about %s"):format(p.name, Clock(p.secs))
 			or M.Tr("Flying to %s"):format(p.name)
 		M:Notify(notice, "track")
@@ -11768,11 +11860,14 @@ do
 		if F.Listen then
 			F.Listen(false)
 		end
+		if F.Show then
+			F.Show()
+		end
 		if not a then
 			return
 		end
 		local took = now - a.at
-		if M.db.learn and a.from and a.to and took >= F.SHORTEST and took <= F.LONGEST then
+		if M.db.learn and not a.cut and a.from and a.to and took >= F.SHORTEST and took <= F.LONGEST then
 			F.Learn(a.from, a.to, took)
 		end
 		M:Notify(M.Tr("Landed at %s (%s)"):format(a.name, Clock(took)), "arrive")
@@ -11791,8 +11886,14 @@ do
 			end
 			return
 		end
-		if F.active and not Travel.OnTaxi() then
+		local a = F.active
+		if a and not Travel.OnTaxi() then
 			F.Land(now)
+		elseif a and type(a.cut) == "number" and a.cut < #a.stops and now - a.at > a.secs + F.PASSED then
+			F.EndAt(a, a.cut + 1)   -- (asked for too late for that stop: it lands at the one after)
+			if F.Show then
+				F.Show()
+			end
 		end
 	end
 
@@ -11810,6 +11911,9 @@ do
 			F.Listen(false)
 		end
 		F.HideHint()
+		if F.Show then
+			F.Show()
+		end
 	end
 
 	-- an option changed
@@ -11822,6 +11926,8 @@ do
 			end
 		elseif key == "trailLook" and F.gem then
 			F.Bead(F.gem)   -- (the flight map's bead in the new look, the map open or not)
+		elseif key == "flightWindow" and F.Show then
+			F.Show()
 		end
 	end
 
