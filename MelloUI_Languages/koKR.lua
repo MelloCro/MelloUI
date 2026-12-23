@@ -2669,8 +2669,11 @@ Lang:Add("koKR", {
 	["Route: stop %d taken out: %s."] = "경로: 경유지 %d 제거됨: %s.", -- draft
 	["Right-click: take this stop out"] = "우클릭: 이 경유지 제거", -- draft
 	["halfway"] = "중간 지점", -- draft
-	["Hearthstone And Teleports"] = "귀환석과 순간이동", -- draft
-	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "더 빠르고 주문이 준비되었거나 거의 준비되었다면 경로가 귀환석, 영혼의 귀환, 마법사나 드루이드의 순간이동으로 시작할 수 있습니다. 귀환 장소는 여관주인에게서 또는 귀환석을 처음 쓸 때 배웁니다.", -- draft
+	["Hearthstone"] = "귀환석", -- draft
+	["Mage Teleports"] = "마법사 순간이동", -- draft
+	["A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "더 빠르고 준비되었거나 거의 준비되었을 때 귀환석, 주술사의 영혼의 귀환, 드루이드의 순간이동: 달의 숲으로 경로를 시작할 수 있습니다. 귀환 장소는 여관주인에게서, 또는 귀환석을 처음 쓸 때 알게 됩니다.", -- draft
+	["A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation."] = "더 빠를 때 대도시로 가는 순간이동으로 경로를 시작할 수 있습니다. 배운 것만, 그리고 순간이동의 룬을 가지고 있을 때만 사용합니다.", -- draft
+	["Shown once your mage has learned a Teleport."] = "마법사가 순간이동을 배우면 나타납니다.", -- draft
 	["Avoid Enemy Towns"] = "적 진영 마을 피하기", -- draft
 	["Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer."] = "목적지가 그 마을이거나 돌아가는 길이 훨씬 길지 않다면, 경로가 상대 진영의 마을과 경비병을 돌아갑니다 (타렌 밀농장, 사우스쇼어, 아스트라나르...).", -- draft
 	["Share My Route With My Group"] = "파티와 내 경로 공유", -- draft

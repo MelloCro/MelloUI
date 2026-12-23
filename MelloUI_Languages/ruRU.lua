@@ -2669,8 +2669,11 @@ Lang:Add("ruRU", {
 	["Route: stop %d taken out: %s."] = "Маршрут: остановка %d убрана: %s.", -- draft
 	["Right-click: take this stop out"] = "Правый клик: убрать эту остановку", -- draft
 	["halfway"] = "на полпути", -- draft
-	["Hearthstone And Teleports"] = "Камень возвращения и телепорты", -- draft
-	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Маршрут может начинаться с камня возвращения, Астрального возвращения или Телепортации мага или друида, если так быстрее, а заклинание готово или почти готово. Место привязки узнаётся у трактирщика или при первом использовании камня.", -- draft
+	["Hearthstone"] = "Камень возвращения", -- draft
+	["Mage Teleports"] = "Телепорты мага", -- draft
+	["A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Маршрут может начинаться с камня возвращения, астрального возвращения шамана или телепортации друида в Лунную поляну, если это быстрее и готово или почти готово. Место привязки запоминается у трактирщика или при первом использовании камня возвращения.", -- draft
+	["A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation."] = "Маршрут может начинаться с одного из ваших телепортов в столицу, если это быстрее. Используются только изученные, и только пока у вас есть руна телепортации.", -- draft
+	["Shown once your mage has learned a Teleport."] = "Появится, когда ваш маг изучит телепортацию.", -- draft
 	["Avoid Enemy Towns"] = "Обходить вражеские города", -- draft
 	["Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer."] = "Маршруты обходят города другой фракции и их стражу (Мельница Таррен, Южнобережье, Астранаар...), если только город не цель или обход не намного длиннее.", -- draft
 	["Share My Route With My Group"] = "Делиться маршрутом с группой", -- draft

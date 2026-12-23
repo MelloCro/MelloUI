@@ -2872,8 +2872,10 @@ Lang:Add("frFR", {
 	["Route: stop %d taken out: %s."] = "Itinéraire : étape %d retirée : %s.", -- draft
 	["Right-click: take this stop out"] = "Clic droit : retirer cette étape", -- draft
 	["halfway"] = "à mi-chemin", -- draft
-	["Hearthstone And Teleports"] = "Pierre de foyer et téléportations", -- draft
-	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Un itinéraire peut commencer par votre pierre de foyer, Rappel astral ou la Téléportation d'un mage ou d'un druide quand c'est plus rapide et que le sort est prêt ou presque. Votre lieu de lien est appris chez l'aubergiste ou à la première utilisation de la pierre de foyer.", -- draft
+	["Mage Teleports"] = "Téléportations de mage", -- draft
+	["A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Un itinéraire peut commencer par votre pierre de foyer, le Rappel astral d'un chaman ou la Téléportation : Reflet-de-Lune d'un druide quand c'est plus rapide et prêt ou presque. Votre foyer est appris chez l'aubergiste, ou la première fois que vous utilisez votre pierre de foyer.", -- draft
+	["A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation."] = "Un itinéraire peut commencer par une de vos téléportations vers une capitale quand c'est plus rapide. Seules celles que vous avez apprises sont utilisées, et seulement si vous avez une rune de téléportation.", -- draft
+	["Shown once your mage has learned a Teleport."] = "Apparaît dès que votre mage a appris une téléportation.", -- draft
 	["Avoid Enemy Towns"] = "Éviter les villes ennemies", -- draft
 	["Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer."] = "Les itinéraires contournent les villes de l'autre faction et leurs gardes (Moulin-de-Tarren, Austrivage, Astranaar...), sauf si la ville est votre destination ou si le détour est bien plus long.", -- draft
 	["Share My Route With My Group"] = "Partager mon itinéraire avec le groupe", -- draft

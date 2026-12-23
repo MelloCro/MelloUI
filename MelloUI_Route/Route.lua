@@ -68,7 +68,7 @@ local M = MelloUI:RegisterModule("Route", {
 		chatCoords = true,
 		pathfinding2 = false,
 		preload = false,
-		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5, usePorts = true, avoidTowns = true, shareRoute = true, shareFriends = false,
+		boatTimes = true, boatMargin = 20, avoidMobs = "little", avoidLevels = 2, speedReminder = true, remindEvery = 5, usePorts = true, mageTeleports = true, avoidTowns = true, shareRoute = true, shareFriends = false,
 		repairStop = true, repairBelow = 0.25, flightStops = true, partyView = true,
 	},
 	options = {
@@ -159,9 +159,15 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "toggle", key = "avoidTowns", parent = "pathfinding2", name = "Avoid Enemy Towns", new = "2.1.128",
 		  search = "enemy town guards horde alliance pvp contested avoid",
 		  desc = "Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer." },
-		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone And Teleports", new = "2.1.128",
-		  search = "hearthstone hearth astral recall teleport mage portal moonglade inn",
-		  desc = "A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone." },
+		{ type = "toggle", key = "usePorts", parent = "pathfinding2", name = "Hearthstone", new = "2.1.128",
+		  search = "hearthstone hearth astral recall teleport moonglade inn",
+		  desc = "A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone." },
+		{ type = "toggle", key = "mageTeleports", parent = "pathfinding2", name = "Mage Teleports", new = "2.1.128",
+		  search = "mage teleport portal rune capital stormwind ironforge darnassus orgrimmar undercity thunder bluff",
+		  missing = function()
+			return not MelloUI:GetModule("Route").Ports.HasMage() and "Shown once your mage has learned a Teleport." or nil
+		  end,
+		  desc = "A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation." },
 		-- (2.1.128; the user, 2026-12-21: "automatically injecting 'repair' into your route if it detects gear is heavily
 		-- damaged", "7 is a good option too" -- the flight masters not found yet) M.Detour
 		{ type = "toggle", key = "repairStop", parent = "pathfinding2", name = "Repair On The Way", new = "2.1.128",
@@ -8228,7 +8234,8 @@ do
 end
 
 --------------------------------------------------------------------------------
--- (2.1.128, Pathfinding 2.0 Beta: Hearthstone And Teleports, usePorts) A route may begin with a jump: the Hearthstone
+-- (2.1.128, Pathfinding 2.0 Beta: Hearthstone, usePorts; Mage Teleports, mageTeleports)
+-- A route may begin with a jump: the Hearthstone
 -- or a shaman's Astral Recall to where the character is bound, a mage's Teleport to a capital, a druid's Teleport:
 -- Moonglade. Each is a one-way link from the start (Search's "J" points, Begin) at the cast and the loading screen
 -- (CAST + LOAD seconds), and the cooldown still to wait when it is under WAIT; a mage's Teleport only with a Rune of
@@ -8243,11 +8250,12 @@ do
 	local Ports = { CAST = 10, LOAD = 12, WAIT = 45, SAVE = 90, HEARTH = 6948, RUNE = 17031, LAND_WITHIN = 60, LANDED = 300,
 		RECALL = 556, HEARTH_SPELL = 8690, list = {}, info = {} }
 	M.Ports = Ports
-	-- the capitals' maps by side, and where a Teleport lands on each (the map's own share; the route is planned
+	-- the capitals' maps by side (M.PlayerSide's 1 Alliance, 2 Horde), and
+	-- where a Teleport lands on each (the map's own share; the route is planned
 	-- again from where you stand once you are there)
 	Ports.MAGE = {
-		Alliance = { { 3561, 1453, 0.5, 0.5 }, { 3562, 1455, 0.5, 0.5 }, { 3565, 1457, 0.5, 0.5 } },
-		Horde = { { 3567, 1454, 0.5, 0.5 }, { 3563, 1458, 0.5, 0.5 }, { 3566, 1456, 0.5, 0.5 } },
+		{ { 3561, 1453, 0.5, 0.5 }, { 3562, 1455, 0.5, 0.5 }, { 3565, 1457, 0.5, 0.5 } },
+		{ { 3567, 1454, 0.5, 0.5 }, { 3563, 1458, 0.5, 0.5 }, { 3566, 1456, 0.5, 0.5 } },
 	}
 	Ports.MOONGLADE = { 18960, 1450, 0.45, 0.45 }
 	Ports.CITIES = { 1453, 1454, 1455, 1456, 1457, 1458 }
@@ -8378,10 +8386,20 @@ do
 		return n
 	end
 
+	-- a mage who has learned a Teleport to one of their side's capitals
+	function Ports.HasMage()
+		for _, t in ipairs(Ports.MAGE[M.PlayerSide()] or {}) do
+			if Known(t[1]) then
+				return true
+			end
+		end
+		return false
+	end
+
 	function Ports.List()
 		local list, n = Ports.list, 0
+		local base = Ports.CAST + Ports.LOAD
 		if M.db and M.db.pathfinding2 and M.db.usePorts ~= false then
-			local base = Ports.CAST + Ports.LOAD
 			local bc, bx, by, bname = Ports.Bind()
 			if bc then
 				local place = bname
@@ -8395,23 +8413,22 @@ do
 					n = Add(n + 1, bc, bx, by, base + left, M.F("%s: %s", SpellName(Ports.RECALL) or "", place))
 				end
 			end
-			local side = M.PlayerSide and M.PlayerSide()
-			local mage = Ports.MAGE[side]
-			if mage and Count(Ports.RUNE) > 0 then
-				for _, t in ipairs(mage) do
-					if Known(t[1]) then
-						local cont, x, y = ToYards(t[2], t[3], t[4])
-						if cont then
-							n = Add(n + 1, cont, x, y, base, SpellName(t[1]) or MapName(t[2]) or "")
-						end
-					end
-				end
-			end
 			local mg = Ports.MOONGLADE
 			if Known(mg[1]) and SpellLeft(mg[1]) <= Ports.WAIT then
 				local cont, x, y = ToYards(mg[2], mg[3], mg[4])
 				if cont then
 					n = Add(n + 1, cont, x, y, base + SpellLeft(mg[1]), SpellName(mg[1]) or MapName(mg[2]) or "")
+				end
+			end
+		end
+		if M.db and M.db.pathfinding2 and M.db.mageTeleports ~= false and Count(Ports.RUNE) > 0 then
+			for _, t in ipairs(Ports.MAGE[M.PlayerSide()] or {}) do
+				local left = Known(t[1]) and SpellLeft(t[1]) or nil
+				if left and left <= Ports.WAIT then
+					local cont, x, y = ToYards(t[2], t[3], t[4])
+					if cont then
+						n = Add(n + 1, cont, x, y, base + left, SpellName(t[1]) or MapName(t[2]) or "")
+					end
 				end
 			end
 		end
@@ -17493,20 +17510,24 @@ function M:OnSettingChanged(key, value, db)
 	if key == "worldMarker" or key == "pathfinding2" then
 		StandIn.Update()
 		Beacon.HoldNavigation()   -- (2.1.63: the game's in-game navigation held or given back with it)
+		if key == "pathfinding2" then
+			M.Danger.Reset()
+			if db.pathfinding2 then
+				M.Group.Start()
+			else
+				M.Group.Stop()
+			end
+			M.Group.sent = nil
+		end
 	elseif key == "trailOwnColour" or key == "trailColour" then
 		M.TrailRepaint()   -- (2.1.123: the trail in its new colour now, not at the next route; the redraw below)
 	elseif key == "trailLook" then
 		Beacon.Tint()   -- (the World Marker's light and flag in the new look; the maps' at the redraw)
-	elseif key == "avoidLevels" or key == "pathfinding2" then
+	elseif key == "avoidLevels" then
 		M.Danger.Reset()   -- (2.1.119: the monsters' danger built again when next wanted)
-	elseif key == "pathfinding2" or key == "shareRoute" then
-		if db.pathfinding2 then
-			M.Group.Start()
-		else
-			M.Group.Stop()
-		end
+	elseif key == "shareRoute" then
 		M.Group.sent = nil   -- (told again, or taken back, at the next tick)
-	elseif key == "usePorts" or key == "avoidTowns" then
+	elseif key == "usePorts" or key == "mageTeleports" or key == "avoidTowns" then
 		C_Timer.After(0, M.Replan)   -- (2.1.128: the way worked out again with the jumps or the towns as now set)
 	elseif key == "chatCoords" then
 		M.Way.Chat(M.Way.ChatWanted())   -- (2.1.97: coordinates in chat as links)

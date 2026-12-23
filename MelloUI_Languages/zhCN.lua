@@ -2669,8 +2669,11 @@ Lang:Add("zhCN", {
 	["Route: stop %d taken out: %s."] = "路线：已移除站点%d：%s。", -- draft
 	["Right-click: take this stop out"] = "右键点击：移除此站点", -- draft
 	["halfway"] = "中点", -- draft
-	["Hearthstone And Teleports"] = "炉石与传送", -- draft
-	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "当更快且法术已就绪或即将就绪时，路线可以从炉石、星界传送或法师、德鲁伊的传送开始。绑定地点在旅店老板处设置时或首次使用炉石时记录。", -- draft
+	["Hearthstone"] = "炉石", -- draft
+	["Mage Teleports"] = "法师传送", -- draft
+	["A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "当更快且已就绪或即将就绪时，路线可以从你的炉石、萨满的星界传送或德鲁伊的传送：月光林地开始。你的绑定地点会在旅店老板处或首次使用炉石时记录。", -- draft
+	["A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation."] = "当更快时，路线可以从你前往主城的传送术开始。只使用你已学会的，并且需要携带传送符文。", -- draft
+	["Shown once your mage has learned a Teleport."] = "你的法师学会传送术后显示。", -- draft
 	["Avoid Enemy Towns"] = "避开敌对城镇", -- draft
 	["Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer."] = "路线会绕开敌对阵营的城镇和守卫（塔伦米尔、南海镇、阿斯特兰纳……），除非该城镇就是目的地或绕路远得多。", -- draft
 	["Share My Route With My Group"] = "与队伍共享我的路线", -- draft

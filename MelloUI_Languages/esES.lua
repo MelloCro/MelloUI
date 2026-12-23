@@ -2669,8 +2669,11 @@ Lang:Add("esES", {
 	["Route: stop %d taken out: %s."] = "Ruta: parada %d quitada: %s.", -- draft
 	["Right-click: take this stop out"] = "Clic derecho: quitar esta parada", -- draft
 	["halfway"] = "a medio camino", -- draft
-	["Hearthstone And Teleports"] = "Piedra de hogar y teletransportes", -- draft
-	["A route may begin with your Hearthstone, Astral Recall or a mage's or druid's Teleport when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Una ruta puede empezar con tu piedra de hogar, Retorno astral o el Teletransporte de un mago o druida cuando es más rápido y está listo o casi. Dónde estás vinculado se aprende en el tabernero o la primera vez que usas la piedra de hogar.", -- draft
+	["Hearthstone"] = "Piedra de hogar", -- draft
+	["Mage Teleports"] = "Teletransportes de mago", -- draft
+	["A route may begin with your Hearthstone, a shaman's Astral Recall or a druid's Teleport: Moonglade when that is quicker, ready or nearly ready. Where you are bound is learned at the innkeeper, or the first time you use your Hearthstone."] = "Una ruta puede empezar con tu piedra de hogar, el Retorno astral de un chamán o el Teletransporte: Claro de la Luna de un druida cuando sea más rápido y esté listo o casi listo. Dónde está tu hogar se aprende con el posadero, o la primera vez que usas tu piedra de hogar.", -- draft
+	["A route may begin with one of your Teleports to a capital when that is quicker. Only the ones you have learned are used, and only while you carry a Rune of Teleportation."] = "Una ruta puede empezar con uno de tus teletransportes a una capital cuando sea más rápido. Solo se usan los que has aprendido, y solo si llevas una runa de teletransporte.", -- draft
+	["Shown once your mage has learned a Teleport."] = "Aparece cuando tu mago ha aprendido un teletransporte.", -- draft
 	["Avoid Enemy Towns"] = "Evitar ciudades enemigas", -- draft
 	["Routes go round the other faction's towns and their guards (Tarren Mill, Southshore, Astranaar...), unless the town is where you are going or the way round is far longer."] = "Las rutas rodean las ciudades de la otra facción y sus guardias (Molino Tarren, Costasur, Astranaar...), salvo que la ciudad sea tu destino o el rodeo sea mucho más largo.", -- draft
 	["Share My Route With My Group"] = "Compartir mi ruta con el grupo", -- draft
