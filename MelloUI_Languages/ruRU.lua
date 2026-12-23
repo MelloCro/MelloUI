@@ -3047,6 +3047,9 @@ Lang:Add("ruRU", {
 	["Addon buttons from the minimap"] = "Кнопки аддонов с миникарты", -- draft
 	["MelloUI's Services bar"] = "Панель Служб MelloUI", -- draft
 	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "Сборщик кнопок OneForAll приостановлен (ваша настройка вернётся без сборщика MelloUI)", -- draft
+	["The time left on a flight"] = "Оставшееся время полёта", -- draft
+	["MelloUI's Flight Window"] = "Окно полёта MelloUI", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "Таймер полёта OneForAll приостановлен (ваша настройка вернётся без окна MelloUI)", -- draft
 	["The map key inside a dungeon"] = "Клавиша карты в подземелье", -- draft
 	["MelloUI's map, on the dungeon's plan"] = "Карта MelloUI, на плане подземелья", -- draft
 	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "Карта подземелья OneForAll на M приостановлена (ваша настройка вернётся без карты MelloUI)", -- draft

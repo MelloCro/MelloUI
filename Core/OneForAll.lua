@@ -7,14 +7,15 @@
 -- landmarks, boat loops, gear values and junk list are its own tables (the global OneForAll), which its author says
 -- may change with any version: every read here is guarded, and a table gone or changed shape reads as nothing.
 --
--- Two of its parts are held off while MelloUI does the same job, each its own setting kept and given back when MelloUI
+-- Some of its parts are held off while MelloUI does the same job, each its own setting kept and given back when MelloUI
 -- stops: OneForAllDB.oneForAllKept = { [key] = its value before }.
 --   mmCollect       its minimap button collector, while Services' AddOns group collects them (one collector)
 --   dungeonMapKey   its dungeon map on the M key, while MelloUI's map holds the key (MelloUI's own dungeon map opens)
--- Both are its own switches (QoL.Set, its own setter: its listeners apply the change at once; ApplyDungeonMapKey).
+--   flightTimes     its flight timer, while Route's Flight Window is there and on (one window a flight)
+-- All are its own switches (QoL.Set, its own setter: its listeners apply the change at once; ApplyDungeonMapKey).
 --
 --   OFA.Addon() -> table|nil        the global OneForAll, while it is loaded and "Use with MelloUI" is on
---   OFA.Hold()                      the two holds set by what MelloUI does now (Services and the Map call it)
+--   OFA.Hold()                      the holds set by what MelloUI does now (Services, the Map and Route call it)
 --   OFA.Held(key) -> bool           MelloUI holds that part off now (the Addons page's lines)
 --   OFA.Option(key) -> value        one of its own options (its QoL.Get; nil without it)
 --   OFA.OnWishlist(itemID) -> bool  the item is on this character's wishlist of its Gear Planner
@@ -87,26 +88,36 @@ local WANT = {
 		local M = Module("Map")
 		return M ~= nil and M.isEnabled == true
 	end,
+	flightTimes = function()
+		local R = Module("Route")
+		return R ~= nil and R.isEnabled == true and type(R.db) == "table" and R.db.flightWindow == true
+	end,
 }
 
--- each part read and written by OneForAll's own way
-local PART = {
-	mmCollect = {
+-- one of its QoL options
+local function Option(key)
+	return {
 		get = function(F)
 			local Q = rawget(F, "QoL")
 			if type(Q) ~= "table" or type(Q.Get) ~= "function" then
 				return nil
 			end
-			local ok, v = pcall(Q.Get, "mmCollect")
+			local ok, v = pcall(Q.Get, key)
 			return ok and Plain(v) == true or false
 		end,
 		set = function(F, v)
 			local Q = rawget(F, "QoL")
 			if type(Q) == "table" and type(Q.Set) == "function" then
-				pcall(Q.Set, "mmCollect", v)
+				pcall(Q.Set, key, v)
 			end
 		end,
-	},
+	}
+end
+
+-- each part read and written by OneForAll's own way
+local PART = {
+	mmCollect = Option("mmCollect"),
+	flightTimes = Option("flightTimes"),
 	dungeonMapKey = {
 		get = function()
 			local db = rawget(_G, "OneForAllDB")

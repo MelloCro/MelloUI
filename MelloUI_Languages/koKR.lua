@@ -3047,6 +3047,9 @@ Lang:Add("koKR", {
 	["Addon buttons from the minimap"] = "미니맵의 애드온 버튼", -- draft
 	["MelloUI's Services bar"] = "MelloUI의 서비스 바", -- draft
 	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "OneForAll의 버튼 수집기 일시 중지 (MelloUI 수집기가 없으면 설정이 돌아옵니다)", -- draft
+	["The time left on a flight"] = "남은 비행 시간", -- draft
+	["MelloUI's Flight Window"] = "MelloUI의 비행 창", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "OneForAll의 비행 타이머 일시 중지 (MelloUI 창이 없으면 설정이 돌아옵니다)", -- draft
 	["The map key inside a dungeon"] = "던전 안의 지도 키", -- draft
 	["MelloUI's map, on the dungeon's plan"] = "MelloUI의 지도, 던전 평면도", -- draft
 	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "OneForAll의 M 던전 지도 일시 중지 (MelloUI 지도가 없으면 설정이 돌아옵니다)", -- draft

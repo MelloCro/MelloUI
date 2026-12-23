@@ -878,6 +878,10 @@ function I.Jobs()
 			rows[#rows + 1] = { "The map key inside a dungeon", "MelloUI's map, on the dungeon's plan",
 				"OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)" }
 		end
+		if OFA.Held("flightTimes") then
+			rows[#rows + 1] = { "The time left on a flight", "MelloUI's Flight Window",
+				"OneForAll's flight timer held off (your setting given back without MelloUI's)" }
+		end
 	end
 	return rows
 end

@@ -3324,6 +3324,9 @@ Lang:Add("frFR", {
 	["Addon buttons from the minimap"] = "Boutons d'addons de la minicarte", -- draft
 	["MelloUI's Services bar"] = "Barre Services de MelloUI", -- draft
 	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "Collecteur de boutons de OneForAll suspendu (votre réglage revient sans celui de MelloUI)", -- draft
+	["The time left on a flight"] = "Le temps de vol restant", -- draft
+	["MelloUI's Flight Window"] = "Fenêtre de vol de MelloUI", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "Minuteur de vol de OneForAll suspendu (votre réglage revient sans celui de MelloUI)", -- draft
 	["The map key inside a dungeon"] = "La touche de carte dans un donjon", -- draft
 	["MelloUI's map, on the dungeon's plan"] = "Carte de MelloUI, sur le plan du donjon", -- draft
 	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "Carte de donjon de OneForAll sur M suspendue (votre réglage revient sans la carte de MelloUI)", -- draft

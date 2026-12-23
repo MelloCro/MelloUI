@@ -3047,6 +3047,9 @@ Lang:Add("zhCN", {
 	["Addon buttons from the minimap"] = "小地图上的插件按钮", -- draft
 	["MelloUI's Services bar"] = "MelloUI 的服务栏", -- draft
 	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "OneForAll 的按钮收集器已暂停（没有 MelloUI 的收集器时恢复你的设置）", -- draft
+	["The time left on a flight"] = "剩余飞行时间", -- draft
+	["MelloUI's Flight Window"] = "MelloUI 的飞行窗口", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "OneForAll 的飞行计时已暂停（没有 MelloUI 的窗口时恢复你的设置）", -- draft
 	["The map key inside a dungeon"] = "副本内的地图按键", -- draft
 	["MelloUI's map, on the dungeon's plan"] = "MelloUI 的地图，显示副本平面图", -- draft
 	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "OneForAll 在 M 上的副本地图已暂停（没有 MelloUI 的地图时恢复你的设置）", -- draft
