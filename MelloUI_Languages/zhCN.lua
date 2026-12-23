@@ -2510,6 +2510,9 @@ Lang:Add("zhCN", {
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
 	["Only with Show Offline Members on"] = "仅在开启“显示离线成员”时", -- draft
 	["Beta"] = "测试版", -- draft
+	["Stops On The Way"] = "途中停靠", -- draft
+	["Things To Avoid"] = "需要避开的", -- draft
+	["Party & Friends"] = "队伍与好友", -- draft
 	["Restock List And Shop"] = "补货列表和购物", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "需要聊天的悄悄话弹窗或极简聊天视图", -- draft
 	["Only with the Oldschool skin"] = "仅限怀旧外观风格", -- draft
@@ -2561,7 +2564,7 @@ Lang:Add("zhCN", {
 	["Right-click: navigate to them"] = "右键：导航到该玩家", -- draft
 	["%s (last seen)"] = "%s（最后所见）", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "跟丢了%s：前往最后看到其的位置。", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "路线：前往其他玩家的路线属于寻路 2.0 测试版（路线 > 路线 > 测试版）。", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "路线：前往其他玩家的路线属于寻路 2.0 测试版（路线 > 测试版）。", -- draft
 	["Route: target a member of your group or guild first."] = "路线：请先选中你的队伍或公会成员为目标。", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "路线：不知道%s的位置。只能找到队伍成员，以及分享位置的公会成员。", -- draft
 	["Route: no place known for %s right now."] = "路线：目前不知道%s的位置。", -- draft
@@ -2584,7 +2587,7 @@ Lang:Add("zhCN", {
 	["Route: no meeting place found."] = "路线：未找到会合地点。", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "路线：还没有站点。在MelloUI地图上Ctrl-Shift-点击，或输入/route add 45.2 63.8。", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "路线：追踪的任务中没有可前往的地点。请先追踪你想做的任务。", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "路线：这是寻路 2.0 测试版的功能（路线 > 路线 > 测试版）。", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "路线：这是寻路 2.0 测试版的功能（路线 > 测试版）。", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "路线：输入/route add 45.2 63.8，或/route add 艾尔文森林 45.2 63.8。", -- draft
 	["Route: your stops are cleared."] = "路线：你的站点已清除。", -- draft
 	["Show Your Party After Joining"] = "加入后显示队友", -- draft
@@ -2643,7 +2646,7 @@ Lang:Add("zhCN", {
 	["Go There"] = "前往那里", -- draft
 	["Add To Stops"] = "加入站点", -- draft
 	["Forget Recent Places"] = "忘记最近地点", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "路线规划是寻路 2.0 测试版的功能：在 路线 > 路线 > 测试版 中开启。", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "路线规划是寻路 2.0 测试版的功能：在 路线 > 测试版 中开启。", -- draft
 	["Now"] = "当前", -- draft
 	["Stop %d of %d"] = "站点 %d / %d", -- draft
 	["Next Stop"] = "下一站", -- draft

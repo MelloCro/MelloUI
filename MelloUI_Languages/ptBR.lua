@@ -2510,6 +2510,9 @@ Lang:Add("ptBR", {
 	["Only with Route on (its minimap drawing)"] = "Só com Rota ligada (o traçado no minimapa)", -- draft
 	["Only with Show Offline Members on"] = "Só com Mostrar membros offline", -- draft
 	["Beta"] = "Beta", -- draft
+	["Stops On The Way"] = "Paradas no caminho", -- draft
+	["Things To Avoid"] = "O que evitar", -- draft
+	["Party & Friends"] = "Grupo e amigos", -- draft
 	["Restock List And Shop"] = "Lista de reabastecimento e loja", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Precisa da Janela de sussurro do bate-papo ou da Visão mínima do bate-papo", -- draft
 	["Only with the Oldschool skin"] = "Só com o visual Oldschool", -- draft
@@ -2561,7 +2564,7 @@ Lang:Add("ptBR", {
 	["Right-click: navigate to them"] = "Clique direito: navegar até a pessoa", -- draft
 	["%s (last seen)"] = "%s (visto por último)", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "Perdeu o rastro de %s: indo para onde foi visto por último.", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Rota: o caminho até outro jogador faz parte do Rotas 2.0 Beta (Rota > Rota > Beta).", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Rota: o caminho até outro jogador faz parte do Rotas 2.0 Beta (Rota > Beta).", -- draft
 	["Route: target a member of your group or guild first."] = "Rota: primeiro selecione um membro do seu grupo ou guilda como alvo.", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Rota: nenhum lugar conhecido para %s. Só membros do seu grupo, e da guilda que compartilham sua posição, podem ser encontrados.", -- draft
 	["Route: no place known for %s right now."] = "Rota: nenhum lugar conhecido para %s agora.", -- draft
@@ -2584,7 +2587,7 @@ Lang:Add("ptBR", {
 	["Route: no meeting place found."] = "Rota: nenhum ponto de encontro encontrado.", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "Rota: nenhuma parada ainda. Ctrl-Shift-clique no mapa do MelloUI, ou digite /route add 45.2 63.8.", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "Rota: nenhuma missão rastreada tem um lugar para ir. Rastreie primeiro as missões que quer fazer.", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Rota: isto faz parte do Rotas 2.0 Beta (Rota > Rota > Beta).", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Rota: isto faz parte do Rotas 2.0 Beta (Rota > Beta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Rota: digite /route add 45.2 63.8, ou /route add Floresta de Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Rota: suas paradas foram apagadas.", -- draft
 	["Show Your Party After Joining"] = "Mostrar seu grupo ao entrar", -- draft
@@ -2643,7 +2646,7 @@ Lang:Add("ptBR", {
 	["Go There"] = "Ir lá", -- draft
 	["Add To Stops"] = "Adicionar às paradas", -- draft
 	["Forget Recent Places"] = "Esquecer lugares recentes", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "O planejamento de rotas faz parte do Rotas 2.0 Beta: ative em Rota > Rota > Beta.", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "O planejamento de rotas faz parte do Rotas 2.0 Beta: ative em Rota > Beta.", -- draft
 	["Now"] = "Agora", -- draft
 	["Stop %d of %d"] = "Parada %d de %d", -- draft
 	["Next Stop"] = "Próxima parada", -- draft

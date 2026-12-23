@@ -148,9 +148,6 @@ local M = MelloUI:RegisterModule("Route", {
 			{ value = "lot", label = "A lot" },
 		  }, search = "monster mob aggro avoid danger elite",
 		  desc = "Routes keep clear of hostile monsters' camps (from Questie's data; Questie needed). A little: a detour only when it costs little. A lot: well around them." },
-		-- (the user: "Count Monsters from levels below you is not inside the Pathfinding 2.0 beta dropdown") the
-		-- configurator's cog gathers a switch's sub-settings by toggles only (CONFIG.Cogs), so a slider under the Avoid
-		-- Monsters list stood on the page alone: it hangs from the beta's switch, next to Avoid Monsters
 		{ type = "slider", key = "avoidLevels", parent = "pathfinding2", name = "Count Monsters From Levels Below You", min = 0, max = 10, step = 1,
 		  new = "2.1.128", desc = "Monsters this many levels under yours and above are avoided; elites count double." },
 		{ type = "toggle", key = "shareRoute", parent = "pathfinding2", name = "Share My Route With My Group", new = "2.1.128",
@@ -170,7 +167,7 @@ local M = MelloUI:RegisterModule("Route", {
 		{ type = "toggle", key = "repairStop", parent = "pathfinding2", name = "Repair On The Way", new = "2.1.128",
 		  search = "repair durability gear broken detour stop vendor",
 		  desc = "When your gear is worn down, the way goes past the nearest repair first, if that adds little to it (more with broken gear). Once repaired, that stop is passed." },
-		{ type = "slider", key = "repairBelow", parent = "pathfinding2", name = "When Gear Is Below", min = 0.05, max = 0.6,
+		{ type = "slider", key = "repairBelow", parent = "repairStop", name = "When Gear Is Below", min = 0.05, max = 0.6,
 		  step = 0.05, percent = true, new = "2.1.128", desc = "Repair On The Way steps in when a piece of your gear is at or below this." },
 		{ type = "toggle", key = "flightStops", parent = "pathfinding2", name = "Find New Flight Masters On The Way", new = "2.1.128",
 		  search = "flight master path discover new taxi detour",
@@ -17063,7 +17060,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 	if add or meet or msg == "quests" or msg == "go" or msg == "go best" or msg == "stops" or msg == "stops clear"
 		or msg == "party" then
 		if not M:CanChase() then
-			MelloUI:Print(M.Tr("Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."))
+			MelloUI:Print(M.Tr("Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."))
 		elseif msg == "party" then
 			if not M.PartyView.Show() then
 				MelloUI:Print(M.Tr("Route: no party member to show (outside a dungeon, on your continent)."))
@@ -17095,7 +17092,7 @@ SlashCmdList.MELLOROUTE = function(msg)
 	local who = msg == "target" and "target" or msg:match("^player%s+(.+)$")
 	if who then
 		if not M:CanChase() then
-			MelloUI:Print(M.Tr("Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."))
+			MelloUI:Print(M.Tr("Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."))
 			return
 		end
 		if who == "target" then

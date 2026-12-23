@@ -2510,6 +2510,9 @@ Lang:Add("ruRU", {
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
 	["Only with Show Offline Members on"] = "Только с включённым «Показывать офлайн-участников»", -- draft
 	["Beta"] = "Бета", -- draft
+	["Stops On The Way"] = "Остановки по пути", -- draft
+	["Things To Avoid"] = "Чего избегать", -- draft
+	["Party & Friends"] = "Группа и друзья", -- draft
 	["Restock List And Shop"] = "Список пополнения и покупки", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Нужно «Всплывающее окно шёпота» чата или «Минимальный» вид чата", -- draft
 	["Only with the Oldschool skin"] = "Только с обликом «Олдскул»", -- draft
@@ -2561,7 +2564,7 @@ Lang:Add("ruRU", {
 	["Right-click: navigate to them"] = "Правый щелчок: проложить путь к игроку", -- draft
 	["%s (last seen)"] = "%s (последнее место)", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "%s потерян из виду: путь туда, где его видели в последний раз.", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Маршрут: путь к другому игроку входит в Прокладка пути 2.0 (бета) (Маршрут > Маршрут > Бета).", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Маршрут: путь к другому игроку входит в Прокладка пути 2.0 (бета) (Маршрут > Бета).", -- draft
 	["Route: target a member of your group or guild first."] = "Маршрут: сначала выберите целью участника группы или гильдии.", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Маршрут: место %s неизвестно. Найти можно только участников группы и тех членов гильдии, кто делится своим местом.", -- draft
 	["Route: no place known for %s right now."] = "Маршрут: сейчас место %s неизвестно.", -- draft
@@ -2584,7 +2587,7 @@ Lang:Add("ruRU", {
 	["Route: no meeting place found."] = "Маршрут: место встречи не найдено.", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "Маршрут: остановок пока нет. Ctrl-Shift-клик по карте MelloUI или введите /route add 45.2 63.8.", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "Маршрут: у отслеживаемых заданий нет места назначения. Сначала отследите задания, которые хотите выполнить.", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Маршрут: это часть «Прокладка пути 2.0 (бета)» (Маршрут > Маршрут > Бета).", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Маршрут: это часть «Прокладка пути 2.0 (бета)» (Маршрут > Бета).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Маршрут: введите /route add 45.2 63.8 или /route add Элвиннский лес 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Маршрут: ваши остановки удалены.", -- draft
 	["Show Your Party After Joining"] = "Показывать группу после вступления", -- draft
@@ -2643,7 +2646,7 @@ Lang:Add("ruRU", {
 	["Go There"] = "Туда", -- draft
 	["Add To Stops"] = "В остановки", -- draft
 	["Forget Recent Places"] = "Забыть недавние места", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "Планирование маршрутов — часть «Прокладка пути 2.0 (бета)»: включите в Маршрут > Маршрут > Бета.", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "Планирование маршрутов — часть «Прокладка пути 2.0 (бета)»: включите в Маршрут > Бета.", -- draft
 	["Now"] = "Сейчас", -- draft
 	["Stop %d of %d"] = "Остановка %d из %d", -- draft
 	["Next Stop"] = "Следующая остановка", -- draft

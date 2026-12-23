@@ -2510,6 +2510,9 @@ Lang:Add("koKR", {
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
 	["Only with Show Offline Members on"] = "\"오프라인 길드원 표시\"가 켜져 있을 때만", -- draft
 	["Beta"] = "베타", -- draft
+	["Stops On The Way"] = "도중에 들를 곳", -- draft
+	["Things To Avoid"] = "피할 것", -- draft
+	["Party & Friends"] = "파티와 친구", -- draft
 	["Restock List And Shop"] = "재보충 목록과 상점", -- draft
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "대화의 귓속말 팝업 창 또는 최소 대화 보기가 필요합니다", -- draft
 	["Only with the Oldschool skin"] = "올드스쿨 스킨에서만", -- draft
@@ -2561,7 +2564,7 @@ Lang:Add("koKR", {
 	["Right-click: navigate to them"] = "오른쪽 클릭: 그 플레이어에게 길 안내", -- draft
 	["%s (last seen)"] = "%s (마지막 위치)", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "%s 님을 놓쳤습니다: 마지막으로 본 곳으로 안내합니다.", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "경로: 다른 플레이어에게 가는 길은 길찾기 2.0 베타의 기능입니다 (경로 > 경로 > 베타).", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "경로: 다른 플레이어에게 가는 길은 길찾기 2.0 베타의 기능입니다 (경로 > 베타).", -- draft
 	["Route: target a member of your group or guild first."] = "경로: 먼저 파티 또는 길드원을 대상으로 지정하세요.", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "경로: %s 님의 위치를 알 수 없습니다. 파티원과 위치를 공유하는 길드원만 찾을 수 있습니다.", -- draft
 	["Route: no place known for %s right now."] = "경로: 지금은 %s 님의 위치를 알 수 없습니다.", -- draft
@@ -2584,7 +2587,7 @@ Lang:Add("koKR", {
 	["Route: no meeting place found."] = "경로: 만날 장소를 찾지 못했습니다.", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "경로: 아직 경유지가 없습니다. MelloUI 지도에서 Ctrl-Shift-클릭하거나 /route add 45.2 63.8을 입력하세요.", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "경로: 갈 곳이 있는 추적 중인 퀘스트가 없습니다. 먼저 할 퀘스트를 추적하세요.", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "경로: 길찾기 2.0 베타 기능입니다 (경로 > 경로 > 베타).", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "경로: 길찾기 2.0 베타 기능입니다 (경로 > 베타).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "경로: /route add 45.2 63.8 또는 /route add 엘윈 숲 45.2 63.8을 입력하세요.", -- draft
 	["Route: your stops are cleared."] = "경로: 경유지를 지웠습니다.", -- draft
 	["Show Your Party After Joining"] = "파티 참가 후 파티원 표시", -- draft
@@ -2643,7 +2646,7 @@ Lang:Add("koKR", {
 	["Go There"] = "거기로", -- draft
 	["Add To Stops"] = "경유지에 추가", -- draft
 	["Forget Recent Places"] = "최근 장소 지우기", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "경로 계획은 길찾기 2.0 베타 기능입니다: 경로 > 경로 > 베타에서 켜세요.", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "경로 계획은 길찾기 2.0 베타 기능입니다: 경로 > 베타에서 켜세요.", -- draft
 	["Now"] = "현재", -- draft
 	["Stop %d of %d"] = "경유지 %d / %d", -- draft
 	["Next Stop"] = "다음 경유지", -- draft

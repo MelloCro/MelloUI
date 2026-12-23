@@ -2713,6 +2713,9 @@ Lang:Add("frFR", {
 	["Only with Route on (its minimap drawing)"] = "Seulement avec l'Itinéraire activé (son tracé sur la minicarte)",
 	["Only with Show Offline Members on"] = "Seulement avec Afficher les membres hors ligne", -- draft
 	["Beta"] = "Bêta", -- draft
+	["Stops On The Way"] = "Arrêts en chemin", -- draft
+	["Things To Avoid"] = "À éviter", -- draft
+	["Party & Friends"] = "Groupe et amis", -- draft
 	["Restock List And Shop"] = "Liste de réapprovisionnement et achat",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Nécessite la Fenêtre de chuchotement de la discussion ou la Vue Minimale",
 	["Only with the Oldschool skin"] = "Seulement avec l'habillage Oldschool", -- draft
@@ -2765,7 +2768,7 @@ Lang:Add("frFR", {
 	["Right-click: navigate to them"] = "Clic droit : naviguer jusqu'à eux", -- draft
 	["%s (last seen)"] = "%s (vu en dernier)", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "%s perdu de vue : direction l'endroit où il a été vu en dernier.", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Itinéraire : le chemin vers un autre joueur fait partie d'Itinéraire 2.0 Bêta (Itinéraire > Itinéraire > Bêta).", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Itinéraire : le chemin vers un autre joueur fait partie d'Itinéraire 2.0 Bêta (Itinéraire > Bêta).", -- draft
 	["Route: target a member of your group or guild first."] = "Itinéraire : ciblez d'abord un membre de votre groupe ou de votre guilde.", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Itinéraire : aucun lieu connu pour %s. Seuls les membres de votre groupe, et les membres de la guilde qui partagent leur position, peuvent être trouvés.", -- draft
 	["Route: no place known for %s right now."] = "Itinéraire : aucun lieu connu pour %s pour le moment.", -- draft
@@ -2788,7 +2791,7 @@ Lang:Add("frFR", {
 	["Route: no meeting place found."] = "Itinéraire : aucun lieu de rendez-vous trouvé.", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "Itinéraire : aucune étape pour l'instant. Ctrl-Maj-clic sur la carte de MelloUI, ou tapez /route add 45.2 63.8.", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "Itinéraire : aucune quête suivie n'a de lieu où aller. Suivez d'abord les quêtes que vous voulez faire.", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Itinéraire : cela fait partie d'Itinéraire 2.0 Bêta (Route > Route > Bêta).", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Itinéraire : cela fait partie d'Itinéraire 2.0 Bêta (Route > Bêta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Itinéraire : tapez /route add 45.2 63.8, ou /route add Forêt d'Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Itinéraire : vos étapes sont effacées.", -- draft
 	["Show Your Party After Joining"] = "Montrer votre groupe en le rejoignant", -- draft
@@ -2846,7 +2849,7 @@ Lang:Add("frFR", {
 	["Go There"] = "Y aller", -- draft
 	["Add To Stops"] = "Ajouter aux étapes", -- draft
 	["Forget Recent Places"] = "Oublier les lieux récents", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "La planification fait partie d'Itinéraire 2.0 Bêta : activez-la dans Route > Route > Bêta.", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "La planification fait partie d'Itinéraire 2.0 Bêta : activez-la dans Route > Bêta.", -- draft
 	["Now"] = "Maintenant", -- draft
 	["Stop %d of %d"] = "Étape %d sur %d", -- draft
 	["Next Stop"] = "Étape suivante", -- draft

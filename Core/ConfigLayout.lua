@@ -100,7 +100,7 @@ MelloUI.ConfigLayout = L
 
 -- (Text-to-Speech: Voice Over's text-to-speech voices, speed and volume, the
 -- user 2026-09-29; the other pages have no row there, so they never show it)
-L.SECTIONS = { "General", "Look", "Text", "Layout", "Behaviour", "Sound", "Text-to-Speech", "Beta", "Advanced" }
+L.SECTIONS = { "General", "Look", "Text", "Layout", "Behaviour", "Sound", "Text-to-Speech", "Advanced" }
 
 -- (2026-10-20, the user: "go all the way with the new icons") a group's `icon` and a page's `set`: their pictures
 -- in MelloUI's icon set (Media/Textures/Icons), shown bare (pick A); a page's `icon` still names its module for
@@ -412,7 +412,8 @@ L.pages = {
 	QuestList = { title = "Quest List", icon = "module:QuestList", set = "page_questlist", module = "QuestList",
 		tabs = { "List", "Map" } },
 	Route = { title = "Route", icon = "module:Route", set = "page_route", module = "Route",
-		tabs = { "Route", "Arrow & Marker", "Flights" } },
+		tabs = { "Route", "Arrow & Marker", "Flights", "Beta" },
+		cards = { Beta = { "Travel", "Stops On The Way", "Things To Avoid", "Party & Friends", "Reminders" } } },
 	-- (the seamless map, MelloUI_Map: docs/plans/seamless-map.md, stage M0)
 	-- (1.2.3, the user's retail screenshot: with its addon not loaded a "module:" icon has no module to read, and the
 	-- row showed a bare slot) the modules' own icons named here
@@ -1676,21 +1677,21 @@ function L.Define(R, Link)
 	R("Route", "Arrow & Marker", "General", "Route.routeBeam")
 	R("Route", "Arrow & Marker", "Sound", "Route.markerSound")
 	R("Route", "Flights", "General", "Route.flightHint")
-	R("Route", "Route", "Beta", "Route.pathfinding2")   -- (2.1.119: the marker on each hop of the way)
-	R("Route", "Route", "Beta", "Route.boatTimes")
-	R("Route", "Route", "Beta", "Route.boatMargin")
-	R("Route", "Route", "Beta", "Route.avoidMobs")
-	R("Route", "Route", "Beta", "Route.avoidLevels")
-	R("Route", "Route", "Beta", "Route.avoidTowns")
-	R("Route", "Route", "Beta", "Route.usePorts")
-	R("Route", "Route", "Beta", "Route.repairStop")
-	R("Route", "Route", "Beta", "Route.repairBelow")
-	R("Route", "Route", "Beta", "Route.flightStops")
-	R("Route", "Route", "Beta", "Route.partyView")
-	R("Route", "Route", "Beta", "Route.shareRoute")
-	R("Route", "Route", "Beta", "Route.shareFriends")
-	R("Route", "Route", "Beta", "Route.speedReminder")
-	R("Route", "Route", "Beta", "Route.remindEvery")
+	R("Route", "Beta", "General", "Route.pathfinding2")
+	R("Route", "Beta", "General", "Route.usePorts", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.boatTimes", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.boatMargin", { card = "Travel" })
+	R("Route", "Beta", "General", "Route.repairStop", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.repairBelow", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.flightStops", { card = "Stops On The Way" })
+	R("Route", "Beta", "General", "Route.avoidMobs", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.avoidLevels", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.avoidTowns", { card = "Things To Avoid" })
+	R("Route", "Beta", "General", "Route.partyView", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.shareRoute", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.shareFriends", { card = "Party & Friends" })
+	R("Route", "Beta", "General", "Route.speedReminder", { card = "Reminders" })
+	R("Route", "Beta", "General", "Route.remindEvery", { card = "Reminders" })
 	R("Map", "Map", "General", "Map.#Open The Map")
 	R("Map", "Map", "General", "Map.dungeonMaps")
 	R("Map", "Map", "General", "Map.coords")   -- (2.1.41: yours and the mouse's, in the footer)

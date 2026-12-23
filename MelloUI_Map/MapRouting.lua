@@ -309,7 +309,7 @@ function Routing.Page(pane, width, Look)
 		y = y + T.ROW
 	end
 	if not st or not st.on then
-		Line(W.Tr("Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."))
+		Line(W.Tr("Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."))
 		return y + 4
 	end
 	-- now

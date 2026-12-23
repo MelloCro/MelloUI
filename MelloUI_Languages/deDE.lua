@@ -2517,6 +2517,9 @@ Lang:Add("deDE", {
 	["Only with Route on (its minimap drawing)"] = "Nur mit eingeschalteter Route (ihre Minikarten-Zeichnung)",
 	["Only with Show Offline Members on"] = "Nur mit „Offline-Mitglieder zeigen“ an", -- draft
 	["Beta"] = "Beta", -- draft
+	["Stops On The Way"] = "Zwischenstopps", -- draft
+	["Things To Avoid"] = "Was gemieden wird", -- draft
+	["Party & Friends"] = "Gruppe und Freunde", -- draft
 	["Restock List And Shop"] = "Auffüllliste und Laden",
 	["Needs Chat's Whisper Popup Window or the Minimal Chat View"] = "Braucht das Flüster-Popup-Fenster des Chats oder die Minimale Chatansicht",
 	["Only with the Oldschool skin"] = "Nur mit dem Oldschool-Skin", -- draft
@@ -2568,7 +2571,7 @@ Lang:Add("deDE", {
 	["Right-click: navigate to them"] = "Rechtsklick: zu ihnen navigieren", -- draft
 	["%s (last seen)"] = "%s (zuletzt gesehen)", -- draft
 	["Lost track of %s: heading for where they were last seen."] = "%s aus den Augen verloren: Weg dorthin, wo sie zuletzt gesehen wurden.", -- draft
-	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Route: Der Weg zu einem anderen Spieler gehört zu Wegfindung 2.0 Beta (Route > Route > Beta).", -- draft
+	["Route: the way to another player is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Route: Der Weg zu einem anderen Spieler gehört zu Wegfindung 2.0 Beta (Route > Beta).", -- draft
 	["Route: target a member of your group or guild first."] = "Route: Nimm zuerst ein Mitglied deiner Gruppe oder Gilde ins Ziel.", -- draft
 	["Route: no place known for %s. Only members of your group, and guild members who share their place, can be found."] = "Route: Kein Ort für %s bekannt. Nur Mitglieder deiner Gruppe und Gildenmitglieder, die ihren Ort teilen, können gefunden werden.", -- draft
 	["Route: no place known for %s right now."] = "Route: Gerade kein Ort für %s bekannt.", -- draft
@@ -2591,7 +2594,7 @@ Lang:Add("deDE", {
 	["Route: no meeting place found."] = "Route: kein Treffpunkt gefunden.", -- draft
 	["Route: no stops yet. Ctrl-Shift-click on MelloUI's map, or type /route add 45.2 63.8."] = "Route: noch keine Stationen. Strg-Umschalt-Klick auf MelloUIs Karte oder /route add 45.2 63.8 eingeben.", -- draft
 	["Route: no tracked quest with a place to go to. Track the quests you want to do first."] = "Route: keine verfolgte Quest mit einem Ziel. Verfolge zuerst die Quests, die du erledigen willst.", -- draft
-	["Route: this is part of Pathfinding 2.0 Beta (Route > Route > Beta)."] = "Route: das gehört zu Wegfindung 2.0 Beta (Route > Route > Beta).", -- draft
+	["Route: this is part of Pathfinding 2.0 Beta (Route > Beta)."] = "Route: das gehört zu Wegfindung 2.0 Beta (Route > Beta).", -- draft
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Route: gib /route add 45.2 63.8 oder /route add Wald von Elwynn 45.2 63.8 ein.", -- draft
 	["Route: your stops are cleared."] = "Route: deine Stationen wurden gelöscht.", -- draft
 	["Show Your Party After Joining"] = "Gruppe nach dem Beitritt zeigen", -- draft
@@ -2650,7 +2653,7 @@ Lang:Add("deDE", {
 	["Go There"] = "Dorthin", -- draft
 	["Add To Stops"] = "Zu den Stationen", -- draft
 	["Forget Recent Places"] = "Letzte Orte vergessen", -- draft
-	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Route > Beta."] = "Routenplanung gehört zu Wegfindung 2.0 Beta: schalte sie unter Route > Route > Beta ein.", -- draft
+	["Routing is part of Pathfinding 2.0 Beta: switch it on in Route > Beta."] = "Routenplanung gehört zu Wegfindung 2.0 Beta: schalte sie unter Route > Beta ein.", -- draft
 	["Now"] = "Jetzt", -- draft
 	["Stop %d of %d"] = "Station %d von %d", -- draft
 	["Next Stop"] = "Nächste Station", -- draft
