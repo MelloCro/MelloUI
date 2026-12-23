@@ -2713,6 +2713,8 @@ Lang:Add("frFR", {
 	["Only with Route on (its minimap drawing)"] = "Seulement avec l'Itinéraire activé (son tracé sur la minicarte)",
 	["Only with Show Offline Members on"] = "Seulement avec Afficher les membres hors ligne", -- draft
 	["Beta"] = "Bêta", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "Une nouvelle façon de calculer vos itinéraires. Elle vous mène à chaque maître de vol et bateau tour à tour, compte sur la vitesse de votre monture et peut utiliser votre pierre de foyer, s'arrêter pour réparer et éviter le danger.", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "Pourquoi une bêta : elle change la façon de trouver chaque itinéraire et les joueurs la testent encore, un itinéraire peut donc parfois paraître étrange. Elle reste désactivée tant que vous ne l'activez pas, et la désactiver ramène les itinéraires normaux.", -- draft
 	["Stops On The Way"] = "Arrêts en chemin", -- draft
 	["Things To Avoid"] = "À éviter", -- draft
 	["Party & Friends"] = "Groupe et amis", -- draft

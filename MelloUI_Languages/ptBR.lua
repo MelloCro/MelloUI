@@ -2510,6 +2510,8 @@ Lang:Add("ptBR", {
 	["Only with Route on (its minimap drawing)"] = "Só com Rota ligada (o traçado no minimapa)", -- draft
 	["Only with Show Offline Members on"] = "Só com Mostrar membros offline", -- draft
 	["Beta"] = "Beta", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "Uma nova forma de calcular suas rotas. Ela leva você a cada mestre de voo e barco na ordem, conta com a velocidade da sua montaria e pode usar sua Pedra de Regresso, parar para reparos e evitar o perigo.", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "Por que é uma beta: ela muda como cada rota é encontrada e ainda está sendo testada pelos jogadores, então às vezes uma rota pode parecer estranha. Fica desligada até você ligar, e desligá-la traz as rotas normais de volta.", -- draft
 	["Stops On The Way"] = "Paradas no caminho", -- draft
 	["Things To Avoid"] = "O que evitar", -- draft
 	["Party & Friends"] = "Grupo e amigos", -- draft

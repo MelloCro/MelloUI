@@ -1260,7 +1260,7 @@ local function NewPage(name, width)
 			bar:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
 			bar:SetPoint("RIGHT", self, "RIGHT", -PAD, 0)
 			if bar:IsShown() then
-				y = y + CONFIG.BAR_H + CONFIG.BAR_GAP
+				y = y + CONFIG.FitBar(bar) + CONFIG.BAR_GAP
 			end
 		end
 		local line = self.pickerLine
@@ -4834,6 +4834,31 @@ function CONFIG.BarParts(bar, get, set)
 	bar.switch, bar.title, bar.also, bar.line = switch, title, also, line
 end
 
+-- what a beta's bar says (the layout's `betas`), nil for any other switch
+function CONFIG.BetaText(id)
+	local list = id and MelloUI.ConfigLayout.betas[id]
+	if not list then
+		return nil
+	end
+	local out = {}
+	for i, text in ipairs(list) do
+		out[i] = MelloUI.Lang.T(text)
+	end
+	return table.concat(out, "\n")
+end
+
+-- a page's bar as tall as its text -> its height
+function CONFIG.FitBar(bar)
+	local h = CONFIG.BAR_H
+	if bar.long then
+		local _, size = bar.line:GetFont()
+		local text = Num(bar.line:GetStringHeight()) or 0
+		h = h + math.max(0, math.ceil(text - (Num(size) or 12)))
+	end
+	bar:SetHeight(h)
+	return h
+end
+
 -- a bar's texts and its switch's state from the setting `b` (its row `r`; nil: a page's own switch) or, with no
 -- setting, from a part's own label and line -> true on, false off (asleep behind its own gate too), nil: no switch
 function CONFIG.FillBar(bar, page, b, r, part)
@@ -4850,7 +4875,10 @@ function CONFIG.FillBar(bar, page, b, r, part)
 		live, gateLine = l and true or false, line
 	end
 	bar.title:SetText(name)
-	bar.line:SetText(live and short or W.Tr(gateLine or ""))
+	local beta = bar.pageBar and live and b and CONFIG.BetaText(b.id)
+	bar.long = beta and true or nil
+	bar.line:SetWordWrap(bar.long == true)
+	bar.line:SetText(beta or (live and short) or W.Tr(gateLine or ""))
 	local also = ""
 	if r and r.sharedWith then
 		local names = {}
@@ -4877,6 +4905,7 @@ function CONFIG.MakeBar(page)
 	if not KIT then
 		W.Panel(bar, PANEL_ON)
 	end
+	bar.pageBar = true
 	CONFIG.BarParts(bar, function()
 		local b = page.barB
 		return b and ValueOf(b) and true or false
@@ -4886,6 +4915,8 @@ function CONFIG.MakeBar(page)
 			Write(b, value and true or false)
 		end
 	end)
+	bar.switch:ClearAllPoints()
+	bar.switch:SetPoint("LEFT", bar, "TOPLEFT", 14, -CONFIG.BAR_H / 2)
 	bar:Hide()
 	page.bar = bar
 	page.switch = bar.switch   -- (a jump to the page's own switch lights it: JumpTo's "!page:<key>")
@@ -4910,8 +4941,11 @@ function CONFIG.LayBar(page, sec)
 	end
 	local was = page.barState
 	page.barState = state
+	local height = bar:GetHeight()
 	if shown ~= (bar:IsShown() and true or false) then
 		bar:SetShown(shown)
+		page:LayTabs(true)
+	elseif shown and CONFIG.FitBar(bar) ~= height then
 		page:LayTabs(true)
 	end
 	if page.dui and was ~= state and page.current == sec and page.barTab == sec then
@@ -5007,7 +5041,7 @@ function CONFIG.MarkOf(key)
 	for _, t in ipairs(pl.tabs) do
 		local r = t.barRow
 		local b = r and r.b
-		if b and not (seen and seen[b.id]) then
+		if b and not (seen and seen[b.id]) and not MelloUI.ConfigLayout.betas[b.id] then
 			seen = seen or {}
 			seen[b.id] = true
 			as = as or { name = key, lay = pl }

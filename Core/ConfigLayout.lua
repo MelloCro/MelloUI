@@ -145,6 +145,7 @@ do
 		BarsMeters = { ["Damage Meter"] = "Meter.!enabled" },
 		Buffs = { ["Your Buffs"] = "Auras.player" },
 		Chat = { ["Chat Frame"] = "UIModifications.qol_Chat" },
+		Route = { Beta = "Route.pathfinding2" },
 		Map = { ["Dungeon Info"] = "DungeonInfo.!enabled" },
 		QualityOfLife = { Vendor = "UIModifications.qol_Vendor", Restock = "Restock.!enabled",
 			["Combat Text"] = "CombatText.!enabled", Gains = "Gains.!enabled",
@@ -152,6 +153,13 @@ do
 			Widgets = "Widgets.!enabled", Mail = "MailRecipients.!enabled", ["Role Picker"] = "RolePicker.!enabled",
 			["Dungeon Call"] = "DungeonCall.!enabled",   -- (2.1.116)
 			["FPS / Latency"] = "UIModifications.qol_Stats", Tooltip = "UIModifications.qol_Tooltip" },
+	}
+	-- a beta's switch: [the setting] = its bar's paragraphs, shown in full; off, its page is not marked as partly on
+	L.betas = {
+		["Route.pathfinding2"] = {
+			"A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger.",
+			"Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back.",
+		},
 	}
 	-- the bar's one line where the setting's own first sentence is too long for it (the whole text stays the
 	-- switch's tooltip): [the setting] = the line; a page's own switch by "<Module>.!enabled"

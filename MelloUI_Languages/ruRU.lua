@@ -2510,6 +2510,8 @@ Lang:Add("ruRU", {
 	["Only with Route on (its minimap drawing)"] = "Только с включённым «Маршрутом» (его отрисовка на мини-карте)", -- draft
 	["Only with Show Offline Members on"] = "Только с включённым «Показывать офлайн-участников»", -- draft
 	["Beta"] = "Бета", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "Новый способ прокладки маршрутов. Он ведёт вас по очереди к каждому распорядителю полётов и кораблю, учитывает скорость вашего транспорта и может использовать камень возвращения, заезжать на починку и обходить опасности.", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "Почему это бета: она меняет поиск каждого маршрута и ещё проверяется игроками, поэтому иногда маршрут может выглядеть странно. Она выключена, пока вы её не включите, а после выключения возвращаются обычные маршруты.", -- draft
 	["Stops On The Way"] = "Остановки по пути", -- draft
 	["Things To Avoid"] = "Чего избегать", -- draft
 	["Party & Friends"] = "Группа и друзья", -- draft

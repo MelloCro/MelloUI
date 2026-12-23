@@ -2517,6 +2517,8 @@ Lang:Add("deDE", {
 	["Only with Route on (its minimap drawing)"] = "Nur mit eingeschalteter Route (ihre Minikarten-Zeichnung)",
 	["Only with Show Offline Members on"] = "Nur mit „Offline-Mitglieder zeigen“ an", -- draft
 	["Beta"] = "Beta", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "Eine neue Art, deine Routen zu berechnen. Sie führt dich nacheinander zu jedem Flugmeister und Boot, rechnet mit dem Tempo deines Reittiers und kann deinen Ruhestein nutzen, zum Reparieren anhalten und Gefahren umgehen.", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "Warum Beta: Sie ändert, wie jede Route gefunden wird, und wird noch von Spielern getestet, daher kann eine Route manchmal seltsam aussehen. Sie bleibt aus, bis du sie einschaltest, und beim Ausschalten kommen die normalen Routen zurück.", -- draft
 	["Stops On The Way"] = "Zwischenstopps", -- draft
 	["Things To Avoid"] = "Was gemieden wird", -- draft
 	["Party & Friends"] = "Gruppe und Freunde", -- draft

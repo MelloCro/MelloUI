@@ -2510,6 +2510,8 @@ Lang:Add("koKR", {
 	["Only with Route on (its minimap drawing)"] = "경로가 켜져 있을 때만(그 미니맵 그리기)", -- draft
 	["Only with Show Offline Members on"] = "\"오프라인 길드원 표시\"가 켜져 있을 때만", -- draft
 	["Beta"] = "베타", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "경로를 계산하는 새로운 방식입니다. 비행 조련사와 배로 차례차례 안내하고, 탈것의 속도를 고려하며, 귀환석을 쓰거나 수리하러 들르거나 위험을 피해 갈 수 있습니다.", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "베타인 이유: 모든 경로를 찾는 방식을 바꾸며 아직 플레이어들이 시험하는 중이라 가끔 경로가 이상해 보일 수 있습니다. 직접 켜기 전까지는 꺼져 있고, 끄면 일반 경로로 돌아갑니다.", -- draft
 	["Stops On The Way"] = "도중에 들를 곳", -- draft
 	["Things To Avoid"] = "피할 것", -- draft
 	["Party & Friends"] = "파티와 친구", -- draft

@@ -2510,6 +2510,8 @@ Lang:Add("zhCN", {
 	["Only with Route on (its minimap drawing)"] = "仅在开启路线时（它的小地图绘制）", -- draft
 	["Only with Show Offline Members on"] = "仅在开启“显示离线成员”时", -- draft
 	["Beta"] = "测试版", -- draft
+	["A new way of working out your routes. It leads you to each flight master and boat in turn, counts on your mount's speed, and can use your Hearthstone, stop for repairs and steer clear of danger."] = "一种计算路线的新方式。它会依次带你前往每位飞行管理员和每艘船，计入坐骑的速度，还能使用炉石、顺路修理并避开危险。", -- draft
+	["Why it is a beta: it changes how every route is found and is still being tested by players, so a route may sometimes look odd. It stays off until you switch it on, and switching it off brings the normal routes back."] = "为什么是测试版：它改变了每条路线的寻找方式，目前仍由玩家测试，所以路线有时可能看起来有点奇怪。在你开启之前它一直是关闭的，关闭后会恢复普通路线。", -- draft
 	["Stops On The Way"] = "途中停靠", -- draft
 	["Things To Avoid"] = "需要避开的", -- draft
 	["Party & Friends"] = "队伍与好友", -- draft
