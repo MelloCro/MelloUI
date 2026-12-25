@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.128
+
+- New: Route > Flight Window. While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, size it in Edit Layout, or switch it off to use another addon's.
+
 ## 2.1.127
 
 - Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).

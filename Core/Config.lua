@@ -177,6 +177,9 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.128", lines = {
+		"New: Route > Flight Window. While you fly you see where you are going, the time left and your gryphon on its way, with a button to land at the next stop.",
+	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",
 		"French: the Book's quest log, Oldschool's NPC, quest, vendor and loot roll texts and Combat Text's preview are translated.",
@@ -200,14 +203,6 @@ local CHANGELOG = {
 		"Dungeon Call with a controller: bind \"Dungeon Call: answer the newest call\" (or type /mellocall) to open the newest call's card.",
 		"Fixed: with a controller, actions could get blocked at vendors when your bag slots sit under the bags.",
 	} },
-	{ version = "2.1.123", lines = {
-		"New: Route > Own Trail Colour. Draw the route's trail in a colour you pick instead of red or gold, easier to see with colour blindness.",
-		"Minimap: other addons' minimap buttons stand on the minimap's edge again with the AddOns Group off, and follow its size and shape.",
-		"Quest XP: the rested part of the experience bar shows on top of the yellow, so you can see both where they overlap.",
-		"Painted map: towns and cities such as Stormwind stay drawn for three more zoom levels as you zoom out.",
-		"Fixed: an item in the Loot Roll Window could show up without its icon, and MelloUI's tooltips could run off the screen.",
-		"French: more of the configurator is translated.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -218,9 +213,9 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.128"] = { "Route.flightWindow" },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
-	["2.1.123"] = { "Route.trailOwnColour", "Services.addonButtons", "Tweaks.questXP", false, false, false },
 }
 local LINKS = {
 	{ "GitHub", "https://github.com/MelloCro/MelloUI" },
