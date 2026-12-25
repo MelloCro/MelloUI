@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.128
+
+- Fixed: Quest XP's yellow no longer disappears on the experience bar when your rested XP reaches past it. The shorter of the two shows in front.
+
 ## 2.1.127
 
 - Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).
