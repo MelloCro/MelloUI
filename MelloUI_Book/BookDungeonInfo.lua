@@ -85,7 +85,7 @@ local VL = {
 	ROW_H = 58, BAND = 32, INK_X = 14, WHERE_X = 20, WHERE_Y = 28, LINE = 20, INK_END = 136,
 	PIC_W = 190, PIC_R = 6, PIC_Y = 3, PIC_B = 55, PIC_FADE = 0.45, LATER_A = 0.55,
 	-- the stars (the stamped emblems): the list's count mark, the item rows' button and its light, a starred drop's mark
-	MARK = 20, STAR = 20, MARKS_R = 12, COUNT_W = 30,
+	MARK = 20, STAR = 20, MARKS_R = 12, COUNT_W = 30, ARROW = 16,
 	ITEM_ICON = 34, ITEM_X = 10, ITEM_Y = 9, ITEM_INK = 56, ITEM_WHERE = 60, STAR_BTN = 26, STAR_LIT = 0.35,
 	DROP_STAR = 14,
 	-- the right page
@@ -218,6 +218,7 @@ local function InstEntry(d, J, inst, near)
 	d.where = "- " .. J.Panel.Where(inst)
 	d.near = near
 	d.q, d.s = J.Panel.Takeable(inst), J.TrackedIn(inst)
+	d.u = J.GearIn(inst)   -- (2.1.119: OneForAll's upgrades for you here; nil while still counting)
 	d.h, d.bandH, d.inkX, d.inkEnd = VL.ROW_H, VL.BAND, VL.INK_X, Page.L.LIST.w - VL.INK_END
 end
 
@@ -229,7 +230,7 @@ local function ItemEntry(d, J, e)
 	d.where = e.boss and ("- " .. J.BossShown(e.boss)) or nil
 	scratch.item = e.id
 	d.quality = J.Quality(e.d or scratch)
-	d.h, d.bandH, d.inkX, d.inkEnd = VL.ROW_H, VL.BAND, VL.ITEM_INK, Page.L.LIST.w - VL.STAR_BTN - 20
+	d.h, d.bandH, d.inkX, d.inkEnd = VL.ROW_H, VL.BAND, VL.ITEM_INK, Page.L.LIST.w - VL.STAR_BTN - 20 - VL.ARROW - 4
 end
 
 -- My Items: your stars under their dungeons (Dungeon Info's MineGroups), the ones found nowhere last
@@ -374,6 +375,9 @@ local function StarTip(self, J, id)
 	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 	GameTooltip:SetText(StarWord(J, id))
 	Book.TipLine(DT("starTip"))
+	if J.Wished(id) then
+		Book.TipLine(DT("wished"))   -- (2.1.119: on OneForAll's wishlist too)
+	end
 	GameTooltip:Show()
 end
 
@@ -411,10 +415,18 @@ local function SetStar(b, on)
 	Star(b.hl, on)
 end
 
+-- (2.1.119) an item's star: gold while yours or on OneForAll's wishlist (only there: fainter)
+local function SetStarOf(b, J, id)
+	local mine = J.IsTracked(id)
+	SetStar(b, mine or J.Wished(id))
+	b.tex:SetAlpha((mine or not J.Wished(id)) and 1 or 0.6)
+end
+
 local function RowStar_OnClick(self)
 	local J, d = DI(), self:GetParent().data
 	if J and d and d.e then
-		SetStar(self, ToggleStar(J, d.e.id))
+		ToggleStar(J, d.e.id)
+		SetStarOf(self, J, d.e.id)
 		StarTip(self, J, d.e.id)
 	end
 end
@@ -448,6 +460,10 @@ function V.Extras(r)
 	q.icon = r.content:CreateTexture(nil, "ARTWORK", nil, 1)
 	q.rim = r.content:CreateTexture(nil, "ARTWORK", nil, 2)
 	q.starB = StarButton(r, RowStar_OnClick, RowStar_OnEnter)
+	-- (2.1.119) OneForAll's arrows: an instance's upgrades (with their count), an item's own
+	q.upmark = r.content:CreateTexture(nil, "ARTWORK", nil, 3)
+	q.un = Text(r.content, "GameFontNormal", "RIGHT")
+	q.up = r.content:CreateTexture(nil, "ARTWORK", nil, 3)
 	r.di = q
 end
 
@@ -511,7 +527,18 @@ local function LayMarks(q, r, d, light)
 		Book.Rect(q.qn, x - VL.MARK - 4 - VL.COUNT_W, cy - 10, x - VL.MARK - 4, cy + 10, r.content)
 		q.qn:SetText(n)
 		CountInk(q.qn, light)
+		x = x - VL.MARK - 8 - VL.COUNT_W
 	end
+	-- (2.1.119) OneForAll's upgrades for you here, left of the rest
+	local u = d.u or 0
+	q.un:SetShown(u > 0)
+	if u > 0 then
+		Book.Rect(q.upmark, x - VL.ARROW, cy - VL.ARROW / 2, x, cy + VL.ARROW / 2, r.content)
+		Book.Rect(q.un, x - VL.ARROW - 4 - VL.COUNT_W, cy - 10, x - VL.ARROW - 4, cy + 10, r.content)
+		q.un:SetText(u)
+		q.un:SetTextColor(0.15, 0.6, 0.15)
+	end
+	DI().Panel.Arrow(q.upmark, u > 0 and "up" or nil)
 end
 
 function V.DrawExtras(r, d)
@@ -538,6 +565,11 @@ function V.DrawExtras(r, d)
 		q.qn:Hide()
 		q.star:Hide()
 		q.sn:Hide()
+		q.upmark:Hide()
+		q.un:Hide()
+	end
+	if not item then
+		q.up:Hide()
 	end
 	local LW = Page.L.LIST.w
 	if inst then
@@ -558,7 +590,10 @@ function V.DrawExtras(r, d)
 		local b = VL.STAR_BTN
 		local y = (VL.ROW_H - b) / 2
 		Book.Rect(q.starB, LW - 12 - b, y, LW - 12, y + b, r)
-		SetStar(q.starB, J.IsTracked(d.e.id))
+		SetStarOf(q.starB, J, d.e.id)
+		local a = VL.ARROW
+		Book.Rect(q.up, LW - 12 - b - 4 - a, (VL.ROW_H - a) / 2, LW - 12 - b - 4, (VL.ROW_H + a) / 2, r.content)
+		J.Panel.Arrow(q.up, J.GearMark(d.e.id))
 	end
 end
 
@@ -880,6 +915,7 @@ local function BossRow(i)
 		s.rim = s:CreateTexture(nil, "ARTWORK", nil, 2)
 		s.star = s:CreateTexture(nil, "OVERLAY")
 		Star(s.star, true)
+		s.up = s:CreateTexture(nil, "OVERLAY")   -- (2.1.119: OneForAll's arrow, the other corner)
 		Perf.SetScript(s, "OnEnter", Drop_OnEnter)
 		Perf.SetScript(s, "OnLeave", Unlit)
 		Perf.SetScript(s, "OnClick", Drop_OnClick)
@@ -917,13 +953,17 @@ local function FillBoss(r, J, boss, i, n)
 			Book.Rect(s, x, y, x + VL.DROP, y + VL.DROP, r)
 			s.icon:SetTexture(J.ItemIcon(d.item))
 			Slot(s.rim, s.icon, x, y, VL.DROP, r)
-			local tracked = J.IsTracked(d.item)
+			local tracked = J.Starred(d.item)
 			s.star:SetShown(tracked)
+			-- (on the slot's top corners, inside the row: the page's scroll clips what sticks out above it)
+			local m, top = VL.DROP_STAR, math.max(0, y - 2)
 			if tracked then
-				-- (on the slot's top right corner, inside the row: the page's scroll clips what sticks out above it)
-				local m, top = VL.DROP_STAR, math.max(0, y - 2)
 				Book.Rect(s.star, x + VL.DROP - m + 4, top, x + VL.DROP + 4, top + m, r)
 			end
+			Book.Rect(s.up, x - 4, top, x - 4 + m, top + m, r)
+			J.Panel.Arrow(s.up, J.GearMark(d.item))
+		else
+			s.up:Hide()
 		end
 	end
 end
@@ -1074,7 +1114,8 @@ end
 local function ItemStar_OnClick(self)
 	local J, r = DI(), self:GetParent()
 	if J and r.item then
-		SetStar(self, ToggleStar(J, r.item))
+		ToggleStar(J, r.item)
+		SetStarOf(self, J, r.item)
 		StarTip(self, J, r.item)
 	end
 end
@@ -1103,12 +1144,15 @@ local function ItemRow(i)
 	r.kind = Text(r, "GameFontHighlightSmall")
 	Book.Ink(r.kind, "faded")
 	r.chance = Text(r, "GameFontNormal", "RIGHT")
+	r.up = r:CreateTexture(nil, "ARTWORK", nil, 3)   -- (2.1.119: OneForAll's arrow, left of the chance)
 	local sb = VL.STAR_BTN
 	r.starB = StarButton(r, ItemStar_OnClick, ItemStar_OnEnter)
 	local cy = (ic + 4) / 2 + 2
 	Book.Rect(r.icon, 6, 4, 6 + ic, 4 + ic, r)
-	Book.Rect(r.name, VL.LOOT_INK, 0, w - VL.CHANCE_W - sb - 14, 24, r)
-	Book.Rect(r.kind, VL.LOOT_INK, 24, w - VL.CHANCE_W - sb - 14, 44, r)
+	local a = VL.ARROW
+	Book.Rect(r.name, VL.LOOT_INK, 0, w - VL.CHANCE_W - sb - 18 - a, 24, r)
+	Book.Rect(r.kind, VL.LOOT_INK, 24, w - VL.CHANCE_W - sb - 18 - a, 44, r)
+	Book.Rect(r.up, w - VL.CHANCE_W - sb - 14 - a, cy - a / 2, w - VL.CHANCE_W - sb - 14, cy + a / 2, r)
 	Book.Rect(r.chance, w - VL.CHANCE_W - sb - 12, cy - 12, w - sb - 12, cy + 12, r)
 	Book.Rect(r.starB, w - sb - 4, cy - sb / 2, w - 4, cy + sb / 2, r)
 	Perf.SetScript(r, "OnClick", Item_OnClick)
@@ -1128,7 +1172,8 @@ local function FillItem(r, J, item, d, line)
 	r.kind:SetText(J.Panel.ItemLine(item, d, line))
 	r.chance:SetText(J.Panel.Chance(d))
 	Book.Ink(r.chance, "text")
-	SetStar(r.starB, J.IsTracked(item))
+	SetStarOf(r.starB, J, item)
+	J.Panel.Arrow(r.up, J.GearMark(item))
 end
 
 local function DrawBoss(J, inst, boss)
@@ -1521,6 +1566,8 @@ function V.Build(holder)
 		MelloUI:On("dungeonInfo:tracked", Soon, "Book: Dungeon Info")   -- (a star: the counts, the chip, the stars)
 		MelloUI:On("questsource", Soon, "Book: Dungeon Info")           -- (the quests' rows are there)
 		MelloUI:On("dungeonInfo:names", Soon, "Book: Dungeon Info")     -- (the bosses' names in your language)
+		MelloUI:On("dungeonInfo:gear", Soon, "Book: Dungeon Info")      -- (2.1.119: your gear, the upgrades counted)
+		MelloUI:On("oneForAll:gear", Soon, "Book: Dungeon Info")        -- (2.1.119: OneForAll's wishlist, its Gear Value)
 		MelloUI:On("dungeonInfo:trip", PageSoon, "Book: Dungeon Info")  -- (the trip priced, a stop passed, its end)
 		local SP = rawget(MelloUI, "Spoken")
 		if SP and SP.On then

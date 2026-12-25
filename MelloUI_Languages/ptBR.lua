@@ -2532,6 +2532,10 @@ Lang:Add("ptBR", {
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Novo: GuildMap e OneForAll funcionam com o MelloUI. Os membros da sua guilda aparecem no mapa do MelloUI, mesmo quando só eles têm o addon.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "Novo: Mapa > Membros da guilda. Membros que usam o MelloUI podem compartilhar sua posição (desligado até você ligar), e membros offline ficam onde foram vistos por último.", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Novo: um botão de Guilda ao lado do mapa lista sua guilda pela última vez online; clique em um nome para encontrá-lo. Membros próximos se juntam em um ponto com um número.", -- draft
+	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "Novo: mais do OneForAll no mapa do MelloUI: livros da biblioteca, raros e doadores de missão nas masmorras e horários exatos dos barcos, além das suas setas de melhoria nas bolsas e nas rolagens de saque.", -- draft
+	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "Novo: o Dungeon Info mostra a cadeia inteira de uma missão, etapa por etapa; clique numa etapa para ir até ela com a Route. Um botão do OneForAll abre a masmorra no OneForAll.", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "Novo: o Dungeon Info marca as melhorias do OneForAll em cada saque, conta-as em cada masmorra, põe estrela na sua lista de desejos do OneForAll e indica seus itens BiS.", -- draft
+	["New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too."] = "Novo: sem o Questie, os NPCs do OneForAll que dão e recebem missões aparecem no mapa do MelloUI. Os botões de mapa do OneForAll também abrem o mapa do MelloUI.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Novo: Chamado de masmorra. Sua inscrição no Localizador de grupos chama os outros jogadores do MelloUI que se encaixam na masmorra; eles escolhem uma função e entram.", -- draft
 	["Report a problem"] = "Relatar um problema", -- draft
 	["Voice pack"] = "Pacote de vozes", -- draft
@@ -2973,6 +2977,10 @@ Lang:Add("ptBR", {
 	["Your guild members on MelloUI's map"] = "Os membros da sua guilda no mapa do MelloUI", -- draft
 	["its guild members' places"] = "onde estão os membros da guilda dele", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Os membros da sua guilda que usam OneForAll (ou OpenMap) no mapa do MelloUI, como pontos na cor da classe, com nível, classe e zona ao apontar para eles. Um clique direito sussurra ou convida. Também com GuildMap, cada membro aparece uma só vez. Com a própria opção de mapa da guilda ligada.", -- draft
+	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "Seu coletor de botões do minimapa descansa enquanto a barra de Serviços do MelloUI coleta os botões, e seu mapa de masmorra no M enquanto o mapa do MelloUI tem a tecla. Suas próprias configurações voltam quando as do MelloUI estão desligadas.", -- draft
+	["Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there."] = "Sem o Questie, seus NPCs que dão e recebem missões no mapa do MelloUI, conforme as próprias opções de ícones de missão, e seus níveis de zona. Seus botões de mapa abrem o mapa do MelloUI no local, com o seu marcador lá.", -- draft
+	["OneForAll's quest givers, in MelloUI's look"] = "Os NPCs de missões do OneForAll, com o visual do MelloUI", -- draft
+	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "No Dungeon Info, um botão do OneForAll abre a página da masmorra no OneForAll, e a cadeia de uma missão é a que o OneForAll lista.", -- draft
 	["Its notes on MelloUI's map."] = "As notas dele no mapa do MelloUI.", -- draft
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "As entradas de masmorras e raides de um plugin (as do HandyNotes: WoW Forever) usam as marcas do MelloUI, e um clique abre o Info de masmorras. Onde ele marca uma entrada, a marca do próprio MelloUI sai de cena; as entradas que só o MelloUI marca ficam.", -- draft
 	["Its notes on MelloUI's map"] = "As notas dele no mapa do MelloUI", -- draft
@@ -3036,6 +3044,15 @@ Lang:Add("ptBR", {
 	["Not shown (RareScanner adds them)"] = "Não mostrados (o RareScanner os adiciona)", -- draft
 	["MelloUI's own steps aside while Polestar's switch is on"] = "A do próprio MelloUI sai de cena enquanto o interruptor do Polestar está ligado", -- draft
 	["Polestar's switch for it is off"] = "O interruptor do Polestar para isso está desligado", -- draft
+	["Addon buttons from the minimap"] = "Botões de addons do minimapa", -- draft
+	["MelloUI's Services bar"] = "Barra de Serviços do MelloUI", -- draft
+	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "Coletor de botões do OneForAll em pausa (sua configuração volta sem o do MelloUI)", -- draft
+	["The time left on a flight"] = "O tempo restante de voo", -- draft
+	["MelloUI's Flight Window"] = "Janela de voo do MelloUI", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "Temporizador de voo do OneForAll em pausa (sua configuração volta sem o do MelloUI)", -- draft
+	["The map key inside a dungeon"] = "A tecla do mapa dentro de uma masmorra", -- draft
+	["MelloUI's map, on the dungeon's plan"] = "Mapa do MelloUI, na planta da masmorra", -- draft
+	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "Mapa de masmorra do OneForAll no M em pausa (sua configuração volta sem o mapa do MelloUI)", -- draft
 	-- Core/Core.lua
 	["Click the text, then Ctrl+C to copy  -  Esc closes"] = "Clique no texto e depois Ctrl+C para copiar  -  Esc fecha", -- draft
 	["Click the box, then Ctrl+V to paste  -  Esc closes"] = "Clique na caixa e depois Ctrl+V para colar  -  Esc fecha", -- draft
@@ -3146,6 +3163,8 @@ Lang:Add("ptBR", {
 	["Applied: %s"] = "Aplicado: %s", -- draft
 	["Click: pick this slot's enchant."] = "Clique: escolher o encantamento deste espaço.", -- draft
 	["Right-click: the reminder settings."] = "Clique direito: as configurações dos lembretes.", -- draft
+	-- Modules/LootRollWindow.lua
+	["On your OneForAll wishlist"] = "Na sua lista de desejos do OneForAll", -- draft
 	-- Modules/MeterBar.lua
 	["Current DPS"] = "DPS atual", -- draft
 	["Current HPS"] = "CPS atual", -- draft
@@ -3219,6 +3238,7 @@ Lang:Add("ptBR", {
 	["Estimated from your ride %s ago."] = "Estimado a partir da sua viagem há %s.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "Estimado a partir do aviso do mestre dos zepelins há %s.", -- draft
 	["Estimated from %s's time, %s ago."] = "Estimado a partir do horário de %s, há %s.", -- draft
+	["From OneForAll's timetable."] = "Pelo horário do OneForAll.", -- draft
 	["It may be off by up to %s."] = "Pode estar errado em até %s.", -- draft
 	["a moment"] = "um instante", -- draft
 	["%d min"] = "%d min", -- draft
@@ -3245,11 +3265,21 @@ Lang:Add("ptBR", {
 	["Online: %d"] = "Online: %d", -- draft
 	["Offline: %d"] = "Offline: %d", -- draft
 	["No location known: %d"] = "Sem local conhecido: %d", -- draft
+	-- MelloUI_Map/MapOneForAll.lua
+	["Library Book"] = "Livro da biblioteca", -- draft
+	["Click: OneForAll's Library Books"] = "Clique: livros da biblioteca do OneForAll", -- draft
+	["Quest givers in dungeons"] = "Doadores de missões em masmorras", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "Os raros vêm do HandyNotes, RareScanner ou OneForAll.", -- draft
+	["Ley Line"] = "Linha ley", -- draft
+	["Elemental Convergence"] = "Convergência elemental", -- draft
+	["Skyborne spot (OneForAll)"] = "Local celeste (OneForAll)", -- draft
+	["Starts or ends a quest"] = "Inicia ou conclui uma missão", -- draft
+	["Level %d"] = "Nível %d", -- draft
+	["From OneForAll"] = "Do OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Serviços da cidade", -- draft
 	-- MelloUI_Map/MapQuestLog.lua
 	["All quests"] = "Todas as missões", -- draft
-	["Level %d"] = "Nível %d", -- draft
 	["Play Spoken's recording of this quest. Again: stop."] = "Toca a gravação do Spoken desta missão. De novo: parar.", -- draft
 	["This quest has no place on the map."] = "Esta missão não tem lugar no mapa.", -- draft
 	["All quests of this zone in the Quest Tracker: click to show them all there, or to take them all off"] = "Todas as missões desta zona no rastreador de missões: clique para mostrar todas lá ou para retirar todas", -- draft
@@ -3271,6 +3301,11 @@ Lang:Add("ptBR", {
 	["No other addon has pins on the map now."] = "Nenhum outro addon tem marcadores no mapa agora.", -- draft
 	["Guild"] = "Guilda", -- draft
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Os membros da sua guilda: primeiro quem está online, depois pela última vez que entraram. Clique em um nome: o mapa vai até ele.", -- draft
+	["These places come from the addon OneForAll."] = "Estes locais vêm do addon OneForAll.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "Os NPCs de missões no mapa vêm do Questie ou do OneForAll.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "Os níveis das criaturas vêm do Questie. Os níveis de zona vêm do Questie ou do OneForAll.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "Não exibidos (o Questie ou o OneForAll os adiciona)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "A lista de missões, a rota até uma missão e os NPCs de missões no minimapa vêm do Questie. Os NPCs de missões no mapa vêm do Questie ou do OneForAll.", -- draft
 	-- MelloUI_QuestList/QuestListObjectives.lua
 	["Hold Shift for details."] = "Segure Shift para detalhes.", -- draft
 	["Inside %s"] = "Dentro de %s", -- draft
@@ -3322,6 +3357,25 @@ Lang:Add("ptBR", {
 	["Story"] = "História", -- draft
 	["Spoken tells this dungeon's story. Again: stop."] = "O Spoken conta a história desta masmorra. De novo: parar.", -- draft
 	["Spoken tells this boss's story. Again: stop."] = "O Spoken conta a história deste chefe. De novo: parar.", -- draft
+	["Opens this dungeon's page in OneForAll."] = "Abre a página desta masmorra no OneForAll.", -- draft
+	["Step %d of %d: %s"] = "Etapa %d de %d: %s", -- draft
+	["Click: its whole chain, %d quests"] = "Clique: a cadeia inteira, %d missões", -- draft
+	["Click: fold its chain"] = "Clique: recolher a cadeia", -- draft
+	["The chain as OneForAll lists it."] = "A cadeia como o OneForAll a lista.", -- draft
+	["The chain as Questie has it."] = "A cadeia como o Questie a tem.", -- draft
+	["Optional"] = "Opcional", -- draft
+	["Do this one next"] = "Faça esta em seguida", -- draft
+	["This quest"] = "Esta missão", -- draft
+	["Starts: %s"] = "Começa: %s", -- draft
+	["Its giver's place is not known."] = "O local de quem dá a missão não é conhecido.", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll: uma melhoria para você", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll: uma melhoria para outra especialização dos seus conjuntos", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll: uma melhoria a partir do nível %d", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll: uma melhoria quando você chegar ao nível dela", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "Melhor no espaço pré-raide, %s: nº %d", -- draft
+	["BiS #%d"] = "BiS nº %d", -- draft
+	["Upgrades for you here: %d"] = "Melhorias para você aqui: %d", -- draft
+	["Your starred items here: %d"] = "Seus itens com estrela aqui: %d", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroupsPage.lua
 	["X / Y"] = "X / Y", -- draft
 	["Which"] = "Quais", -- draft

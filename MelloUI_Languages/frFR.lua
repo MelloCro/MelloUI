@@ -2736,6 +2736,10 @@ Lang:Add("frFR", {
 	["New: GuildMap and OneForAll work with MelloUI. Your guild members show on MelloUI's map, even when only they have the addon."] = "Nouveau : GuildMap et OneForAll fonctionnent avec MelloUI. Les membres de votre guilde apparaissent sur la carte de MelloUI, même si eux seuls ont l'addon.", -- draft
 	["New: Map > Guild Members. Guild members using MelloUI can share their places (off until you switch it on), and offline members stay where they were last seen."] = "Nouveau : Carte > Membres de la guilde. Les membres qui utilisent MelloUI peuvent partager leur position (désactivé tant que tu ne l'actives pas), et les membres hors ligne restent là où on les a vus en dernier.", -- draft
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "Nouveau : un bouton Guilde à côté de la carte liste votre guilde selon la dernière connexion ; cliquez sur un nom pour le trouver. Les membres proches se regroupent en un point avec un nombre.", -- draft
+	["New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls."] = "Nouveau : davantage d'OneForAll sur la carte de MelloUI : les livres de bibliothèque, les rares et donneurs de quêtes des donjons et les horaires exacts des bateaux, plus ses flèches d'amélioration dans vos sacs et sur les jets de butin.", -- draft
+	["New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll."] = "Nouveau : Dungeon Info affiche toute la chaîne d'une quête, étape par étape ; cliquez sur une étape pour y aller avec Route. Un bouton OneForAll ouvre le donjon dans OneForAll.", -- draft
+	["New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items."] = "Nouveau : Dungeon Info indique les améliorations de OneForAll sur chaque butin, les compte pour chaque donjon, marque d'une étoile votre liste de souhaits OneForAll et signale vos meilleurs objets par emplacement.", -- draft
+	["New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too."] = "Nouveau : sans Questie, les donneurs de quêtes et les lieux de rendu de OneForAll apparaissent sur la carte de MelloUI. Les boutons Carte de OneForAll ouvrent aussi la carte de MelloUI.", -- draft
 	["New: Dungeon Call. Your Group Finder listing calls the other MelloUI players who fit the dungeon; they pick a role and join."] = "Nouveau : Appel de donjon. Votre inscription dans la Recherche de groupe appelle les autres joueurs MelloUI qui correspondent au donjon ; ils choisissent un rôle et rejoignent.", -- draft
 	["Report a problem"] = "Signaler un problème",
 	["Voice pack"] = "Pack de voix",
@@ -3144,7 +3148,6 @@ Lang:Add("frFR", {
 	["Its bags in place of MelloUI's bag window"] = "Ses sacs à la place de la fenêtre de sacs de MelloUI",
 	["Back and Skip arrows in its heading on the Quest Tracker run the guide's own step back and skip."] = "Dans l’en-tête du suivi des quêtes, les flèches permettent de revenir à l’étape précédente du guide ou de passer à la suivante.",
 	["Questie"] = "Questie",
-	["Quests on the map and minimap, the Quest List and Route to a quest come from Questie."] = "Questie fournit les quêtes affichées sur la carte et la minicarte, la liste des quêtes et le calcul d’itinéraire vers une quête.",
 	["MelloUI's look"] = "Style de MelloUI",
 	["Questie's look"] = "Style de Questie",
 	["Questie shows its own icons and its own tracker, on MelloUI's map too. MelloUI's Quest List and Route to a quest still use its quest data."] = "Questie affiche ses propres icônes et son propre suivi, y compris sur la carte de MelloUI. La liste des quêtes et les itinéraires de MelloUI continuent d’utiliser ses données.",
@@ -3204,6 +3207,10 @@ Lang:Add("frFR", {
 	["Your guild members on MelloUI's map"] = "Les membres de ta guilde sur la carte de MelloUI", -- draft
 	["its guild members' places"] = "la position des membres de sa guilde", -- draft
 	["Your guild members who use OneForAll (or OpenMap) on MelloUI's map, as dots in their class colour, with their level, class and zone when you point at them. A right click whispers or invites. With GuildMap too, each member shows once. With its own guild map option on."] = "Les membres de ta guilde qui utilisent OneForAll (ou OpenMap) sur la carte de MelloUI, en points de la couleur de leur classe, avec leur niveau, leur classe et leur zone au survol. Un clic droit chuchote ou invite. Avec GuildMap aussi, chaque membre n'apparaît qu'une fois. Avec sa propre option de carte de guilde activée.", -- draft
+	["Its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M while MelloUI's map has the key. Your own settings come back when MelloUI's are off."] = "Son collecteur de boutons de la minicarte se repose tant que la barre Services de MelloUI les collecte, et sa carte de donjon sur M tant que la carte de MelloUI a la touche. Vos propres réglages reviennent quand ceux de MelloUI sont désactivés.", -- draft
+	["Without Questie, its quest givers and turn-ins on MelloUI's map, by its own quest icon options, and its zone levels. Its Map buttons open MelloUI's map at the place, with your pin there."] = "Sans Questie, ses donneurs de quêtes et ses lieux de rendu sur la carte de MelloUI, selon ses propres options d'icônes de quête, et ses niveaux de zone. Ses boutons Carte ouvrent la carte de MelloUI au bon endroit, avec votre repère.", -- draft
+	["OneForAll's quest givers, in MelloUI's look"] = "Les donneurs de quêtes de OneForAll, dans le style de MelloUI", -- draft
+	["On Dungeon Info, a OneForAll button opens the dungeon's page in OneForAll, and a quest's chain is the one OneForAll lists."] = "Dans Dungeon Info, un bouton OneForAll ouvre la page du donjon dans OneForAll, et la chaîne d'une quête est celle de OneForAll.", -- draft
 	["Its notes on MelloUI's map."] = "Ses notes sur la carte de MelloUI.",
 	["A plugin's rares wear MelloUI's rare seal, on the map and the minimap. While RareScanner shows its rares, they step aside."] = "Les ennemis rares d’un module complémentaire utilisent l’emblème de MelloUI sur la carte et la minicarte. Lorsque RareScanner affiche ses rares, ces repères sont masqués.",
 	["A plugin's dungeon and raid entrances (HandyNotes: WoW Forever's) wear MelloUI's marks, and a click opens Dungeon Info. Where it marks a door, MelloUI's own mark of it steps aside; the doors only MelloUI marks stay."] = "Les entrées de donjons et de raids d'un plugin (celles de HandyNotes: WoW Forever) prennent les marques de MelloUI, et un clic ouvre Infos des donjons. Là où il marque une entrée, la marque de MelloUI s'efface ; les entrées que seul MelloUI marque restent.", -- draft
@@ -3282,7 +3289,6 @@ Lang:Add("frFR", {
 	["Quest givers and objective marks on the maps"] = "Donneurs de quêtes et marques d'objectif sur les cartes",
 	["Questie's quest data, in MelloUI's look"] = "Données de quête de Questie, au style de MelloUI",
 	["Questie, in its own look"] = "Questie, avec son propre style",
-	["Not shown (Questie adds them)"] = "Masqués (affichés par Questie)",
 	["Flight masters on MelloUI's map"] = "Maîtres de vol sur la carte de MelloUI",
 	["Questie's hidden while the Flight masters layer is on"] = "Ceux de Questie masqués tant que le calque Maîtres de vol est activé",
 	["Auction houses, banks, trainers, inns and mailboxes on the maps"] = "Hôtels des ventes, banques, maîtres, auberges et boîtes aux lettres sur les cartes",
@@ -3315,6 +3321,15 @@ Lang:Add("frFR", {
 	["The controller's buttons and binds"] = "Boutons et raccourcis de la manette",
 	["MelloUI's gamepad bars step aside"] = "Barres de manette de MelloUI masquées",
 	["MelloUI's gamepad bars and Controller Forever's, both"] = "Barres de manette de MelloUI et de Controller Forever",
+	["Addon buttons from the minimap"] = "Boutons d'addons de la minicarte", -- draft
+	["MelloUI's Services bar"] = "Barre Services de MelloUI", -- draft
+	["OneForAll's button collector held off (your setting given back without MelloUI's)"] = "Collecteur de boutons de OneForAll suspendu (votre réglage revient sans celui de MelloUI)", -- draft
+	["The time left on a flight"] = "Le temps de vol restant", -- draft
+	["MelloUI's Flight Window"] = "Fenêtre de vol de MelloUI", -- draft
+	["OneForAll's flight timer held off (your setting given back without MelloUI's)"] = "Minuteur de vol de OneForAll suspendu (votre réglage revient sans celui de MelloUI)", -- draft
+	["The map key inside a dungeon"] = "La touche de carte dans un donjon", -- draft
+	["MelloUI's map, on the dungeon's plan"] = "Carte de MelloUI, sur le plan du donjon", -- draft
+	["OneForAll's dungeon map on M held off (your setting given back without MelloUI's map)"] = "Carte de donjon de OneForAll sur M suspendue (votre réglage revient sans la carte de MelloUI)", -- draft
 	-- MelloUI_GroupFrames/GroupSpellGroups.lua
 	["Heals over time"] = "Soins périodiques",
 	["Your heals over time on them."] = "Vos soins périodiques sur eux.",
@@ -4031,6 +4046,7 @@ Lang:Add("frFR", {
 	["1 item"] = "1 objet",
 	["+%d more waiting"] = "+%d en attente",
 	["%d of %d picked"] = "%d choix sur %d",
+	["On your OneForAll wishlist"] = "Sur votre liste de souhaits OneForAll", -- draft
 	["%s wins"] = "%s remporte le jet",
 	["You win"] = "Vous remportez le jet",
 	["Everyone passed"] = "Tout le monde a passé",
@@ -4361,6 +4377,7 @@ Lang:Add("frFR", {
 	["Estimated from your ride %s ago."] = "Estimé d'après ton trajet il y a %s.", -- draft
 	["Estimated from the zeppelin master's call %s ago."] = "Estimé d'après l'annonce du maître des zeppelins il y a %s.", -- draft
 	["Estimated from %s's time, %s ago."] = "Estimé d'après l'horaire de %s, il y a %s.", -- draft
+	["From OneForAll's timetable."] = "D'après les horaires de OneForAll.", -- draft
 	["It may be off by up to %s."] = "Cela peut être décalé de %s au plus.", -- draft
 	["a moment"] = "un instant", -- draft
 	["%d min"] = "%d min",
@@ -4390,6 +4407,18 @@ Lang:Add("frFR", {
 	["Online: %d"] = "En ligne : %d", -- draft
 	["Offline: %d"] = "Hors ligne : %d", -- draft
 	["No location known: %d"] = "Aucun lieu connu : %d", -- draft
+	-- MelloUI_Map/MapOneForAll.lua
+	["Library Book"] = "Livre de bibliothèque", -- draft
+	["Click: OneForAll's Library Books"] = "Clic : livres de bibliothèque de OneForAll", -- draft
+	["Quest givers in dungeons"] = "Donneurs de quêtes en donjon", -- draft
+	["Rares come from HandyNotes, RareScanner or OneForAll."] = "Les rares viennent de HandyNotes, RareScanner ou OneForAll.", -- draft
+	["Ley Line"] = "Ligne tellurique", -- draft
+	["Elemental Convergence"] = "Convergence élémentaire", -- draft
+	["Skyborne spot (OneForAll)"] = "Lieu des Célestes (OneForAll)", -- draft
+	["Quest giver"] = "Donneur de quête",
+	["Starts or ends a quest"] = "Commence ou termine une quête", -- draft
+	["Level %d"] = "Niveau %d",
+	["From OneForAll"] = "De OneForAll", -- draft
 	-- MelloUI_Map/MapTownMarks.lua
 	["Town services"] = "Services de la ville", -- draft
 	-- MelloUI_Map/MapLevels.lua
@@ -4403,7 +4432,6 @@ Lang:Add("frFR", {
 	["Choose what the map shows."] = "Choisissez les éléments affichés sur la carte.",
 	["Your quest log is empty."] = "Votre journal des quêtes est vide.",
 	["All quests"] = "Toutes les quêtes",
-	["Level %d"] = "Niveau %d",
 	["Objectives"] = "Objectifs",
 	["The story"] = "Histoire",
 	["Rewards"] = "Récompenses",
@@ -4442,6 +4470,11 @@ Lang:Add("frFR", {
 	["No other addon has pins on the map now."] = "Aucun autre addon n'a de repères sur la carte pour l'instant.", -- draft
 	["Guild"] = "Guilde",
 	["Your guild's members, online first, then by when they were last on. Click a name: the map goes to them."] = "Les membres de votre guilde : d'abord ceux en ligne, puis selon leur dernière connexion. Clic sur un nom : la carte va vers lui.", -- draft
+	["These places come from the addon OneForAll."] = "Ces lieux viennent de l'addon OneForAll.", -- draft
+	["Quest givers on the map come from Questie or OneForAll."] = "Les donneurs de quêtes sur la carte proviennent de Questie ou de OneForAll.", -- draft
+	["Creature levels come from Questie. Zone levels come from Questie or OneForAll."] = "Les niveaux des créatures proviennent de Questie. Les niveaux de zone proviennent de Questie ou de OneForAll.", -- draft
+	["Not shown (Questie or OneForAll adds them)"] = "Non affichés (Questie ou OneForAll les ajoute)", -- draft
+	["The Quest List, Route to a quest and quest givers on the minimap come from Questie. Quest givers on the map come from Questie or OneForAll."] = "Questie fournit la liste des quêtes, le calcul d’itinéraire vers une quête et les donneurs de quêtes de la minicarte. Les donneurs de quêtes de la carte proviennent de Questie ou de OneForAll.", -- draft
 	-- MelloUI_Map/MapSearch.lua
 	["Quest: %s"] = "Quête : %s",
 	["Search the map"] = "Rechercher sur la carte",
@@ -4452,7 +4485,6 @@ Lang:Add("frFR", {
 	["Flight master"] = "Maître de vol",
 	["Boat or zeppelin"] = "Bateau ou zeppelin",
 	["Airship"] = "Vaisseau volant",
-	["Quest giver"] = "Donneur de quête",
 	["Nothing on the map by that name."] = "Aucun résultat correspondant sur la carte.",
 	-- MelloUI_Map/MapDungeon.lua
 	["World map"] = "Carte du monde",
@@ -4770,6 +4802,25 @@ Lang:Add("frFR", {
 	["Click: its page"] = "Clic : ouvrir la page",
 	["Click: its page, and its floor plan on the map"] = "Clic : ouvrir sa page et afficher son plan sur la carte",
 	["Click: Route to its giver"] = "Clic : lancer Itinéraire jusqu'au donneur de quête",
+	["Opens this dungeon's page in OneForAll."] = "Ouvre la page de ce donjon dans OneForAll.", -- draft
+	["Step %d of %d: %s"] = "Étape %d sur %d : %s", -- draft
+	["Click: its whole chain, %d quests"] = "Clic : toute la chaîne, %d quêtes", -- draft
+	["Click: fold its chain"] = "Clic : replier la chaîne", -- draft
+	["The chain as OneForAll lists it."] = "La chaîne telle que OneForAll la donne.", -- draft
+	["The chain as Questie has it."] = "La chaîne telle que Questie la connaît.", -- draft
+	["Optional"] = "Facultative", -- draft
+	["Do this one next"] = "À faire ensuite", -- draft
+	["This quest"] = "Cette quête", -- draft
+	["Starts: %s"] = "Commence : %s", -- draft
+	["Its giver's place is not known."] = "L'emplacement du donneur de quête est inconnu.", -- draft
+	["OneForAll: an upgrade for you"] = "OneForAll : une amélioration pour vous", -- draft
+	["OneForAll: an upgrade for another spec of your gear sets"] = "OneForAll : une amélioration pour une autre spécialisation de vos ensembles", -- draft
+	["OneForAll: an upgrade once you reach level %d"] = "OneForAll : une amélioration dès le niveau %d", -- draft
+	["OneForAll: an upgrade once you reach its level"] = "OneForAll : une amélioration une fois son niveau atteint", -- draft
+	["Pre-raid best in slot, %s: #%d"] = "Meilleur avant raid, %s : n°%d", -- draft
+	["BiS #%d"] = "BiS n°%d", -- draft
+	["Upgrades for you here: %d"] = "Améliorations pour vous ici : %d", -- draft
+	["Your starred items here: %d"] = "Vos objets favoris ici : %d", -- draft
 	-- MelloUI_DungeonInfo/DungeonInfoTrip.lua
 	["Door: %s"] = "Entrée : %s",
 	["Dungeon Info: at a dungeon's door"] = "Infos des donjons : à l'entrée d'un donjon",
