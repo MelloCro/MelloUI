@@ -3781,6 +3781,9 @@ Lang:Add("frFR", {
 	["Innkeeper"] = "Aubergiste",
 	["Flight Master"] = "Maître de vol",
 	["Class Trainer"] = "Maître de classe",
+	["Pet Trainer"] = "Maître des familiers", -- draft
+	["Demon Trainer"] = "Maître des démons", -- draft
+	["Portal Trainer"] = "Maître des portails", -- draft
 	["Stable Master"] = "Maître d’écurie",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrificateur",

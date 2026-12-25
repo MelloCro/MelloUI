@@ -1547,7 +1547,8 @@ soft band behind its text is the shared `MelloUI.Shade:Band` (Core/Shade.lua).
 A bar of service icons under the minimap (it moves with the minimap in Edit Mode), in groups
 or in two rows (Button Layout, below): repair,
 mailbox, innkeeper, flight master, auction house, bank, class trainer, profession trainer,
-barber and transmogrifier, drawn with the client's own minimap tracking icons. Hover an icon
+pet trainer (hunters), demon trainer (warlocks), portal trainer (mages), barber and
+transmogrifier, drawn with the client's own minimap tracking icons. Hover an icon
 for the nearest one's name and distance; click it and the Route module takes the few closest
 candidates, routes to the one that is cheapest to reach by road, boat or flight (a bank across
 the river is not "nearest" when the bridge is a long way round), but one in your own zone wins a
@@ -1566,7 +1567,8 @@ minimap button with a list menu (off by default). `/services <kind>` routes from
 
 Button Layout picks how the bar stands. Groups (the default): one row of six group buttons
 as wide as the map (Travel: flight master, innkeeper; Trade: auction house, bank, mailbox;
-Repair; Trainers: class and profession trainer; Looks: barber, transmogrifier; Errands:
+Repair; Trainers: class and profession trainer, and a hunter's pet trainer, a warlock's demon
+trainer or a mage's portal trainer; Looks: barber, transmogrifier; Errands:
 Restock, Mail, Repair Gear and Trainer, each with its reminder's line, gold while it is up, or
 the nearest place's distance, a click going where that reminder sends you). Hover a group
 for each of its services with the distance to the nearest one; click it for a small list

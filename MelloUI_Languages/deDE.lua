@@ -3291,6 +3291,9 @@ Lang:Add("deDE", {
 	["Innkeeper"] = "Gastwirt",
 	["Flight Master"] = "Flugmeister",
 	["Class Trainer"] = "Klassenlehrer",
+	["Pet Trainer"] = "Tierausbilder", -- draft
+	["Demon Trainer"] = "Dämonenausbilder", -- draft
+	["Portal Trainer"] = "Portallehrer", -- draft
 	["Stable Master"] = "Stallmeister",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrifizierer",

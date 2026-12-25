@@ -229,6 +229,14 @@ local KINDS = {
 	{ key = "banker", label = "Bank", data = "banker", event = "BANKFRAME_OPENED", icon = MelloUI.Widgets.IconPath("svc_bank") },
 	{ key = "classtrainer", label = "Class Trainer", data = "trainer", trainer = "class", icon = MelloUI.Widgets.IconPath("svc_classtrainer") },
 	{ key = "proftrainer", label = "Profession Trainer", data = "trainer", trainer = "profession", icon = MelloUI.Widgets.IconPath("svc_proftrainer") },
+	-- a class's second trainer (`classes`: ForClass, below), told from the data's other trainers by its title (`title`,
+	-- lower case). A demon trainer sells grimoires: its window is a merchant's (MERCHANT_SHOW, below)
+	{ key = "pettrainer", label = "Pet Trainer", data = "trainer", trainer = "title", title = "pet trainer",
+	  classes = { HUNTER = true }, icon = "Interface/Icons/Ability_Hunter_BeastTaming" },
+	{ key = "demontrainer", label = "Demon Trainer", data = "trainer", trainer = "title", title = "demon trainer",
+	  classes = { WARLOCK = true }, icon = "Interface/Icons/Spell_Shadow_SummonImp" },
+	{ key = "portaltrainer", label = "Portal Trainer", data = "trainer", trainer = "title", title = "portal trainer",
+	  classes = { MAGE = true }, icon = MelloUI.Widgets.IconPath("pin_portal") },
 	-- (2.1.50; TribalInstincts: "Add Services button for Stable Masters", the user's pick S2 of
 	-- BuildData/output/craft_stable_turnin_sketch) hunters only (`classes`: ForClass, below)
 	{ key = "stable", label = "Stable Master", data = "stable", event = "PET_STABLE_SHOW", classes = { HUNTER = true },
@@ -318,7 +326,7 @@ local GROUPS = {
 	{ key = "travel", label = "Travel", members = { "flight", "innkeeper" } },
 	{ key = "trade", label = "Trade", members = { "auction", "banker", "mailbox" } },
 	{ key = "repair", label = "Repair", members = { "repair" } },
-	{ key = "trainers", label = "Trainers", members = { "classtrainer", "proftrainer" } },
+	{ key = "trainers", label = "Trainers", members = { "classtrainer", "proftrainer", "pettrainer", "demontrainer", "portaltrainer" } },
 	{ key = "stable", label = "Stable Master", members = { "stable" }, classes = { HUNTER = true } },   -- (2.1.50)
 	{ key = "looks", label = "Looks", members = { "barber", "transmog" } },
 	{ key = "errands", label = "Errands", errands = true, icon = MelloUI.Widgets.IconPath("svc_errands"),
@@ -371,6 +379,7 @@ do
 	for _, group in ipairs(GROUPS) do
 		group.kinds = group.addons and Addon.list or {}
 		for _, key in ipairs(group.members) do
+			-- (another class's kind is not in KIND: nothing added)
 			group.kinds[#group.kinds + 1] = group.errands and errandOf[key] or KIND[key]
 		end
 		group.icon = group.icon or group.kinds[1].icon
@@ -504,14 +513,17 @@ end
 
 -- What a trainer's subname is matched against, worked out once per pass
 -- over the candidates (per row it cost a professions lookup and two tables):
--- the class trainer's "<class> trainer", the player's profession stems.
+-- the class trainer's "<class> trainer", a title's own ("pet trainer"), the
+-- player's profession stems.
 local passNeedle = nil
 local passStems = {}
 local needleOf = {}   -- class name -> "<class> trainer", made once
 
 local function PreparePass(kind)
 	passNeedle = nil
-	if kind.trainer == "class" then
+	if kind.trainer == "title" then
+		passNeedle = kind.title
+	elseif kind.trainer == "class" then
 		local localizedClass, englishClass = UnitClass("player")
 		local class = englishClass or localizedClass
 		if type(class) == "string" and not IsSecret(class) then
@@ -528,7 +540,7 @@ end
 
 local function TrainerMatches(kind, sub)
 	sub = Lower(sub)
-	if kind.trainer == "class" then
+	if kind.trainer == "class" or kind.trainer == "title" then
 		return passNeedle ~= nil and sub:find(passNeedle, 1, true) ~= nil
 	end
 	-- Profession trainer: one of the player's professions, else any trade one.
@@ -1293,6 +1305,13 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, a1, a2)
 		local ok, can = pcall(CanMerchantRepair)
 		if ok and can then
 			Remember("repair", NPCName(), NPCSubName())
+		end
+		-- a demon trainer the data lacks (warlocks only: the kind is theirs)
+		if KIND.demontrainer then
+			local sub = NPCSubName()
+			if Lower(sub):find(KIND.demontrainer.title, 1, true) then
+				Remember("trainer", NPCName(), sub)
+			end
 		end
 	elseif event == "MAIL_SHOW" then
 		Remember("mailbox", "Mailbox", "")
@@ -4386,7 +4405,8 @@ end
 
 -- The public routing (0.14.0: the reminders, the Errands group). `kind`: a
 -- key -- "repair", "mailbox", "innkeeper", "flight", "auction", "banker",
--- "classtrainer", "proftrainer", "barber", "transmog" or "vendor" -- or a kind
+-- "classtrainer", "proftrainer", "barber", "transmog" or "vendor", or its own
+-- class's "pettrainer", "demontrainer" or "portaltrainer" -- or a kind
 -- of this file's. Asked at the caller's moments (a click, a reminder's
 -- check), never per frame; the Services module on or off (Route must be on).
 --

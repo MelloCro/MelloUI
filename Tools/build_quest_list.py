@@ -1658,6 +1658,7 @@ def build_taxi():
 # Vanilla NpcFlags bits.
 NPC_FLAGS = {"innkeeper": 128, "banker": 256, "auction": 4096, "repair": 16384, "trainer": 16,
              "stable": 8192}   # (2.1.50, TribalInstincts' request: the stable masters, Services' button for hunters)
+DEMON_TRAINER = "demon trainer"   # a vendor by its flags (it sells grimoires): a trainer row by its subname, for warlocks
 
 
 def build_services(sql, spawns):
@@ -1670,6 +1671,8 @@ def build_services(sql, spawns):
     for r in sql_rows(sql, "creature_template"):
         flags = int(r.get("NpcFlags") or 0)
         kinds = [k for k, bit in NPC_FLAGS.items() if flags & bit]
+        if (r.get("SubName") or "").strip().lower() == DEMON_TRAINER and "trainer" not in kinds:
+            kinds.append("trainer")
         if not kinds or JUNK.search(r["Name"] or ""):
             continue
         side = side_of.get(int(r.get("Faction") or 0), 0)
@@ -2593,8 +2596,10 @@ def main():
         fh.write("\t-- and the best required level it sells of each of d, f, a, b (\"d45f35\"; none: no field)\n")
         fh.write("\tservices = {\n")
         # (2.1.50) the stable masters, the newest kind, after every older row (in their own order), so the rows of the
-        # files before it stay as they were, a new kind added at the end (v140/data A5)
-        for row in [r for r in services if r[0] != "stable"] + [r for r in services if r[0] == "stable"]:
+        # files before it stay as they were, a new kind added at the end (v140/data A5); the demon trainers after them
+        def newer(r):
+            return 2 if r[2].lower() == DEMON_TRAINER else 1 if r[0] == "stable" else 0
+        for row in sorted(services, key=newer):
             kind, name, sub, side, cont, wx, wy = row[:7]
             extra = "".join("," + lua_str(v) for v in row[7:])
             fh.write(f"\t\t{{{lua_str(kind)},{lua_str(name)},{lua_str(sub)},{side},{cont},{wx},{wy}{extra}}},\n")
