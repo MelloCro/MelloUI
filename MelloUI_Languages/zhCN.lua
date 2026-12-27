@@ -2558,7 +2558,7 @@ Lang:Add("zhCN", {
 	["New: a Guild button beside the map lists your guild by who was on last; click a name to find them. Members close together gather into one dot with a count."] = "新功能：地图旁的公会按钮按最后上线时间列出你的公会；点击名字即可找到他们。靠得很近的成员会合成一个带数字的点。", -- draft
 	["New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3)."] = "新增：寻路 2.0 测试版。世界标记会带你前往路线上的每个飞行管理员和船只，并显示你在第几步（1/3）。", -- draft
 	["Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins."] = "修复：计算路线时可能短暂卡顿，尤其是在其他插件不断设置地图标记时。", -- draft
-	["Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in."] = "修复：新路线绘制过程中若路线消失，沿路线移动的光点可能会卡在地图上。", -- draft
+	["Fixed: a route could lead through a wall by a dock or flight master (Stormwind's Park by the harbour), and a new route's light could stay stuck on the map."] = "修复：路线可能在码头或飞行管理员附近穿墙而过（例如经港口前往暴风城的花园），新路线的光点也可能会卡在地图上。", -- draft
 	["Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner."] = "寻路 2.0 测试版：路线会按你的坐骑或移动形态计算，只有能省时间时才会选择飞行；无法到达的地点会更快放弃。", -- draft
 	["Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie)."] = "寻路 2.0 测试版：按时刻表计算船只（等待下一班能赶上的船），并让路线避开怪物营地（需要Questie）。", -- draft
 	["Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go."] = "寻路 2.0 测试版：搜索更快，在内置路径已覆盖的地方，学到的路径保持精简。", -- draft

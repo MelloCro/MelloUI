@@ -180,7 +180,7 @@ local CHANGELOG = {
 	{ version = "2.1.128", lines = {
 		"New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3).",
 		"Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins.",
-		"Fixed: the light running along a new route could stay stuck on the map when the route went away while it drew in.",
+		"Fixed: a route could lead through a wall by a dock or flight master (Stormwind's Park by the harbour), and a new route's light could stay stuck on the map.",
 		"Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner.",
 		"Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie).",
 		"Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go.",

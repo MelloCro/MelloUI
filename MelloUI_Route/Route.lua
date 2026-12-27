@@ -2768,7 +2768,7 @@ local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_S
 	GRID_REACH = 36, GRID_LEGS = 4, GRID_MAX = 6000, gridPaths = {}, gridRuns = 0,
 	-- (route-ground) the same in yards on an edge grid (4.17 yd cells), and the cells looked at most there
 	GRID_REACH_YD = 300, GRID_BOX_YD = 160, GRID_SLACK_YD = 6, GRID_MAX_EDGES = 20000, GRID_ROUTE_MAX_EDGES = 60000,
-	SHUT_LEGS = 3,
+	SHUT_LEGS = 3, LAST_WAYS = { "guess", "hubs" },
 	-- (0.25.0) the grid's way when the graph has none (Search.GridRoute): in the box round the two ends and GRID_BOX
 	-- cells beyond it, GRID_ROUTE_MAX cells looked at most; an end's own GRID_SLACK cells round it may be walls
 	-- (someone stands there: the foot of a slope the coarse grid calls a wall), entered at GRID_WALL times walking
@@ -4201,6 +4201,39 @@ do
 		end
 	end
 
+	-- (2.1.128) The start's or a goal's guessed legs, where no leg of its own lands on the graph's main piece: the
+	-- SHUT_LEGS nearest nodes of that piece within OFFROAD, at STRAIGHT_COST. Only Search.CutOff asks for them.
+	function Search.GuessLegs(id, cont, x, y)
+		local g, side = live.graphs[cont], Build.islands and Build.islands[cont]
+		if not (g and side) or Search.want == true then
+			return
+		end
+		for other in pairs(extra[id] or {}) do
+			local c, key = other:match("^(%d+)|(.+)$")
+			local node = tonumber(c) == cont and g[key]
+			if node and not side[node] then
+				return
+			end
+		end
+		local n, taken = NearList(cont, x, y, OFFROAD), {}
+		for _ = 1, Search.SHUT_LEGS do
+			local best
+			for i = 1, n do
+				local node = g[nearKey[i]]
+				if node and not taken[i] and not side[node] and (not best or nearD[i] < nearD[best]) then
+					best = i
+				end
+			end
+			if not best then
+				break
+			end
+			taken[best] = true
+			local nid = cont .. "|" .. nearKey[best]
+			AddExtra(id, nid, nearD[best] / WALK * STRAIGHT_COST)
+			nodeExtra[g[nearKey[best]]] = extra[nid]
+		end
+	end
+
 	-- (route-ground) A point's legs on its own floor where its continent keeps an underground capital's streets apart
 	-- (M.Ground.under): the start's and each goal's as the search was asked (Search.layer[id]: true on those
 	-- streets, false above or away from them, nil either -- a place whose map is not known), a hub's by its place
@@ -4219,6 +4252,9 @@ do
 		if Search.want ~= nil and not cached and not next(extra[id] or {}) then
 			Search.want = nil
 			LinkPointOn(id, cont, x, y, cached)
+		end
+		if Search.lastWay and not cached then
+			Search.GuessLegs(id, cont, x, y)
 		end
 		Search.want = nil
 	end
@@ -4263,7 +4299,10 @@ do
 	-- are often its building's); one the grid finds no straight way along at STRAIGHT_COST, a last resort -- a hub
 	-- stands where players walk, and the grid's steep cells round a hilltop's took every way to it (Sentinel Hill's:
 	-- its flights were never taken); never into a capital
-	local function HubLegPrice(cont, x, y, ex, ey)
+	-- (2.1.128; a player's report: Stormwind's Park led by the harbour, a cliff between them; the same at 72 of 96 hubs)
+	-- that last resort only for a hub with no leg of its own to the roads (hubLegs), or when all else failed
+	-- (Search.CutOff): the search took it for a way through the wall, and the real one was never asked for
+	local function HubLegPrice(id, cont, x, y, ex, ey)
 		local d = Dist(x, y, ex, ey)
 		if not M.Ground.Has(cont) or d <= Search.NEAR then
 			return HubLeg(d)
@@ -4271,16 +4310,23 @@ do
 		if d > OFFROAD or Search.CrossesCity(cont, x, y, ex, ey) then
 			return nil
 		end
-		return M.Ground.Walk(cont, x, y, ex, ey) ~= false and HubLeg(d) or d / WALK * STRAIGHT_COST
+		if M.Ground.Walk(cont, x, y, ex, ey) ~= false then
+			return HubLeg(d)
+		end
+		if hubLegs[id] and hubLegs[id][1] and Search.lastWay ~= "hubs" then
+			Search.walled = true
+			return nil
+		end
+		return d / WALK * STRAIGHT_COST
 	end
 
 	local function HubEnds(id, cont, x, y, scont, sx, sy)
-		local p = cont == scont and HubLegPrice(cont, x, y, sx, sy)
+		local p = cont == scont and HubLegPrice(id, cont, x, y, sx, sy)
 		if p then
 			AddExtra("S", id, p)
 		end
 		for i = 1, goals.n do
-			p = cont == goals.cont[i] and HubLegPrice(cont, x, y, goals.x[i], goals.y[i])
+			p = cont == goals.cont[i] and HubLegPrice(id, cont, x, y, goals.x[i], goals.y[i])
 			if p then
 				AddExtra(goals.id[i], id, p)
 			end
@@ -4718,6 +4764,26 @@ do
 		return Walk(scont, true)
 	end
 
+	-- (2.1.128) The last ways for an end cut off from the roads beside a hub (a ledge, a nook between roots), asked only
+	-- when a search found no way and a hub's leg through a wall was left out of it (HubLegPrice: Search.walled):
+	-- Search.GuessLegs first, then that leg too. Without them a place that had a way loses it, and FindRoute keeps the
+	-- whole continent as one with no way to it. True when one was found.
+	function Search.CutOff(scont, sx, sy, hx, hy)
+		if not Search.walled then
+			return false
+		end
+		for _, way in ipairs(Search.LAST_WAYS) do
+			Search.Yield(true)
+			Search.islandLegs, Search.lastWay = true, way
+			Begin(scont, sx, sy, hx, hy)
+			Search.islandLegs, Search.lastWay = nil, nil
+			if Search.WalkOne(scont) == "found" then
+				return true
+			end
+		end
+		return false
+	end
+
 	-- (1.2.3) A shut-in goal's last resort, as a failed search's (FindRoute: the way to the graph's node nearest the
 	-- goal, the rest a guess): the node nearest the goal that the start reaches. Called after FindRoute's search with
 	-- the island legs (Search.islandLegs), so its searches have them too.
@@ -5138,6 +5204,7 @@ do
 		ClearGoals()
 		SetGoal(1, "G", gcont, gx, gy)
 		goals.n = 1
+		Search.walled, Search.lastWay = nil, nil   -- (a search dropped half way may have left it set)
 		Begin(scont, sx, sy, hx, hy)
 		local ended = Search.WalkOne(scont)
 		if ended == "none" and M.Ground.under[scont] and (sUnder ~= nil or gUnder ~= nil) then
@@ -5169,26 +5236,43 @@ do
 				Search.islandLegs = nil
 				ended = Search.WalkOne(scont)
 			end
+			if scont ~= gcont and Search.CutOff(scont, sx, sy, hx, hy) then
+				ended = "found"
+			end
 		end
 		if ended ~= "found" then
 			if scont == gcont and M.Ground.Has(scont) then
 				-- (0.25.0, the route bench) a goal the known ground does not reach (a ledge, a plateau, a place only
 				-- a building's stairs lead to): the way to the graph's node nearest it, the rest a guess -- it was the
 				-- straight line from the player, or a dock's far detour
-				local near = Search.APPROACH and Search.nearNode[1]
-				if Search.APPROACH and Search.shut then
-					-- (1.2.3) the goal shut in: no search walked toward it, so the node nearest it that the start reaches
-					-- is found by searches of its own
-					near = Search.ReachNear(scont, sx, sy, gx, gy, hx, hy)
-				end
-				if near and Search.nearD[1] < Dist(sx, sy, gx, gy) - 20 then
-					from.G = near
-					gScore.G = (gScore[near] or 0) + Search.nearD[1] / WALK * STRAIGHT_COST
-					local way, wcost = Path()
-					local smooth, price = Search.Smooth(way, wcost)
-					return smooth, price, wcost
+				-- (2.1.128) a guess longer than a leg may be, past a hub's leg left out: Search.CutOff's ways first, then
+				-- this one with that leg too
+				local walled = Search.walled
+				for try = 1, walled and 2 or 1 do
+					Search.lastWay = try == 2 and "hubs" or nil
+					local near = Search.APPROACH and Search.nearNode[1]
+					if Search.APPROACH and Search.shut then
+						-- (1.2.3) the goal shut in: no search walked toward it, so the node nearest it that the start reaches
+						-- is found by searches of its own
+						near = Search.ReachNear(scont, sx, sy, gx, gy, hx, hy)
+					end
+					Search.lastWay = nil
+					if near and Search.nearD[1] < Dist(sx, sy, gx, gy) - 20
+						and (try == 2 or not walled or Search.nearD[1] <= OFFROAD) then
+						from.G = near
+						gScore.G = (gScore[near] or 0) + Search.nearD[1] / WALK * STRAIGHT_COST
+						local way, wcost = Path()
+						local smooth, price = Search.Smooth(way, wcost)
+						return smooth, price, wcost
+					end
+					if try == 1 and Search.CutOff(scont, sx, sy, hx, hy) then
+						ended = "found"
+						break
+					end
 				end
 			end
+		end
+		if ended ~= "found" then
 			-- (1.2.3, the route bench: one start on a shut-in piece of the graph kept every later route to that continent
 			-- from being looked for, from anywhere) kept only when neither end is shut in: then the continents are
 			if ended == "none" and others and not Search.shut and not Search.ShutIn("S") then
@@ -5250,6 +5334,7 @@ do
 			SetGoal(i, GoalId(i), p[1], p[2], p[3])
 		end
 		goals.n = n
+		Search.walled, Search.lastWay = nil, nil   -- (a search dropped half way may have left it set)
 		Begin(scont, sx, sy)
 		local ended = Walk(scont, false)
 		for i = 1, n do
@@ -5260,11 +5345,11 @@ do
 		-- either floor where the ends' own gave none; below, after the grid's own way, with an end's way off a side
 		-- piece over the grid -- past the cap too (several places' search ends at it where one place's ends with
 		-- none: v171/routefreeze's P3)
-		local function Again(island)
+		local function Again(island, way)
 			Search.Yield(true)
-			Search.islandLegs = island
+			Search.islandLegs, Search.lastWay = island, way
 			Begin(scont, sx, sy)
-			Search.islandLegs = nil
+			Search.islandLegs, Search.lastWay = nil, nil
 			ended = Walk(scont, false)
 			for i = 1, n do
 				local id = goals.id[i]
@@ -5334,6 +5419,16 @@ do
 					and nd < Dist(sx, sy, p[2], p[3]) - 20 then
 					out[i] = (gScore[near] or 0) + nd / WALK * STRAIGHT_COST
 				end
+			end
+		end
+		-- (2.1.128) a place still without one, a hub's leg through a wall left out: Search.CutOff's last ways
+		for _, way in ipairs(Search.walled and Search.LAST_WAYS or {}) do
+			local left = false
+			for i = 1, n do
+				left = left or out[i] == nil
+			end
+			if left then
+				Again(true, way)
 			end
 		end
 		return ended ~= "cap"
