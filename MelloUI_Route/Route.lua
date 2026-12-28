@@ -1079,12 +1079,16 @@ local function Merge(other)
 			-- next cell: it goes under the key its coordinates give now, and
 			-- the links follow (audit, 2026-09-22)
 			local keyMap = {}
+			local streets = M.Ground.under[cont]
 			for key, node in Merging(g, Slice) do
 				-- (route-ground: a node learned on an underground capital's streets kept on them)
 				local under = type(key) == "string" and key:byte(1) == 117
 				local k = under and "u" .. KeyOf(node[1], node[2]) or KeyOf(node[1], node[2])
-				keyMap[key] = k
-				if not mine[k] then
+				-- (2.1.128) one learned in Ironforge but keyed as the mountain's over it is left out, its links with it:
+				-- they led the way through the city's walls, and the companion has the streets
+				local off = streets and not under and M.Ground.OnStreets(cont, node[1], node[2])
+				keyMap[key] = not off and k
+				if not off and not mine[k] then
 					AddNode(cont, node[1], node[2], nil, nil, under)   -- links to the nodes near it
 					added = added + 1
 				end
@@ -1096,9 +1100,12 @@ local function Merge(other)
 				local target = k and mine[k]
 				if target then
 					for linked, cost in pairs(node[3] or {}) do
-						local ko = keyMap[linked] or linked
-						local old = Links.Get(target, ko)
-						if ko ~= k and type(cost) == "number" and (old == nil or old > cost) then
+						local ko = keyMap[linked]
+						if ko == nil then
+							ko = linked
+						end
+						local old = ko and Links.Get(target, ko)
+						if ko and ko ~= k and type(cost) == "number" and (old == nil or old > cost) then
 							local back = mine[ko]
 							local roads = Links.IsRoad(target) and back and Links.IsRoad(back)
 							if roads then
@@ -1431,6 +1438,35 @@ function M.Ground.UnderGrid(cont, x, y)
 		end
 	end
 	return nil
+end
+
+-- (2.1.128) Ironforge's rect in the companion's yards (east from, to; south from, to), the one capital nobody walks
+-- over: a place in it with a floor of its streets is on them, whatever map names it (the zone's, the continent's, none)
+-- or its key says. The Undercity has the Ruins of Lordaeron over it, so there the map decides.
+M.Ground.SEALED = { [1415] = { 16713.6, 17504.2, 12035.8, 12563.4 } }
+
+-- whether (x, y) is on such a capital's streets; `near`: a floor in a cell beside it counts too (an NPC at a wall)
+function M.Ground.OnStreets(cont, x, y, near)
+	local rect = M.Ground.SEALED[cont]
+	local g = rect and M.Ground.UnderGrid(cont, x, y)
+	if not g then
+		return false
+	end
+	local e, s = x / g.sx, y / g.sy
+	if e < rect[1] or e > rect[2] or s < rect[3] or s > rect[4] then
+		return false
+	end
+	local q, r = math.floor((e - g.e0) / g.cell), math.floor((s - g.s0) / g.cell)
+	local reach = near and 1 or 0
+	for i = -reach, reach do
+		for j = -reach, reach do
+			local letter = M.Ground.At(g, r + i, q + j)
+			if letter and M.Ground.OPEN[letter] then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- (route-ground) whether a straight walk from (x0, y0) to (x1, y1) holds on an underground capital's streets: as
@@ -4949,6 +4985,18 @@ do
 		end
 		return Search.UNDER[mapID] or false
 	end
+	-- (2.1.128) a destination's layer: its map's, but the continent's map says nothing of the floor over the Undercity
+	-- or Ironforge (nil), and one first named on such a capital's own map stays on its streets (`streets`: the game
+	-- names a pin again on the zone's or the continent's map, ReadWaypoint)
+	function Search.GoalLayer(d)
+		if d.streets then
+			return true
+		end
+		if d.mapID == d.cont and Search.UnderAt(d.cont, d.x, d.y) then
+			return nil
+		end
+		return Search.UnderMap(d.mapID)
+	end
 	-- whether a hub at (x, y) is on an underground capital's streets: inside one's rect (true), else nil
 	function Search.UnderAt(cont, x, y)
 		local grid, rects = M.Ground.grids[cont], Search.CAPITALS_UNDER[cont]
@@ -5179,6 +5227,9 @@ do
 	-- (route-ground) sUnder, gUnder: whether the start and the goal are on an underground capital's streets (true),
 	-- above or away from them (false) or not known (nil): Search.UnderMap of their maps
 	FindRoute = function(scont, sx, sy, gcont, gx, gy, hx, hy, sUnder, gUnder)
+		-- (2.1.128) an end in Ironforge is on its streets whatever its map says
+		sUnder = M.Ground.OnStreets(scont, sx, sy, true) or sUnder
+		gUnder = M.Ground.OnStreets(gcont, gx, gy, true) or gUnder
 		Search.layer.S, Search.layer.G = sUnder, gUnder
 		Search.Scale()   -- (2.1.119: the speeds and the danger, for the grid searches too)
 		-- the character's own flight points, read before the memo below (the
@@ -5319,10 +5370,12 @@ do
 			RefreshDiscovered()
 		end
 		local n = #places
+		sUnder = M.Ground.OnStreets(scont, sx, sy, true) or sUnder   -- (as FindRoute)
 		Search.layer.S = sUnder
 		for i = 1, n do
 			out[i] = nil
-			Search.layer[GoalId(i)] = places[i][4]
+			local p = places[i]
+			Search.layer[GoalId(i)] = M.Ground.OnStreets(p[1], p[2], p[3], true) or p[4]
 		end
 		if n == 0 then
 			return true
@@ -5365,7 +5418,7 @@ do
 		if missed and M.Ground.under[scont] then
 			local layered = sUnder ~= nil
 			for i = 1, n do
-				layered = layered or places[i][4] ~= nil
+				layered = layered or Search.layer[GoalId(i)] ~= nil
 				Search.layer[GoalId(i)] = nil
 			end
 			Search.layer.S = nil
@@ -6469,7 +6522,7 @@ local function Plan(force, announce, announceText)
 	end
 	local job = { kind = "route", scont = cont, sx = x, sy = y, gcont = d.cont, gx = d.x, gy = d.y, hx = hx, hy = hy,
 		d = d, announce = announce, text = announceText, done = Search.Planned, refresh = refresh,
-		sUnder = Search.UnderMap(here), gUnder = Search.UnderMap(d.mapID) }
+		sUnder = Search.UnderMap(here), gUnder = Search.GoalLayer(d) }
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
 	-- (a player followed, M.Chase: planned again as they move, the loading line only for the first)
@@ -7165,6 +7218,7 @@ local function ReadWaypoint()
 	-- (the zone's, then the continent's) is the same destination: no search again
 	if destination and destination.fromWaypoint and destination.cont == cont
 		and Dist(destination.x, destination.y, x, y) < Search.SAME_PIN then
+		destination.streets = destination.streets or Search.UnderMap(destination.mapID) or nil
 		destination.mapID, destination.mx, destination.my = mapID, px, py
 		return
 	end
@@ -10375,8 +10429,8 @@ do
 	-- (2.1.119) priced by the seconds it was flown (`secs`) when known: the straight line at FLIGHT undercut the
 	-- game's winding flight, so a flight once flown won over the flight master's own, and over riding
 	local function Landing(cont, ax, ay, bx, by, secs)
-		local akey, a = AddNode(cont, ax, ay)
-		local bkey, b = AddNode(cont, bx, by)
+		local akey, a = AddNode(cont, ax, ay, nil, nil, M.Ground.under[cont] and M.Ground.OnStreets(cont, ax, ay))
+		local bkey, b = AddNode(cont, bx, by, nil, nil, M.Ground.under[cont] and M.Ground.OnStreets(cont, bx, by))
 		if akey ~= bkey then
 			local straight = Dist(ax, ay, bx, by) / FLIGHT
 			local flown = type(secs) == "number" and secs > straight and secs or straight
@@ -10390,6 +10444,14 @@ do
 	-- (2.1.128, Pathfinding 2.0 Beta) `drop`: the player fell from the last crumb to this one (M.Drops): the way
 	-- learned goes down only, never back up the cliff
 	local function Crumb(cont, x, y, lastKey, d, under, drop)
+		-- (2.1.128: a crumb left before the roads were in, or while the game named another map, is the streets' too)
+		if M.Ground.under[cont] and not under and M.Ground.OnStreets(cont, x, y) then
+			under = true
+		end
+		if lastKey and not (live.graphs[cont] and live.graphs[cont][lastKey]) and live.graphs[cont]
+			and live.graphs[cont]["u" .. lastKey] then
+			lastKey = "u" .. lastKey
+		end
 		if not drop and not under and M.Thin.Skip(cont, x, y, lastKey, d) then
 			return   -- (2.1.119: the baked graph already goes this way)
 		end
@@ -10453,7 +10515,7 @@ do
 		end
 		recordSkip = ""
 		-- (route-ground) where the companion keeps an underground capital's streets apart, a crumb on them is theirs
-		local under = M.Ground.under[cont] and Search.UnderMap(here) or nil
+		local under = M.Ground.under[cont] and (Search.UnderMap(here) or M.Ground.OnStreets(cont, x, y)) or nil
 		local key = under and "u" .. KeyOf(x, y) or KeyOf(x, y)
 		M.Drops.Sample()
 		if last and last.cont == cont then
