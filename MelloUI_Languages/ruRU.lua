@@ -2593,7 +2593,7 @@ Lang:Add("ruRU", {
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Маршрут: введите /route add 45.2 63.8 или /route add Элвиннский лес 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Маршрут: ваши остановки удалены.", -- draft
 	["Show Your Party After Joining"] = "Показывать группу после вступления", -- draft
-	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "Минуту после вступления в группу стрелки вокруг персонажа указывают на каждого участника, с именем и расстоянием. В любое время снова: /route party.", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party."] = "Минуту после вступления в группу стрелки вокруг персонажа указывают на каждого участника, с именем и расстоянием. Повернитесь к нему лицом, и стрелка станет кругом там, где он стоит. В любое время снова: /route party.", -- draft
 	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: некого показать из группы (вне подземелья, на вашем континенте).", -- draft
 	["Hand in: %s"] = "Сдать: %s", -- draft
 	["Pick up: %s"] = "Взять: %s", -- draft

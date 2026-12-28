@@ -2600,7 +2600,7 @@ Lang:Add("deDE", {
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Route: gib /route add 45.2 63.8 oder /route add Wald von Elwynn 45.2 63.8 ein.", -- draft
 	["Route: your stops are cleared."] = "Route: deine Stationen wurden gelöscht.", -- draft
 	["Show Your Party After Joining"] = "Gruppe nach dem Beitritt zeigen", -- draft
-	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "Eine Minute nach dem Gruppenbeitritt zeigt ein Pfeil um deinen Charakter zu jedem Gruppenmitglied, mit Namen und Entfernung. Jederzeit wieder mit /route party.", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party."] = "Eine Minute nach dem Gruppenbeitritt zeigt ein Pfeil um deinen Charakter zu jedem Gruppenmitglied, mit Namen und Entfernung. Blickst du in ihre Richtung, wird daraus ein Kreis an ihrem Standort. Jederzeit wieder mit /route party.", -- draft
 	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: kein Gruppenmitglied zum Anzeigen (außerhalb eines Dungeons, auf deinem Kontinent).", -- draft
 	["Hand in: %s"] = "Abgeben: %s", -- draft
 	["Pick up: %s"] = "Annehmen: %s", -- draft

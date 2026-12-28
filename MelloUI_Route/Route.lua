@@ -180,7 +180,7 @@ local M = MelloUI:RegisterModule("Route", {
 		  desc = "When a flight master you have not found yet is close to your way, the way goes past it, if that adds little. Known once a flight master's map has shown which ones you have." },
 		{ type = "toggle", key = "partyView", parent = "pathfinding2", name = "Show Your Party After Joining", new = "2.1.128",
 		  search = "party group members find locate arrows hud where",
-		  desc = "For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party." },
+		  desc = "For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party." },
 		{ type = "toggle", key = "speedReminder", parent = "pathfinding2", name = "Mount Up Reminder", new = "2.1.128",
 		  search = "mount reminder travel form cheetah ghost wolf speed",
 		  desc = "A quiet line in chat when you walk a long way on your route without your mount or speed form, out of a fight." },
@@ -14883,12 +14883,21 @@ end
 -- way you face, their name in their class's colour and how far off they are. The game's navigation frame follows one
 -- place only, so these go by your facing (GetPlayerFacing) rather than the camera. Members in an instance, on another
 -- continent or within HERE yards are left out; it fades out over its last FADE seconds, and goes when you leave the
--- group. Places read every READ seconds, the arrows turned every frame.
+-- group. Places read every READ seconds, laid every frame.
+-- As the World Marker's: while a member's place is on the screen, the map's class circle stands over it, and the arrow
+-- shows only off screen. The game gives no screen place for a unit, so it is worked out (PV.Spot) as if the camera
+-- stood behind you, looking PITCH degrees down: left and right are close, up and down an estimate, and a camera turned
+-- away from your character puts the circle beside the member.
 --   M.PartyView.Show() -> bool   shown for FOR seconds (false: no party member to show, or Route off)
 --------------------------------------------------------------------------------
 do
 	local PV = { FOR = 60, FADE = 3, READ = 0.2, HERE = 10, OVAL_X = 190, OVAL_Y = 140, ARROW = 26, rows = {},
-		since = 0, until_ = 0 }
+		since = 0, until_ = 0,
+		CIRCLE = 20,           -- the circle, drawn this wide
+		PITCH = 12, EYE = 2,   -- the camera's look down (degrees), and the height it turns about (yards)
+		OVER = 3,              -- the circle this many yards over the member's ground
+		NEAR = 2,              -- nearer to the camera than this (yards): off screen
+		FOLLOW = 8, JUMP = 60 }   -- a member's place eased this much a second; a longer way (yards) at once
 	M.PartyView = PV
 
 	local function Row(i)
@@ -14902,6 +14911,11 @@ do
 		r.arrow:SetSize(PV.ARROW, PV.ARROW)
 		r.arrow:SetPoint("CENTER")
 		Travel.PlayerArrow(r.arrow, PV.ARROW)
+		r.circle = r:CreateTexture(nil, "ARTWORK")
+		r.circle:SetSize(PV.CIRCLE, PV.CIRCLE)
+		r.circle:SetPoint("CENTER")
+		r.circle:Hide()
+		r.off = true
 		r.name = r:CreateFontString(nil, "OVERLAY", "MelloUIFont_GameFontHighlightSmall")
 		RouteFont.Style(r.name, "fontText", _G.GameFontHighlightSmall)
 		r.name:SetPoint("TOP", r, "BOTTOM", 0, -1)
@@ -14912,8 +14926,46 @@ do
 		return r
 	end
 
-	-- where each party member is: rows[i].dx, dy (yards from you) and their texts, or hidden
+	-- the camera's distance behind you and its field of view (as Beacon.FootDrop's: across the screen's width)
+	function PV.Camera()
+		local okZ, zoom = pcall(_G.GetCameraZoom)
+		zoom = okZ and tonumber(Plain(zoom)) or Beacon.FOOT_ZOOM
+		local okF, fov = pcall(C_CVar.GetCVar, "cameraFov")
+		fov = okF and tonumber(fov) or 90
+		PV.zoom, PV.tan = math.max(0, zoom), math.tan(math.rad(fov) / 2)
+	end
+
+	-- where on the screen a place `right` and `ahead` of you (yards) lies, from the middle of a `w` x `h` screen, and
+	-- whether it is off to a side or behind the camera (`wasOff`: the World Marker's buffer at the edge)
+	function PV.Spot(right, ahead, w, h, wasOff)
+		local p = math.rad(PV.PITCH)
+		local sin, cos = math.sin(p), math.cos(p)
+		local along, up = ahead + PV.zoom * cos, PV.OVER - PV.EYE - PV.zoom * sin
+		local depth = along * cos - up * sin
+		if depth < PV.NEAR then
+			return true
+		end
+		local k = w / 2 / (PV.tan * depth)
+		local x, y = right * k, (along * sin + up * cos) * k
+		local edge = 0.5 - (wasOff and Beacon.EDGE_BACK or EDGE_MARGIN)
+		if math.abs(x) > edge * w then
+			return true
+		end
+		return false, x, math.max(-edge * h, math.min(edge * h, y))
+	end
+
+	-- the arrow or the circle, set on a change
+	function PV.Turn(r, off)
+		if r.off ~= off then
+			r.off = off
+			r.arrow:SetShown(off)
+			r.circle:SetShown(not off)
+		end
+	end
+
+	-- where each party member is: rows[i].tx, ty (yards) and their texts, or hidden
 	function PV.Read()
+		PV.Camera()
 		local cont, px, py = PlayerYards(true)
 		local shown = 0
 		for i = 1, 4 do
@@ -14925,12 +14977,21 @@ do
 			end
 			if cx == cont and cx and Dist(px, py, x, y) > PV.HERE then
 				r = r or Row(i)
-				r.dx, r.dy = x - px, y - py
+				if not r.on or r.cont ~= cont or Dist(r.x, r.y, x, y) > PV.JUMP then
+					r.x, r.y = x, y
+				end
+				r.cont, r.tx, r.ty = cont, x, y
 				local okN, name = pcall(UnitName, unit)
 				name = okN and Plain(name) or nil
 				r.name:SetText(type(name) == "string" and name or "")
 				local okC, _, class = pcall(UnitClass, unit)
-				local cr, cg, cb = MelloUI.Colours.Class(okC and Plain(class) or nil)
+				class = okC and Plain(class) or nil
+				local icon = class and "class_" .. class or "map_dot"
+				if r.icon ~= icon then
+					r.icon = icon
+					MelloUI.Icons.Set(r.circle, icon, PV.CIRCLE)
+				end
+				local cr, cg, cb = MelloUI.Colours.Class(class)
 				if cr then
 					r.name:SetTextColor(cr, cg, cb)
 				end
@@ -14945,8 +15006,13 @@ do
 		return shown
 	end
 
-	-- each shown member's arrow on the oval, turned from the way you face
-	function PV.Lay()
+	-- each shown member's circle over their place, or their arrow on the oval, turned from the way you face
+	function PV.Lay(elapsed)
+		local cont, px, py = PlayerYards(true)
+		if not cont then
+			return
+		end
+		local ease = math.min(1, (elapsed or 0) * PV.FOLLOW)
 		local okF, facing = pcall(GetPlayerFacing)
 		facing = okF and Plain(facing) or 0
 		local sin, cos = math.sin(facing), math.cos(facing)
@@ -14954,10 +15020,18 @@ do
 		local a, b = math.min(PV.OVAL_X, aw * 0.4), math.min(PV.OVAL_Y, ah * 0.4)
 		for i = 1, 4 do
 			local r = PV.rows[i]
-			if r and r.on then
-				local rx, ry = r.dx * cos - r.dy * sin, r.dx * sin + r.dy * cos
+			if r and r.on and r.cont == cont then
+				r.x, r.y = r.x + (r.tx - r.x) * ease, r.y + (r.ty - r.y) * ease
+				local dx, dy = r.x - px, r.y - py
+				local rx, ry = dx * cos - dy * sin, dx * sin + dy * cos
 				local angle = math.atan2(-ry, rx)
-				if angle > -math.huge and angle < math.huge then
+				local off, sx, sy = PV.Spot(rx, -ry, aw, ah, r.off)
+				PV.Turn(r, off)
+				if not off then
+					r:ClearAllPoints()
+					r:SetPoint("CENTER", UIParent, "BOTTOMLEFT", al + aw / 2 + sx, ab + ah / 2 + sy)
+					r:Show()
+				elseif angle > -math.huge and angle < math.huge then
 					r:ClearAllPoints()
 					r:SetPoint("CENTER", UIParent, "BOTTOMLEFT", al + aw / 2 + a * math.cos(angle),
 						ab + ah / 2 + b * math.sin(angle))
@@ -14981,7 +15055,7 @@ do
 		end
 		local left = PV.until_ - now
 		frame:SetAlpha(left < PV.FADE and left / PV.FADE or 1)
-		PV.Lay()
+		PV.Lay(elapsed)
 	end
 
 	function PV.Show()

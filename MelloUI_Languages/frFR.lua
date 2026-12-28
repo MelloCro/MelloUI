@@ -2797,7 +2797,7 @@ Lang:Add("frFR", {
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "Itinéraire : tapez /route add 45.2 63.8, ou /route add Forêt d'Elwynn 45.2 63.8.", -- draft
 	["Route: your stops are cleared."] = "Itinéraire : vos étapes sont effacées.", -- draft
 	["Show Your Party After Joining"] = "Montrer votre groupe en le rejoignant", -- draft
-	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "Pendant une minute après avoir rejoint un groupe, une flèche autour de votre personnage pointe vers chaque membre, avec son nom et sa distance. À tout moment avec /route party.", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party."] = "Pendant une minute après avoir rejoint un groupe, une flèche autour de votre personnage pointe vers chaque membre, avec son nom et sa distance. Tournez-vous vers lui et elle devient un cercle à l'endroit où il se trouve. À tout moment avec /route party.", -- draft
 	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route : aucun membre du groupe à montrer (hors donjon, sur votre continent).", -- draft
 	["Hand in: %s"] = "Rendre : %s", -- draft
 	["Pick up: %s"] = "Prendre : %s", -- draft

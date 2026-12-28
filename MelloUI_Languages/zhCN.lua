@@ -2593,7 +2593,7 @@ Lang:Add("zhCN", {
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "路线：输入/route add 45.2 63.8，或/route add 艾尔文森林 45.2 63.8。", -- draft
 	["Route: your stops are cleared."] = "路线：你的站点已清除。", -- draft
 	["Show Your Party After Joining"] = "加入后显示队友", -- draft
-	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "加入队伍后一分钟内，角色周围的箭头指向每位队友，并显示名字和距离。随时可用 /route party 再次显示。", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party."] = "加入队伍后一分钟内，角色周围的箭头指向每位队友，并显示名字和距离。面向队友时，箭头会变成其所在位置的圆圈。随时可用 /route party 再次显示。", -- draft
 	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route：没有可显示的队友（需在地下城外、同一大陆）。", -- draft
 	["Hand in: %s"] = "交任务：%s", -- draft
 	["Pick up: %s"] = "接任务：%s", -- draft

@@ -2593,7 +2593,7 @@ Lang:Add("koKR", {
 	["Route: type /route add 45.2 63.8, or /route add Elwynn Forest 45.2 63.8."] = "경로: /route add 45.2 63.8 또는 /route add 엘윈 숲 45.2 63.8을 입력하세요.", -- draft
 	["Route: your stops are cleared."] = "경로: 경유지를 지웠습니다.", -- draft
 	["Show Your Party After Joining"] = "파티 참가 후 파티원 표시", -- draft
-	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Again any time with /route party."] = "파티에 참가하고 1분 동안 캐릭터 주위의 화살표가 각 파티원을 가리키며 이름과 거리를 보여줍니다. 언제든 /route party로 다시 볼 수 있습니다.", -- draft
+	["For a minute after you join a group, an arrow round your character points to each party member, with their name and how far off they are. Face them and it becomes a circle where they stand. Again any time with /route party."] = "파티에 참가하고 1분 동안 캐릭터 주위의 화살표가 각 파티원을 가리키며 이름과 거리를 보여줍니다. 그쪽을 바라보면 화살표가 파티원이 있는 곳의 원으로 바뀝니다. 언제든 /route party로 다시 볼 수 있습니다.", -- draft
 	["Route: no party member to show (outside a dungeon, on your continent)."] = "Route: 표시할 파티원이 없습니다 (던전 밖, 같은 대륙).", -- draft
 	["Hand in: %s"] = "완료 보고: %s", -- draft
 	["Pick up: %s"] = "퀘스트 받기: %s", -- draft
