@@ -3784,6 +3784,10 @@ Lang:Add("frFR", {
 	["Pet Trainer"] = "Maître des familiers", -- draft
 	["Demon Trainer"] = "Maître des démons", -- draft
 	["Portal Trainer"] = "Maître des portails", -- draft
+	["Anvil"] = "Enclume", -- draft
+	["Forge"] = "Forge", -- draft
+	["Cooking Fire"] = "Feu de cuisine", -- draft
+	["Moonwell"] = "Puits de lune", -- draft
 	["Stable Master"] = "Maître d’écurie",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrificateur",

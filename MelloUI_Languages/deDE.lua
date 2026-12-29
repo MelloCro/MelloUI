@@ -3294,6 +3294,10 @@ Lang:Add("deDE", {
 	["Pet Trainer"] = "Tierausbilder", -- draft
 	["Demon Trainer"] = "Dämonenausbilder", -- draft
 	["Portal Trainer"] = "Portallehrer", -- draft
+	["Anvil"] = "Amboss", -- draft
+	["Forge"] = "Schmiede", -- draft
+	["Cooking Fire"] = "Kochfeuer", -- draft
+	["Moonwell"] = "Mondbrunnen", -- draft
 	["Stable Master"] = "Stallmeister",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrifizierer",

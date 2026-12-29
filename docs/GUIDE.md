@@ -258,7 +258,7 @@ The page is four cards: **This character** (the profile it uses, and Save curren
 | `/vo ...` | Voice Over: `stop`, `pause`, `skip`, `test`, `voices`, `npc`, `packs`, `lines`, `reset` |
 | `/qlmap` | Quest List map pins: diagnostics, and `dock`, `zeppelin`, `arrive`, `entrance`, `remove`, `list` to record pins by hand (see Quest List) |
 | `/route` | Route: how much has been learned, the current route, your map and how Route places you on it, and how many flight times it has learned; `/route quest` (what the client reports for the tracked quest), `/route pin` (where the game has the World Marker's place, and how far above or below), `/route gamepoint` (a followed quest's World Marker on the game's own point, the default, or on MelloUI's own pin), `/route clear`, `/route reset confirm`, `/route dots` (the route painters, for the copy window), `/route guide` (following the levelling guides off and on: RestedXP Guides, Follow The Arrow, Azeroth Pilot Reloaded, TomTom's arrow; Guidelime through its "Use TomTom arrow" option) |
-| `/services [kind]` | Services: open the nearest-service menu, or route straight to the nearest `repair`, `mailbox`, `innkeeper`, `flight`, `auction`, `bank`, `class trainer`, `profession trainer`, `barber` or `transmog` |
+| `/services [kind]` | Services: open the nearest-service menu, or route straight to the nearest `repair`, `mailbox`, `innkeeper`, `flight`, `auction`, `bank`, `class trainer`, `profession trainer`, `barber`, `transmog`, `anvil`, `forge`, `cooking fire` or `moonwell` |
 | `/restock` | Restock: your Restock List window (what this character keeps in its bags) |
 | `/sfx` | Custom Sounds: the state; `/sfx play <name>` auditions a sound, `/sfx list` names them, `/sfx log` prints every sound kit the game plays and what replaced it, `/sfx kit <id>` what a kit maps to; `/sfxdump` the last sound events in the copy window |
 | `/kitwhat` | every kit texture under the mouse cursor, back to front: the piece, its size, its crop, its tint, the frame it is on (for a background that is not the one expected) |
@@ -1564,11 +1564,14 @@ learned paths. The profession trainer icon asks which profession first: a menu o
 profession with a known trainer on the continent (your own ones first, marked), plus
 "Nearest of any". Options: the bar and its distance from the minimap, and the older round
 minimap button with a list menu (off by default). `/services <kind>` routes from chat.
+Crafting stations in hostile camps and the other faction's towns are left out; All Buttons has no
+icons for them (`/services anvil` and the like work in either layout).
 
 Button Layout picks how the bar stands. Groups (the default): one row of six group buttons
 as wide as the map (Travel: flight master, innkeeper; Trade: auction house, bank, mailbox;
 Repair; Trainers: class and profession trainer, and a hunter's pet trainer, a warlock's demon
-trainer or a mage's portal trainer; Looks: barber, transmogrifier; Errands:
+trainer or a mage's portal trainer; Crafting: the stations your professions need -- anvil,
+forge, cooking fire, moonwell -- and no button while you know none that needs one; Looks: barber, transmogrifier; Errands:
 Restock, Mail, Repair Gear and Trainer, each with its reminder's line, gold while it is up, or
 the nearest place's distance, a click going where that reminder sends you). Hover a group
 for each of its services with the distance to the nearest one; click it for a small list

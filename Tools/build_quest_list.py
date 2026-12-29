@@ -1697,6 +1697,59 @@ def build_services(sql, spawns):
     return rows
 
 
+# The crafting stations: a spell focus object (type 8) by its focus (data0). (kind, yards apart at least)
+STATIONS = {1: ("anvil", 40), 3: ("forge", 40), 4: ("cookfire", 80), 883: ("moonwell", 40)}
+STATION_NEAR = 40        # yards round a station whose creatures say whose it is
+BEAST_OR_CRITTER = (1, 8)
+
+
+def build_stations(sql, side_of, hostile):
+    """[(kind, name, "", side, continent, world x, world y)] for every anvil,
+    forge, cooking fire and moonwell of the open world that a player can stand
+    at: whose it is by the creatures round it (side as build_services'), one in
+    a camp of creatures hostile to both sides left out, and so is one only an
+    event puts there. side_of: faction_sides(); hostile: faction_hostile()."""
+    grid = defaultdict(list)
+    template = {int(r["Entry"]): (int(r["Faction"] or 0), int(r["CreatureType"] or 0))
+                for r in sql_rows(sql, "creature_template")}
+    for r in sql_rows(sql, "creature"):
+        faction, kind = template.get(int(r["id"]), (0, 0))
+        if kind in BEAST_OR_CRITTER or int(r["map"]) not in (0, 1):
+            continue
+        x, y = float(r["position_x"]), float(r["position_y"])
+        who = "hostile" if faction in hostile else side_of.get(faction, 0)
+        grid[int(r["map"]), int(x // STATION_NEAR), int(y // STATION_NEAR)].append((x, y, who))
+    events = {int(r["guid"]) for r in sql_rows(sql, "game_event_gameobject") if int(r["event"]) > 0}
+    objects = {int(r["entry"]): (STATIONS[int(r["data0"])], r["name"] or "Cooking Fire") for r in sql_rows(sql, "gameobject_template")
+               if str(r.get("type")) == "8" and int(r["data0"] or 0) in STATIONS}
+    rows, stats, placed = [], defaultdict(int), defaultdict(list)
+    for r in sql_rows(sql, "gameobject"):
+        found, map_id = objects.get(int(r["id"])), int(r["map"])
+        if not found or map_id not in (0, 1) or int(r["guid"]) in events:
+            continue
+        (kind, apart), name = found
+        x, y = float(r["position_x"]), float(r["position_y"])
+        near = defaultdict(int)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for cx, cy, who in grid.get((map_id, int(x // STATION_NEAR) + i, int(y // STATION_NEAR) + j), ()):
+                    if math.hypot(cx - x, cy - y) <= STATION_NEAR:
+                        near[who] += 1
+        if near["hostile"] > max(near[0], near[1], near[2]):
+            stats[kind + " in a hostile camp"] += 1
+            continue
+        side = 1 if near[1] > near[2] else 2
+        if near[0] >= near[1] + near[2]:
+            side = 0
+        if any(p[0] == side and math.hypot(p[1] - x, p[2] - y) < apart for p in placed[kind, map_id]):
+            continue
+        placed[kind, map_id].append((side, x, y))
+        rows.append((kind, name, "", side, map_id, round(x, 1), round(y, 1)))
+        stats[kind] += 1
+    log("  crafting stations: " + ", ".join(f"{k} {v}" for k, v in sorted(stats.items())))
+    return rows
+
+
 # ---------------------------------------------------------------------------
 # Restock goods, Forever's own service NPCs, class trainer levels (0.14.0)
 # ---------------------------------------------------------------------------
@@ -1855,6 +1908,12 @@ def faction_sides():
         enemies = int(r["EnemyGroup"] or 0)
         side_of[int(r["ID"])] = 1 if enemies & 4 else (2 if enemies & 2 else 0)
     return side_of
+
+
+def faction_hostile():
+    """The FactionTemplates whose creatures attack both sides' players."""
+    return {int(r["ID"]) for r in db2("FactionTemplate")
+            if int(r["EnemyGroup"] or 0) & 1 or int(r["EnemyGroup"] or 0) & 6 == 6}
 
 
 GATHERER_ITEMS = re.compile(r"WH\.Gatherer\.addData\(3, \d+, ")
@@ -2525,6 +2584,7 @@ def main():
     entrances, transports = build_map_points(sql, zones, used_dungeons, raids)
     taxi_nodes, taxi_paths = build_taxi()
     services = build_services(sql, spawns)
+    services += build_stations(sql, faction_sides(), faction_hostile())
     vendor_rows, forever_rows, restock_items, trainer_levels = build_restock(sql, zones, load_npc_pages())
     services += vendor_rows + forever_rows
 
@@ -2590,15 +2650,18 @@ def main():
         for nid in sorted(taxi_nodes):
             name, cont, wx, wy, faction = taxi_nodes[nid]
             fh.write(f"\t\t[{nid}] = {{{lua_str(name)},{cont},{wx},{wy},{faction}}},\n")
-        fh.write("\t},\n\t-- services: kind (repair, mailbox, innkeeper, auction, banker, trainer, vendor, stable), name, subname,\n")
+        fh.write("\t},\n\t-- services: kind (repair, mailbox, innkeeper, auction, banker, trainer, vendor, stable,\n")
+        fh.write("\t-- and the crafting stations: anvil, forge, cookfire, moonwell), name, subname,\n")
         fh.write("\t-- side (0 both, 1 Alliance, 2 Horde), continent (world map id), world x, world y;\n")
         fh.write("\t-- a vendor row adds the restock families it sells (d drink, f food, a arrows, b bullets, r class reagents)\n")
         fh.write("\t-- and the best required level it sells of each of d, f, a, b (\"d45f35\"; none: no field)\n")
         fh.write("\tservices = {\n")
         # (2.1.50) the stable masters, the newest kind, after every older row (in their own order), so the rows of the
-        # files before it stay as they were, a new kind added at the end (v140/data A5); the demon trainers after them
+        # files before it stay as they were, a new kind added at the end (v140/data A5); the demon trainers after them, then the crafting stations
+        stations = {kind for kind, _ in STATIONS.values()}
+
         def newer(r):
-            return 2 if r[2].lower() == DEMON_TRAINER else 1 if r[0] == "stable" else 0
+            return 3 if r[0] in stations else 2 if r[2].lower() == DEMON_TRAINER else 1 if r[0] == "stable" else 0
         for row in sorted(services, key=newer):
             kind, name, sub, side, cont, wx, wy = row[:7]
             extra = "".join("," + lua_str(v) for v in row[7:])
