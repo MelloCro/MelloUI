@@ -177,10 +177,14 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.129", lines = {
+		"New: OneMoreQuest works in place of Questie. MelloUI's quests now need only the quest data both bring (QuestieDB).",
+		"OneMoreQuest's tracker, minimap and world map marks and nameplate icons take over from MelloUI's while they are on.",
+	} },
 	{ version = "2.1.128", lines = {
-		"New: OneMoreQuest works in place of Questie. Its tracker, map marks and nameplate icons take over from MelloUI's while they are on.",
 		"New: Route > Flight Window (off). While you fly you see where you are going, the time left and your gryphon on its way, with a button to land early.",
-		"New: the Repair button is a Services group now, with the anvil, forge, cooking fire or moonwell your professions need. Trainers finds your pet, demon or portal trainer too.",
+		"New: the Repair button is a Services group now: the nearest repair, and the anvil, forge, cooking fire or moonwell your professions need.",
+		"New: the Trainers group finds your pet trainer, demon trainer or portal trainer too.",
 		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
 		"New: Faster Auto Loot (off) takes everything the moment the loot opens.",
 		"New: Screen Effects (Quality of Life > Graphics) sets weather, camera, view distance, grass and spell particles past the game's menus, and can turn off the drunken haze.",
@@ -208,12 +212,6 @@ local CHANGELOG = {
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
 	} },
-	{ version = "2.1.124", lines = {
-		"Fixed: the Profession Cooldowns widget could throw a timer error over and over with a Salt Shaker in your bags.",
-		"Restock: Forever's own potions, elixirs, scrolls, food and drink show under their kind when you carry one, so you can add them.",
-		"Dungeon Call with a controller: bind \"Dungeon Call: answer the newest call\" (or type /mellocall) to open the newest call's card.",
-		"Fixed: with a controller, actions could get blocked at vendors when your bag slots sit under the bags.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -224,7 +222,7 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.128"] = { false, "Route.flightWindow", false, "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects",
+	["2.1.128"] = { "Route.flightWindow", false, false, "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects",
 		"Tweaks.hideTalentAlert", "Chat.historyLines", "Tweaks.questXP", false, false, false },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
