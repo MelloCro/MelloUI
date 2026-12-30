@@ -7354,6 +7354,9 @@ local function ReadWaypoint()
 	if MelloUI.Safe.HeldPin() then
 		return
 	end
+	if M.PartyView.Leftover() then
+		return
+	end
 	if StandIn.GiveBackSaved() then
 		return   -- the pin given back is read on its USER_WAYPOINT_UPDATED
 	end
@@ -7374,6 +7377,11 @@ local function ReadWaypoint()
 	local mapID = Plain(point.uiMapID)
 	local px, py = VectorXY(point.position)
 	if not (mapID and px and py) then
+		return
+	end
+	-- the party view's own pin: no destination
+	if M.PartyView.mine and M.PartyView.IsPlace(ToYards(mapID, px, py)) then
+		ReadTrackedQuest()
 		return
 	end
 	-- the stand-in on the dock: the destination stays the one beyond it
@@ -7537,7 +7545,7 @@ do
 	end
 
 	-- The map pin, as continent yards and as the map point it was set on
-	local function WaypointYards()
+	StandIn.PinYards = function()
 		if not (C_Map.HasUserWaypoint and C_Map.GetUserWaypoint) then
 			return nil
 		end
@@ -7555,6 +7563,15 @@ do
 			return nil
 		end
 		local cont, x, y = ToYards(mapID, px, py)
+		return cont, x, y, mapID, px, py
+	end
+
+	-- (the party view's own pin is none: M.PartyView.Put)
+	local function WaypointYards()
+		local cont, x, y, mapID, px, py = StandIn.PinYards()
+		if M.PartyView.IsPlace(cont, x, y) then
+			return nil
+		end
 		return cont, x, y, mapID, px, py
 	end
 
@@ -12780,6 +12797,9 @@ local function NavIsOurs()
 	if not C_SuperTrack then
 		return true
 	end
+	if M.PartyView.mine then
+		return false
+	end
 	-- (0.18.4) Route's own pin due for it but not up there yet: wait for it
 	if StandIn.Pending and StandIn.Pending(destination) then
 		return false
@@ -14590,7 +14610,7 @@ UpdateMarker = function()
 			marker.soundKey = nil
 		end
 		-- (2026-10-31) nor the game's own on the objective while the way goes to its item's source
-		FadeGameMarker(inArea)
+		FadeGameMarker(inArea or M.PartyView.mine ~= nil)
 		return
 	end
 	-- the tick places it: over the destination or on the game's oval (off screen)
@@ -15070,21 +15090,27 @@ end
 -- (2.1.128, Pathfinding 2.0 Beta; the user, 2026-12-22: "tracking all party members on the hud for a minute after you
 -- join a party, to help you locate where the party is") Party View: for FOR seconds after joining a group (and
 -- /route party), an arrow for each party member on an oval round your character, turned to where they are from the
--- way you face, their name in their class's colour and how far off they are. The game's navigation frame follows one
--- place only, so these go by your facing (GetPlayerFacing) rather than the camera. Members in an instance, on another
--- continent or within HERE yards are left out; it fades out over its last FADE seconds, and goes when you leave the
--- group. Places read every READ seconds, laid every frame.
+-- way the camera looks, their name in their class's colour and how far off they are. Members in an instance, on
+-- another continent or within HERE yards are left out; it fades out over its last FADE seconds, and goes when you leave
+-- the group. Places read every READ seconds, laid every frame.
 -- As the World Marker's: while a member's place is on the screen, the map's class circle stands over it, and the arrow
--- shows only off screen. The game gives no screen place for a unit, so it is worked out (PV.Spot) as if the camera
--- stood behind you, looking PITCH degrees down: left and right are close, up and down an estimate, and a camera turned
--- away from your character puts the circle beside the member.
+-- shows only off screen. The game gives no screen place for a unit, nor the camera's turn or tilt (the user,
+-- 2026-12-29: circles "way in the sky", and "based on where you're facing, not on the camera direction"). Both are
+-- worked out from the one place the game does lay on the screen, its navigation frame: where it draws the tracked
+-- quest or pin, against where that is (PV.Look). With nothing tracked, a pin of our own stands in for it (PV.Put): no
+-- destination (ReadWaypoint, NavIsOurs), moved until it is on the screen, taken away at the end. While that place is
+-- off screen the camera is only guessed at: arrows alone, no circle.
 --   M.PartyView.Show() -> bool   shown for FOR seconds (false: no party member to show, or Route off)
 --------------------------------------------------------------------------------
 do
 	local PV = { FOR = 60, FADE = 3, READ = 0.2, HERE = 10, OVAL_X = 190, OVAL_Y = 140, ARROW = 26, rows = {},
 		since = 0, until_ = 0,
 		CIRCLE = 20,           -- the circle, drawn this wide
-		PITCH = 12, EYE = 2,   -- the camera's look down (degrees), and the height it turns about (yards)
+		PITCH = 16, EYE = 2,   -- the camera's look down before it is known (degrees), the height it turns about (yards)
+		SETTLE = 0.15,         -- seconds the game has to lay a new pin of ours before it is read
+		AGAIN = 0.5, REST = 2, TRIES = 8,   -- off screen this long: our pin moved; after TRIES moves in a row, every REST
+		LEAVING = 0.38,        -- our pin this far from the middle (share of the screen): moved on before it is off it
+		CLOSE = 12,            -- our pin this near (yards): moved on
 		OVER = 3,              -- the circle this many yards over the member's ground
 		NEAR = 2,              -- nearer to the camera than this (yards): off screen
 		FOLLOW = 8, JUMP = 60 }   -- a member's place eased this much a second; a longer way (yards) at once
@@ -15125,23 +15151,231 @@ do
 		PV.zoom, PV.tan = math.max(0, zoom), math.tan(math.rad(fov) / 2)
 	end
 
-	-- where on the screen a place `right` and `ahead` of you (yards) lies, from the middle of a `w` x `h` screen, and
-	-- whether it is off to a side or behind the camera (`wasOff`: the World Marker's buffer at the edge)
+	local function Turned(a)
+		return (a + math.pi) % (2 * math.pi) - math.pi
+	end
+
+	-- where on the screen a place `right` and `ahead` of you as the camera looks (yards) lies, from the middle of a
+	-- `w` x `h` screen, and whether it is off it or behind the camera (`wasOff`: the World Marker's buffer at the edge)
 	function PV.Spot(right, ahead, w, h, wasOff)
-		local p = math.rad(PV.PITCH)
-		local sin, cos = math.sin(p), math.cos(p)
-		local along, up = ahead + PV.zoom * cos, PV.OVER - PV.EYE - PV.zoom * sin
-		local depth = along * cos - up * sin
+		local sin, cos = math.sin(PV.pitch), math.cos(PV.pitch)
+		local up = PV.OVER - PV.EYE
+		local depth = ahead * cos - up * sin + PV.zoom
 		if depth < PV.NEAR then
 			return true
 		end
 		local k = w / 2 / (PV.tan * depth)
-		local x, y = right * k, (along * sin + up * cos) * k
+		local x, y = right * k, (ahead * sin + up * cos) * k
 		local edge = 0.5 - (wasOff and Beacon.EDGE_BACK or EDGE_MARGIN)
-		if math.abs(x) > edge * w then
+		if math.abs(x) > edge * w or math.abs(y) > edge * h then
 			return true
 		end
-		return false, x, math.max(-edge * h, math.min(edge * h, y))
+		return false, x, y
+	end
+
+	-- the camera's turn and tilt from where the game draws the tracked place: `flat` yards off you and `far` as the
+	-- game measures it (its height), at X, Y (its screen place from the middle, as shares of its depth). The place, seen
+	-- from the point the camera turns about, is as far off as it is: that gives its depth, and then its angles. Above
+	-- or below you, before or behind: the one whose tilt is nearest the last known. -> right of the camera's look
+	-- (radians), tilt; nil: none fits
+	function PV.Solve(flat, far, X, Y)
+		local rise = far and far > flat + 0.5 and math.sqrt(far * far - flat * flat) or 0
+		if rise < 3 + flat * 0.02 then
+			rise = 0
+		end
+		local best, turn, tilt
+		for side = -1, rise > 0 and 1 or -1, 2 do
+			local up = side * rise - PV.EYE
+			local q = 1 + X * X + Y * Y
+			local under = PV.zoom * PV.zoom - q * (PV.zoom * PV.zoom - flat * flat - up * up)
+			local depth = under >= 0 and (PV.zoom + math.sqrt(under)) / q or 0
+			local ahead2 = flat * flat - X * X * depth * depth
+			if depth >= PV.NEAR and ahead2 >= 0 then
+				for way = -1, 1, 2 do
+					local ahead = way * math.sqrt(ahead2)
+					local p = Turned(math.atan2(Y * depth, depth - PV.zoom) - math.atan2(up, ahead))
+					local miss = math.abs(p - PV.pitch)
+					if p > -1.2 and p < 1.56 and (not best or miss < best) then
+						best, turn, tilt = miss, math.atan2(X * depth, ahead), p
+					end
+				end
+			end
+		end
+		return turn, tilt
+	end
+
+	-- the way the camera looks (radians, as GetPlayerFacing's), and whether that is known: PV.pitch is its tilt then.
+	-- Not known (nothing to go by, or it is off screen): your facing, turned to the side the game has the place on
+	function PV.Look(px, py, facing)
+		local ref = PV.ref
+		local now = GetTime()
+		if now < (PV.readAt or 0) and PV.sureAt and now - PV.sureAt < 2 * PV.SETTLE then
+			return PV.sure + PV.rate * (now - PV.sureAt), true   -- (our pin just moved on: turning on as last seen)
+		end
+		local nav = ref and now >= (PV.readAt or 0) and NavFrame() or nil
+		if not nav then
+			return facing, false
+		end
+		local okC, x, y = pcall(nav.GetCenter, nav)
+		local off, fx, fy = ScreenPlace(nav, okC and Plain(x) or nil, okC and Plain(y) or nil)
+		if off == nil then
+			return facing, false
+		end
+		local okW, clamped = pcall(C_Navigation.WasClampedToScreen)
+		off = off or (okW and Plain(clamped) == true)
+		local _, _, w, h = Beacon.Area()
+		local dx, dy = ref.x - px, ref.y - py
+		local bearing = math.atan2(-dx, -dy)
+		if not off then
+			PV.offAt, PV.tries = nil, 0
+			local flat, far = math.sqrt(dx * dx + dy * dy), Beacon.Distance()
+			-- (the game leads to another place than the quest's own, a door or a boat on the way: nothing to go by)
+			local same = not far or (far > flat - 5 and far < flat * 1.3 + 60)
+			local turn, tilt
+			if same then
+				turn, tilt = PV.Solve(flat, far, (fx - 0.5) * 2 * PV.tan, (fy - 0.5) * 2 * PV.tan * h / w)
+			end
+			if turn then
+				PV.pitch = tilt
+				local yaw, since = bearing + turn, now - (PV.sureAt or 0)
+				if since > 0 then
+					PV.rate = since < 0.1 and Turned(yaw - PV.sure) / since or 0   -- (how fast it turns)
+				end
+				PV.sure, PV.sureAt = yaw, now
+				PV.leaving = math.abs(fx - 0.5) > PV.LEAVING or math.abs(fy - 0.5) > PV.LEAVING
+				return PV.sure, true
+			end
+			return facing, false
+		end
+		PV.offAt = PV.offAt or now
+		local least = math.atan(PV.tan) + 0.17
+		local side = fx < 0.5 and -1 or 1
+		if math.abs(fy - 0.5) > math.abs(fx - 0.5) then
+			local top = fy > 0.5
+			PV.edge = top and "top" or "bottom"
+			if (math.abs(Turned(facing - bearing)) < least) == top then
+				return facing, false
+			end
+			return top and bearing or bearing + side * 2.1, false
+		end
+		PV.edge = "side"
+		if Turned(facing - bearing) * side > least then
+			return facing, false
+		end
+		return bearing + side * least, false
+	end
+
+	-- our own pin is this map point
+	function PV.IsPlace(cont, x, y)
+		local m = PV.mine
+		return m ~= nil and cont ~= nil and m.cont == cont and Dist(m.x, m.y, x, y) < 5
+	end
+
+	local function Mine(m)
+		PV.mine = m
+		if type(MelloUI.db) == "table" then
+			MelloUI.db.routePartyPin = m
+		end
+		UpdateMarker()   -- (the game's own marker hidden over it, or back)
+		if not marker then
+			FadeGameMarker(m ~= nil)
+		end
+	end
+
+	-- our pin put up ahead of the camera, as far as its tilt leaves the ground on the screen
+	function PV.Put(cont, px, py, yaw)
+		if MelloUI.Safe.HeldPin() or MelloUI.Safe.PinNeedsFrame() then
+			return
+		end
+		local far = PV.pitch < 0.31 and 400 or PV.pitch < 0.6 and 60 or 20
+		local x, y = px - math.sin(yaw) * far, py - math.cos(yaw) * far
+		local mapID, mx, my = MapPointOfYards(cont, x, y)
+		local before = PV.mine
+		PV.offAt, PV.leaving, PV.tries = nil, false, (PV.tries or 0) + 1
+		PV.putAt, PV.readAt = GetTime(), GetTime() + PV.SETTLE
+		if not (mapID and mx > 0 and mx < 1 and my > 0 and my < 1) then
+			return
+		end
+		Mine({ cont = cont, x = x, y = y })   -- (known before it is set: its USER_WAYPOINT_UPDATED reads it)
+		if not MelloUI.Safe.SetPin(mapID, mx, my) then
+			Mine(before)
+			return
+		end
+		PV.ref = PV.mine
+	end
+
+	-- our pin taken away, if it is still the one up
+	function PV.Unpin()
+		if not PV.mine then
+			return
+		end
+		local up = PV.IsPlace(StandIn.PinYards())
+		Mine(nil)
+		if up and C_Map.ClearUserWaypoint then
+			pcall(C_Map.ClearUserWaypoint)
+		end
+	end
+
+	-- one left from before a reload: taken away (true: it was)
+	function PV.Leftover()
+		local saved = not PV.mine and type(MelloUI.db) == "table" and MelloUI.db.routePartyPin
+		if type(saved) ~= "table" then
+			return false
+		end
+		local cont, x, y = StandIn.PinYards()
+		if not cont then
+			return false
+		end
+		PV.mine = saved
+		local ours = PV.IsPlace(cont, x, y)
+		PV.Unpin()
+		return ours
+	end
+
+	-- the place to know the camera by: what the game tracks, else our own pin (never over a pin, a quest, a guide or
+	-- the way to your corpse; not again this time once you take it away)
+	function PV.Refer(cont, px, py)
+		PV.ref = nil
+		local quest, pin = SuperTrackState()
+		local pc, x, y = StandIn.PinYards()
+		if PV.mine and not PV.IsPlace(pc, x, y) then
+			PV.taken = not (pc or quest) and Dist(PV.mine.x, PV.mine.y, px, py) > 40
+			Mine(nil)
+		end
+		if quest then
+			local mapID, mx, my = QuestObjectivePoint(quest)
+			pc, x, y = nil, nil, nil
+			if mapID then
+				pc, x, y = ToYards(mapID, mx, my)
+			end
+		elseif pin == false then
+			pc = nil
+		end
+		if pc and pc == cont and Dist(x, y, px, py) > PV.CLOSE then
+			PV.ref = { x = x, y = y }
+		end
+		local now = GetTime()
+		if now - (PV.putAt or 0) < ((PV.tries or 0) > PV.TRIES and PV.REST or PV.AGAIN) then
+			return
+		end
+		if PV.mine then
+			local lost = PV.offAt and now - PV.offAt >= PV.AGAIN - PV.SETTLE
+			if lost and PV.edge ~= "side" then
+				PV.pitch = math.max(0, math.min(1.2, PV.pitch + (PV.edge == "top" and 0.3 or -0.3)))
+			end
+			if lost or PV.leaving or not PV.ref then
+				PV.Put(cont, px, py, PV.yaw or 0)
+			end
+			return
+		end
+		local any = C_SuperTrack and C_SuperTrack.IsSuperTrackingAnything
+		local okA, tracking = pcall(any or tostring)
+		local okD, dead = pcall(UnitIsDeadOrGhost, "player")
+		if quest or StandIn.PinYards() or standIn or PV.taken or (any and okA and Plain(tracking) == true)
+			or (okD and Plain(dead) == true) or (M.Guide and M.Guide.active) then
+			return
+		end
+		PV.Put(cont, px, py, PV.yaw or 0)
 	end
 
 	-- the arrow or the circle, set on a change
@@ -15193,10 +15427,16 @@ do
 				r:Hide()
 			end
 		end
+		if shown > 0 and not Travel.OnTaxi() then
+			PV.Refer(cont, px, py)
+		else
+			PV.ref = nil
+			PV.Unpin()
+		end
 		return shown
 	end
 
-	-- each shown member's circle over their place, or their arrow on the oval, turned from the way you face
+	-- each shown member's circle over their place, or their arrow on the oval, turned from the way the camera looks
 	function PV.Lay(elapsed)
 		local cont, px, py = PlayerYards(true)
 		if not cont then
@@ -15205,7 +15445,9 @@ do
 		local ease = math.min(1, (elapsed or 0) * PV.FOLLOW)
 		local okF, facing = pcall(GetPlayerFacing)
 		facing = okF and Plain(facing) or 0
-		local sin, cos = math.sin(facing), math.cos(facing)
+		local yaw, known = PV.Look(px, py, facing)
+		PV.yaw = yaw
+		local sin, cos = math.sin(yaw), math.cos(yaw)
 		local al, ab, aw, ah = Beacon.Area()
 		local a, b = math.min(PV.OVAL_X, aw * 0.4), math.min(PV.OVAL_Y, ah * 0.4)
 		for i = 1, 4 do
@@ -15215,7 +15457,10 @@ do
 				local dx, dy = r.x - px, r.y - py
 				local rx, ry = dx * cos - dy * sin, dx * sin + dy * cos
 				local angle = math.atan2(-ry, rx)
-				local off, sx, sy = PV.Spot(rx, -ry, aw, ah, r.off)
+				local off, sx, sy = true, nil, nil
+				if known then
+					off, sx, sy = PV.Spot(rx, -ry, aw, ah, r.off)
+				end
 				PV.Turn(r, off)
 				if not off then
 					r:ClearAllPoints()
@@ -15261,6 +15506,10 @@ do
 			Perf.SetScript(f, "OnUpdate", PV.Step)
 			PV.frame = f
 		end
+		local okF, facing = pcall(GetPlayerFacing)
+		PV.yaw, PV.pitch = okF and Plain(facing) or 0, math.rad(PV.PITCH)
+		PV.taken, PV.tries, PV.leaving, PV.rate = false, 0, false, 0
+		PV.offAt, PV.putAt, PV.readAt, PV.sureAt = nil, nil, nil, nil
 		if PV.Read() == 0 then
 			PV.Stop()
 			return false
@@ -15273,7 +15522,8 @@ do
 	end
 
 	function PV.Stop()
-		PV.until_ = 0
+		PV.until_, PV.ref = 0, nil
+		PV.Unpin()
 		if PV.frame then
 			PV.frame:Hide()
 		end
