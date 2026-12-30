@@ -187,6 +187,12 @@ local CHANGELOG = {
 		"Fixed: the Personal Display's bars could stay grey and folded after you came back to life.",
 		"Fixed: bars had no fill when their Bar Texture came from an addon that is no longer installed. They use MelloUI's Flat then.",
 		"New: Route > Flight Window. While you fly you see where you are going, the time left and your gryphon on its way, with a button to land at the next stop.",
+		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
+		"New: Faster Auto Loot takes everything the moment the loot opens.",
+		"New: Screen Effects (Quality of Life > Graphics > World) sets weather, camera, view and terrain distance, grass and spell particles past the game's menus, from the next /reload.",
+		"New: No Drunken Haze turns off the haze when you are drunk.",
+		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
+		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",
 	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",
@@ -223,6 +229,8 @@ local CHANGELOG = {
 local NEWS_GO = {
 	["2.1.128"] = { "Tweaks.questXP" },
 	["2.1.128"] = { "Route.flightWindow" },
+	["2.1.128"] = { "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects", "Tweaks.noDrunkHaze", "Tweaks.hideTalentAlert",
+		"Chat.historyLines" },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 }

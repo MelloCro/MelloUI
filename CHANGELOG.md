@@ -11,6 +11,12 @@
 - Fixed: the Personal Display's bars could stay grey and folded after you came back to life.
 - Fixed: bars showed no fill, only their dark background, when the Bar Texture you picked came from an addon that is no longer installed. They use MelloUI's Flat texture then; your pick is kept and comes back with the addon.
 - New: Route > Flight Window. While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, size it in Edit Layout, or switch it off to use another addon's.
+- New: Block Duels (Quality of Life > Automation > Duels, off). Duel challenges are declined at once and chat says who sent them. Allow From Guild and Allow From Communities let those through.
+- New: Faster Auto Loot (Quality of Life > Automation > Loot, on). With auto loot, everything is taken the moment the loot opens.
+- New: Screen Effects (Quality of Life > Graphics > World, a new tab; all off). Set the weather density, how far the camera zooms out, the view and terrain distance, grass distance and density, and spell particles, several past what the game's own menus allow. Turning one off puts your own setting back. A change takes effect at the next /reload, which MelloUI asks for.
+- New: No Drunken Haze (Screen Effects). Turns off the haze when you are drunk, and with it the game's screen glow.
+- New: Game Popups (Quality of Life > On screen). Hide the game's yellow popups about unspent talent points and about items in your bags you can open.
+- Chat: new slider Chat History (Minimal Chat View). Up to 1000 lines of each tab come back after a /reload or logging in again, instead of 150.
 
 ## 2.1.127
 
