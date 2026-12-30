@@ -177,6 +177,20 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.129", lines = {
+		"New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3).",
+		"Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins.",
+		"Fixed: a route could lead through a wall by a dock or flight master (Stormwind's Park by the harbour), and a new route's light could stay stuck on the map.",
+		"Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner.",
+		"Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie).",
+		"Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go.",
+		"Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name.",
+		"Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down.",
+		"Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed.",
+		"Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own.",
+		"Pathfinding 2.0 Beta: a Route Planner beside MelloUI's map for your stops, quests in order, your group and recent places; stops show on the game's map too.",
+		"Pathfinding 2.0 Beta: the way goes past a repair when your gear is worn, and new flight masters; quests to hand in and pick up; saved routes that go round.",
+	} },
 	{ version = "2.1.128", lines = {
 		"New: Route > Flight Window (off). While you fly you see where you are going, the time left and your gryphon on its way, with a button to land early.",
 		"New: the Repair button is a Services group now: the nearest repair, and the anvil, forge, cooking fire or moonwell your professions need.",
@@ -208,12 +222,6 @@ local CHANGELOG = {
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
 	} },
-	{ version = "2.1.124", lines = {
-		"Fixed: the Profession Cooldowns widget could throw a timer error over and over with a Salt Shaker in your bags.",
-		"Restock: Forever's own potions, elixirs, scrolls, food and drink show under their kind when you carry one, so you can add them.",
-		"Dungeon Call with a controller: bind \"Dungeon Call: answer the newest call\" (or type /mellocall) to open the newest call's card.",
-		"Fixed: with a controller, actions could get blocked at vendors when your bag slots sit under the bags.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -224,6 +232,9 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
+	["2.1.129"] = { "Route.pathfinding2", false, false, "Route.pathfinding2", "Route.boatTimes", "Route.pathfinding2",
+		"Route.pathfinding2", "Route.usePorts", "Route.shareRoute", "Route.pathfinding2",
+		"Route.pathfinding2", "Route.repairStop" },
 	["2.1.128"] = { "Route.flightWindow", false, false, "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects",
 		"Tweaks.hideTalentAlert", "Chat.historyLines", "Tweaks.questXP", false, false, false },
 	["2.1.127"] = { "Widgets.summon", false },
@@ -1259,7 +1270,7 @@ local function NewPage(name, width)
 			bar:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -y)
 			bar:SetPoint("RIGHT", self, "RIGHT", -PAD, 0)
 			if bar:IsShown() then
-				y = y + CONFIG.BAR_H + CONFIG.BAR_GAP
+				y = y + CONFIG.FitBar(bar) + CONFIG.BAR_GAP
 			end
 		end
 		local line = self.pickerLine
@@ -4833,6 +4844,31 @@ function CONFIG.BarParts(bar, get, set)
 	bar.switch, bar.title, bar.also, bar.line = switch, title, also, line
 end
 
+-- what a beta's bar says (the layout's `betas`), nil for any other switch
+function CONFIG.BetaText(id)
+	local list = id and MelloUI.ConfigLayout.betas[id]
+	if not list then
+		return nil
+	end
+	local out = {}
+	for i, text in ipairs(list) do
+		out[i] = MelloUI.Lang.T(text)
+	end
+	return table.concat(out, "\n")
+end
+
+-- a page's bar as tall as its text -> its height
+function CONFIG.FitBar(bar)
+	local h = CONFIG.BAR_H
+	if bar.long then
+		local _, size = bar.line:GetFont()
+		local text = Num(bar.line:GetStringHeight()) or 0
+		h = h + math.max(0, math.ceil(text - (Num(size) or 12)))
+	end
+	bar:SetHeight(h)
+	return h
+end
+
 -- a bar's texts and its switch's state from the setting `b` (its row `r`; nil: a page's own switch) or, with no
 -- setting, from a part's own label and line -> true on, false off (asleep behind its own gate too), nil: no switch
 function CONFIG.FillBar(bar, page, b, r, part)
@@ -4849,7 +4885,10 @@ function CONFIG.FillBar(bar, page, b, r, part)
 		live, gateLine = l and true or false, line
 	end
 	bar.title:SetText(name)
-	bar.line:SetText(live and short or W.Tr(gateLine or ""))
+	local beta = bar.pageBar and live and b and CONFIG.BetaText(b.id)
+	bar.long = beta and true or nil
+	bar.line:SetWordWrap(bar.long == true)
+	bar.line:SetText(beta or (live and short) or W.Tr(gateLine or ""))
 	local also = ""
 	if r and r.sharedWith then
 		local names = {}
@@ -4876,6 +4915,7 @@ function CONFIG.MakeBar(page)
 	if not KIT then
 		W.Panel(bar, PANEL_ON)
 	end
+	bar.pageBar = true
 	CONFIG.BarParts(bar, function()
 		local b = page.barB
 		return b and ValueOf(b) and true or false
@@ -4885,6 +4925,8 @@ function CONFIG.MakeBar(page)
 			Write(b, value and true or false)
 		end
 	end)
+	bar.switch:ClearAllPoints()
+	bar.switch:SetPoint("LEFT", bar, "TOPLEFT", 14, -CONFIG.BAR_H / 2)
 	bar:Hide()
 	page.bar = bar
 	page.switch = bar.switch   -- (a jump to the page's own switch lights it: JumpTo's "!page:<key>")
@@ -4909,8 +4951,11 @@ function CONFIG.LayBar(page, sec)
 	end
 	local was = page.barState
 	page.barState = state
+	local height = bar:GetHeight()
 	if shown ~= (bar:IsShown() and true or false) then
 		bar:SetShown(shown)
+		page:LayTabs(true)
+	elseif shown and CONFIG.FitBar(bar) ~= height then
 		page:LayTabs(true)
 	end
 	if page.dui and was ~= state and page.current == sec and page.barTab == sec then
@@ -5006,7 +5051,7 @@ function CONFIG.MarkOf(key)
 	for _, t in ipairs(pl.tabs) do
 		local r = t.barRow
 		local b = r and r.b
-		if b and not (seen and seen[b.id]) then
+		if b and not (seen and seen[b.id]) and not MelloUI.ConfigLayout.betas[b.id] then
 			seen = seen or {}
 			seen[b.id] = true
 			as = as or { name = key, lay = pl }

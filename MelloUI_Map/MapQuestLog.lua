@@ -161,6 +161,8 @@ local TEXT = {
 	noOwners = "No other addon has pins on the map now.",   -- (2.1.117: the other addons' pins' gear, empty)
 	guild = "Guild",   -- (2.1.117: the rail's Guild button, its page's title)
 	guildTip = "Your guild's members, online first, then by when they were last on. Click a name: the map goes to them.",
+	planner = "Route Planner",   -- (2.1.128: the rail's button and its page's title, MapRouting.lua)
+	routingTip = "Where you are going, your stops, your tracked quests in order, your group's destinations and the places you went lately.",
 	addons = "Addons",
 }
 
@@ -1222,6 +1224,10 @@ local GuildClick = Perf.Shared("OnClick on the map's Guild button", function()
 	ModeClick("guild")
 end, "script")
 
+local RouteClick = Perf.Shared("OnClick on the map's Routing button", function()
+	ModeClick("route")
+end, "script")
+
 local BackClick = Perf.Shared("OnClick on the map's quest page back", function()
 	MelloUI:PlayUISound("click")
 	Log.Back()
@@ -1318,11 +1324,19 @@ function Log.Init(win)
 	guildTab:SetSelected(true)
 	guildTab:Hide()
 	S.guildTab = guildTab
+	-- (2.1.128) the Routing page's title the same way
+	local routeTab = Tab(TEXT.planner, "route")
+	routeTab:EnableMouse(false)
+	routeTab:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD - 4, -7)
+	routeTab:SetSelected(true)
+	routeTab:Hide()
+	S.routeTab = routeTab
 	-- the panes under the title row: the log's pages, the Quest List's page, (2.1.0) the layers' page
 	S.paneQ = CreateFrame("Frame", nil, col)
 	S.paneL = CreateFrame("Frame", nil, col)
 	S.paneY = CreateFrame("Frame", nil, col)
 	S.paneG = CreateFrame("Frame", nil, col)   -- (2.1.117: the Guild page)
+	S.paneR = CreateFrame("Frame", nil, col)   -- (2.1.128: the Routing page)
 	for _, pane in ipairs({ S.paneQ, S.paneL, S.paneY, S.paneG }) do
 		pane:SetPoint("TOPLEFT", col, "TOPLEFT", T.PAD, -(T.HEAD + 6))
 		pane:SetPoint("BOTTOMRIGHT", col, "BOTTOMRIGHT", -T.PAD, T.PAD)
@@ -1454,6 +1468,8 @@ function Log.Init(win)
 	S.door:Hide()
 	S.guild = RailButton("svc_guild", TEXT.guild, TEXT.guildTip, GuildClick)   -- (2.1.117, under the door)
 	S.guild:Hide()
+	S.route = RailButton("btn_way", TEXT.planner, TEXT.routingTip, RouteClick)   -- (2.1.128, under the Guild's)
+	S.route:Hide()
 	Perf.SetScript(col, "OnEvent", Column_OnEvent)
 	S.built = true
 	pager:Show(S.list, 0, true)
@@ -1466,7 +1482,7 @@ function Log.Init(win)
 	if db and db.logTab == "list" then
 		Log.Tab("list", true)
 	end
-	if db and (db.logMode == "dungeonInfo" or db.logMode == "layers" or db.logMode == "guild") then
+	if db and (db.logMode == "dungeonInfo" or db.logMode == "layers" or db.logMode == "guild" or db.logMode == "route") then
 		Log.Mode(db.logMode, true)
 	end
 	Light()
@@ -1560,6 +1576,53 @@ local function GuildPage()
 	pager:Show(pane, 0, true)
 end
 
+-- (2.1.128) the Routing page (MapRouting.lua), while Route's Pathfinding 2.0 Beta is on
+local function RouteThere()
+	local R = ns.Routing
+	return R ~= nil and R.There() or false
+end
+
+local function RouteBar()
+	BarSync(S.routeBar, S.routePager)
+end
+
+local function LayRoute()
+	local pager, pane = S.routePager, S.routePane
+	if not (pager and pane and ns.Routing) then
+		return
+	end
+	local width = T.W - 2 * T.PAD - 2 * T.BAR
+	pane:SetWidth(width)
+	local h = ns.Routing.Page(pane, width, HeadLook)
+	pager:SetPageHeight(pane, h)
+	RouteBar()
+end
+
+local function RoutePage()
+	if S.routePager then
+		return
+	end
+	local pager = W.Pager(S.paneR, { step = 80 })
+	S.routePager = pager
+	local scroll = pager.scroll
+	scroll:SetPoint("TOPLEFT", S.paneR, "TOPLEFT", 0, 0)
+	scroll:SetPoint("BOTTOMRIGHT", S.paneR, "BOTTOMRIGHT", -2 * T.BAR, 0)
+	local pane = pager:NewPage()
+	S.routePane = pane
+	local bar = W.ThinScrollBar(S.paneR, T.BAR)
+	bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", T.BAR, 0)
+	bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", T.BAR, 0)
+	bar:Hide()
+	bar.pager = pager
+	Perf.SetScript(bar, "OnValueChanged", BarChanged)
+	S.routeBar = bar
+	Perf.hooksecurefunc(scroll, "SetVerticalScroll", RouteBar)
+	Perf.SetScript(scroll, "OnSizeChanged", RouteBar)
+	ns.Routing.onChange = LayRoute
+	LayRoute()
+	pager:Show(pane, 0, true)
+end
+
 -- its page shown here or not: the column out on it and the map shown; (2.1.117) the Guild page's too
 local function DungeonInfoShown()
 	local J = DungeonInfo()
@@ -1571,6 +1634,13 @@ local function DungeonInfoShown()
 		ns.Guild.PageShown(on)
 		if on then
 			LayGuild()
+		end
+	end
+	if ns.Routing and S.built then
+		local on = S.mode == "route" and S.out and S.shown and true or false
+		ns.Routing.PageShown(on)
+		if on then
+			LayRoute()
 		end
 	end
 end
@@ -1611,6 +1681,7 @@ function Tabs()
 	S.tabs.list:SetShown(here and log)
 	S.layersTab:SetShown(S.mode == "layers" and not S.look)   -- (2.1.116: the scroll's heading is its own)
 	S.guildTab:SetShown(S.mode == "guild")
+	S.routeTab:SetShown(S.mode == "route")
 	if not here and S.tab == "list" then
 		Log.Tab("quests", true)
 	end
@@ -1620,6 +1691,10 @@ function Tabs()
 	end
 	S.guild:SetShown(GuildThere())   -- (2.1.117: while you are in a guild)
 	if S.mode == "guild" and not GuildThere() then
+		Log.Mode("log", true)
+	end
+	S.route:SetShown(RouteThere())   -- (2.1.128: while Route's Pathfinding 2.0 Beta is on)
+	if S.mode == "route" and not RouteThere() then
 		Log.Mode("log", true)
 	end
 end
@@ -2008,12 +2083,14 @@ function Log.SetLook(on, lg, G, pad)
 end
 
 -- the panes by mode, in the rail's order (a page further down the rail slides in from the right)
-local ORDER = { log = 1, layers = 2, dungeonInfo = 3, guild = 4 }
+local ORDER = { log = 1, layers = 2, dungeonInfo = 3, guild = 4, route = 5 }
 local function PaneOf(mode)
 	if mode == "dungeonInfo" then
 		return S.paneJ
 	elseif mode == "guild" then
 		return S.paneG
+	elseif mode == "route" then
+		return S.paneR
 	elseif mode == "layers" then
 		return S.paneY
 	end
@@ -2027,7 +2104,8 @@ function Log.Mode(mode, instant)
 	local J = DungeonInfo()
 	if S.look then
 		mode = "layers"   -- (2.1.116: the Oldschool scroll's column holds the Layers only)
-	elseif not ORDER[mode] or (mode == "dungeonInfo" and not J) or (mode == "guild" and not GuildThere()) then
+	elseif not ORDER[mode] or (mode == "dungeonInfo" and not J) or (mode == "guild" and not GuildThere())
+		or (mode == "route" and not RouteThere()) then
 		mode = "log"
 	end
 	local db = S.module and S.module.db
@@ -2039,6 +2117,8 @@ function Log.Mode(mode, instant)
 		Log.LayersChanged()
 	elseif mode == "guild" then
 		GuildPage()
+	elseif mode == "route" then
+		RoutePage()
 	end
 	if mode == S.mode and not instant then
 		return
@@ -2107,7 +2187,7 @@ end
 -- of what the column shows lit while it is out
 function Light()
 	local y = T.RAIL_TOP
-	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild }) do
+	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild, S.route }) do
 		if b:IsShown() then
 			b:ClearAllPoints()
 			b:SetPoint("TOP", S.rail, "TOP", 0, -y)
@@ -2118,6 +2198,7 @@ function Light()
 	S.filter.lit:SetShown(S.out and S.mode == "layers")
 	S.door.lit:SetShown(S.out and S.mode == "dungeonInfo")
 	S.guild.lit:SetShown(S.out and S.mode == "guild")
+	S.route.lit:SetShown(S.out and S.mode == "route")
 end
 
 -- (2.1.0) the column `e` out (0..1): the holder that wide, the column trailing in it (a share of its width behind
@@ -2310,7 +2391,7 @@ function Log.PadRailFirst(from)
 		return S.lookPad.first   -- (2.1.116: the Oldschool scroll's cog)
 	end
 	local first, lit
-	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild }) do
+	for _, b in ipairs({ S.opener, S.filter, S.door, S.guild, S.route }) do
 		if b and b:IsShown() then
 			if b == from then
 				return b
@@ -2325,7 +2406,8 @@ end
 -- (the pad in the column, as the game's quest view: B steps back, Y "More") a page over the quest list showing: a
 -- quest's, or the layers' (the map's options, Y on the map)
 function Log.PadOnPage()
-	return S.built and S.pager and (S.mode == "layers" or S.mode == "guild" or S.pager:Current() ~= S.list) or false
+	return S.built and S.pager and (S.mode == "layers" or S.mode == "guild" or S.mode == "route"
+		or S.pager:Current() ~= S.list) or false
 end
 
 -- B there: the layers' page back to the quests, the map's again ("map"); a quest's page back to the list ("list", its
@@ -2336,7 +2418,7 @@ function Log.PadBack()
 	elseif S.look then
 		Log.SetOut(false)   -- (2.1.116: the Oldschool scroll's Layers folded, back on the map)
 		return "map"
-	elseif S.mode == "layers" or S.mode == "guild" then
+	elseif S.mode == "layers" or S.mode == "guild" or S.mode == "route" then
 		Log.Mode("log")
 		return "map"
 	elseif S.pager:Current() ~= S.list then
@@ -2361,6 +2443,8 @@ function Log.PadFirst()
 		return r and r:IsShown() and r or nil
 	elseif S.mode == "guild" then
 		return ns.Guild and ns.Guild.FirstRow() or nil   -- (2.1.117: the Guild page's first name)
+	elseif S.mode == "route" then
+		return ns.Routing and ns.Routing.FirstRow() or nil   -- (2.1.128)
 	elseif S.pager:Current() ~= S.list then
 		return Log.PadMore(nil)
 	end

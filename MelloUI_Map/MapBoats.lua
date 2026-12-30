@@ -49,6 +49,7 @@ local EMPTY = {}
 
 local Boats = {}
 ns.Boats = Boats
+MelloUI.MapBoats = Boats   -- (2.1.119: Route times its boats by it, Search.Boat)
 
 local T = {
 	DOCK = 100,           -- yards: a loop's dock and a data row's this near are one (build_quest_list's TRANSPORT_DOCK)
