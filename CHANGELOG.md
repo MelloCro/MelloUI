@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.128
+## 2.1.129
 
 - New: more of OneForAll on MelloUI's map and frames. Map Layers has a OneForAll group: the Library Books you haven't found yet (a click opens OneForAll's Books), Skyborne spots for your side, and inside a dungeon its quest givers (Quest givers in dungeons) and rares on the dungeon's plan. The boats and zeppelins take OneForAll's timetable, exact without a ride (/mellomap boats lists any route whose loop disagrees with ours). MelloUI's bag window shows OneForAll's upgrade arrows, gear set marks and junk coins, and a loot roll shows its upgrade arrow and treats an item on its wishlist as one of your favourites.
 - New: Dungeon Info shows a quest's whole chain. A quest with quests before it says which step comes next ("Step 2 of 5: ..."); click it and every step is laid out under it, done, in your log, next or later, with optional lead-ins marked. Click a step to route to its giver. The chain is OneForAll's list where it has one (checked by hand, with its breadcrumbs), else Questie's.
@@ -11,6 +11,9 @@
 - Map Layers without Questie: Your quests' objectives can be switched on and off again (the game's own marks show without Questie, but the row was greyed out), and the lines under greyed-out rows say which addons they come from.
 - OneForAll's Map buttons (books, vendors, trainers, quest starts) open MelloUI's map at the place and set your pin there. An area with an outline, such as where a hunter pet roams, still opens the game's map.
 - OneForAll: its minimap button collector rests while MelloUI's Services bar collects the buttons, and its dungeon map on M rests while MelloUI's map has the key; your own OneForAll settings come back when MelloUI's are off.
+
+## 2.1.128
+
 - New: Route > Flight Window (off). While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, or size it in Edit Layout.
 - New: the Repair button under the minimap is now a Services group. It has the nearest repair and, when your professions need one, Crafting: the nearest anvil, forge, cooking fire or moonwell, each with its distance. A click routes you there. Without such a profession, a click on it still goes straight to the nearest repair. /services anvil, forge, cooking fire and moonwell work too.
 - New: the Trainers group also finds the nearest pet trainer for hunters, demon trainer for warlocks and portal trainer for mages.
