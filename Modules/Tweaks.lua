@@ -112,7 +112,7 @@ local M = MelloUI:RegisterModule("Tweaks", {
 		blockDuels = false,
 		duelGuild = true,
 		duelCommunities = true,
-		fastLoot = true,
+		fastLoot = false,
 		weatherOn = false, weather = 3,
 		cameraZoomOn = false, cameraZoom = 2.6,
 		viewDistanceOn = false, viewDistance = 1000,
@@ -2455,7 +2455,7 @@ M.Duel = Duel
 local Loot = { GAP = 0.3, last = 0 }
 
 function Loot.On()
-	return M.isEnabled and M.db ~= nil and M.db.fastLoot ~= false
+	return M.isEnabled and M.db ~= nil and M.db.fastLoot == true
 end
 
 Loot.OnEvent = Perf.Shared("Faster Auto Loot: the loot ready", function(_, _, autoLoot)

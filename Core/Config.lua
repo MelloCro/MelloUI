@@ -178,21 +178,18 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.128", lines = {
-		"Fixed: Quest XP's yellow no longer disappears on the experience bar when your rested XP reaches past it. The shorter of the two shows in front.",
-		"Quest XP's yellow wears the same Bar Texture as the experience bar.",
-		"Fixed: on the minimap, the route and MelloUI's marks no longer slide off their places at some zoom levels.",
-		"Fixed: on the map, gathered town marks and guild member dots no longer jump around as you zoom.",
-		"Fixed: with Questie 12.21, its icons could slide across MelloUI's map as you zoomed.",
-		"Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back.",
-		"Fixed: the Personal Display's bars could stay grey and folded after you came back to life.",
-		"Fixed: bars had no fill when their Bar Texture came from an addon that is no longer installed. They use MelloUI's Flat then.",
-		"New: Route > Flight Window. While you fly you see where you are going, the time left and your gryphon on its way, with a button to land at the next stop.",
+		"New: Route > Flight Window (off). While you fly you see where you are going, the time left and your gryphon on its way, with a button to land early.",
+		"New: the Repair button is a Services group now: the nearest repair, and the anvil, forge, cooking fire or moonwell your professions need.",
+		"New: the Trainers group finds your pet trainer, demon trainer or portal trainer too.",
 		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
-		"New: Faster Auto Loot takes everything the moment the loot opens.",
-		"New: Screen Effects (Quality of Life > Graphics > World) sets weather, camera, view and terrain distance, grass and spell particles past the game's menus, from the next /reload.",
-		"New: No Drunken Haze turns off the haze when you are drunk.",
+		"New: Faster Auto Loot (off) takes everything the moment the loot opens.",
+		"New: Screen Effects (Quality of Life > Graphics) sets weather, camera, view distance, grass and spell particles past the game's menus, and can turn off the drunken haze.",
 		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
 		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",
+		"Fixed: Quest XP's yellow no longer disappears when your rested XP reaches past it, and it wears the bar's own texture.",
+		"Fixed: the route and the marks on the map and minimap stay in place as you zoom.",
+		"Fixed: health bars could stay grey after someone came back, or empty when their Bar Texture's addon was gone.",
+		"Fixed: the Personal Display's bars stay where you put them, on every character.",
 	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",
@@ -227,10 +224,8 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.128"] = { "Tweaks.questXP" },
-	["2.1.128"] = { "Route.flightWindow" },
-	["2.1.128"] = { "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects", "Tweaks.noDrunkHaze", "Tweaks.hideTalentAlert",
-		"Chat.historyLines" },
+	["2.1.128"] = { "Route.flightWindow", false, false, "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects",
+		"Tweaks.hideTalentAlert", "Chat.historyLines", "Tweaks.questXP", false, false, false },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 }

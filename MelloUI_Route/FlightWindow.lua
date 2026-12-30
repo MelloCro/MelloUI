@@ -50,7 +50,7 @@ local ui
 local sample   -- Edit Layout's made-up flight while it shows
 
 local function On()
-	return M.isEnabled and M.db and M.db.flightWindow ~= false or false
+	return M.isEnabled and M.db and M.db.flightWindow == true or false
 end
 
 local function Home(f)

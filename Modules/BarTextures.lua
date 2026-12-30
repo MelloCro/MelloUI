@@ -331,7 +331,7 @@ local lookFill = {}   -- [group] = { file =, gain =, colours = }
 local present = {}   -- [an addon's folder] = whether it is installed
 local function Standing(file)
 	local addon = IsPlainString(file) and file:match("^[Ii]nterface[\\/][Aa]dd[Oo]ns[\\/]([^\\/]+)")
-	if not addon then
+	if not addon or addon == "MelloUI" then   -- (its own: never asked)
 		return file
 	end
 	if present[addon] == nil then

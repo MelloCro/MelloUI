@@ -65,7 +65,7 @@ local M = MelloUI:RegisterModule("Route", {
 		trailColour = "palette:selectedTrim",   -- (the user: "default to the normal yellow": the trail's own gold)
 		arrive = 25,
 		flightHint = true,
-		flightWindow = true,
+		flightWindow = false,
 		chatCoords = true,
 	},
 	options = {
