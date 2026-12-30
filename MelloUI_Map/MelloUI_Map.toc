@@ -27,6 +27,7 @@ MapTownMarks.lua
 MapWaters.lua
 MapLevels.lua
 MapObjectives.lua
+MapGivers.lua
 MapQuestLog.lua
 MapSearch.lua
 MapDungeon.lua

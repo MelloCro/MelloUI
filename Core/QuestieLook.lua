@@ -97,7 +97,7 @@ QL.Used = Used
 -- switch off, in its own (Core/QuestSource.lua's states) -- and never MelloUI's own
 function QL.Givers()
 	local QS = rawget(MelloUI, "QuestSource")
-	return QS ~= nil and QS.Lib() ~= nil
+	return QS ~= nil and QS.Lib() ~= nil and type(rawget(_G, "Questie")) == "table"
 end
 
 -- dressed: MelloUI's Quest Tracker on, stepped aside for Questie's

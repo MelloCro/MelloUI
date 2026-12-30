@@ -222,10 +222,12 @@ function QO.Game(questID, done)
 		return nil
 	end
 	local QS = MelloUI.QuestSource
-	if (QS and not QS.Marks()) or QO.Of(id) ~= nil then   -- (Questie's places, the learned ones or the traced: areas)
+	-- (QuestieDB without Questie: nobody else marks a turn-in, so a done quest's is the game's point, known or not)
+	local alone = done and QS and QS.Alone and QS.Alone() or false
+	if (QS and not QS.Marks()) or (not alone and QO.Of(id) ~= nil) then   -- (Questie's places, the learned, the traced)
 		return nil
 	end
-	if done and QS and QS.Look() and QS.Knows and QS.Knows(id) then
+	if done and not alone and QS and QS.Look() and QS.Knows and QS.Knows(id) then
 		return nil   -- (its turn-in Questie's own "?")
 	end
 	local api = rawget(_G, "C_QuestLog")

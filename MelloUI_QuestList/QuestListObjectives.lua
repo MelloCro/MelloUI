@@ -848,6 +848,13 @@ function O.GameMarksWanted()
 	return (M.isEnabled and M.db and M.db.objectiveMarks and M.db.hideGameObjectives) and true or false
 end
 
+-- another addon marks the quests on the game's world map (MelloUI.Overlaps): MelloUI lays none there, and leaves the
+-- game's own to that addon
+function O.WorldAside()
+	local OV = MelloUI.Overlaps
+	return (OV and OV.By("worldMapObjectives")) and true or false
+end
+
 function O.GameMiniWanted()
 	return (O.GameMarksWanted() and O.MiniWanted() and MarksReady()) and true or false
 end
@@ -978,7 +985,7 @@ local function GameMarksNow()
 	if QO and QO.Hold then
 		QO.Hold(M.db, O.GameReads())
 	end
-	O.GameCover(O.GameMarksWanted())
+	O.GameCover(O.GameMarksWanted() and not O.WorldAside())
 	if MelloUI.HoldTracking then
 		MelloUI:HoldTracking(M.db, QUEST_POIS, "heldMinimapQuestPOIs", O.GameMiniWanted())
 	end

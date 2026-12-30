@@ -5498,7 +5498,8 @@ local function Rebuild()
 	-- (the user: "Yes, dock them too"; the recipes only where Questie's tracker cannot list them: before 12.6), docked
 	-- on Questie's (Dock)
 	local OV = rawget(MelloUI, "Overlaps")
-	local aside = type(OV) == "table" and type(OV.By) == "function" and OV.By("questTracker") and true or false
+	local by = type(OV) == "table" and type(OV.By) == "function" and OV.By("questTracker") or nil
+	local aside = by ~= nil
 	local recipes = TrackedRecipes()
 	local QK = aside and rawget(MelloUI, "QuestieLook")
 	if type(QK) == "table" and type(QK.TracksRecipes) == "function" and QK.TracksRecipes() then
@@ -5508,7 +5509,9 @@ local function Rebuild()
 	local base = docks and rawget(_G, "Questie_BaseFrame") or nil
 	base = base and base:IsShown() and base or nil
 	-- (2.1.53) Questie's out of sight with nothing to list: the docked ones on their own (Dock)
-	local alone = docks and not base and type(QK) == "table" and type(QK.Empty) == "function" and QK.Empty() or false
+	-- (another addon's tracker, OneMoreQuest's: nothing docks on it, so they stand on their own)
+	local alone = docks and not base and (by ~= "Questie"
+		or type(QK) == "table" and type(QK.Empty) == "function" and QK.Empty()) or false
 	if base ~= Dock.base then
 		Dock.base = base
 		header:SetShown(not base)

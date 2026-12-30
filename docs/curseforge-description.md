@@ -6,7 +6,7 @@ _On your first login the installer sets MelloUI up with you, fitted to your scre
 
 **MelloUI's quests come from [Questie](https://www.curseforge.com/wow/addons/questie).** MelloUI keeps no quest data of its own any more. With Questie installed, its quests show on MelloUI's map and minimap in MelloUI's look, and the Quest List, Route to a quest and Dungeon Info's quests use them.
 
-**Without Questie, no quests are shown.** The rest of MelloUI works as usual.
+**Without Questie or its quest data, no quests are shown.** The rest of MelloUI works as usual. [OneMoreQuest](https://www.curseforge.com/wow/addons/onemorequest) works in its place: it brings the same quest data.
 
 ## MelloUI dresses the addons you already use
 
@@ -15,6 +15,7 @@ Your other addons do the work, MelloUI gives them its look and ties them into it
 **Quests and leveling guides**
 
 *   **[Questie](https://www.curseforge.com/wow/addons/questie):** quests on the map, the minimap, the Quest List and Route, in MelloUI's look. Its tracker follows the Quest Tracker's settings.
+*   **[OneMoreQuest](https://www.curseforge.com/wow/addons/onemorequest):** in Questie's place. Its tracker and its quest marks take over from MelloUI's, and its quest data feeds MelloUI's map, Quest List and Route.
 *   **[RestedXP Guide](https://www.curseforge.com/wow/addons/restedxp-guide), [Zygor Guides](https://zygorguides.com), [Follow The Arrow](https://www.curseforge.com/wow/addons/follow-the-arrow), [Azeroth Pilot Reloaded](https://www.curseforge.com/wow/addons/azeroth-pilot-reloaded):** their steps on MelloUI's Quest Tracker, and Route leads you to each one.
 *   **[Polestar](https://github.com/fitzforge/polestar), [FlowUp](https://flowup-wow.com), [TomTom](https://www.curseforge.com/wow/addons/tomtom), [Guidelime](https://www.curseforge.com/wow/addons/guidelime):** Route follows their steps, map pins or waypoints (Guidelime through TomTom's arrow).
 

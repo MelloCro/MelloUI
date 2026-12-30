@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.129
+
+- New: OneMoreQuest works with MelloUI in place of Questie (Addons > Compatibility). The Quest List, the map, Route and Dungeon Info's quests now need only the quest data (QuestieDB), which both addons bring. Without Questie, MelloUI's map marks the quest givers you can visit now. OneMoreQuest's quest tracker, minimap marks, world map marks and nameplate icons take over from MelloUI's while they are on, so nothing shows twice.
+
 ## 2.1.128
 
 - New: Route > Flight Window (off). While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, or size it in Edit Layout.

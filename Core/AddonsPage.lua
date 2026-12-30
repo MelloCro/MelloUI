@@ -508,10 +508,12 @@ end
 
 function AP.Installed(sec, width, skin, ctx)
 	local cards = {}
+	local QS = rawget(MelloUI, "QuestSource")
+	local data = QS and QS.Questie and QS.Questie()   -- (its quest data there without it: nothing is missing)
 	for _, e in ipairs(I.LIST) do
 		if I.Installed(e) then
 			cards[#cards + 1] = Card(sec, e, width, skin, ctx)
-		elseif e.needed then
+		elseif e.needed and not data then
 			cards[#cards + 1] = Missing(sec, e, width)
 		end
 	end

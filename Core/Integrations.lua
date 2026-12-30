@@ -375,6 +375,20 @@ I.LIST = {
 	  url = "https://www.curseforge.com/wow/addons/node-sight",
 	  does = { "While it scans the minimap for herbs and ore, MelloUI keeps the minimap and what hangs on it in place." },
 	  short = "The minimap stays in place while it scans", links = {} },
+	-- a quest addon on QuestieDB, in Questie's place: MelloUI reads the same data (Core/QuestSource.lua's QS.Alone) and
+	-- its own parts step aside for this one's (Core/Overlaps.lua)
+	{ key = "OneMoreQuest", name = "OneMoreQuest", folders = { "OneMoreQuest" }, group = "quests",
+	  url = "https://www.curseforge.com/wow/addons/onemorequest",
+	  does = { "Works in place of Questie: MelloUI's Quest List, map and Route read the quest data it brings (QuestieDB).",
+		"Its quest tracker is the one: MelloUI's steps aside while it is on.",
+		"Its quest marks on the minimap, on the game's world map and on nameplates: MelloUI's own step aside while its switches for them are on. MelloUI's map keeps MelloUI's marks." },
+	  short = "Its tracker and quest marks, its quest data for MelloUI's quests",
+	  links = { { "Quest List > Map", id = "QuestList.mapPins" }, { "Quest Tracker", id = "QuestTracker.showXP" },
+		{ "Nameplates > Quest Icon", id = "Nameplates.questIcon" }, { "Map layers", map = true } },
+	  parts = { { "its quest database", function()
+		local QS = rawget(MelloUI, "QuestSource")
+		return not (QS and QS.Lib) or QS.Lib() ~= nil
+	  end } } },
 	-- (2.1.72; the user, 2026-11-22: "full compatibility with Lueur addon") its glow on what you walk up to: Loot
 	-- Sparkles' gathering glints and their hold on soft targeting step aside (Core/Overlaps.lua, job gatherGlow)
 	{ key = "Lueur", name = "Lueur", folders = { "Lueur" }, group = "map",
@@ -776,14 +790,20 @@ function I.Jobs()
 	local questie = Used("Questie")
 	if By("questTracker") == "Questie" then
 		rows[#rows + 1] = { "Quest tracker", "Questie's tracker, in MelloUI's look", "MelloUI's own tracker steps aside" }
+	elseif By("questTracker") == "OneMoreQuest" then
+		rows[#rows + 1] = { "Quest tracker", "OneMoreQuest", "MelloUI's own tracker steps aside" }
 	else
 		rows[#rows + 1] = { "Quest tracker", "MelloUI's Quest Tracker" }
 	end
 	-- (2.1.52, stage 2) the quests on the maps are Questie's: none without it, its own icons with its switch off
 	local QS = rawget(MelloUI, "QuestSource")
 	local quests = QS and QS.State and QS.State() or "none"
+	if QS and QS.Alone and QS.Alone() then
+		quests = "alone"
+	end
 	rows[#rows + 1] = { "Quest givers and objective marks on the maps",
 		quests == "look" and "Questie's quest data, in MelloUI's look"
+			or quests == "alone" and "MelloUI, from QuestieDB's quest data"
 			or (quests == "questie" and "Questie, in its own look" or "Not shown (Questie adds them)") }
 	rows[#rows + 1] = { "Flight masters on MelloUI's map", "MelloUI",
 		questie and "Questie's hidden while the Flight masters layer is on" or nil }
@@ -847,6 +867,8 @@ function I.Jobs()
 		elseif who == "Questie" then
 			-- (2.1.58: Questie's item lines, where Polestar does not write them)
 			rows[#rows + 1] = { j[1], "Questie", "MelloUI's own steps aside while Questie's tooltips are on" }
+		elseif who == "OneMoreQuest" then
+			rows[#rows + 1] = { j[1], "OneMoreQuest", "MelloUI's own steps aside while OneMoreQuest's switch is on" }
 		else
 			rows[#rows + 1] = { j[1], "MelloUI", polestar and "Polestar's switch for it is off" or nil }
 		end
