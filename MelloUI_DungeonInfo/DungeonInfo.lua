@@ -16,7 +16,12 @@
 --   local J = MelloUI.DungeonInfo
 --   J.Get(key) -> the instance (any of its quest data keys) | J.ByMap(mapID) | J.List(kind) -> by level
 --   J.IsTracked(itemID), J.SetTracked(itemID, on), J.Tracked() -> { itemID, ... }, J.TrackedIn(inst) -> n
+--   (2.1.119, with OneForAll) J.Wished(itemID), J.Starred(itemID) (yours or its wishlist's), J.Mine() -> both lists'
+--   items, J.GearMark(itemID) -> "up" / "spec" / "later" / false / nil, J.GearIn(inst) -> its upgrades (nil: still
+--   counting), J.Bis(itemID) -> its BiS places for your class
 --   J.Quests(inst) -> its quests { row, state }, state "take" (you can now), "log", "done", "later"
+--   J.Chain(questID[, row]) -> its whole chain { steps, at, from } or nil (2.1.119: OneForAll's list, else Questie's)
+--   J.QuestRow(questID) -> the quest data's row of it, or nil
 --   J.Open([key[, encounterID]]) -> the map, its column on that page (the list without a key)
 --   J.ItemName(drop), J.ItemIcon(itemID), J.ItemKind(itemID), J.QualityColour(quality) -> r, g, b
 --------------------------------------------------------------------------------
@@ -409,22 +414,181 @@ function J.TrackedCount()
 	return n
 end
 
--- how many of your items drop in the instance (its bosses and its trash)
+-- how many of your items drop in the instance (its bosses and its trash; 2.1.119: OneForAll's wishlist's too)
 function J.TrackedIn(inst)
-	local t, n = Char().tracked, 0
+	local n = 0
 	for _, boss in ipairs(inst.bosses) do
 		for _, d in ipairs(J.Drops(boss)) do
-			if t[d.item] then
+			if J.Starred(d.item) then
 				n = n + 1
 			end
 		end
 	end
 	for _, d in ipairs(J.Drops(inst.trash)) do
-		if t[d.item] then
+		if J.Starred(d.item) then
 			n = n + 1
 		end
 	end
 	return n
+end
+
+--------------------------------------------------------------------------------
+-- (2.1.119; the user, 2026-12-09: "Anything we can do with gear upgrades? Maybe show which items in a dungeon we've
+-- starred? Or are upgrades?", "All 4") OneForAll's gear in Dungeon Info, while it is loaded (Core/OneForAll.lua; all
+-- nothing without it): its wishlist counts as starred (read only: a star here does not put an item on it), each drop
+-- its Gear Value arrow, each instance how many upgrades for you drop in it, a drop's place in its BiS lists.
+-- An item's mark is kept until one may change (OFA.GearGen: your gear, level, its weights and spec); a mark the game
+-- cannot tell yet (the item not loaded) is asked again on the next lay. The instances' counts ask a mark of every
+-- drop: up to GEAR_MS of a frame, then "dungeonInfo:gear" in the next frame lays the pages again to go on
+--------------------------------------------------------------------------------
+
+J.GEAR_MS = 3
+local BIS_NONE = {}
+local gear = { gen = false, marks = {}, counts = {}, again = false, frame = nil, start = 0 }
+
+local function OfaOn()
+	local O = MelloUI.OneForAll
+	return type(O) == "table" and O.Addon and O.Addon() and O or nil
+end
+
+local function GearGen(O)
+	local gen = O.GearGen and O.GearGen()
+	if gen ~= gear.gen then
+		gear.gen = gen
+		wipe(gear.marks)
+		wipe(gear.counts)
+	end
+	if O.Listen then
+		O.Listen()
+	end
+	return gen
+end
+
+function J.Wished(item)
+	local O = OfaOn()
+	return (O and O.OnWishlist and O.OnWishlist(item)) or false
+end
+
+function J.Starred(item)
+	return J.IsTracked(item) or J.Wished(item)
+end
+
+-- your stars and OneForAll's wishlist, sorted: { itemID, ... } and which are its ({ [itemID] = true })
+local mine, wished, wishIDs = {}, {}, {}
+function J.Mine()
+	J.Tracked(mine)
+	wipe(wished)
+	local O = OfaOn()
+	if O and O.Wishlist then
+		local have = {}
+		for _, id in ipairs(mine) do
+			have[id] = true
+		end
+		for _, id in ipairs(O.Wishlist(wishIDs)) do
+			wished[id] = true
+			if not have[id] then
+				mine[#mine + 1] = id
+			end
+		end
+		table.sort(mine)
+	end
+	return mine, wished
+end
+
+function J.GearMark(item)
+	local O = item and OfaOn()
+	if not (O and O.GearMark and GearGen(O)) then
+		return nil
+	end
+	local m = gear.marks[item]
+	if m == nil then
+		m = O.GearMark(item)
+		if m ~= nil then
+			gear.marks[item] = m
+		end
+	end
+	return m
+end
+
+-- time left in this frame's share for the counts (the frame told by GetTime: the same all through one frame)
+local function Budget()
+	local now = GetTime()
+	if gear.frame ~= now then
+		gear.frame, gear.start = now, debugprofilestop()
+	end
+	return debugprofilestop() - gear.start < J.GEAR_MS
+end
+
+local function Again()
+	if gear.again then
+		return
+	end
+	gear.again = true
+	C_Timer.After(0, function()
+		gear.again = false
+		MelloUI:Fire("dungeonInfo:gear")
+	end)
+end
+
+-- the drops of an instance you could wear that are upgrades now (its bosses' and its trash's: uncommon and better);
+-- nil while still counting (this frame's share spent) or without OneForAll's Gear Value
+function J.GearIn(inst)
+	local O = OfaOn()
+	if not (O and O.GearMark and GearGen(O)) then
+		return nil
+	end
+	local c = gear.counts[inst]
+	if c then
+		return c
+	end
+	local up, unknown, seen = 0, false, {}
+	local function Count(list)
+		for _, d in ipairs(list) do
+			local item = d.item
+			if not seen[item] and J.Quality(d) >= 2 and (d.starts or 0) == 0 then
+				seen[item] = true
+				local m = gear.marks[item]
+				if m == nil then
+					if not Budget() then
+						return false
+					end
+					m = J.GearMark(item)
+				end
+				if m == nil then
+					unknown = true
+				elseif m == "up" then
+					up = up + 1
+				end
+			end
+		end
+		return true
+	end
+	for _, boss in ipairs(inst.bosses) do
+		if not Count(J.Drops(boss)) then
+			Again()
+			return nil
+		end
+	end
+	if not Count(J.Drops(inst.trash)) then
+		Again()
+		return nil
+	end
+	if not unknown then
+		gear.counts[inst] = up
+	end
+	return up
+end
+
+-- your gear or level changed: the pages laid again ("dungeonInfo:gear", a frame on: OneForAll's own Gear Value has
+-- heard it first and moved its GV.gen); listened to while the module is on (M:OnEnable)
+J.gearEvents = CreateFrame("Frame")
+Perf.SetScript(J.gearEvents, "OnEvent", function()
+	Again()
+end)
+
+function J.Bis(item)
+	local O = OfaOn()
+	return (O and O.Bis and O.Bis(item)) or BIS_NONE
 end
 
 -- where an item drops: the instance and the boss (or its trash), and the drop
@@ -635,6 +799,120 @@ function J.Quests(inst, out)
 		return a.row[F.ID] < b.row[F.ID]
 	end)
 	return out
+end
+
+--------------------------------------------------------------------------------
+-- A quest's whole chain (2.1.119; the user, 2026-12-08: "the big one is the full quest chains"): the quests before it,
+-- the first first, then the quest itself. OneForAll's list when it has one for the quest (its steps checked by hand,
+-- its breadcrumbs and story lead-ins marked optional: Core/OneForAll.lua's QuestChain), else Questie's line (each
+-- quest's `previous` followed back, as the quest data's chains are: Core/QuestSource.lua). A step MelloUI's quest data
+-- knows carries its row (its giver and place: Route takes you there); one only OneForAll knows, its start as OneForAll
+-- writes it.
+--------------------------------------------------------------------------------
+
+local byId = { quests = nil, n = 0, rows = {} }
+
+-- the quest data's first row of a quest (its giver's), or nil (the index made again when the quests are made anew)
+function J.QuestRow(id)
+	local data = rawget(_G, "MelloUI_QuestListData")
+	local quests = type(data) == "table" and data.quests
+	if type(quests) ~= "table" or not id then
+		return nil
+	end
+	if byId.quests ~= quests or byId.n ~= #quests then
+		byId.quests, byId.n, byId.rows = quests, #quests, {}
+		for _, row in ipairs(quests) do
+			local qid = row[F.ID]
+			if qid and not byId.rows[qid] then
+				byId.rows[qid] = row
+			end
+		end
+	end
+	return byId.rows[id]
+end
+
+local CHAIN_DEPTH = 40
+
+local function StepState(id)
+	if Done(id) then
+		return "done"
+	elseif InLog(id) then
+		return "log"
+	end
+	return "later"
+end
+
+-- the chain of quest `id` (its row `row`): { steps = { { id, title, optional, state, row, start, level, own }, ... },
+-- at = the step to do next (the first open one that is not optional; nil once every one before the quest is done),
+-- from = "ofa" | "questie" } -- the quest itself its last step (own = true); state "done", "log", "next" (the one to do
+-- now) or "later"; nil for a quest that stands alone
+function J.Chain(id, row)
+	if not id then
+		return nil
+	end
+	row = row or J.QuestRow(id)
+	local OFA = rawget(MelloUI, "OneForAll")
+	local list, from = OFA and OFA.QuestChain and OFA.QuestChain(id), "ofa"
+	if not list then
+		from, list = "questie", {}
+		local seen, cur = { [id] = true }, row
+		for _ = 1, CHAIN_DEPTH do
+			local prev = cur and cur[F.PREV] or 0
+			if prev == 0 or seen[prev] then
+				break
+			end
+			seen[prev] = true
+			cur = J.QuestRow(prev)
+			table.insert(list, 1, { id = prev, name = cur and cur[F.TITLE] })
+			if not cur then
+				break
+			end
+		end
+		if #list == 0 then
+			return nil
+		end
+	end
+	local steps = {}
+	for _, s in ipairs(list) do
+		local r = J.QuestRow(s.id)
+		local step = { id = s.id, optional = s.optional, row = r, state = StepState(s.id),
+			title = (r and r[F.TITLE]) or s.name or ("#" .. s.id), level = r and r[F.LEVEL] }
+		if not r and OFA and OFA.QuestStep then
+			local d = OFA.QuestStep(s.id)
+			step.start, step.level = d and d.pickup, d and d.level
+		end
+		steps[#steps + 1] = step
+	end
+	local own = { id = id, row = row, title = row and row[F.TITLE] or ("#" .. id), level = row and row[F.LEVEL],
+		state = StepState(id), own = true }
+	-- a step done, or the quest itself taken, means the required ones before it were done too (the game does not
+	-- flag every lead-in done)
+	local last = own.state ~= "later" and #steps or 0
+	for i, s in ipairs(steps) do
+		if s.state ~= "later" then
+			last = math.max(last, i - 1)
+		end
+	end
+	for i = 1, last do
+		if steps[i].state == "later" and not steps[i].optional then
+			steps[i].state = "done"
+		end
+	end
+	local at
+	for i, s in ipairs(steps) do
+		if s.state ~= "done" and not s.optional then
+			at = i
+			if s.state == "later" then
+				s.state = "next"
+			end
+			break
+		end
+	end
+	if own.state == "later" and not at then
+		own.state = "next"
+	end
+	steps[#steps + 1] = own
+	return { steps = steps, at = at, from = from }
 end
 
 -- the instance's door: { cont, wx, wy } of the quest data's entrances (yours: a side's own door, the other's not)
@@ -1298,6 +1576,8 @@ function M:OnEnable()
 	events:RegisterEvent("ENCOUNTER_END")
 	events:RegisterEvent("LOOT_READY")
 	events:RegisterEvent("START_LOOT_ROLL")
+	J.gearEvents:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")   -- (2.1.119: what is an upgrade)
+	J.gearEvents:RegisterEvent("PLAYER_LEVEL_UP")
 	if J.DoorRow then
 		J.DoorRow(true)
 	end
@@ -1305,6 +1585,7 @@ end
 
 function M:OnDisable()
 	events:UnregisterAllEvents()
+	J.gearEvents:UnregisterAllEvents()
 	if J.DoorRow then
 		J.DoorRow(false)
 	end

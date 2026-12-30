@@ -491,11 +491,12 @@ function Levels.Line(id)
 	if not On(T.ZONES) then
 		return nil
 	end
-	if S.state ~= "ready" then
+	local own = not QuestieLib() and ns.OneForAllMap.ZoneLevels(id)
+	if not own and S.state ~= "ready" then
 		Want()
 		return nil
 	end
-	local z = S.zone[id]
+	local z = own or S.zone[id]
 	if not z then
 		return nil
 	end
