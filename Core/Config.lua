@@ -186,6 +186,7 @@ local CHANGELOG = {
 		"Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back.",
 		"Fixed: the Personal Display's bars could stay grey and folded after you came back to life.",
 		"Fixed: bars had no fill when their Bar Texture came from an addon that is no longer installed. They use MelloUI's Flat then.",
+		"New: Route > Flight Window. While you fly you see where you are going, the time left and your gryphon on its way, with a button to land at the next stop.",
 	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",
@@ -221,6 +222,7 @@ local CHANGELOG = {
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
 	["2.1.128"] = { "Tweaks.questXP" },
+	["2.1.128"] = { "Route.flightWindow" },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 }

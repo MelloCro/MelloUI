@@ -10,6 +10,7 @@
 - Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back. It gets its colour back at once now.
 - Fixed: the Personal Display's bars could stay grey and folded after you came back to life.
 - Fixed: bars showed no fill, only their dark background, when the Bar Texture you picked came from an addon that is no longer installed. They use MelloUI's Flat texture then; your pick is kept and comes back with the addon.
+- New: Route > Flight Window. While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, size it in Edit Layout, or switch it off to use another addon's.
 
 ## 2.1.127
 
