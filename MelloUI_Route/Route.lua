@@ -2796,7 +2796,7 @@ local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_S
 	-- (Search.ReachNear): within the first of REACH_YD that has some, REACH_TRIES of them searched for at most, their
 	-- lists kept
 	PROBE_MAX = 6000, probeSeen = {}, probeQueue = {}, probeCont = {}, shutIn = 0, shut = false,
-	REACH_YD = { 500, 1500, 4000 }, REACH_TRIES = 8, reachNode = {}, reachD = {}, reachSkip = {},
+	REACH_YD = { 500, 1500, 4000 }, REACH_CROSS = { 500 }, REACH_TRIES = 8, reachNode = {}, reachD = {}, reachSkip = {},
 	LEG = 1.1, SMOOTH_MAX = 500, SMOOTH_SPAN = 60, SMOOTH_FIRST = 4, HUG = 6, KEEP = 0.85, KEEP_SECONDS = 10,
 	cities = {}, smoothed = 0,
 	-- (0.25.0) an end with no straight leg finds its way out over the walk grid (Search.GridLegs): to the GRID_LEGS
@@ -2804,6 +2804,9 @@ local Search = { legNearK = {}, legNearD = {}, LEG_NEAR = 80, LEG_MAX = 8, HUB_S
 	GRID_REACH = 36, GRID_LEGS = 4, GRID_MAX = 6000, gridPaths = {}, gridRuns = 0,
 	-- (route-ground) the same in yards on an edge grid (4.17 yd cells), and the cells looked at most there
 	GRID_REACH_YD = 300, GRID_BOX_YD = 160, GRID_SLACK_YD = 6, GRID_MAX_EDGES = 20000, GRID_ROUTE_MAX_EDGES = 60000,
+	-- the most nodes one search opens; to another continent it walks most of both, and a player's learned paths come on
+	-- top (Nijel's Point to the Scarlet Monastery with 20,000 of them: 97,000)
+	MOST = 60000, MOST_CROSS = 250000, OPENED_MEMO = 1000,
 	SHUT_LEGS = 3, LAST_WAYS = { "guess", "hubs" },
 	-- (0.25.0) the grid's way when the graph has none (Search.GridRoute): in the box round the two ends and GRID_BOX
 	-- cells beyond it, GRID_ROUTE_MAX cells looked at most; an end's own GRID_SLACK cells round it may be walls
@@ -4684,13 +4687,14 @@ do
 	-- another is not the way the player walks to that one), or none can be
 	-- any more. Every EVERY nodes it may hand over to the next frame
 	-- (Search.Yield: only inside a job). How it ended: "found", "none" (no
-	-- way), "big" (past 60,000 nodes), "cap" (a pricing's other goals cost
+	-- way), "big" (past MOST nodes, or MOST_CROSS to another continent), "cap" (a pricing's other goals cost
 	-- more than PRICE_CAP times the cheapest's and PRICE_EXTRA seconds: no
 	-- choice, whatever they cost)
 	-- (2.1.119) the searches' work, for /route stats and the bench: nodes opened, walks run
 	function Search.Count(expanded)
 		Search.expanded = (Search.expanded or 0) + expanded
 		Search.walks = (Search.walks or 0) + 1
+		Search.opened = expanded
 	end
 
 	local function Walk(scont, single)
@@ -4706,6 +4710,12 @@ do
 		end
 		local expanded, settled, cap = 0, 0, nil
 		local ended
+		local most = Search.MOST
+		for i = 1, goals.n do
+			if goals.cont[i] ~= scont then
+				most = Search.MOST_CROSS
+			end
+		end
 		while true do
 			local id, cont, f = Pop()
 			if not id then
@@ -4735,7 +4745,7 @@ do
 					end
 				else
 					expanded = expanded + 1
-					if expanded > 60000 then
+					if expanded > most then
 						scratchBig = true
 						Search.Count(expanded)
 						return "big"
@@ -4827,19 +4837,21 @@ do
 	-- * Else the nodes round the goal outside its own piece, within the first of REACH_YD that has any, nearest first,
 	--   each searched for in turn (REACH_TRIES in all): the first found is it. One shut in itself rules its whole piece
 	--   out at once; none found within REACH_TRIES: walked out as ever.
+	-- A goal on another continent (a dungeon's door): within REACH_CROSS only, never walked out.
 	-- Its way in left in from / gScore, Search.nearNode / nearD set as Walk sets them, "G" back at the goal. nil: none.
-	function Search.ReachNear(scont, sx, sy, gx, gy, hx, hy)
-		local g = live.graphs[scont]
+	function Search.ReachNear(scont, sx, sy, gcont, gx, gy, hx, hy)
+		local g = live.graphs[gcont]
 		local list, yards, skip = Search.reachNode, Search.reachD, Search.reachSkip
 		wipe(skip)
 		for node in pairs(Search.probeSeen) do
 			skip[node] = true   -- (the goal's own piece: Search.ShutIn's, the goal's the last asked)
 		end
-		local island = Build.islands and Build.islands[scont] and true or nil
+		local island = Build.islands and (Build.islands[scont] or Build.islands[gcont]) and true or nil
 		local near, tries = nil, 0
 		if not Search.ShutIn("S") then
-			for _, reach in ipairs(Search.REACH_YD) do   -- (wider until one is found: a goal amid side pieces)
-				local n, m = NearList(scont, gx, gy, reach), 0
+			-- (wider until one is found: a goal amid side pieces)
+			for _, reach in ipairs(scont == gcont and Search.REACH_YD or Search.REACH_CROSS) do
+				local n, m = NearList(gcont, gx, gy, reach), 0
 				for i = 1, n do
 					local node = g and g[nearKey[i]]
 					if node and not skip[node] then
@@ -4867,7 +4879,7 @@ do
 					local c = list[t]
 					tries = tries + 1
 					ClearGoals()
-					SetGoal(1, "G", scont, c[1], c[2])
+					SetGoal(1, "G", gcont, c[1], c[2])
 					goals.n = 1
 					Search.islandLegs = island
 					Begin(scont, sx, sy, hx, hy)
@@ -4889,9 +4901,12 @@ do
 			end
 		end
 		ClearGoals()
-		SetGoal(1, "G", scont, gx, gy)
+		SetGoal(1, "G", gcont, gx, gy)
 		goals.n = 1
 		local nearNodes, nearYards = Search.nearNode, Search.nearD
+		if not near and scont ~= gcont then
+			return nil
+		end
 		if not near then
 			-- (walked out toward the goal as a failed search ever was, its nearest node reached)
 			Search.islandLegs = island
@@ -4901,7 +4916,7 @@ do
 			Search.shut = true
 			return nearNodes[1]
 		end
-		SetPos("G", scont, gx, gy)
+		SetPos("G", gcont, gx, gy)
 		Search.gridPaths.G = nil   -- (the bends of the node's own legs, not the goal's)
 		Search.shut = true
 		for i = #nearYards, 1, -1 do
@@ -5287,8 +5302,17 @@ do
 				Search.islandLegs = nil
 				ended = Search.WalkOne(scont)
 			end
-			if scont ~= gcont and Search.CutOff(scont, sx, sy, hx, hy) then
-				ended = "found"
+			if scont ~= gcont and ended == "none" then
+				if Search.CutOff(scont, sx, sy, hx, hy) then
+					ended = "found"
+				elseif Search.APPROACH and Search.shut then
+					local near = Search.ReachNear(scont, sx, sy, gcont, gx, gy, hx, hy)
+					if near then
+						from.G = near
+						gScore.G = (gScore[near] or 0) + Search.nearD[1] / WALK * STRAIGHT_COST
+						ended = "found"
+					end
+				end
 			end
 		end
 		if ended ~= "found" then
@@ -5305,7 +5329,7 @@ do
 					if Search.APPROACH and Search.shut then
 						-- (1.2.3) the goal shut in: no search walked toward it, so the node nearest it that the start reaches
 						-- is found by searches of its own
-						near = Search.ReachNear(scont, sx, sy, gx, gy, hx, hy)
+						near = Search.ReachNear(scont, sx, sy, gcont, gx, gy, hx, hy)
 					end
 					Search.lastWay = nil
 					if near and Search.nearD[1] < Dist(sx, sy, gx, gy) - 20
@@ -5326,7 +5350,10 @@ do
 		if ended ~= "found" then
 			-- (1.2.3, the route bench: one start on a shut-in piece of the graph kept every later route to that continent
 			-- from being looked for, from anywhere) kept only when neither end is shut in: then the continents are
-			if ended == "none" and others and not Search.shut and not Search.ShutIn("S") then
+			-- (2.1.128) nor for a start with next to nothing linked to it (out at sea), nor once the goal's continent was
+			-- reached: the way there exists
+			if ended == "none" and others and not Search.shut and not Search.ShutIn("S")
+				and Search.opened >= Search.OPENED_MEMO and Search.nearD[1] == math.huge then
 				failed[scont] = failed[scont] or {}
 				failed[scont][gcont] = { edits.hubs, others }
 			end
@@ -5359,7 +5386,7 @@ do
 	-- (scont, sx, sy), in seconds, in ONE search (it was one search a place:
 	-- the tracked quest's pick ran three, Services' nearest six): out[i] its
 	-- cost, nil where the search did not reach it. True when the ones not
-	-- reached have no way it could find (it ran out of graph, or past 60,000
+	-- reached have no way it could find (it ran out of graph, or past MOST
 	-- nodes, where FindRoute gave none either), false when it stopped at the
 	-- cap (Walk's "cap").
 	-- (route-ground) sUnder: the start's layer, as FindRoute's; a place's own its fourth ({ cont, x, y, under })
@@ -6451,6 +6478,12 @@ local function Plan(force, announce, announceText)
 		if not route and now - lastPlan < 3 then
 			return
 		end
+		-- no way found to it a moment ago (Search.Planned): looked for again only every NO_WAY_AGAIN seconds, or at
+		-- once on another continent -- every 3 seconds the loading bar filled and began again without end
+		local none = not route and destination.noWay
+		if none and now - none.at < Search.NO_WAY_AGAIN and PlayerYards() == none.cont then
+			return
+		end
 	end
 	-- (0.25.0) a timed refresh of the route being followed (not forced, the player on it, the same destination):
 	-- the new one replaces it only if clearly quicker (Search.Planned)
@@ -6526,7 +6559,7 @@ local function Plan(force, announce, announceText)
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
 	-- (a player followed, M.Chase: planned again as they move, the loading line only for the first)
-	job.cross = d.cont ~= cont and not (r and r.dest and r.dest[1] == d.cont
+	job.cross = d.cont ~= cont and not d.noWay and not (r and r.dest and r.dest[1] == d.cont
 		and (d.chase or (r.dest[2] == d.x and r.dest[3] == d.y)))
 	job.at = now   -- (2.1.119: the map's "Calculating route..." line from LOADING_AFTER on, Search.MapTick)
 	Search.plan = job
@@ -6557,6 +6590,7 @@ end
 -- (Search.crossSlices), to BUILT; full and gone once the route is in, gone when the plan was asked again or Route
 -- switched off (Search.CrossTick, each frame of the search's).
 Search.crossSlices = 100
+Search.NO_WAY_AGAIN = 30   -- seconds (Plan)
 
 function Search.CrossShare(job)
 	local s = (job.slices or 0) / Search.crossSlices * Build.BUILT
@@ -6719,8 +6753,10 @@ function Search.Planned(job)
 		route = { points = points, cost = cost, length = RouteLength(points), dest = { d.cont, d.x, d.y }, guess = guess,
 			k = Search.k, dv = Search.dv }   -- (2.1.119: the ground's speed it was priced at, Search.Scale)
 		M.DrawIn.Start(d)   -- (0.21.3: a new destination's route grows in)
+		d.noWay = nil
 	else
 		route = nil
+		d.noWay = { cont = cont, at = GetTime() }
 	end
 	StandIn.Update()
 	Redraw()
