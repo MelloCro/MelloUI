@@ -1451,7 +1451,7 @@ function QL.CreateProvider()
 			end
 			-- (0.19.5) where the log's quests are done: after the givers, so
 			-- the objective marks keep clear of them (QuestListObjectives.lua)
-			if M.db.objectiveMarks and QL.Objectives then
+			if M.db.objectiveMarks and QL.Objectives and not QL.Objectives.WorldAside() then
 				Try("objective marks", QL.Objectives.Add, map, mapID)
 			end
 			if M.db.zoneProgress then

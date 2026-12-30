@@ -36,6 +36,11 @@
 -- soft targeting picks and holds soft targeting's settings for that, so Loot Sparkles' gathering glints and their hold
 -- on the same settings step aside (Modules/Sparkles.lua). The quest item sparkle stays MelloUI's (Lueur leaves it).
 --
+-- OneMoreQuest: a quest addon on QuestieDB, in Questie's place. Its tracker (questTracker), its minimap marks
+-- (minimapObjectives), its marks on the game's world map (worldMapObjectives) and its nameplate icons (nameplateQuest)
+-- each while its own switch is on (OneMoreQuestDB, read live), and all but the tracker only with its Use with MelloUI
+-- switch on: two quest trackers never show at once. Its marks stand on the game's map, never on MelloUI's.
+--
 -- Polestar 0.2.6 (its settings by path, Polestar.Get; Shift held at the
 -- window skips its merchant, quest and reward automation, as its own code
 -- does; its quest data's features only while Polestar_QuestDB runs).
@@ -147,6 +152,54 @@ local function ByQuestie(job)
 	return QUESTIE
 end
 
+local ONEMORE = "OneMoreQuest"
+local ONEMORE_JOBS = {
+	questTracker = "isShown",
+	minimapObjectives = "shouldShowMinimapPins",
+	worldMapObjectives = "shouldShowMapPins",
+	nameplateQuest = "shouldShowNameplateIcons",
+}
+O.ONEMORE_JOBS = ONEMORE_JOBS
+
+-- its tracker shows or hides: MelloUI's asks again (its settings tell nobody when they change)
+local watched = false
+local function WatchTracker()
+	local frame = not watched and rawget(_G, "OneMoreQuestTracker")
+	if type(frame) ~= "table" or not frame.HookScript then
+		return
+	end
+	watched = true
+	local was = false   -- (never told yet: the first change always is)
+	local function Told()
+		local now = O.By("questTracker")
+		if now ~= was then
+			was = now
+			MelloUI:Fire("overlap", "questTracker")
+		end
+	end
+	Perf.HookScript(frame, "OnShow", Told)
+	Perf.HookScript(frame, "OnHide", Told)
+end
+
+local function ByOneMore(job)
+	local key = ONEMORE_JOBS[job]
+	local I = rawget(MelloUI, "Integrations")
+	local e = key and type(I) == "table" and type(I.ByKey) == "table" and I.ByKey[ONEMORE]
+	if not (e and I.Installed(e)) then
+		return nil
+	end
+	if job == "questTracker" then
+		WatchTracker()
+	elseif not I.Use(ONEMORE) then
+		return nil
+	end
+	local db = rawget(_G, "OneMoreQuestDB")
+	if type(db) == "table" and Plain(db[key]) == false then
+		return nil
+	end
+	return e.name
+end
+
 --------------------------------------------------------------------------------
 -- One owner for a creature's and an object's quest lines (2.1.58; the user, 2026-11-17, with a picture of a
 -- creature's tooltip: "we have double quest text in the tooltip", then "Fix the double quest text in the tooltip").
@@ -251,11 +304,11 @@ function O.By(job)
 	end
 	local spec, P = JOBS[job], Polestar()
 	if not (spec and P) or (spec.shift and Shift()) or (spec.data and not DataRuns(P)) then
-		return ByQuestie(job)
+		return ByQuestie(job) or ByOneMore(job)
 	end
 	for _, path in ipairs(spec) do
 		if Get(P, path) ~= true then
-			return ByQuestie(job)
+			return ByQuestie(job) or ByOneMore(job)
 		end
 	end
 	return POLESTAR
@@ -292,6 +345,9 @@ local LUEUR_DOES = "Lueur does this while it is on."
 local LUEUR_NOTES = { { "Sparkles", "ore", LUEUR_DOES }, { "Sparkles", "herbs", LUEUR_DOES },
 	{ "Sparkles", "questObjects", LUEUR_DOES } }
 O.LUEUR_NOTES = LUEUR_NOTES
+local ONEMORE_DOES = "OneMoreQuest does this while it is on."
+local ONEMORE_NOTES = { { "QuestList", "objectiveMinimap", ONEMORE_DOES }, { "Nameplates", "questIcon", ONEMORE_DOES } }
+O.ONEMORE_NOTES = ONEMORE_NOTES
 local function Notes(list)
 	for _, n in ipairs(list or NOTES) do
 		local m = MelloUI.modules and MelloUI.modules[n[1]]
@@ -334,6 +390,10 @@ Perf.SetScript(login, "OnEvent", function(self)
 	local lueur = type(I) == "table" and type(I.ByKey) == "table" and I.ByKey.Lueur
 	if lueur and I.Installed(lueur) and I.Use("Lueur") then
 		Notes(LUEUR_NOTES)
+	end
+	local onemore = type(I) == "table" and type(I.ByKey) == "table" and I.ByKey[ONEMORE]
+	if onemore and I.Installed(onemore) and I.Use(ONEMORE) then
+		Notes(ONEMORE_NOTES)
 	end
 	if not P then
 		return

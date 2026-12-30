@@ -118,7 +118,8 @@ local SWITCHES = {
 	-- (2.1.51) Questie's givers too while they are the givers (MapAddonPins' LAYER.questGivers)
 	-- (2.1.52, stage 2) `questie`: a row whose marks are Questie's quest data -- without Questie it stands dimmed and
 	-- off on the layers' page, the line saying so under the group (MapQuestLog's LayersPage)
-	{ key = "quests", label = "Quest givers", layers = { "quests_questie" }, group = 1, icon = "quest_mark",
+	-- without Questie, with its quest data: MelloUI's own (MapGivers)
+	{ key = "quests", label = "Quest givers", layers = { "quests_questie", "quests_own" }, group = 1, icon = "quest_mark",
 	  questie = true },
 	-- (2.1.52) Questie's objective icons too while Questie wears its own look (MapAddonPins' LAYER.questObjectives)
 	{ key = "objectives", label = "Your quests' objectives",
@@ -1274,6 +1275,7 @@ local function Shown()
 	AddonPins.Open()   -- (nothing while its switch is off: other addons' icons left to the game's map)
 	Levels.Open()      -- (2.1.55: the level labels; Questie's pass started if a layer of it is on)
 	Objectives.Open()
+	ns.Givers.Open()
 	Log.Shown()
 	c.stats.openMs = debugprofilestop() - t0
 	local f = win.frame
@@ -1301,6 +1303,7 @@ local function Hidden()
 	AddonPins.Close()
 	Levels.Close()
 	Objectives.Close()
+	ns.Givers.Close()
 	Log.Hidden()
 	Search.Hidden()
 	win.drag.on = false
@@ -1332,6 +1335,7 @@ local function Frame_OnUpdate(_, elapsed)
 	AddonPins.Tick()
 	Levels.Tick()
 	Objectives.Tick(elapsed)
+	ns.Givers.Tick()
 	Log.Tick()
 	-- (2.1.41) your coordinates as you walk (T.HOVER apart; the mouse's with the name, Hover)
 	win.coordsIn = (win.coordsIn or 0) - elapsed
@@ -1357,6 +1361,7 @@ local function Frame_OnEvent(_, event, key)
 		Layers.Event()   -- (a flight point learned, or a flight master's map: the flights again)
 	elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_LIST_CHANGED" then
 		Objectives.Soon()   -- (the objectives again after the burst)
+		ns.Givers.Changed()
 	elseif event == "SUPER_TRACKING_CHANGED" then
 		Objectives.FocusChanged()   -- (2.1.68: Focused Quest Only's quest again; nothing while it is off)
 	elseif event == "DYNAMIC_GOSSIP_POI_UPDATED" then
@@ -1441,6 +1446,7 @@ local function Build()
 	Levels.Init(canvas, pins)
 	Levels.relabel = Layers.Labels   -- (2.1.55: the zones' level lines laid again once Questie's pass is done)
 	Objectives.Init(canvas, pins)
+	ns.Givers.Init(pins)
 	pins:Layer("names", Layers.T.ORDER.names)   -- (made here: its switch applies before the first names are laid)
 	pins:Layer("areas", Layers.T.ORDER.areas)   -- (2.1.107: the area names', MapAreas.lua; as the zone names')
 	-- the quest log's column beside the map, the rail between them (2.1.0): out or folded as it was left

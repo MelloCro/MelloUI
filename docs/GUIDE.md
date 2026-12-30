@@ -1158,9 +1158,9 @@ Commands: `/vo stop`, `/vo pause`, `/vo skip`, `/vo read`, `/vo test`, `/vo voic
 
 **MelloUI's quests are Questie's (2.1.52).** MelloUI ships no quest data of its own any more: the Quest List, the
 quests on the map and the minimap, the objective marks and Route to a quest take their quests, givers, turn-ins and
-objective places from Questie's quest database (QuestieDB, which Questie brings). Three states:
+objective places from Questie's quest database (QuestieDB, which Questie brings). Four states:
 
-- **No Questie:** no quests are shown anywhere. The map's layers page keeps its two quest rows dimmed and off, with
+- **No Questie and no QuestieDB:** no quests are shown anywhere. The map's layers page keeps its two quest rows dimmed and off, with
   the line "Quests on the map come from Questie." and a Get Questie button; the Quest List says "The Quest List needs
   Questie" with the same button; a dungeon's quests in Dungeon Info say so in one line. Get Questie opens the Addons
   page on Questie's card, which holds its link to copy. Nothing pops up and nothing is said in the chat.
@@ -1170,8 +1170,18 @@ objective places from Questie's quest database (QuestieDB, which Questie brings)
   Questie's quest data.
 - **Questie, MelloUI's look on** (the default): Questie's quests in MelloUI's look, as described below.
 
-Questie means the addon itself, loaded; its database alone is not enough. A quest Questie does not know is not
-listed. Gone with MelloUI's own data: the Quest List's Attunements view, and Route's "First: loot ..." line for an
+- **QuestieDB without Questie** (OneMoreQuest brings it, for one): the Quest List, the objective marks, Dungeon Info
+  and Route work as with Questie. MelloUI's map marks the quest givers itself: every giver of a quest you can take
+  now, without the grey and the seasonal ones, under the Quest givers switch. It needs the Quest List on. Click one
+  for a waypoint, Alt-click to hide its quests. Turn-ins stand at the game's own points. QuestieDB does not say which
+  of its quests the game no longer offers (Questie keeps that list), so a giver can show that has nothing for you.
+
+**OneMoreQuest** in Questie's place: MelloUI's Quest Tracker steps aside while OneMoreQuest's is on, and MelloUI's
+quest marks on the minimap, on the game's own world map and on nameplates step aside while OneMoreQuest's switches
+for them are on (the last three only with its Use with MelloUI on, on the Addons page). It keeps its own look. Its
+quest window and its map marks belong to the game's world map; MelloUI's map keeps MelloUI's marks.
+
+A quest QuestieDB does not know is not listed. Gone with MelloUI's own data: the Quest List's Attunements view, and Route's "First: loot ..." line for an
 item a quest needs before its objective.
 
 Its rules decide what you can take now, as Questie's own do: a quest that needs an earlier
@@ -1259,7 +1269,7 @@ own: the quest before it in Wowhead's series), so a yellow "!" means the giver h
 **On the map.** The module adds its own pins through the map's data provider system, so they
 zoom and pan with the map:
 
-- *Quest givers* on zone maps are Questie's (2.1.52): its "!" and "?" in MelloUI's marks, shown
+- *Quest givers* on the game's zone maps are Questie's (2.1.52): its "!" and "?" in MelloUI's marks, shown
   or hidden by Quest Givers On Zone Maps; which ones show (low-level quests, givers you are done
   with) is set in Questie's options. The Quest List has no giver pins of its own any more, and
   its options Include Givers You Are Done With and Hide Grey Quests went with them.

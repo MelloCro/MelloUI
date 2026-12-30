@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.128
+
+- New: OneMoreQuest works with MelloUI in place of Questie (Addons > Compatibility). The Quest List, the map, Route and Dungeon Info's quests now need only the quest data (QuestieDB), which both addons bring. Without Questie, MelloUI's map marks the quest givers you can visit now. OneMoreQuest's quest tracker, minimap marks, world map marks and nameplate icons take over from MelloUI's while they are on, so nothing shows twice.
+
 ## 2.1.127
 
 - Fixed: with the Summons widget on, a warlock's summon could come up with no Accept button anywhere, for example while the Widget Column was faded out. The game's own summon box now stays whenever MelloUI's row can't be seen, and resurrect offers and the corpse box work the same way (thanks to ChaosieKinder).

@@ -7,16 +7,17 @@
 -- quests are Questie's. (2.1.52, stage 2; the user, 2026-11-14: "i want to step away of having to Maintain Quest Data
 -- and leave it to Questie", "Current and Future addons are the Engine, MelloUI Provides the Look") MelloUI ships no
 -- quest data of its own any more. Three states, the user's:
---   "none"     Questie is not installed: no quests anywhere, and a plain "get Questie" line where they would show
+--   "none"     no quest data: no quests anywhere, and a plain "get Questie" line where they would show
 --   "questie"  Questie with its switch on the Addons page (MelloUI's look) off: Questie's own icons and tracker, on
 --              MelloUI's map too; MelloUI draws no quest marks of its own, and its Quest List and Route to a quest
 --              still read Questie's data
 --   "look"     Questie with the switch on: Questie's data in MelloUI's look
 --   QS.State() -> one of those     QS.Questie() -> not "none"     QS.Look() -> "look"
--- "Questie" is the addon itself, loaded, with its database readable: QuestieDB alone, without Questie, is "none".
+-- QuestieDB alone, without Questie (another quest addon brings it, OneMoreQuest for one), is "look" too: the same
+-- data, and MelloUI draws the quest givers itself (QS.Alone; MelloUI_Map/MapGivers.lua).
 --
 --   * QuestieDB is a public library (its src/api.lua: "Another addon can read entity fields ... Questie is the first
---     consumer, but nothing here assumes it"): the global LibQuestieDB, read only through its Quest / Npc / Object /
+--     consumer, but nothing here assumes it"): asked for by GetLibQuestieDB, read only through its Quest / Npc / Object /
 --     Item .Get and its quests' .GetAllIds. No code of Questie's runs for MelloUI, nothing of it is hooked, and none
 --     of its data ships with MelloUI (it is the player's own copy, read where it is).
 --   * Taken by what it offers, never by a version (the user, 2026-11-16: "every version, past and future should load
@@ -62,14 +63,32 @@ local function Readable(L)
 	return type(Q) == "table" and type(Q.Get) == "function" and type(Q.GetAllIds) == "function"
 end
 
--- QuestieDB, while Questie itself is loaded and its database can be asked; else nil. Whatever Questie's switch says:
+-- QuestieDB hands its library out by contract (GetLibQuestieDB, 1.1.12 on); its global LibQuestieDB is going away, so
+-- it is only the way into an older QuestieDB, or into one that turned the contract down
+QS.CONTRACT = 6
+local function Library()
+	local get = rawget(_G, "GetLibQuestieDB")
+	if type(get) == "function" then
+		local ok, L = pcall(get, QS.CONTRACT, "MelloUI")
+		if ok and type(L) == "table" then
+			return L
+		end
+	end
+	return rawget(_G, "LibQuestieDB")
+end
+
+local function QuestieLoaded()
+	return type(rawget(_G, "Questie")) == "table"
+end
+
+-- QuestieDB, while its database can be asked, with Questie or without; else nil. Whatever Questie's switch says:
 -- the switch is the look (QS.Look). None found is kept as none only once the login is over (every addon has loaded by
 -- then); found is kept
 function QS.Lib()
 	if lib == nil then
-		local L = rawget(_G, "LibQuestieDB")
+		local L = Library()
 		local found
-		if type(rawget(_G, "Questie")) == "table" and type(L) == "table" then
+		if type(L) == "table" then
 			local ok, fine = pcall(Readable, L)
 			found = ok and fine and L or nil
 		end
@@ -103,10 +122,18 @@ function QS.Knows(questID)
 	return QS.Objectives(questID) ~= nil
 end
 
--- Questie's switch on the Addons page, MelloUI's look (Core/Integrations.lua): on until switched off
+-- the quest data is there and Questie is not: nobody else's marks on MelloUI's map
+function QS.Alone()
+	return QS.Lib() ~= nil and not QuestieLoaded()
+end
+
+-- Questie's switch on the Addons page, MelloUI's look (Core/Integrations.lua): on until switched off. Without Questie
+-- there is no look of its own to leave alone
 function QS.Look()
 	if not QS.Lib() then
 		return false
+	elseif not QuestieLoaded() then
+		return true
 	end
 	local I = rawget(MelloUI, "Integrations")
 	return not (I and not I.Use("Questie"))
@@ -118,7 +145,7 @@ end
 -- look, or its switch off (its own icons), or a Questie whose data MelloUI cannot read (its own icons too) -- as before,
 -- so nothing shows twice
 function QS.GameOnly()
-	return type(rawget(_G, "Questie")) ~= "table"
+	return not QuestieLoaded() and QS.Lib() == nil
 end
 
 -- MelloUI's map and the minimap mark the quests: Questie's places in MelloUI's look, or the game's own without Questie
@@ -134,7 +161,7 @@ function QS.Ready()
 	return state == "ready"
 end
 
--- "QuestieDB" when the rows are QuestieDB's, else "none" (no Questie, or not ready yet)
+-- "QuestieDB" when the rows are QuestieDB's, else "none" (no quest data, or not ready yet)
 function QS.Name()
 	return (state == "ready" and QS.counts and QS.counts.questie > 0) and "QuestieDB" or "none"
 end
