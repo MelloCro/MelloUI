@@ -3781,6 +3781,14 @@ Lang:Add("frFR", {
 	["Innkeeper"] = "Aubergiste",
 	["Flight Master"] = "Maître de vol",
 	["Class Trainer"] = "Maître de classe",
+	["Pet Trainer"] = "Maître des familiers", -- draft
+	["Demon Trainer"] = "Maître des démons", -- draft
+	["Portal Trainer"] = "Maître des portails", -- draft
+	["Anvil"] = "Enclume", -- draft
+	["Forge"] = "Forge", -- draft
+	["Cooking Fire"] = "Feu de cuisine", -- draft
+	["Moonwell"] = "Puits de lune", -- draft
+	["Click for the crafting stations your professions need, with distances."] = "Clic : afficher les postes d’artisanat nécessaires à vos métiers, avec les distances.", -- draft
 	["Stable Master"] = "Maître d’écurie",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrificateur",
