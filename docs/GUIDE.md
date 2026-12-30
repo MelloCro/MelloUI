@@ -1569,15 +1569,15 @@ icons for them (`/services anvil` and the like work in either layout).
 
 Button Layout picks how the bar stands. Groups (the default): one row of six group buttons
 as wide as the map (Travel: flight master, innkeeper; Trade: auction house, bank, mailbox;
-Repair; Trainers: class and profession trainer, and a hunter's pet trainer, a warlock's demon
-trainer or a mage's portal trainer; Crafting: the stations your professions need -- anvil,
-forge, cooking fire, moonwell -- and no button while you know none that needs one; Looks: barber, transmogrifier; Errands:
+Services: Repair, and Crafting, which opens a list of the stations your professions need -- anvil,
+forge, cooking fire, moonwell -- and is left out while you know none that needs one; Trainers: class and profession trainer, and a hunter's pet trainer, a warlock's demon
+trainer or a mage's portal trainer; Looks: barber, transmogrifier; Errands:
 Restock, Mail, Repair Gear and Trainer, each with its reminder's line, gold while it is up, or
 the nearest place's distance, a click going where that reminder sends you). Hover a group
 for each of its services with the distance to the nearest one; click it for a small list
 beside the minimap column, toward the middle of the screen, with the same distances, and
 click a service there to route to it (the profession trainer asks which profession first).
-Repair has no list: a click routes at once. Escape, a click elsewhere or the same group
+Services with Repair alone has no list: a click routes at once. Escape, a click elsewhere or the same group
 again closes the list, another group switches it; right-click a group to stop the route. A
 group is grey only while none of its services is known on your continent. Merged into the
 square minimap's frame, the row sits under the divider rail with its gem caps and the

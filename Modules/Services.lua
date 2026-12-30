@@ -245,8 +245,8 @@ local KINDS = {
 	{ key = "transmog", label = "Transmogrifier", event = "TRANSMOGRIFY_OPEN", icon = "Interface/Minimap/Tracking/Transmogrifier" },
 }
 
--- The crafting stations (the Crafting group's): objects of the world, from the data alone. `skills`: the professions
--- (their skill lines) whose crafts need one; the group lists only what the character's own need (Craft, below). Not
+-- The crafting stations (the Services group's Crafting list): objects of the world, from the data alone. `skills`: the professions
+-- (their skill lines) whose crafts need one; the list has only what the character's own need (Craft, below). Not
 -- among All Buttons' icons nor the minimap button's menu, which list KINDS; /services finds them for anyone.
 local STATIONS = {
 	{ key = "anvil", label = "Anvil", data = "anvil", object = true, icon = "Interface/Icons/Trade_BlackSmithing",
@@ -339,10 +339,9 @@ end
 local GROUPS = {
 	{ key = "travel", label = "Travel", members = { "flight", "innkeeper" } },
 	{ key = "trade", label = "Trade", members = { "auction", "banker", "mailbox" } },
-	{ key = "repair", label = "Repair", members = { "repair" } },
+	{ key = "services", label = "Services", craft = true, members = { "repair" } },
 	{ key = "trainers", label = "Trainers", members = { "classtrainer", "proftrainer", "pettrainer", "demontrainer", "portaltrainer" } },
 	{ key = "stable", label = "Stable Master", members = { "stable" }, classes = { HUNTER = true } },   -- (2.1.50)
-	{ key = "craft", label = "Crafting", craft = true, icon = STATIONS[1].icon, members = {} },
 	{ key = "looks", label = "Looks", members = { "barber", "transmog" } },
 	{ key = "errands", label = "Errands", errands = true, icon = MelloUI.Widgets.IconPath("svc_errands"),
 	  members = { "restock", "mail", "repairgear", "trainer" } },
@@ -350,10 +349,12 @@ local GROUPS = {
 	{ key = "addons", label = "AddOns", addons = true, icon = Addon.ICON, members = {} },
 }
 
--- The Crafting group: the stations the character's professions need (Craft.list, the group's kinds: one table, kept),
--- none while it knows no such profession, and the group's button then left out (Addon.Groups). With one station the
--- button is that station's
+-- The Services group's Crafting row (Craft.entry), which opens a tray of its own (Craft.tray): the stations the
+-- character's professions need (Craft.list, that tray's kinds: one table, kept). No row while it knows no such
+-- profession, the group then Repair alone. With one station the row's icon is that station's
 local Craft = { list = {}, known = {} }
+Craft.tray = { key = "craft", label = "Crafting", kinds = Craft.list }
+Craft.entry = { key = "craft", label = "Crafting", opens = Craft.tray, icon = STATIONS[1].icon }
 
 -- -> true when the list is another than it was
 function Craft.Refresh()
@@ -388,8 +389,17 @@ function Craft.Refresh()
 	for i = #list, n + 1, -1 do
 		list[i], changed = nil, true
 	end
-	if changed and Craft.group then
-		Craft.group.icon = (n == 1 and list[1] or STATIONS[1]).icon
+	if changed then
+		Craft.entry.icon = (n == 1 and list[1] or STATIONS[1]).icon
+		local kinds = Craft.group.kinds
+		for i = #kinds, 1, -1 do
+			if kinds[i] == Craft.entry then
+				table.remove(kinds, i)
+			end
+		end
+		if n > 0 then
+			kinds[#kinds + 1] = Craft.entry
+		end
 	end
 	return changed
 end
@@ -440,7 +450,7 @@ do
 		end
 	end
 	for _, group in ipairs(GROUPS) do
-		group.kinds = group.addons and Addon.list or group.craft and Craft.list or {}
+		group.kinds = group.addons and Addon.list or {}
 		if group.craft then
 			Craft.group = group
 		end
@@ -1816,15 +1826,14 @@ function Addon.Same()
 end
 
 -- the group buttons that show (`all`: GroupButtons'): the AddOns one only with addon buttons to list, Dungeon Call's
--- only with its addon loaded, Crafting's only with a profession that needs a station
+-- only with its addon loaded
 function Addon.Groups(all)
 	local shown = Addon.shown
 	for i = #shown, 1, -1 do
 		shown[i] = nil
 	end
 	for _, b in ipairs(all) do
-		if (not b.group.addons or #Addon.list > 0) and (not b.group.call or Call.There())
-			and (not b.group.craft or #Craft.list > 0) then
+		if (not b.group.addons or #Addon.list > 0) and (not b.group.call or Call.There()) then
 			shown[#shown + 1] = b
 		else
 			b:Hide()
@@ -2509,6 +2518,30 @@ end
 
 Errand.HINT = "Click to route there by road."
 
+-- The Crafting row and tooltip line: the nearest of its stations, named ("Forge 40 yd") -> text, palette key
+Craft.HINT = "Click for the crafting stations your professions need, with distances."
+function Craft.Status()
+	if not Route() then
+		return "Route module off", "mutedText"
+	end
+	local best
+	for _, kind in ipairs(Craft.list) do
+		local s = slotOf[kind]
+		if not s.nearestAt or GetTime() - s.nearestAt > NEAREST_KEEP then
+			FindNearest(s)
+		end
+		if s.nearest and (not best or s.nearest.distance < best.nearest.distance) then
+			best = s
+		end
+	end
+	if best then
+		return Tr(best.kind.label) .. " " .. DistanceText(best), "selectedTrim"
+	end
+	return "none known here", "mutedText"
+end
+
+local OpenMenu   -- (below)
+
 -- the shared handlers of the menu's rows and the menu itself (one function
 -- each, not one per row)
 local function RowClick(row, mouse)
@@ -2527,6 +2560,8 @@ local function RowClick(row, mouse)
 	menu:Hide()
 	if kind.errand then
 		Errand.Click(kind)
+	elseif kind.opens then
+		OpenMenu(kind.opens, owner)
 	elseif kind.choice then
 		GoTo(kind.kind, kind.prof and kind.opts or nil)   -- (the pick's row)
 	elseif tray then
@@ -2544,6 +2579,8 @@ local function RowEnter(row)
 		end
 	elseif kind and kind.errand then
 		MelloUI.Widgets.ShowTooltip(row, kind.label, Errand.HINT, (Errand.Status(kind)))
+	elseif kind and kind.opens then
+		MelloUI.Widgets.ShowTooltip(row, kind.label, Craft.HINT, (Craft.Status()))
 	elseif kind and kind.choice then
 		MelloUI.Widgets.ShowTooltip(row, kind.label, kind.prof and Pick.HINT or Pick.HINT_ANY)
 	else
@@ -2750,13 +2787,13 @@ local function FillRow(row, kind, tray)
 	row:Show()
 end
 
--- An errand's row: its icon, name and how it stands (Errand.Status)
+-- An errand's row: its icon, name and how it stands (Errand.Status); the Crafting row's too (Craft.Status)
 function Errand.Fill(row, e)
 	row.kind = e
 	Pic(row.icon, e.icon, ROUND_CROP)
 	row.label:SetText(Tr(e.label))
-	local text, key = Errand.Status(e)
-	row.where:SetText(text)
+	local text, key = (e.opens and Craft or Errand).Status(e)
+	row.where:SetText(Tr(text))
 	Tint(row.label, "text")
 	Tint(row.where, key)
 	row.icon:SetDesaturated(false)
@@ -2789,7 +2826,7 @@ local function FillMenu(group)
 		local kind = kinds[i]
 		if kind and kind.addon then
 			Addon.Fill(row, kind)
-		elseif kind and kind.errand then
+		elseif kind and (kind.errand or kind.opens) then
 			Errand.Fill(row, kind)
 		elseif kind and kind.choice then
 			Pick.Fill(row, kind)
@@ -2866,7 +2903,7 @@ end
 
 -- The menu shown for a group (its tray, beside the bar) or the list (group
 -- nil: under `owner`, the minimap button, or mid-screen)
-local function OpenMenu(group, owner)
+function OpenMenu(group, owner)
 	CreateMenu()
 	local was = menu:IsShown()
 	local before = menu.owner
@@ -2930,11 +2967,11 @@ local function ToggleMenu(anchor)
 end
 
 -- a group button's click: its tray opened, closed (the same group again, or
--- the profession trainer's pick this button's tray row opened) or switched
--- to it
+-- the profession trainer's pick or the Crafting list this button's tray row
+-- opened) or switched to it
 local function ToggleTray(button, group)
 	if menu and menu:IsShown() and not menu.closing
-		and (menu.group == group or (menu.group == Pick.group and menu.owner == button)) then
+		and (menu.group == group or ((menu.group == Pick.group or menu.group == Craft.tray) and menu.owner == button)) then
 		Tray.Close(menu)
 		return
 	end
@@ -3027,11 +3064,13 @@ local function GroupLook(gb)
 		return
 	end
 	local found = false
-	for _, kind in ipairs(gb.group.kinds) do
-		local s = slotOf[kind]
-		if not s or s.found ~= false then
-			found = true
-			break
+	for i = 1, gb.group.craft and 2 or 1 do
+		for _, kind in ipairs(i == 1 and gb.group.kinds or Craft.list) do
+			local s = slotOf[kind]
+			if not kind.opens and (not s or s.found ~= false) then
+				found = true
+				break
+			end
 		end
 	end
 	gb.icon:SetDesaturated(not found)
@@ -3289,8 +3328,8 @@ local function GroupTooltip(self)
 	local R = Route()
 	for _, kind in ipairs(group.kinds) do
 		local s = slotOf[kind]
-		if kind.errand then
-			local line, key = Errand.Status(kind)
+		if kind.errand or kind.opens then
+			local line, key = (kind.opens and Craft or Errand).Status(kind)
 			local c = P[key] or muted
 			GameTooltip:AddDoubleLine(Tr(kind.label), Tr(line), text[1], text[2], text[3], c[1], c[2], c[3])
 		else
@@ -3440,11 +3479,14 @@ local function GroupButtons()
 		Perf.SetScript(b, "OnClick", GroupClick)
 		Perf.SetScript(b, "OnEnter", GroupTooltip)
 		Perf.SetScript(b, "OnLeave", TipHide)
-		for _, kind in ipairs(group.craft and STATIONS or group.kinds) do
+		for _, kind in ipairs(group.kinds) do
 			local s = slotOf[kind]
 			if s then
 				s.groupButton = b
 			end
+		end
+		for _, kind in ipairs(group.craft and STATIONS or {}) do
+			slotOf[kind].groupButton = b
 		end
 		GroupLook(b)
 		list[i] = b
@@ -3740,11 +3782,10 @@ local function BarStone(on)
 end
 
 -- (0.22.0) the groups that show (AddOns only with addon buttons); with no bar laid yet AddOns counted only with addon
--- buttons, Dungeon Call's only with its addon, Crafting only with a station to list. (2.1.117) LayoutFit's model asks it too (its Inputs)
+-- buttons, Dungeon Call's only with its addon. (2.1.117) LayoutFit's model asks it too (its Inputs)
 function M.GroupCount()
 	local n = (bar and bar.groupButtons and bar.buttons == Addon.shown) and #Addon.shown
-		or (#GROUPS - (#Addon.list > 0 and 0 or 1) - (Call.There() and 0 or 1)
-			- (#Craft.list > 0 and 0 or 1))
+		or (#GROUPS - (#Addon.list > 0 and 0 or 1) - (Call.There() and 0 or 1))
 	return math.max(n, 1)
 end
 

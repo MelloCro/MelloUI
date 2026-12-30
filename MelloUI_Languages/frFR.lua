@@ -3788,6 +3788,7 @@ Lang:Add("frFR", {
 	["Forge"] = "Forge", -- draft
 	["Cooking Fire"] = "Feu de cuisine", -- draft
 	["Moonwell"] = "Puits de lune", -- draft
+	["Click for the crafting stations your professions need, with distances."] = "Clic : afficher les postes d’artisanat nécessaires à vos métiers, avec les distances.", -- draft
 	["Stable Master"] = "Maître d’écurie",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrificateur",

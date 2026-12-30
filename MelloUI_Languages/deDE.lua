@@ -3298,6 +3298,7 @@ Lang:Add("deDE", {
 	["Forge"] = "Schmiede", -- draft
 	["Cooking Fire"] = "Kochfeuer", -- draft
 	["Moonwell"] = "Mondbrunnen", -- draft
+	["Click for the crafting stations your professions need, with distances."] = "Klicken für die Handwerksstationen, die deine Berufe brauchen, mit Entfernungen.", -- draft
 	["Stable Master"] = "Stallmeister",
 	["Barber"] = "Barbier",
 	["Transmogrifier"] = "Transmogrifizierer",
