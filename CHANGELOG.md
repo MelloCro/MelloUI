@@ -7,6 +7,9 @@
 - Fixed: on the minimap, the route and MelloUI's marks could be drawn at the wrong scale in some places and at some zoom levels, so they slid off their places as you moved or zoomed. They now use the game's own minimap range.
 - Fixed: on the map, town service marks and guild member dots that gather into one jumped from place to place as you zoomed, worst in Stormwind. Zooming in now only adds marks, and the ones already there stay where they are.
 - Fixed: with Questie 12.21, its icons could slide across MelloUI's map as you zoomed if Questie refreshed them while the map was open.
+- Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back. It gets its colour back at once now.
+- Fixed: the Personal Display's bars could stay grey and folded after you came back to life.
+- Fixed: bars showed no fill, only their dark background, when the Bar Texture you picked came from an addon that is no longer installed. They use MelloUI's Flat texture then; your pick is kept and comes back with the addon.
 
 ## 2.1.127
 

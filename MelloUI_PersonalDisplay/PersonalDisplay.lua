@@ -4368,6 +4368,12 @@ function Motion.IsDead()
 	return ok and not Secret(dead) and dead and true or false
 end
 
+-- death or life read again: the game can still say dead as its own event comes, so the health's changes, a ghost's
+-- auras and every refresh ask too (nothing done while the answer is the same)
+function Motion.Life()
+	Motion.Death(Motion.IsDead())
+end
+
 -- (the shield crack) the column broken: its shards flung out either side and falling
 function Motion.CrackStep(crack, p)
 	local fill = S.ui.column.strip.fill
@@ -4541,6 +4547,7 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 		return
 	end
 	if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
+		Motion.Life()
 		Health()
 	elseif event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then
 		Power()
@@ -4553,6 +4560,9 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 			MelloUI.Shields.Update(S.ui.health.bar, "player")   -- (2.1.0: on the health bar too, Core/Shields.lua)
 		end
 	elseif event == "UNIT_AURA" then
+		if S.dead then
+			Motion.Life()
+		end
 		Shield.Aura(a2)
 		Track.Aura(a2)   -- (2.1.24: a tracked one put on you; Cds.Aura ends one whose aura went)
 		Cds.Aura(a2)
@@ -4591,7 +4601,7 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 			Click.Lay()   -- (2.1.21: the click-cast button over the bars where they stand now)
 		end
 	elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
-		Motion.Death(Motion.IsDead())   -- (1.2.0: grey and folded, back with the sweep)
+		Motion.Life()   -- (1.2.0: grey and folded, back with the sweep)
 		Health()   -- (2.1.16: the bars at none, or back: your release brings no health or power event of its own)
 		Power()
 	elseif event == "PLAYER_ENTERING_WORLD" then
@@ -4643,6 +4653,7 @@ Refresh = function()
 	Power()
 	S.snap = false
 	Motion.Paint()
+	Motion.Life()
 	CastRead(false)
 	if not S.casting then
 		CastRead(true)

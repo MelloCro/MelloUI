@@ -183,6 +183,9 @@ local CHANGELOG = {
 		"Fixed: on the minimap, the route and MelloUI's marks no longer slide off their places at some zoom levels.",
 		"Fixed: on the map, gathered town marks and guild member dots no longer jump around as you zoom.",
 		"Fixed: with Questie 12.21, its icons could slide across MelloUI's map as you zoomed.",
+		"Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back.",
+		"Fixed: the Personal Display's bars could stay grey and folded after you came back to life.",
+		"Fixed: bars had no fill when their Bar Texture came from an addon that is no longer installed. They use MelloUI's Flat then.",
 	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",

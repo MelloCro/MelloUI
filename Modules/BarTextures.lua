@@ -326,6 +326,25 @@ end
 -- ({ experience = { r, g, b } }). Set by M:SetLookFill (below, with RefreshMask).
 local lookFill = {}   -- [group] = { file =, gain =, colours = }
 
+-- a picked texture, MelloUI's default for one whose addon is no longer installed (its file would draw nothing); the pick
+-- itself is kept, worn again once the addon is back
+local present = {}   -- [an addon's folder] = whether it is installed
+local function Standing(file)
+	local addon = IsPlainString(file) and file:match("^[Ii]nterface[\\/][Aa]dd[Oo]ns[\\/]([^\\/]+)")
+	if not addon then
+		return file
+	end
+	if present[addon] == nil then
+		local exists = C_AddOns and C_AddOns.DoesAddOnExist
+		local ok, there = false, nil
+		if exists then
+			ok, there = pcall(exists, addon)
+		end
+		present[addon] = not (ok and there == false)
+	end
+	return present[addon] and file or MEDIA .. "Flat"
+end
+
 local function TextureOf(group)
 	local v = AreaValue(group)
 	if v == "shared" then
@@ -333,11 +352,11 @@ local function TextureOf(group)
 		if look then
 			return look.file
 		end
-		return M.db and M.db.texture or "default"
+		return M.db and Standing(M.db.texture) or "default"
 	elseif v == "game" then
 		return "default"
 	end
-	return v
+	return Standing(v)
 end
 
 local function Active(group)
@@ -1988,7 +2007,7 @@ do
 	function M.PreviewTexture(area)
 		local db = M.db
 		local active = (area ~= nil and M.isEnabled and db and AreaValue(area) ~= "game") and true or false
-		local texture = db and (area ~= nil and TextureOf(area) or db.texture)
+		local texture = db and (area ~= nil and TextureOf(area) or Standing(db.texture))
 		if not db or texture == "default" or (area ~= nil and not active) then
 			return nil, active
 		end
