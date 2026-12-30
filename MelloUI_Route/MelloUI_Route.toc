@@ -12,5 +12,6 @@
 
 Route.lua
 Guides.lua
+FlightWindow.lua
 RouteRecorder.lua
 RouteData.lua

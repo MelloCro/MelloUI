@@ -33,7 +33,8 @@
 --                                    borrowed (MapAddonPins.lua: HereBeDragons'
 --                                    pins) -- laid in place of a texture, its
 --                                    own mouse and tooltip; release(frame)
---                                    hands it back when the pin goes
+--                                    hands it back when the pin goes; take(frame):
+--                                    before each time it is laid on this map
 --   Pins.Lift(tex, name, size)       the icon set's glow (a disc) or shade
 --                                    under a pin's picture (the UI Shade's
 --                                    "icons"), where the core has it; name
@@ -60,8 +61,8 @@
 -- with a count", the capitals named) the pins kept apart -- worked out when the zoom moved by a tenth, the cull box was
 -- cut again or a pin of such a layer was set or went, never on every view:
 --   opts.merge = px                  (a layer's) its pins within px of one another on the screen become one: the
---                                    first by its place shows, its count on a badge (the set's badge disc, a gold
---                                    edge, the number); pin.members every pin it holds, the others not shown
+--                                    same one shows at every zoom (Parting), its count on a badge (the set's badge
+--                                    disc, a gold edge, the number); pin.members every pin it holds, the others not shown
 --   opts.nudge = true                (a layer's) a pin of it that would cover one laid before it (the layers by
 --                                    their order, the highest first) steps aside to the nearest free place on a small
 --                                    ring round its point (pin.nx, pin.ny px); none free: it stays
@@ -387,6 +388,9 @@ local function Dress(pin)
 	if spec.frame then
 		-- (another addon's icon on this layer, over its frame; shown as its library shows it on the game's map)
 		local lf = pin.layer.frame
+		if spec.take then
+			spec.take(tex)
+		end
 		tex:SetParent(lf)
 		tex:ClearAllPoints()
 		if tex:GetFrameLevel() <= lf:GetFrameLevel() then
@@ -951,6 +955,7 @@ function Pins:Set(name, key, wx, wy, spec)
 	end
 	if (layer.merge or layer.nudge or layer.cull or layer.yield or layer.hubSpec) and (pin.wx ~= wx or pin.wy ~= wy) then
 		self.apart.dirty = true   -- (2.1.0: a pin kept apart came or moved: worked out again on the lay)
+		layer.parting = nil
 	end
 	pin.wx, pin.wy = wx, wy
 	Hook(self, pin)
@@ -994,7 +999,8 @@ function Pins:Remove(name, key)
 	Unhook(self, pin)
 	layer.pins[key] = nil
 	self.dirty = true
-	if layer.merge or layer.nudge then
+	layer.parting = nil
+	if layer.merge or layer.nudge or layer.hubSpec then
 		self.apart.dirty = true
 	end
 end
@@ -1191,6 +1197,47 @@ local function HubIcons(pin)
 	pin.hubIcons = out
 end
 
+-- a layer's pins in the order they part as the map zooms in: each the farthest from all before it (layer.gaps: how far,
+-- squared). Those standing at any zoom are the first of this list, so zooming in never moves one
+local function Parting(layer)
+	local order = layer.parting
+	if order then
+		return order, layer.gaps
+	end
+	local rest, gap = {}, {}
+	for _, pin in pairs(layer.pins) do
+		rest[#rest + 1] = pin
+	end
+	table.sort(rest, ByPlace)
+	order = {}
+	local gaps, n, at = {}, #rest, 1
+	for i = 1, n do
+		gap[i] = math.huge
+	end
+	while n > 0 do
+		local pin = rest[at]
+		order[#order + 1], gaps[#gaps + 1] = pin, gap[at]
+		table.remove(rest, at)
+		table.remove(gap, at)
+		n = n - 1
+		local far = -1
+		for i = 1, n do
+			local dx, dy = rest[i].wx - pin.wx, rest[i].wy - pin.wy
+			local d = dx * dx + dy * dy
+			if d < gap[i] then
+				gap[i] = d
+			else
+				d = gap[i]
+			end
+			if d > far then
+				far, at = d, i
+			end
+		end
+	end
+	layer.parting, layer.gaps = order, gaps
+	return order, gaps
+end
+
 local function Apart(self, k)
 	local a, c = self.apart, self.canvas
 	a.k, a.cuts, a.dirty = k, c.cuts, false
@@ -1225,24 +1272,36 @@ local function Apart(self, k)
 		table.sort(list, layer.cull and ByWeight or ByPlace)
 		-- (a hub's layer below HUB_TO: its pins gathered from HUB_PX apart)
 		local hubbing = layer.hubSpec and z < T.HUB_TO
-		-- merged: a pin within `merge` px of a first one (by place) is held by it
+		-- merged: a pin within `merge` px of one that stands at this zoom (Parting) is held by the nearest
 		if layer.merge or hubbing then
 			local r = (hubbing and T.HUB_PX or layer.merge) * Pins.scale / k   -- (2.1.39: bigger icons touch sooner)
 			local r2, firsts = r * r, a.firsts or {}
 			a.firsts = wipe(firsts)
+			local order, gaps = Parting(layer)
+			local standing = 0
+			while gaps[standing + 1] and gaps[standing + 1] > r2 do
+				standing = standing + 1
+			end
 			for _, pin in ipairs(list) do
-				local by
-				for _, f in ipairs(firsts) do
-					local dx, dy = pin.wx - f.wx, pin.wy - f.wy
-					if dx * dx + dy * dy <= r2 then
-						by = f
+				local by, least = nil, math.huge
+				for i = 1, standing do
+					local f = order[i]
+					if f == pin then
+						by = nil
 						break
+					end
+					local dx, dy = pin.wx - f.wx, pin.wy - f.wy
+					local d = dx * dx + dy * dy
+					if d < least then
+						by, least = f, d
 					end
 				end
 				if by then
 					pin.under = by
-					by.members = by.members or { by }
-					by.members[#by.members + 1] = pin
+					if by.gen == self.gen then   -- (one out of the cull box is not laid: no list kept on it)
+						by.members = by.members or { by }
+						by.members[#by.members + 1] = pin
+					end
 				else
 					firsts[#firsts + 1] = pin
 				end
