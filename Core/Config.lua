@@ -177,17 +177,31 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- new version in, the oldest out. Tools/lint/check_whats_new.py checks it (the
 -- suite and release.py).
 local CHANGELOG = {
+	{ version = "2.1.129", lines = {
+		"New: Pathfinding 2.0 Beta. The World Marker leads you to each flight master and boat on the way, with which step you are on (1/3).",
+		"Fixed: Route could hitch for a moment when a route was worked out, most of all while another addon kept setting map pins.",
+		"Fixed: a route could lead through a wall by a dock or flight master (Stormwind's Park by the harbour), and a new route's light could stay stuck on the map.",
+		"Pathfinding 2.0 Beta: routes count on your mount or speed form, so a flight is only taken when it saves time; a place nothing reaches gives up sooner.",
+		"Pathfinding 2.0 Beta: boats timed (the wait for the next one you can catch), and routes that keep clear of monster camps (with Questie).",
+		"Pathfinding 2.0 Beta: faster searches, and the paths you learn kept lean where the built-in paths already go.",
+		"Pathfinding 2.0 Beta: the way to a group or guild member, following them as they move. Right-click their dot on the map, or type /route player Name.",
+		"Pathfinding 2.0 Beta: routes can start with your Hearthstone or a Teleport, go round the other faction's towns, and use the ledges you have jumped down.",
+		"Pathfinding 2.0 Beta: in a group, see where the others are heading, meet halfway (right-click a portrait), and get arrows to each for a minute after joining. Friends can find you if allowed.",
+		"Pathfinding 2.0 Beta: /route quests takes your tracked quests in the quickest order; Ctrl-Shift-click the map (or /route add) for stops of your own.",
+		"Pathfinding 2.0 Beta: a Route Planner beside MelloUI's map for your stops, quests in order, your group and recent places; stops show on the game's map too.",
+		"Pathfinding 2.0 Beta: the way goes past a repair when your gear is worn, and new flight masters; quests to hand in and pick up; saved routes that go round.",
+	} },
 	{ version = "2.1.128", lines = {
-		"New: Pathfinding 2.0 Beta (Route > Beta, off). The World Marker leads you to each flight master and boat, boats are timed, and routes count on your mount, Hearthstone and teleports.",
-		"Pathfinding 2.0 Beta: the way to a group member, a Route Planner for stops of your own, and stops for repairs, quests and new flight masters.",
 		"New: Route > Flight Window (off). While you fly you see where you are going, the time left and your gryphon on its way, with a button to land early.",
-		"New: the Repair button is a Services group now, with the anvil, forge, cooking fire or moonwell your professions need. Trainers finds your pet, demon or portal trainer too.",
-		"New: Block Duels declines duel challenges, and Faster Auto Loot (off) takes everything the moment the loot opens.",
+		"New: the Repair button is a Services group now: the nearest repair, and the anvil, forge, cooking fire or moonwell your professions need.",
+		"New: the Trainers group finds your pet trainer, demon trainer or portal trainer too.",
+		"New: Block Duels declines duel challenges, with your guild and communities let through if you like.",
+		"New: Faster Auto Loot (off) takes everything the moment the loot opens.",
 		"New: Screen Effects (Quality of Life > Graphics) sets weather, camera, view distance, grass and spell particles past the game's menus, and can turn off the drunken haze.",
 		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
 		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",
 		"Fixed: Quest XP's yellow no longer disappears when your rested XP reaches past it, and it wears the bar's own texture.",
-		"Fixed: routes no longer hitch, lead through walls by docks and flight masters or miss a quicker boat, and the route and map marks stay in place as you zoom.",
+		"Fixed: the route and the marks on the map and minimap stay in place as you zoom.",
 		"Fixed: health bars could stay grey after someone came back, or empty when their Bar Texture's addon was gone.",
 		"Fixed: the Personal Display's bars stay where you put them, on every character.",
 	} },
@@ -208,12 +222,6 @@ local CHANGELOG = {
 	{ version = "2.1.125", lines = {
 		"French: the bank's Deposit and Take Out buttons read better, and Discard's and the /sfx sound messages are translated.",
 	} },
-	{ version = "2.1.124", lines = {
-		"Fixed: the Profession Cooldowns widget could throw a timer error over and over with a Salt Shaker in your bags.",
-		"Restock: Forever's own potions, elixirs, scrolls, food and drink show under their kind when you carry one, so you can add them.",
-		"Dungeon Call with a controller: bind \"Dungeon Call: answer the newest call\" (or type /mellocall) to open the newest call's card.",
-		"Fixed: with a controller, actions could get blocked at vendors when your bag slots sit under the bags.",
-	} },
 }
 
 -- (2.1.84; the user, 2026-11-24, of "What's new that opens the setting": "continue with 3, 4, 5, 6, 7") where a What's
@@ -224,7 +232,10 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.128"] = { "Route.pathfinding2", "Route.pathfinding2", "Route.flightWindow", false, "Tweaks.blockDuels", "=screeneffects",
+	["2.1.129"] = { "Route.pathfinding2", false, false, "Route.pathfinding2", "Route.boatTimes", "Route.pathfinding2",
+		"Route.pathfinding2", "Route.usePorts", "Route.shareRoute", "Route.pathfinding2",
+		"Route.pathfinding2", "Route.repairStop" },
+	["2.1.128"] = { "Route.flightWindow", false, false, "Tweaks.blockDuels", "Tweaks.fastLoot", "=screeneffects",
 		"Tweaks.hideTalentAlert", "Chat.historyLines", "Tweaks.questXP", false, false, false },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },

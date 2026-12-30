@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.128
+## 2.1.129
 
 - Fixed: a route to the other continent could miss the quickest way when it took more than one boat (Stormwind to Theramore went by Booty Bay and Ratchet, not by Auberdine and Menethil Harbor). Boats are also priced for the way they sail, staying aboard past a harbour (Menethil Harbor to Auberdine by Southshore) counts one wait, not two, and a path learned on a pier no longer cuts its dock off from the roads.
 - Fixed: a route could lead you through a wall or a cliff beside a dock or a flight master. The way to Stormwind's Park went by the harbour, which has no way up to it; Booty Bay, Freewind Post, Flame Crest, Morgan's Vigil, Kargath and others had the same fault. A spot cut off from the roads (a ledge, a nook between roots) is now led to from the nearest road.
@@ -36,6 +36,9 @@
 - Pathfinding 2.0 Beta: saved routes. In the Route Planner, give your stops a name and Save As Route; a saved route is led with a click, or loaded into your stops, and can go round (the first stop again after the last, for a gathering loop) or be shared with your group (they get a Save it link in chat). Go Round under your stops does the same for the stops as they are.
 - Pathfinding 2.0 Beta: Show Your Party After Joining (on by default). For a minute after you join a group, an arrow round your character points to each party member, with their name in their class's colour and how far off they are. Face them and the arrow becomes a circle in their class's colour where they stand, as the World Marker does. /route party shows them again. Both follow the camera. For that, a map pin of its own is up for the minute when you follow no quest or pin.
 - Pathfinding 2.0 Beta: following a group member is smoother: the World Marker and the arrival keep up with them four times a second, and close by the way is worked out again sooner. A guild member's or a friend's place, which comes every few seconds, is carried on along the way they were going in between. Someone coming your way no longer has the way worked out again at every step.
+
+## 2.1.128
+
 - New: Route > Flight Window (off). While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, or size it in Edit Layout.
 - New: the Repair button under the minimap is now a Services group. It has the nearest repair and, when your professions need one, Crafting: the nearest anvil, forge, cooking fire or moonwell, each with its distance. A click routes you there. Without such a profession, a click on it still goes straight to the nearest repair. /services anvil, forge, cooking fire and moonwell work too.
 - New: the Trainers group also finds the nearest pet trainer for hunters, demon trainer for warlocks and portal trainer for mages.
