@@ -1086,7 +1086,9 @@ local function Merge(other)
 				local k = under and "u" .. KeyOf(node[1], node[2]) or KeyOf(node[1], node[2])
 				-- (2.1.128) one learned in Ironforge but keyed as the mountain's over it is left out, its links with it:
 				-- they led the way through the city's walls, and the companion has the streets
+				-- (and one learned where a dig lies under other ground: which floor it was on is not known, M.Ground.DIGS)
 				local off = streets and not under and M.Ground.OnStreets(cont, node[1], node[2])
+					or M.Ground.Dig(cont, node[1], node[2]) ~= nil
 				keyMap[key] = not off and k
 				if not off and not mine[k] then
 					AddNode(cont, node[1], node[2], nil, nil, under)   -- links to the nodes near it
@@ -1445,8 +1447,106 @@ end
 -- or its key says. The Undercity has the Ruins of Lordaeron over it, so there the map decides.
 M.Ground.SEALED = { [1415] = { 16713.6, 17504.2, 12035.8, 12563.4 } }
 
+-- (2.1.128) Two floors in one place: Uldaman's dig runs 150 yd under Stonesplinter Valley's trogg cave. A learned point
+-- has no height, so paths learned in both joined into a way from the valley to the Maker's Terrace, and the way to
+-- Uldaman's door went by the cave over it. In `rect` (yards east from, to; south from, to) nothing is learned, and the
+-- dig's own ways (`ways`: east, south, ... in the companion's yards) are a floor apart, as a capital's streets are.
+-- `map`: the zone the game names down there, any other zone's being the floor above; `door`: a place always on it.
+-- `mouth`: from the dig's first point out to the ground, over open floor. `over`: the cave's ways, on the graph's own
+-- floor; an end in the cave is led by them alone (the walk grid there is the mountain over both)
+M.Ground.DIGS = { [1415] = {
+	rect = { 18870, 19115, 13490, 13765 }, map = 1418, door = { 18954.6, 13532.9 },
+	mouth = { 19101, 13545, 19115, 13552, 19127, 13552, 19131, 13548, 19144, 13535, 19156, 13541, 19173, 13560,
+		19202, 13560, 19210, 13569, 19216.5, 13567.4 },
+	ways = {
+		-- the gallery, the ramp, the rooms round to the door
+		{ 19101, 13545, 19085, 13535, 19077, 13535, 19056, 13556, 19056, 13565, 19060, 13569, 19073, 13565, 19081, 13556,
+			19077, 13552, 19052, 13552.5, 19027, 13553, 19013, 13544, 18997, 13551, 18987, 13564, 18990, 13573,
+			18996, 13580, 18999, 13597, 18997, 13606, 18995, 13614, 18986, 13620, 18978, 13607, 18970, 13600,
+			18966, 13592, 18961, 13585, 18959, 13574, 18963, 13560, 18957, 13550, 18957, 13534 },
+		-- east to Magregan Deepshadow
+		{ 18996, 13580, 19003, 13586, 19013, 13589, 19021, 13593, 19023, 13601, 19025, 13610, 19038, 13612, 19045, 13618,
+			19045, 13633, 19043, 13643, 19042, 13652, 19044, 13669, 19058, 13678 },
+		{ 19045, 13618, 19056, 13623, 19072, 13617, 19087, 13609, 19100, 13613 },
+		-- south to Digmaster Shovelphlange
+		{ 19025, 13610, 19021, 13622, 19019, 13634, 19021, 13643, 19003, 13655, 18978, 13665, 18960, 13685, 18960, 13695,
+			18970, 13711, 18973, 13720, 18974, 13738, 18945, 13737 },
+		-- west, the troggs' hall
+		{ 18961, 13585, 18956, 13595, 18949, 13597, 18932, 13599, 18918, 13608, 18905, 13596, 18890, 13620, 18905, 13634,
+			18922, 13638, 18938, 13645 },
+	},
+	over = {
+		-- in from the valley, west and down to the trunk the road data has (18950, 13568 and on)
+		{ 18987.5, 13415, 18979, 13431, 18975, 13455, 18977, 13472, 18985, 13493, 18970, 13502, 18947, 13517, 18937, 13519,
+			18935, 13528, 18938, 13538, 18945, 13550, 18950.4, 13567.8, 18960.4, 13610.4 },
+		{ 18950.4, 13567.8, 18925, 13592, 18902.1, 13610.4, 18904, 13633, 18939, 13639, 18947, 13636, 18951, 13622 },
+		{ 18985, 13493, 19000, 13504, 19011, 13512, 19018, 13522, 19026, 13539, 19032, 13543, 19041, 13558, 19047, 13565 },
+		-- the gallery to the western cave
+		{ 19000, 13504, 18990, 13513, 18987, 13527, 18998, 13541, 18988, 13552, 18978, 13562, 18957, 13559, 18936, 13561,
+			18914, 13571, 18904, 13571, 18886, 13561, 18875, 13547, 18867, 13531, 18858, 13524, 18844, 13515, 18841.8, 13494.1 },
+		-- the southern halls
+		{ 18960.4, 13610.4, 18977, 13601, 18996, 13579, 19015, 13595, 19029, 13611, 18994, 13628, 18983, 13648, 18989, 13656,
+			19023, 13654, 19022, 13669, 19008, 13681, 18991, 13686, 18972, 13685, 18950, 13694, 18926, 13681 },
+	},
+} }
+
+-- the dig (x, y) is in or over, or nil
+function M.Ground.Dig(cont, x, y)
+	local dig, grid = M.Ground.DIGS[cont], M.Ground.grids[cont]
+	if not (dig and grid) then
+		return nil
+	end
+	local e, s, rect = x / grid.sx, y / grid.sy, dig.rect
+	if e >= rect[1] and e <= rect[2] and s >= rect[3] and s <= rect[4] then
+		return dig
+	end
+	return nil
+end
+
+-- the dig's ways put into the graph (the build, once the roads are in): roads, never saved with the learned paths
+function M.Ground.LayDig(cont)
+	local dig, grid = M.Ground.DIGS[cont], M.Ground.grids[cont]
+	if not (dig and grid) then
+		return
+	end
+	dig.keys = {}
+	local function Way(list, mouth, over)
+		local pkey, pnode
+		for i = 1, #list, 2 do
+			local x, y = list[i] * grid.sx, list[i + 1] * grid.sy
+			local under = not over and (not mouth or i == 1)
+			local own = live.graphs[cont] and live.graphs[cont][under and "u" .. KeyOf(x, y) or KeyOf(x, y)]
+			local key, node = AddNode(cont, x, y, nil, under or over, under)
+			dig.keys[key] = not mouth or nil
+			if not own then
+				if type(node[3]) == "table" then
+					node[4] = true
+				else
+					node[3] = 1
+				end
+			end
+			if pnode and key ~= pkey then
+				Link(cont, pnode, pkey, node, key, Dist(pnode[1], pnode[2], node[1], node[2]) / WALK)
+			end
+			pkey, pnode = key, node
+		end
+	end
+	for _, list in ipairs(dig.ways) do
+		Way(list)
+	end
+	for _, list in ipairs(dig.over) do
+		Way(list, nil, true)
+	end
+	Way(dig.mouth, true)
+end
+
 -- whether (x, y) is on such a capital's streets; `near`: a floor in a cell beside it counts too (an NPC at a wall)
 function M.Ground.OnStreets(cont, x, y, near)
+	local dig = near and M.Ground.Dig(cont, x, y)
+	if dig then
+		local grid = M.Ground.grids[cont]
+		return Dist(x / grid.sx, y / grid.sy, dig.door[1], dig.door[2]) <= 10
+	end
 	local rect = M.Ground.SEALED[cont]
 	local g = rect and M.Ground.UnderGrid(cont, x, y)
 	if not g then
@@ -3199,6 +3299,18 @@ do
 		-- grid is the ground above them), straight where there is none
 		local Clear = Search.want == true and M.Ground.ClearUnder or M.Ground.Clear
 		local n = NearList(cont, x, y, Search.LEG_NEAR)
+		local dig = Search.want ~= nil and M.Ground.Dig(cont, x, y)
+		if dig and dig.keys then
+			-- (no grid of either floor to show a wall or a drop: the nearest of the floor's own ways only)
+			for i = 1, n do
+				if dig.keys[nearKey[i]] and (count == 0 or nearD[i] < legD[1]) then
+					count, legKey[1], legD[1] = 1, nearKey[i], nearD[i]
+				end
+			end
+			if count > 0 then
+				return count
+			end
+		end
 		local k = math.min(Search.LEG_MAX, n)
 		NearestFirst(n, k)
 		-- (2.1.119: the hitches -- each walk grid check can decode the grid's rows; a frame handed back after each,
@@ -4483,6 +4595,11 @@ do
 				if M.Ground.ClearUnder(scont, sx, sy, gx, gy) == true or d <= Search.NEAR then
 					AddExtra("S", goals.id[i], M.Ground.Price(d, 0))
 				end
+			elseif scont == goals.cont[i] and (Search.InDig(Search.layer.S, scont, sx, sy)
+				or Search.InDig(Search.layer[goals.id[i]], scont, gx, gy)) then
+				if d <= Search.NEAR and Search.layer.S == Search.layer[goals.id[i]] then
+					AddExtra("S", goals.id[i], M.Ground.Price(d, 0))
+				end
 			elseif scont == goals.cont[i] and (d <= Search.NEAR or not Search.CrossesCity(scont, sx, sy, gx, gy)) then
 				local swum = M.Ground.Walk(scont, sx, sy, gx, gy)
 				if swum then
@@ -5000,12 +5117,35 @@ do
 		end
 		return Search.UNDER[mapID] or false
 	end
+	-- (2.1.128) the layer of a place its map names: a dig's by the zone (M.Ground.DIGS; the continent's map says
+	-- nothing of it), any other by its map
+	function Search.LayerAt(mapID, cont, x, y)
+		local dig = cont and M.Ground.Dig(cont, x, y)
+		if dig then
+			if not mapID or mapID == cont then
+				return nil
+			end
+			return mapID == dig.map
+		end
+		return Search.UnderMap(mapID)
+	end
+	-- whether an end of a search is on one of a dig's two floors: the walk grid there is the mountain over them
+	function Search.InDig(layer, cont, x, y)
+		return layer ~= nil and M.Ground.Dig(cont, x, y) ~= nil
+	end
 	-- (2.1.128) a destination's layer: its map's, but the continent's map says nothing of the floor over the Undercity
 	-- or Ironforge (nil), and one first named on such a capital's own map stays on its streets (`streets`: the game
 	-- names a pin again on the zone's or the continent's map, ReadWaypoint)
 	function Search.GoalLayer(d)
 		if d.streets then
 			return true
+		end
+		if M.Ground.Dig(d.cont, d.x, d.y) then
+			local floor = Search.LayerAt(d.mapID, d.cont, d.x, d.y)
+			if floor == nil then
+				floor = d.floor   -- (named again on the continent's map: ReadWaypoint)
+			end
+			return floor
 		end
 		if d.mapID == d.cont and Search.UnderAt(d.cont, d.x, d.y) then
 			return nil
@@ -5124,7 +5264,8 @@ do
 			end
 			return M.Ground.Price(d, 0), "ground"
 		end
-		if Search.CrossesCity(cont, a[2], a[3], b[2], b[3]) then
+		if Search.OnUnder(b) or M.Ground.Dig(cont, a[2], a[3]) or M.Ground.Dig(cont, b[2], b[3])
+			or Search.CrossesCity(cont, a[2], a[3], b[2], b[3]) then
 			return nil
 		end
 		if Search.Hugs(points, i, j) then
@@ -5286,7 +5427,8 @@ do
 		under = under and under == M.Ground.UnderGrid(gcont, gx, gy) and under or nil
 		if ended ~= "found" then
 			-- (0.25.0) no way on the graph: the grid's own, where the ground is known
-			if scont == gcont and M.Ground.Has(scont) then
+			if scont == gcont and M.Ground.Has(scont) and not Search.InDig(sUnder, scont, sx, sy)
+				and not Search.InDig(gUnder, gcont, gx, gy) then
 				local points, cost = Search.GridRoute(scont, sx, sy, gx, gy, under)
 				if points then
 					local smooth, price = Search.Smooth(points, cost)
@@ -5368,6 +5510,7 @@ do
 			local d = Dist(sx, sy, gx, gy)
 			local grid = M.Ground.grids[scont]
 			if d <= (grid.edges and Search.HYBRID_MAX_EDGES or Search.HYBRID_MAX)
+				and not Search.InDig(sUnder, scont, sx, sy) and not Search.InDig(gUnder, gcont, gx, gy)
 				and price > M.Ground.Price(d, 0) * Search.HYBRID_OVER then
 				local gp, gc = Search.GridRoute(scont, sx, sy, gx, gy, under)
 				if gp then
@@ -6555,7 +6698,7 @@ local function Plan(force, announce, announceText)
 	end
 	local job = { kind = "route", scont = cont, sx = x, sy = y, gcont = d.cont, gx = d.x, gy = d.y, hx = hx, hy = hy,
 		d = d, announce = announce, text = announceText, done = Search.Planned, refresh = refresh,
-		sUnder = Search.UnderMap(here), gUnder = Search.GoalLayer(d) }
+		sUnder = Search.LayerAt(here, cont, x, y), gUnder = Search.GoalLayer(d) }
 	-- (1.2.3) to another continent, with no route to this place on the screen yet: the loading line while it searches
 	-- (Search.CrossShow)
 	-- (a player followed, M.Chase: planned again as they move, the loading line only for the first)
@@ -7255,6 +7398,9 @@ local function ReadWaypoint()
 	if destination and destination.fromWaypoint and destination.cont == cont
 		and Dist(destination.x, destination.y, x, y) < Search.SAME_PIN then
 		destination.streets = destination.streets or Search.UnderMap(destination.mapID) or nil
+		if M.Ground.Dig(cont, destination.x, destination.y) then
+			destination.floor = Search.GoalLayer(destination)
+		end
 		destination.mapID, destination.mx, destination.my = mapID, px, py
 		return
 	end
@@ -7980,10 +8126,10 @@ end
 -- short of (far dearer than the cheapest) none.
 function M:Cheapest(candidates, costs)
 	local pcont, px, py, pmap = PlayerYards()
-	local sUnder = Search.UnderMap(pmap)
 	if not pcont then
 		return nil
 	end
+	local sUnder = Search.LayerAt(pmap, pcont, px, py)
 	if not Build.Ready() then
 		Build.Loading()   -- (the notice while it lasts)
 		return nil, nil, true
@@ -7993,7 +8139,7 @@ function M:Cheapest(candidates, costs)
 		local cont, x, y = CandidateYards(c)
 		if cont then
 			local n = #places + 1
-			places[n], index[n] = { cont, x, y, Search.UnderMap(c.mapID) }, i
+			places[n], index[n] = { cont, x, y, Search.LayerAt(c.mapID, cont, x, y) }, i
 			parts[n] = string.format("%d:%.0f:%.0f", cont, x, y)
 		end
 	end
@@ -10480,6 +10626,9 @@ do
 	-- (2.1.128, Pathfinding 2.0 Beta) `drop`: the player fell from the last crumb to this one (M.Drops): the way
 	-- learned goes down only, never back up the cliff
 	local function Crumb(cont, x, y, lastKey, d, under, drop)
+		if M.Ground.Dig(cont, x, y) then
+			return
+		end
 		-- (2.1.128: a crumb left before the roads were in, or while the game named another map, is the streets' too)
 		if M.Ground.under[cont] and not under and M.Ground.OnStreets(cont, x, y) then
 			under = true
@@ -10546,6 +10695,11 @@ do
 		local cont, x, y, here = PlayerYards()
 		if not cont then
 			recordSkip = "no player position"
+			last = nil
+			return
+		end
+		if M.Ground.Dig(cont, x, y) then
+			recordSkip = "two floors lie over each other here"
 			last = nil
 			return
 		end
@@ -16376,6 +16530,9 @@ do
 			_G.MelloUI_RoadData = nil
 			M.Ground.Set(roads)
 			MergeRoads(roads)
+			for cont in pairs(M.Ground.DIGS) do
+				M.Ground.LayDig(cont)
+			end
 		end
 		if at.stage == 1 then
 			at.stage = 2
