@@ -36,6 +36,25 @@
 - Pathfinding 2.0 Beta: saved routes. In the Route Planner, give your stops a name and Save As Route; a saved route is led with a click, or loaded into your stops, and can go round (the first stop again after the last, for a gathering loop) or be shared with your group (they get a Save it link in chat). Go Round under your stops does the same for the stops as they are.
 - Pathfinding 2.0 Beta: Show Your Party After Joining (on by default). For a minute after you join a group, an arrow round your character points to each party member, with their name in their class's colour and how far off they are. Face them and the arrow becomes a circle in their class's colour where they stand, as the World Marker does. /route party shows them again. Both follow the camera. For that, a map pin of its own is up for the minute when you follow no quest or pin.
 - Pathfinding 2.0 Beta: following a group member is smoother: the World Marker and the arrival keep up with them four times a second, and close by the way is worked out again sooner. A guild member's or a friend's place, which comes every few seconds, is carried on along the way they were going in between. Someone coming your way no longer has the way worked out again at every step.
+- New: Route > Flight Window (off). While you fly, a small window shows where you are going, the time left, the next stop and your gryphon (a wyvern for the Horde) on its way from the start to the landing. A button lands you at the next stop on the way. Drag it anywhere, or size it in Edit Layout.
+- New: the Repair button under the minimap is now a Services group. It has the nearest repair and, when your professions need one, Crafting: the nearest anvil, forge, cooking fire or moonwell, each with its distance. A click routes you there. Without such a profession, a click on it still goes straight to the nearest repair. /services anvil, forge, cooking fire and moonwell work too.
+- New: the Trainers group also finds the nearest pet trainer for hunters, demon trainer for warlocks and portal trainer for mages.
+- New: Block Duels (Quality of Life > Automation > Duels, off). Duel challenges are declined at once and chat says who sent them. Allow From Guild and Allow From Communities let those through.
+- New: Faster Auto Loot (Quality of Life > Automation > Loot, off). With auto loot, everything is taken the moment the loot opens.
+- New: Screen Effects (Quality of Life > Graphics > World, a new tab; all off). Set the weather density, how far the camera zooms out, the view and terrain distance, grass distance and density, and spell particles, several past what the game's own menus allow. Turning one off puts your own setting back. A change takes effect at the next /reload, which MelloUI asks for.
+- New: No Drunken Haze (Screen Effects). Turns off the haze when you are drunk, and with it the game's screen glow.
+- New: Game Popups (Quality of Life > On screen). Hide the game's yellow popups about unspent talent points and about items in your bags you can open.
+- Chat: new slider Chat History (Minimal Chat View). Up to 1000 lines of each tab come back after a /reload or logging in again, instead of 150.
+- Fixed: Quest XP's yellow no longer disappears on the experience bar when your rested XP reaches past it. The shorter of the two shows in front.
+- Quest XP's yellow wears the same Bar Texture as the experience bar.
+- Fixed: on the minimap, the route and MelloUI's marks could be drawn at the wrong scale in some places and at some zoom levels, so they slid off their places as you moved or zoomed. They now use the game's own minimap range.
+- Fixed: on the map, town service marks and guild member dots that gather into one jumped from place to place as you zoomed, worst in Stormwind. Zooming in now only adds marks, and the ones already there stay where they are.
+- Fixed: with Questie 12.21, its icons could slide across MelloUI's map as you zoomed if Questie refreshed them while the map was open.
+- Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back. It gets its colour back at once now.
+- Fixed: the Personal Display's bars could stay grey and folded after you came back to life.
+- Fixed: bars showed no fill, only their dark background, when the Bar Texture you picked came from an addon that is no longer installed. They use MelloUI's Flat texture then; your pick is kept and comes back with the addon.
+- Fixed: the Personal Display's bars moved away from where you put them, most of all after changing character, and jumped when Edit Layout opened. Each character's profile now keeps its own place and camera zoom. You may need to place some bars once more.
+- Fixed: an error in the party frames ("attempt to compare local 'on'") that could leave the game's own party frames showing.
 
 ## 2.1.127
 

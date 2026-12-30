@@ -2088,6 +2088,13 @@ Unlock = function(system)
 	end
 end
 
+-- (a stored place the layout holds at another screen place goes in too, moved this session or not: the next login
+-- keeps the layout's and drops ours)
+local function Behind(system, index, pos, frame)
+	local p, to = MelloUI:EditModeSystemAnchor(system, index)
+	return p ~= nil and to == "UIParent" and not SameAsEditMode(system, index, pos, frame)
+end
+
 -- after an Edit Layout session: the places new or changed since it opened,
 -- into the active Edit Mode layout. (el-14) An element attached in it goes in
 -- on the other frame (ATTACH's anchor), one detached as its screen place
@@ -2105,9 +2112,10 @@ local function WriteChanged(before)
 	for key, pos in pairs(StoredSystems()) do
 		local was = before and before[key]
 		local rec = ATTACH.keys[key]
-		if rec or not (was and was.point == pos.point and was.relPoint == pos.relPoint and was.x == pos.x and was.y == pos.y) then
-			local system, index = ParseKey(key)
-			local frame = FrameOf(system, index)
+		local system, index = ParseKey(key)
+		local frame = FrameOf(system, index)
+		if rec or not (was and was.point == pos.point and was.relPoint == pos.relPoint and was.x == pos.x and was.y == pos.y)
+			or (frame and Behind(system, index, pos, frame)) then
 			local anchor = frame and ((rec and rec.anchor) or AnchorOf(pos, frame))
 			if anchor then
 				Put(system, index, anchor)
