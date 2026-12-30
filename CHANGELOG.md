@@ -3,6 +3,7 @@
 ## 2.1.128
 
 - Fixed: Quest XP's yellow no longer disappears on the experience bar when your rested XP reaches past it. The shorter of the two shows in front.
+- Quest XP's yellow wears the same Bar Texture as the experience bar.
 
 ## 2.1.127
 

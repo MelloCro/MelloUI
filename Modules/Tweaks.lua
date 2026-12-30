@@ -1892,13 +1892,13 @@ M.XP = XP   -- (the tests)
 -- (2.1.117, the user's pick "A" of ChatGPT's two takes, 2026-12-09) On a bar wearing Oldschool's Book fill the stretch is
 -- the amber glass painted for it (Tools/make_book_questxp.py: laid out as the fill's strip), the part of it it covers
 -- as the bar shows its fill, so the two meet as one glass and its rounded end only at the bar's end; on any other fill
--- the fixed yellow. Looked at again when the look or the bars' settings change.
+-- the fixed yellow, in the Bar Texture the Experience bars wear. Looked at again when the look or the bars' settings change.
 --------------------------------------------------------------------------------
 
 local QuestXP = { COLOUR = { 1, 0.82, 0, 0.55 }, OVER_RESTED = { 1, 0.82, 0, 0.85 },
 	KEY = "Tweaks: Quest XP", tex = setmetatable({}, { __mode = "k" }),
 	GLASS = "Interface\\AddOns\\MelloUI_Oldschool\\Media\\QuestXP\\glass",
-	worn = setmetatable({}, { __mode = "k" }),   -- [stretch] = the glass or the yellow it wears
+	worn = setmetatable({}, { __mode = "k" }),   -- [stretch] = the glass, or the Bar Texture and yellow it wears
 	over = setmetatable({}, { __mode = "k" }),   -- [bar] = the rested look laid over the yellow (#74)
 	hooked = setmetatable({}, { __mode = "k" }), tipHooked = setmetatable({}, { __mode = "k" }), queued = false,
 	TIP_MAX = 10,   -- (the quests the tooltip names; the rest "and N more")
@@ -1968,6 +1968,16 @@ function QuestXP.GlassFor()
 	return type(book) == "string" and worn == book and QuestXP.GLASS or nil
 end
 
+-- the Bar Texture the Experience bars wear, for the yellow; nil: the game's art, or a look's own painting (a plain
+-- yellow then)
+function QuestXP.FillFor()
+	local textures = MelloUI:GetModule("BarTextures")
+	if not (textures and textures.PreviewTexture) or (textures.LookFillOf and textures.LookFillOf("statusbars")) then
+		return nil
+	end
+	return (textures.PreviewTexture("statusbars"))
+end
+
 -- the game's rested fill on a bar (its texture), or nil
 function QuestXP.Rested(sb)
 	local bar = sb:GetParent()
@@ -2031,18 +2041,24 @@ function QuestXP.LayOn(sb, from, share, rest)
 	local rested = QuestXP.Rested(sb)
 	local shown = rest > 0 and rested ~= nil and rested:IsShown()
 	local glass = QuestXP.GlassFor()
-	local wear = glass or shown and rest >= share and QuestXP.OVER_RESTED or QuestXP.COLOUR
+	local file = not glass and QuestXP.FillFor() or nil
+	local colour = shown and rest >= share and QuestXP.OVER_RESTED or QuestXP.COLOUR
+	local wear = glass or (file or "") .. colour[4]
 	if QuestXP.worn[t] ~= wear then
 		QuestXP.worn[t] = wear
 		if glass then
 			t:SetTexture(glass)
 			t:SetVertexColor(1, 1, 1, 1)
+		elseif file then
+			t:SetTexture(file)
+			t:SetVertexColor(unpack(colour))
 		else
-			t:SetColorTexture(unpack(wear))
+			t:SetVertexColor(1, 1, 1, 1)
+			t:SetColorTexture(unpack(colour))
 			t:SetTexCoord(0, 1, 0, 1)
 		end
 	end
-	if glass then
+	if glass or file then
 		-- (the strip's part the stretch covers, as the bar shows its fill: from the fill's end on)
 		t:SetTexCoord(from, math.min(1, from + share), 0, 1)
 	end
@@ -2243,6 +2259,11 @@ MelloUI:On("look:actionbars", function()
 end, QuestXP.KEY)
 MelloUI:On("setting", function(name)
 	if name == "ActionBarPanel" or name == "BarTextures" then
+		QuestXP.Soon()
+	end
+end, QuestXP.KEY)
+MelloUI:On("module", function(name)
+	if name == "BarTextures" then
 		QuestXP.Soon()
 	end
 end, QuestXP.KEY)
