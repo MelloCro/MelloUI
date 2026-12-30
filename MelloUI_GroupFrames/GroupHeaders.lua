@@ -653,7 +653,7 @@ local GAME_SYSTEMS = { "PartyFrame", "CompactRaidFrameContainer" }
 local function MouseOff(f)
 	if type(f) == "table" and f.EnableMouse and f.IsMouseEnabled then
 		local ok, on = pcall(f.IsMouseEnabled, f)
-		if ok and on then
+		if ok and not Secret(on) and on then
 			pcall(f.EnableMouse, f, false)
 			mouseOff[f] = true
 		end
@@ -672,7 +672,7 @@ local LOOSE_KEYS = { "selectionHighlight", "readyCheckIcon", "NotPresentIcon" }
 local function Tie(region)
 	if type(region) == "table" and region.SetIgnoreParentAlpha and not loose[region] then
 		local ok, ignoring = pcall(region.IsIgnoringParentAlpha, region)
-		if ok and ignoring == true then
+		if ok and not Secret(ignoring) and ignoring == true then
 			pcall(region.SetIgnoreParentAlpha, region, false)
 			loose[region] = true
 		end

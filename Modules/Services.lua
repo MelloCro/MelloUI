@@ -22,7 +22,7 @@
 -- tray. The routing is public for the reminders and their users:
 --   M:GoTo(kind[, opts]) -> true | false, why   route to the nearest one
 --   M:Nearest(kind[, opts]) -> yards, name, subname | nil, why
--- (kind: a key of KINDS or HIDDEN below; opts and why: at M:GoTo). The side
+-- (kind: a key of KINDS, STATIONS or HIDDEN below; opts and why: at M:GoTo). The side
 -- is Route's shared rule (a Neutral character gets the rows open to both),
 -- the player's continent Route's one answer (Route.ContinentOf: a map with no
 -- continent above it, as Zephras Isle, is its own). The bar's box and the
@@ -229,12 +229,34 @@ local KINDS = {
 	{ key = "banker", label = "Bank", data = "banker", event = "BANKFRAME_OPENED", icon = MelloUI.Widgets.IconPath("svc_bank") },
 	{ key = "classtrainer", label = "Class Trainer", data = "trainer", trainer = "class", icon = MelloUI.Widgets.IconPath("svc_classtrainer") },
 	{ key = "proftrainer", label = "Profession Trainer", data = "trainer", trainer = "profession", icon = MelloUI.Widgets.IconPath("svc_proftrainer") },
+	-- a class's second trainer (`classes`: ForClass, below), told from the data's other trainers by its title (`title`,
+	-- lower case). A demon trainer sells grimoires: its window is a merchant's (MERCHANT_SHOW, below)
+	{ key = "pettrainer", label = "Pet Trainer", data = "trainer", trainer = "title", title = "pet trainer",
+	  classes = { HUNTER = true }, icon = "Interface/Icons/Ability_Hunter_BeastTaming" },
+	{ key = "demontrainer", label = "Demon Trainer", data = "trainer", trainer = "title", title = "demon trainer",
+	  classes = { WARLOCK = true }, icon = "Interface/Icons/Spell_Shadow_SummonImp" },
+	{ key = "portaltrainer", label = "Portal Trainer", data = "trainer", trainer = "title", title = "portal trainer",
+	  classes = { MAGE = true }, icon = MelloUI.Widgets.IconPath("pin_portal") },
 	-- (2.1.50; TribalInstincts: "Add Services button for Stable Masters", the user's pick S2 of
 	-- BuildData/output/craft_stable_turnin_sketch) hunters only (`classes`: ForClass, below)
 	{ key = "stable", label = "Stable Master", data = "stable", event = "PET_STABLE_SHOW", classes = { HUNTER = true },
 	  icon = MelloUI.Widgets.IconPath("svc_stable") },
 	{ key = "barber", label = "Barber", event = "BARBER_SHOP_OPEN", icon = MelloUI.Widgets.IconPath("svc_barber") },
 	{ key = "transmog", label = "Transmogrifier", event = "TRANSMOGRIFY_OPEN", icon = "Interface/Minimap/Tracking/Transmogrifier" },
+}
+
+-- The crafting stations (the Services group's Crafting list): objects of the world, from the data alone. `skills`: the professions
+-- (their skill lines) whose crafts need one; the list has only what the character's own need (Craft, below). Not
+-- among All Buttons' icons nor the minimap button's menu, which list KINDS; /services finds them for anyone.
+local STATIONS = {
+	{ key = "anvil", label = "Anvil", data = "anvil", object = true, icon = "Interface/Icons/Trade_BlackSmithing",
+	  skills = { 164, 202 } },   -- blacksmithing, engineering
+	{ key = "forge", label = "Forge", data = "forge", object = true, icon = "Interface/Icons/Spell_Fire_FlameBlades",
+	  skills = { 186, 164 } },   -- mining (smelting), blacksmithing
+	{ key = "cookfire", label = "Cooking Fire", data = "cookfire", object = true, icon = "Interface/Icons/Spell_Fire_Fire",
+	  skills = { 185 } },        -- cooking
+	{ key = "moonwell", label = "Moonwell", data = "moonwell", object = true, icon = "Interface/Icons/INV_Fabric_MoonRag_01",
+	  skills = { 197 } },        -- tailoring (mooncloth)
 }
 
 -- (0.25.0, the user's pick: the Services icons of MelloUI's icon set, Media/Textures/Icons; the minimap's 1x
@@ -317,8 +339,8 @@ end
 local GROUPS = {
 	{ key = "travel", label = "Travel", members = { "flight", "innkeeper" } },
 	{ key = "trade", label = "Trade", members = { "auction", "banker", "mailbox" } },
-	{ key = "repair", label = "Repair", members = { "repair" } },
-	{ key = "trainers", label = "Trainers", members = { "classtrainer", "proftrainer" } },
+	{ key = "services", label = "Services", craft = true, members = { "repair" } },
+	{ key = "trainers", label = "Trainers", members = { "classtrainer", "proftrainer", "pettrainer", "demontrainer", "portaltrainer" } },
 	{ key = "stable", label = "Stable Master", members = { "stable" }, classes = { HUNTER = true } },   -- (2.1.50)
 	{ key = "looks", label = "Looks", members = { "barber", "transmog" } },
 	{ key = "errands", label = "Errands", errands = true, icon = MelloUI.Widgets.IconPath("svc_errands"),
@@ -326,6 +348,61 @@ local GROUPS = {
 	{ key = "call", label = "Dungeon Call", call = true, icon = Call.ON, members = {} },   -- (2.1.116)
 	{ key = "addons", label = "AddOns", addons = true, icon = Addon.ICON, members = {} },
 }
+
+-- The Services group's Crafting row (Craft.entry), which opens a tray of its own (Craft.tray): the stations the
+-- character's professions need (Craft.list, that tray's kinds: one table, kept). No row while it knows no such
+-- profession, the group then Repair alone. With one station the row's icon is that station's
+local Craft = { list = {}, known = {} }
+Craft.tray = { key = "craft", label = "Crafting", kinds = Craft.list }
+Craft.entry = { key = "craft", label = "Crafting", opens = Craft.tray, icon = STATIONS[1].icon }
+
+-- -> true when the list is another than it was
+function Craft.Refresh()
+	local known = Craft.known
+	wipe(known)
+	if GetProfessions and GetProfessionInfo then
+		local ok, a, b, c, d, e, f = pcall(GetProfessions)
+		for i = 1, ok and 6 or 0 do
+			local index = select(i, a, b, c, d, e, f)
+			if index then
+				local okI, _, _, _, _, _, _, skill = pcall(GetProfessionInfo, index)
+				skill = okI and Plain(skill) or nil
+				if skill then
+					known[skill] = true
+				end
+			end
+		end
+	end
+	local list, n, changed = Craft.list, 0, false
+	for _, kind in ipairs(STATIONS) do
+		local wanted = false
+		for _, skill in ipairs(kind.skills) do
+			wanted = wanted or known[skill] == true
+		end
+		if wanted then
+			n = n + 1
+			if list[n] ~= kind then
+				list[n], changed = kind, true
+			end
+		end
+	end
+	for i = #list, n + 1, -1 do
+		list[i], changed = nil, true
+	end
+	if changed then
+		Craft.entry.icon = (n == 1 and list[1] or STATIONS[1]).icon
+		local kinds = Craft.group.kinds
+		for i = #kinds, 1, -1 do
+			if kinds[i] == Craft.entry then
+				table.remove(kinds, i)
+			end
+		end
+		if n > 0 then
+			kinds[#kinds + 1] = Craft.entry
+		end
+	end
+	return changed
+end
 
 -- Each kind's look (found on this continent, its nearest, how far a look got):
 -- one plain table per kind, whichever buttons show it (All Buttons' icon,
@@ -355,6 +432,10 @@ do
 		local s = { kind = kind }
 		slots[i], slotOf[kind], KIND[kind.key] = s, s, kind
 	end
+	for _, kind in ipairs(STATIONS) do
+		local s = { kind = kind }   -- (after KINDS': All Buttons' icons go by the first ones)
+		slots[#slots + 1], slotOf[kind], KIND[kind.key] = s, s, kind
+	end
 	for _, kind in ipairs(HIDDEN) do
 		KIND[kind.key] = kind
 	end
@@ -370,7 +451,11 @@ do
 	end
 	for _, group in ipairs(GROUPS) do
 		group.kinds = group.addons and Addon.list or {}
+		if group.craft then
+			Craft.group = group
+		end
 		for _, key in ipairs(group.members) do
+			-- (another class's kind is not in KIND: nothing added)
 			group.kinds[#group.kinds + 1] = group.errands and errandOf[key] or KIND[key]
 		end
 		group.icon = group.icon or group.kinds[1].icon
@@ -504,14 +589,17 @@ end
 
 -- What a trainer's subname is matched against, worked out once per pass
 -- over the candidates (per row it cost a professions lookup and two tables):
--- the class trainer's "<class> trainer", the player's profession stems.
+-- the class trainer's "<class> trainer", a title's own ("pet trainer"), the
+-- player's profession stems.
 local passNeedle = nil
 local passStems = {}
 local needleOf = {}   -- class name -> "<class> trainer", made once
 
 local function PreparePass(kind)
 	passNeedle = nil
-	if kind.trainer == "class" then
+	if kind.trainer == "title" then
+		passNeedle = kind.title
+	elseif kind.trainer == "class" then
 		local localizedClass, englishClass = UnitClass("player")
 		local class = englishClass or localizedClass
 		if type(class) == "string" and not IsSecret(class) then
@@ -528,7 +616,7 @@ end
 
 local function TrainerMatches(kind, sub)
 	sub = Lower(sub)
-	if kind.trainer == "class" then
+	if kind.trainer == "class" or kind.trainer == "title" then
 		return passNeedle ~= nil and sub:find(passNeedle, 1, true) ~= nil
 	end
 	-- Profession trainer: one of the player's professions, else any trade one.
@@ -1035,7 +1123,7 @@ do
 	end
 end
 
--- A kind by its key (KINDS or HIDDEN), or the kind itself
+-- A kind by its key (KINDS, STATIONS or HIDDEN), or the kind itself
 local function KindOf(kind)
 	if type(kind) == "string" then
 		return KIND[kind]
@@ -1289,10 +1377,19 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, a1, a2)
 		if Addon.Wanted() then
 			Addon.Soon()
 		end
+	elseif event == "SKILL_LINES_CHANGED" then
+		Craft.Changed()
 	elseif event == "MERCHANT_SHOW" then
 		local ok, can = pcall(CanMerchantRepair)
 		if ok and can then
 			Remember("repair", NPCName(), NPCSubName())
+		end
+		-- a demon trainer the data lacks (warlocks only: the kind is theirs)
+		if KIND.demontrainer then
+			local sub = NPCSubName()
+			if Lower(sub):find(KIND.demontrainer.title, 1, true) then
+				Remember("trainer", NPCName(), sub)
+			end
 		end
 	elseif event == "MAIL_SHOW" then
 		Remember("mailbox", "Mailbox", "")
@@ -1332,7 +1429,8 @@ Perf.SetScript(eventFrame, "OnEvent", function(_, event, a1, a2)
 end)
 
 local EVENTS = { "MERCHANT_SHOW", "MAIL_SHOW", "GOSSIP_SHOW", "TAXIMAP_OPENED", "AUCTION_HOUSE_SHOW", "BANKFRAME_OPENED",
-	"TRAINER_SHOW", "BARBER_SHOP_OPEN", "TRANSMOGRIFY_OPEN", "PET_STABLE_SHOW", "ADDON_LOADED", "PLAYER_ENTERING_WORLD" }
+	"TRAINER_SHOW", "BARBER_SHOP_OPEN", "TRANSMOGRIFY_OPEN", "PET_STABLE_SHOW", "ADDON_LOADED", "PLAYER_ENTERING_WORLD",
+	"SKILL_LINES_CHANGED" }
 
 --------------------------------------------------------------------------------
 -- AddOns (0.22.0; a player's request, 2026-10-10, "Minimap bar for addon icons": "Would be awesome to have a minimap
@@ -2434,6 +2532,30 @@ end
 
 Errand.HINT = "Click to route there by road."
 
+-- The Crafting row and tooltip line: the nearest of its stations, named ("Forge 40 yd") -> text, palette key
+Craft.HINT = "Click for the crafting stations your professions need, with distances."
+function Craft.Status()
+	if not Route() then
+		return "Route module off", "mutedText"
+	end
+	local best
+	for _, kind in ipairs(Craft.list) do
+		local s = slotOf[kind]
+		if not s.nearestAt or GetTime() - s.nearestAt > NEAREST_KEEP then
+			FindNearest(s)
+		end
+		if s.nearest and (not best or s.nearest.distance < best.nearest.distance) then
+			best = s
+		end
+	end
+	if best then
+		return Tr(best.kind.label) .. " " .. DistanceText(best), "selectedTrim"
+	end
+	return "none known here", "mutedText"
+end
+
+local OpenMenu   -- (below)
+
 -- the shared handlers of the menu's rows and the menu itself (one function
 -- each, not one per row)
 local function RowClick(row, mouse)
@@ -2452,6 +2574,8 @@ local function RowClick(row, mouse)
 	menu:Hide()
 	if kind.errand then
 		Errand.Click(kind)
+	elseif kind.opens then
+		OpenMenu(kind.opens, owner)
 	elseif kind.choice then
 		GoTo(kind.kind, kind.prof and kind.opts or nil)   -- (the pick's row)
 	elseif tray then
@@ -2469,6 +2593,8 @@ local function RowEnter(row)
 		end
 	elseif kind and kind.errand then
 		MelloUI.Widgets.ShowTooltip(row, kind.label, Errand.HINT, (Errand.Status(kind)))
+	elseif kind and kind.opens then
+		MelloUI.Widgets.ShowTooltip(row, kind.label, Craft.HINT, (Craft.Status()))
 	elseif kind and kind.choice then
 		MelloUI.Widgets.ShowTooltip(row, kind.label, kind.prof and Pick.HINT or Pick.HINT_ANY)
 	else
@@ -2675,13 +2801,13 @@ local function FillRow(row, kind, tray)
 	row:Show()
 end
 
--- An errand's row: its icon, name and how it stands (Errand.Status)
+-- An errand's row: its icon, name and how it stands (Errand.Status); the Crafting row's too (Craft.Status)
 function Errand.Fill(row, e)
 	row.kind = e
 	Pic(row.icon, e.icon, ROUND_CROP)
 	row.label:SetText(Tr(e.label))
-	local text, key = Errand.Status(e)
-	row.where:SetText(text)
+	local text, key = (e.opens and Craft or Errand).Status(e)
+	row.where:SetText(Tr(text))
 	Tint(row.label, "text")
 	Tint(row.where, key)
 	row.icon:SetDesaturated(false)
@@ -2714,7 +2840,7 @@ local function FillMenu(group)
 		local kind = kinds[i]
 		if kind and kind.addon then
 			Addon.Fill(row, kind)
-		elseif kind and kind.errand then
+		elseif kind and (kind.errand or kind.opens) then
 			Errand.Fill(row, kind)
 		elseif kind and kind.choice then
 			Pick.Fill(row, kind)
@@ -2791,7 +2917,7 @@ end
 
 -- The menu shown for a group (its tray, beside the bar) or the list (group
 -- nil: under `owner`, the minimap button, or mid-screen)
-local function OpenMenu(group, owner)
+function OpenMenu(group, owner)
 	CreateMenu()
 	local was = menu:IsShown()
 	local before = menu.owner
@@ -2855,11 +2981,11 @@ local function ToggleMenu(anchor)
 end
 
 -- a group button's click: its tray opened, closed (the same group again, or
--- the profession trainer's pick this button's tray row opened) or switched
--- to it
+-- the profession trainer's pick or the Crafting list this button's tray row
+-- opened) or switched to it
 local function ToggleTray(button, group)
 	if menu and menu:IsShown() and not menu.closing
-		and (menu.group == group or (menu.group == Pick.group and menu.owner == button)) then
+		and (menu.group == group or ((menu.group == Pick.group or menu.group == Craft.tray) and menu.owner == button)) then
 		Tray.Close(menu)
 		return
 	end
@@ -2952,11 +3078,13 @@ local function GroupLook(gb)
 		return
 	end
 	local found = false
-	for _, kind in ipairs(gb.group.kinds) do
-		local s = slotOf[kind]
-		if not s or s.found ~= false then
-			found = true
-			break
+	for i = 1, gb.group.craft and 2 or 1 do
+		for _, kind in ipairs(i == 1 and gb.group.kinds or Craft.list) do
+			local s = slotOf[kind]
+			if not kind.opens and (not s or s.found ~= false) then
+				found = true
+				break
+			end
 		end
 	end
 	gb.icon:SetDesaturated(not found)
@@ -3149,7 +3277,7 @@ end
 
 local function WatchBar(on)
 	if on and not ticker then
-		ticker = C_Timer.NewTicker(CHECK_EVERY / #KINDS, Tick)
+		ticker = C_Timer.NewTicker(CHECK_EVERY / #slots, Tick)
 	elseif not on and ticker then
 		ticker:Cancel()
 		ticker = nil
@@ -3214,8 +3342,8 @@ local function GroupTooltip(self)
 	local R = Route()
 	for _, kind in ipairs(group.kinds) do
 		local s = slotOf[kind]
-		if kind.errand then
-			local line, key = Errand.Status(kind)
+		if kind.errand or kind.opens then
+			local line, key = (kind.opens and Craft or Errand).Status(kind)
 			local c = P[key] or muted
 			GameTooltip:AddDoubleLine(Tr(kind.label), Tr(line), text[1], text[2], text[3], c[1], c[2], c[3])
 		else
@@ -3371,6 +3499,9 @@ local function GroupButtons()
 				s.groupButton = b
 			end
 		end
+		for _, kind in ipairs(group.craft and STATIONS or {}) do
+			slotOf[kind].groupButton = b
+		end
 		GroupLook(b)
 		list[i] = b
 	end
@@ -3388,6 +3519,7 @@ end
 local function UseButtons()
 	local list, other
 	Addon.Collect()
+	Craft.Refresh()
 	if GroupsOn() then
 		list, other = Addon.Groups(GroupButtons()), bar.kindButtons
 	else
@@ -4099,6 +4231,13 @@ function Addon.Changed()
 	end
 end
 
+-- a profession learned or dropped (SKILL_LINES_CHANGED: every skill point too, the list then as it was)
+function Craft.Changed()
+	if Craft.Refresh() and bar then
+		ApplyBar()
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Minimap button
 --------------------------------------------------------------------------------
@@ -4233,13 +4372,15 @@ SlashCmdList.MELLOSERVICES = function(msg)
 		ToggleMenu(M.button)
 		return
 	end
-	for _, kind in ipairs(KINDS) do
-		if kind.key == msg or kind.label:lower() == msg or kind.label:lower():find(msg, 1, true) == 1 then
-			GoTo(kind)
-			return
+	for _, list in ipairs({ KINDS, STATIONS }) do
+		for _, kind in ipairs(list) do
+			if kind.key == msg or kind.label:lower() == msg or kind.label:lower():find(msg, 1, true) == 1 then
+				GoTo(kind)
+				return
+			end
 		end
 	end
-	MelloUI:Print("/services  |  /services repair | mailbox | innkeeper | flight | auction | bank | class trainer | profession trainer | barber | transmog")
+	MelloUI:Print("/services  |  /services repair | mailbox | innkeeper | flight | auction | bank | class trainer | profession trainer | barber | transmog | anvil | forge | cooking fire | moonwell")
 end
 
 function M:OnInit(db)
@@ -4402,7 +4543,8 @@ end
 
 -- The public routing (0.14.0: the reminders, the Errands group). `kind`: a
 -- key -- "repair", "mailbox", "innkeeper", "flight", "auction", "banker",
--- "classtrainer", "proftrainer", "barber", "transmog" or "vendor" -- or a kind
+-- "classtrainer", "proftrainer", "barber", "transmog" or "vendor", a crafting
+-- station ("anvil", "forge", "cookfire", "moonwell"), or its own class's "pettrainer", "demontrainer" or "portaltrainer" -- or a kind
 -- of this file's. Asked at the caller's moments (a click, a reminder's
 -- check), never per frame; the Services module on or off (Route must be on).
 --

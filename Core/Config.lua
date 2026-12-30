@@ -178,11 +178,18 @@ local DEFAULT_ICON = ICON .. "INV_Misc_QuestionMark"
 -- suite and release.py).
 local CHANGELOG = {
 	{ version = "2.1.128", lines = {
-		"New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, and exact boat times, plus its upgrade arrows in your bags and on loot rolls.",
-		"New: Dungeon Info lays out a quest's whole chain, step by step; click a step to route to it. A OneForAll button opens the dungeon in OneForAll.",
-		"New: Dungeon Info marks OneForAll's upgrades on every drop, counts them for each dungeon, stars your OneForAll wishlist and tags your best in slot items.",
-		"Map Layers: one Rares switch for HandyNotes', RareScanner's and OneForAll's rares, and a rare two addons both know shows once.",
-		"New: without Questie, OneForAll's quest givers and turn-ins show on MelloUI's map. OneForAll's Map buttons open MelloUI's map too.",
+		"New: more of OneForAll on MelloUI's map: Library Books, dungeon rares and quest givers, exact boat times, and its quest givers when you don't have Questie.",
+		"New: Dungeon Info lays out a quest's whole chain, and marks OneForAll's upgrades, wishlist and best in slot items on every drop.",
+		"New: Route > Flight Window (off). While you fly you see where you are going, the time left and your gryphon on its way, with a button to land early.",
+		"New: the Repair button is a Services group now, with the anvil, forge, cooking fire or moonwell your professions need. Trainers finds your pet, demon or portal trainer too.",
+		"New: Block Duels declines duel challenges, and Faster Auto Loot (off) takes everything the moment the loot opens.",
+		"New: Screen Effects (Quality of Life > Graphics) sets weather, camera, view distance, grass and spell particles past the game's menus, and can turn off the drunken haze.",
+		"New: Game Popups hides the game's yellow popups about unspent talents and items you can open.",
+		"Chat: Chat History brings back up to 1000 lines of each tab after a /reload (Minimal Chat View).",
+		"Fixed: Quest XP's yellow no longer disappears when your rested XP reaches past it, and it wears the bar's own texture.",
+		"Fixed: the route and the marks on the map and minimap stay in place as you zoom.",
+		"Fixed: health bars could stay grey after someone came back, or empty when their Bar Texture's addon was gone.",
+		"Fixed: the Personal Display's bars stay where you put them, on every character.",
 	} },
 	{ version = "2.1.127", lines = {
 		"Fixed: with the Summons widget on, a summon could come up with no Accept button. The game's own box stays whenever MelloUI's row can't be seen.",
@@ -217,7 +224,8 @@ local CHANGELOG = {
 -- setup does not have (a feature addon not loaded) leaves the line plain. Kept in step with CHANGELOG above, line by
 -- line (Tools/lint/check_whats_new.py: no version and no line here that is not there)
 local NEWS_GO = {
-	["2.1.128"] = { "=compatibility", false, false, false, "=compatibility" },
+	["2.1.128"] = { "=compatibility", false, "Route.flightWindow", false, "Tweaks.blockDuels", "=screeneffects",
+		"Tweaks.hideTalentAlert", "Chat.historyLines", "Tweaks.questXP", false, false, false },
 	["2.1.127"] = { "Widgets.summon", false },
 	["2.1.126"] = { "=compatibility", "Map.guildShare", false, "Map.guildOffline", false },
 }

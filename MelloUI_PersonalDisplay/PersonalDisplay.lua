@@ -62,6 +62,7 @@ local T = {
 	zoomMin = 0.35, zoomMax = 2.5,       -- the zoom's scaling of the display's offset, at most
 	zoomNear = 0.5,                      -- (yards) a camera nearer than this counts as this near
 	zoomSettle = 0.3, zoomLonger = 4,    -- the zoom followed until it held still this long (s), this long at most
+	worldSettle = 2, worldLonger = 12,   -- the same after a loading screen, where the camera comes in late
 	castFade = 0.2,                      -- the cast bar in and out
 	columnFade = 0.25,                   -- the column in
 	breakHold = 0.5, breakFade = 0.7,    -- the broken column held, then faded out
@@ -3077,9 +3078,13 @@ local function FollowStep(frame, elapsed)
 	else
 		Zoom.still = Zoom.still + elapsed
 	end
-	if Zoom.still >= T.zoomSettle or Zoom.time >= T.zoomLonger then
+	if Zoom.still >= Zoom.hold or Zoom.time >= Zoom.most then
 		Zoom.following = false
 		Perf.SetScript(frame, "OnUpdate", nil)
+		if M.db and (Num(M.db.zoomRef) or 0) <= 0 and z and z > 0 then
+			M.db.zoomRef = z
+		end
+		Place()
 	end
 end
 
@@ -3088,10 +3093,16 @@ function Zoom.Follow()
 		return
 	end
 	Zoom.time, Zoom.still = 0, 0
+	Zoom.hold, Zoom.most = T.zoomSettle, T.zoomLonger
 	if not Zoom.following then
 		Zoom.following = true
 		Perf.SetScript(S.zoomFrame, "OnUpdate", FollowStep)
 	end
+end
+
+function Zoom.FollowWorld()
+	Zoom.Follow()
+	Zoom.hold, Zoom.most = T.worldSettle, T.worldLonger
 end
 
 -- where Edit Layout has the holders (screen pixels): a move there noted, so the zoom it was placed at is kept
@@ -3103,22 +3114,58 @@ local function Spot()
 		(c:GetLeft() or 0) * cs, (c:GetTop() or 0) * cs, hs, cs)
 end
 
--- Edit Layout open: the display on its plate (no zoom); closed with it moved: the zoom now its reference
-local function OnEditLayout(showing)
+-- the holders put where the zoom has moved the display, at the zoom now: the plates open over the bars as they
+-- stand on the screen
+function Zoom.Rebase()
+	local ui, z = S.ui, Zoom.Read()
+	if not (On() and M.db and z and z > 0) or math.abs(Zoom.Factor() - 1) < 0.01 then
+		return
+	end
+	Place()
+	local hop = (S.hopY or 0) + (S.dipY or 0) + (S.settleY or 0)
+	local us = UIParent:GetEffectiveScale()
+	local moves = {}
+	for _, part in ipairs({ { ui.entry, ui.holder, ui.float }, { ui.colEntry, ui.column.holder, ui.column.float } }) do
+		local entry, h, f = part[1], part[2], part[3]
+		local hl, ht, fl, ft = h:GetLeft(), h:GetTop(), f:GetLeft(), f:GetTop()
+		local l, b = MelloUI:EntryRect(entry)
+		if not (hl and ht and fl and ft and l) then
+			return
+		end
+		local s = h:GetEffectiveScale() / us
+		moves[#moves + 1] = { entry = entry, holder = h, l = l + (fl - hl) * s, b = b + (ft - ht - hop) * s }
+	end
+	M.db.zoomRef = z
+	for _, m in ipairs(moves) do
+		if MelloUI:MoveEntry(m.entry, m.l, m.b) and MelloUI:SavePosition(m.entry.key, m.holder) then
+			MelloUI:RestorePosition(m.entry.key, m.holder)
+			MelloUI:Fire("mover", "shown", m.entry, true)
+		end
+	end
+end
+
+-- Edit Layout open: the display on its plate (no zoom); closed or paused with it moved: the zoom now its reference,
+-- and the one before again when the move was undone
+local function OnEditLayout(showing, state)
 	if not S.ui then
 		return
 	end
 	if showing then
-		S.editing, S.editFrom = true, Spot()
+		if not S.editFrom then
+			Zoom.Rebase()
+			S.editFrom, S.editRef = Spot(), Num(Db().zoomRef)
+			S.editLast = S.editRef
+		end
+		S.editing = true
 	else
 		S.editing = false
-		if S.editFrom and Spot() ~= S.editFrom then
-			local z = Zoom.Read()
-			if z and M.db then
-				M.db.zoomRef = z
-			end
+		if S.editFrom and M.db and Num(M.db.zoomRef) == S.editLast then
+			M.db.zoomRef = Spot() ~= S.editFrom and Zoom.Read() or S.editRef
+			S.editLast = Num(M.db.zoomRef)
 		end
-		S.editFrom = nil
+		if state ~= "paused" then
+			S.editFrom, S.editRef, S.editLast = nil, nil, nil
+		end
 	end
 	-- (Combat Settle: the display at its full place on the plate, no drop or dimming)
 	Motion.SettleGo(MelloUI.InCombat(), true)
@@ -4321,6 +4368,12 @@ function Motion.IsDead()
 	return ok and not Secret(dead) and dead and true or false
 end
 
+-- death or life read again: the game can still say dead as its own event comes, so the health's changes, a ghost's
+-- auras and every refresh ask too (nothing done while the answer is the same)
+function Motion.Life()
+	Motion.Death(Motion.IsDead())
+end
+
 -- (the shield crack) the column broken: its shards flung out either side and falling
 function Motion.CrackStep(crack, p)
 	local fill = S.ui.column.strip.fill
@@ -4494,6 +4547,7 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 		return
 	end
 	if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
+		Motion.Life()
 		Health()
 	elseif event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then
 		Power()
@@ -4506,6 +4560,9 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 			MelloUI.Shields.Update(S.ui.health.bar, "player")   -- (2.1.0: on the health bar too, Core/Shields.lua)
 		end
 	elseif event == "UNIT_AURA" then
+		if S.dead then
+			Motion.Life()
+		end
 		Shield.Aura(a2)
 		Track.Aura(a2)   -- (2.1.24: a tracked one put on you; Cds.Aura ends one whose aura went)
 		Cds.Aura(a2)
@@ -4544,11 +4601,12 @@ local function OnEvent(_, event, a1, a2, a3, a4)
 			Click.Lay()   -- (2.1.21: the click-cast button over the bars where they stand now)
 		end
 	elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
-		Motion.Death(Motion.IsDead())   -- (1.2.0: grey and folded, back with the sweep)
+		Motion.Life()   -- (1.2.0: grey and folded, back with the sweep)
 		Health()   -- (2.1.16: the bars at none, or back: your release brings no health or power event of its own)
 		Power()
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		Refresh()
+		Zoom.FollowWorld()
 	end
 end
 
@@ -4595,6 +4653,7 @@ Refresh = function()
 	Power()
 	S.snap = false
 	Motion.Paint()
+	Motion.Life()
 	CastRead(false)
 	if not S.casting then
 		CastRead(true)
@@ -5601,10 +5660,6 @@ local function Start()
 			end
 		end
 	end
-	-- (the zoom placed at: the first start's, until Edit Layout moves it)
-	if M.db and Num(M.db.zoomRef) == nil then
-		M.db.zoomRef = Zoom.Read()
-	end
 	HoldGameCast(CastHeld())
 	ChargeFrom()
 	HoldGameSwing()
@@ -5613,6 +5668,8 @@ local function Start()
 	Refresh()
 	Motion.SettleGo(MelloUI.InCombat(), true)
 	Place()
+	-- (with no zoom placed at yet, the one the camera comes to rest at)
+	Zoom.FollowWorld()
 end
 
 --------------------------------------------------------------------------------
@@ -6191,9 +6248,9 @@ M = MelloUI:RegisterModule("PersonalDisplay", {
 	flavour = "Health, power, casts and shields, right by your character.",
 	slash = "personal",
 	enabledByDefault = false,
-	-- the player's own game setting, given back when off, and the camera zoom the display was placed at: never in a
-	-- profile
-	keep = { "savedGameDisplay", "zoomRef", "savedSwing", "savedLoc" },
+	-- the player's own game setting, given back when off: never in a profile. (The camera zoom the display was placed
+	-- at, zoomRef, goes with the place, so it is the profile's)
+	keep = { "savedGameDisplay", "savedSwing", "savedLoc" },
 	defaults = { width = 160, height = 10, shield = true, text = true, zoom = true, hideCastBar = true,
 		healFrom = true, swing = true, swingOver = false, cooldowns = true, cdSize = 16, textFont = "shared",
 		chunk = true, lead = true, heavy = true, spend = true, gain = true, avoid = true, lowHealth = true,
@@ -6688,7 +6745,7 @@ function M:OnDisable()
 		Anim:Stop(ui.holder, "drive")
 		Zoom.following = false
 		Perf.SetScript(S.zoomFrame, "OnUpdate", nil)
-		S.editing = false
+		S.editing, S.editFrom, S.editRef, S.editLast = false, nil, nil, nil
 		HopDone()
 		ui.holder:Hide()
 		ui.column.holder:Hide()
@@ -6726,6 +6783,7 @@ function M:OnSettingChanged(key, _, db)
 		end
 	elseif key == "zoom" then
 		Place()
+		Zoom.Follow()
 	elseif key == "hideCastBar" then
 		HoldGameCast(CastHeld())
 	elseif key == "healFrom" then

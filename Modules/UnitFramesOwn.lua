@@ -270,14 +270,21 @@ function U.Silence(f, events, owner, depth)
 	all[f] = had
 	for _, e in ipairs(events) do
 		local ok, on, u1, u2 = pcall(f.IsEventRegistered, f, e)
-		if ok and on == true then
-			local kept = false
-			for _, r in ipairs(had) do
-				if r[1] == e then
-					r[2], r[3], kept = u1, u2, true
-				end
+		local rec
+		for _, r in ipairs(had) do
+			if r[1] == e then
+				rec = r
 			end
-			if not kept then
+		end
+		if ok and (Secret(on) or Secret(u1) or Secret(u2)) then
+			-- the client won't say: let go only what an earlier pass kept, so it can be given back exactly
+			if rec then
+				pcall(f.UnregisterEvent, f, e)
+			end
+		elseif ok and on == true then
+			if rec then
+				rec[2], rec[3] = u1, u2
+			else
 				had[#had + 1] = { e, u1, u2 }
 			end
 			pcall(f.UnregisterEvent, f, e)
@@ -331,7 +338,7 @@ end
 
 local function Mouse(r)
 	local ok, on = pcall(r.IsMouseEnabled, r)
-	return ok and on == true
+	return ok and not Secret(on) and on == true
 end
 
 local function MouseMotion(r)
@@ -339,7 +346,7 @@ local function MouseMotion(r)
 		return Mouse(r)
 	end
 	local ok, on = pcall(r.IsMouseMotionEnabled, r)
-	return ok and on == true
+	return ok and not Secret(on) and on == true
 end
 
 -- (a region's record: its own values kept the first time each is touched)
