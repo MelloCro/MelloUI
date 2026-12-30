@@ -3,6 +3,7 @@
 ## 2.1.128
 
 - Fixed: in party and raid frames, the health bar of someone who died or went offline stayed grey after they came back. It gets its colour back at once now.
+- Fixed: the Personal Display's bars could stay grey and folded after you came back to life.
 - Fixed: bars showed no fill, only their dark background, when the Bar Texture you picked came from an addon that is no longer installed. They use MelloUI's Flat texture then; your pick is kept and comes back with the addon.
 
 ## 2.1.127
